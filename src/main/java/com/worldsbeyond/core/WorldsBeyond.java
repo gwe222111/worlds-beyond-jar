@@ -3,8 +3,12 @@ package com.worldsbeyond.core;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -30,6 +34,44 @@ public final class WorldsBeyond {
                             () -> Component.literal("Worlds Beyond: этаж " + floor + " из 100"),
                             false
                         );
+                        return 1;
+                    })
+                )
+                .then(Commands.literal("enter")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        ServerLevel floorOne = player.getServer().getLevel(FloorOneDimension.FLOOR_ONE);
+                        if (floorOne == null) {
+                            ctx.getSource().sendFailure(Component.literal(
+                                "Измерение первого этажа не загружено. Проверь datapack мода."
+                            ));
+                            return 0;
+                        }
+
+                        FloorOneDimension.prepareSpawn(floorOne);
+                        FloorProgress.set(player, 1);
+                        player.teleportTo(floorOne, 0.5D, 102.0D, 0.5D,
+                            java.util.Set.of(), 0.0F, 0.0F);
+                        player.sendSystemMessage(Component.literal(
+                            "Ты прибыл на этаж 1/100. Здесь вечная зима."
+                        ));
+                        return 1;
+                    })
+                )
+                .then(Commands.literal("leave")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        ServerLevel overworld = player.getServer().getLevel(Level.OVERWORLD);
+                        if (overworld == null) {
+                            return 0;
+                        }
+                        BlockPos spawn = overworld.getSharedSpawnPos();
+                        player.teleportTo(overworld, spawn.getX() + 0.5D,
+                            spawn.getY() + 1.0D, spawn.getZ() + 0.5D,
+                            java.util.Set.of(), player.getYRot(), player.getXRot());
+                        player.sendSystemMessage(Component.literal(
+                            "Ты покинул этаж 1. Прогресс сохранён."
+                        ));
                         return 1;
                     })
                 )
