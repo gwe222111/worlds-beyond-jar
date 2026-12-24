@@ -1,0 +1,54 @@
+package com.worldsbeyond.core;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Server-owned per-player patron selection and Divine Path progress. */
+public final class DivineProgress {
+    private static final String DATA_KEY = "WorldsBeyondDivinePath";
+    private static final String PATRON_KEY = "Patron";
+    private static final String FAVOR_KEY = "Favor";
+    private static final String POINTS_KEY = "Points";
+
+    private DivineProgress() {}
+
+    private static CompoundTag data(ServerPlayer player) {
+        CompoundTag root = player.getPersistentData();
+        if (!root.contains(DATA_KEY)) root.put(DATA_KEY, new CompoundTag());
+        return root.getCompound(DATA_KEY);
+    }
+
+    public static String getPatron(ServerPlayer player) {
+        return data(player).getString(PATRON_KEY);
+    }
+
+    public static boolean hasPatron(ServerPlayer player) {
+        return !getPatron(player).isBlank()
+            && DivineCatalog.byId(getPatron(player)) != null;
+    }
+
+    /** The first choice is permanent for now; a respec mechanic may be added later. */
+    public static boolean choosePatron(ServerPlayer player, String deityId) {
+        if (hasPatron(player) || DivineCatalog.byId(deityId) == null) return false;
+        data(player).putString(PATRON_KEY, deityId);
+        return true;
+    }
+
+    public static int getFavor(ServerPlayer player) {
+        return data(player).getInt(FAVOR_KEY);
+    }
+
+    public static void addFavor(ServerPlayer player, int amount) {
+        if (amount > 0) data(player).putInt(FAVOR_KEY,
+            Math.min(10000, getFavor(player) + amount));
+    }
+
+    public static int getPoints(ServerPlayer player) {
+        return data(player).getInt(POINTS_KEY);
+    }
+
+    public static void addPoints(ServerPlayer player, int amount) {
+        if (amount > 0) data(player).putInt(POINTS_KEY,
+            Math.min(10000, getPoints(player) + amount));
+    }
+}
