@@ -102,7 +102,7 @@ public final class AtlasScreen extends Screen {
         for (int i = 0; i < stories.size() && i < 5; i++) {
             AdditionalStoryCatalog.Story story = stories.get(i);
             AdditionalStoryProgress.State state = storyStates.get(i);
-            int y = top + 88 + i * 39;
+            int y = top + 82 + i * 43;
             int color = switch (story.difficulty()) {
                 case EASY -> 0xFF83D58B;
                 case MEDIUM -> 0xFFFFD166;
