@@ -1,7 +1,11 @@
 package com.worldsbeyond.client;
 
+import com.worldsbeyond.core.AdditionalStoryCatalog;
+import com.worldsbeyond.core.AdditionalStoryProgress;
 import com.worldsbeyond.core.AtlasDiscovery;
+import com.worldsbeyond.core.WorldsBeyondNetwork;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -9,71 +13,105 @@ import java.util.List;
 
 public final class AtlasScreen extends Screen {
     private final List<AtlasDiscovery.Marker> markers;
+    private final List<AdditionalStoryCatalog.Story> stories;
+    private final List<AdditionalStoryProgress.State> storyStates;
+    private final int floor;
     private final String patronName;
     private final int favor;
     private final int points;
 
-    public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points) {
+    public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
+                       int floor, List<AdditionalStoryCatalog.Story> stories,
+                       List<AdditionalStoryProgress.State> storyStates) {
         super(Component.literal("Атлас искателя"));
         this.markers = List.copyOf(markers);
         this.patronName = patronName;
         this.favor = favor;
         this.points = points;
+        this.floor = floor;
+        this.stories = List.copyOf(stories);
+        this.storyStates = List.copyOf(storyStates);
     }
 
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points) {
+                            int favor, int points, int floor,
+                            List<AdditionalStoryCatalog.Story> stories,
+                            List<AdditionalStoryProgress.State> storyStates) {
         net.minecraft.client.Minecraft.getInstance().setScreen(
-            new AtlasScreen(markers, patronName, favor, points));
+            new AtlasScreen(markers, patronName, favor, points, floor, stories, storyStates));
+    }
+
+    @Override
+    protected void init() {
+        int left = width / 2 - 180;
+        int top = height / 2 - 145;
+        for (int i = 0; i < stories.size() && i < 3; i++) {
+            AdditionalStoryCatalog.Story story = stories.get(i);
+            AdditionalStoryProgress.State state = storyStates.get(i);
+            String label = state == AdditionalStoryProgress.State.COMPLETED ? "Завершена"
+                : state == AdditionalStoryProgress.State.ACTIVE ? "Продолжить" : "Начать";
+            addRenderableWidget(Button.builder(Component.literal(label),
+                button -> WorldsBeyondNetwork.startAdditionalStory(story.id()))
+                .bounds(left + 274, top + 157 + i * 42, 78, 20).build());
+        }
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
-        int left = width / 2 - 160;
-        int top = height / 2 - 120;
-        graphics.fill(left, top, left + 320, top + 240, 0xE8202924);
-        graphics.fill(left + 4, top + 4, left + 316, top + 34, 0xFF344C3A);
-        graphics.drawCenteredString(font, title, width / 2, top + 14, 0xFFFFFF);
+        int left = width / 2 - 180;
+        int top = height / 2 - 145;
+        graphics.fill(left, top, left + 360, top + 290, 0xE8202924);
+        graphics.fill(left + 4, top + 4, left + 356, top + 30, 0xFF344C3A);
+        graphics.drawCenteredString(font, title, width / 2, top + 13, 0xFFFFFF);
 
-        graphics.drawString(font, "Божественный путь", left + 14, top + 44, 0xFFFFD56A, false);
+        graphics.drawString(font, "Этаж " + floor + "/100", left + 12, top + 39, 0xFFFFD56A, false);
         if (patronName.isBlank()) {
-            graphics.drawString(font, "Покровитель не выбран", left + 14, top + 59, 0xFFDDDDDD, false);
-            graphics.drawString(font, "При следующем входе появится окно выбора.", left + 14, top + 73, 0xFFAAAAAA, false);
+            graphics.drawString(font, "Покровитель не выбран", left + 105, top + 39, 0xFFDDDDDD, false);
         } else {
-            graphics.drawString(font, "Покровитель: " + patronName, left + 14, top + 59, 0xFFFFFFFF, false);
-            graphics.drawString(font, "Благосклонность: " + favor + "   Очки пути: " + points,
-                left + 14, top + 73, 0xFFB8C7B8, false);
-            graphics.drawString(font, "Древо развития будет добавлено следующим этапом.",
-                left + 14, top + 87, 0xFFAAAAAA, false);
+            graphics.drawString(font, "Покровитель: " + patronName + "  •  Благосклонность: " + favor
+                + "  •  Очки: " + points, left + 105, top + 39, 0xFFB8C7B8, false);
         }
 
-        graphics.drawString(font, "Открытые босс-локации", left + 14, top + 109, 0xFFE7D8A5, false);
-        if (markers.isEmpty()) {
-            graphics.drawCenteredString(font, "Пока нет обнаруженных босс-локаций.",
-                width / 2, top + 148, 0xFFDDDDDD);
-            graphics.drawCenteredString(font, "Исследуй этажи, чтобы открыть отметки.",
-                width / 2, top + 164, 0xFFAAAAAA);
-        } else {
-            int y = top + 126;
-            int max = Math.min(markers.size(), 5);
-            for (int i = 0; i < max; i++) {
-                AtlasDiscovery.Marker marker = markers.get(i);
-                graphics.drawString(font, "Этаж " + marker.floor() + " — " + marker.name(),
-                    left + 14, y, 0xFFFFD56A, false);
-                graphics.drawString(font, marker.x() + ", " + marker.y() + ", " + marker.z(),
-                    left + 205, y, 0xFFB8C7B8, false);
-                y += 14;
-            }
-            if (markers.size() > max) {
-                graphics.drawString(font, "И ещё " + (markers.size() - max) + "…",
-                    left + 14, y + 2, 0xFFAAAAAA);
-            }
+        graphics.drawString(font, "Дополнительные истории этого этажа", left + 12, top + 63, 0xFFE7D8A5, false);
+        for (int i = 0; i < stories.size() && i < 3; i++) {
+            AdditionalStoryCatalog.Story story = stories.get(i);
+            AdditionalStoryProgress.State state = storyStates.get(i);
+            int y = top + 83 + i * 42;
+            int color = switch (story.difficulty()) {
+                case EASY -> 0xFF83D58B;
+                case MEDIUM -> 0xFFFFD166;
+                case HARD -> 0xFFFF7777;
+            };
+            graphics.drawString(font, story.title() + " — " + difficultyName(story.difficulty()),
+                left + 12, y, color, false);
+            graphics.drawString(font, story.description(), left + 12, y + 13, 0xFFCCCCCC, false);
+            graphics.drawString(font, "Статус: " + stateName(state), left + 12, y + 26, 0xFFAAAAAA, false);
         }
 
+        graphics.drawString(font, "Обнаружено босс-локаций: " + markers.size(),
+            left + 12, top + 222, 0xFFB8C7B8, false);
+        graphics.drawCenteredString(font, "Истории необязательны для прохождения этажей.",
+            width / 2, top + 250, 0xFFBBBBBB);
         graphics.drawCenteredString(font, "M — открыть атлас   •   Esc — закрыть",
-            width / 2, top + 222, 0xFFBBBBBB);
+            width / 2, top + 270, 0xFFBBBBBB);
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private static String difficultyName(AdditionalStoryCatalog.Difficulty difficulty) {
+        return switch (difficulty) {
+            case EASY -> "Лёгкая";
+            case MEDIUM -> "Средняя";
+            case HARD -> "Высокая";
+        };
+    }
+
+    private static String stateName(AdditionalStoryProgress.State state) {
+        return switch (state) {
+            case NOT_STARTED -> "Не начата";
+            case ACTIVE -> "В процессе";
+            case COMPLETED -> "Завершена";
+        };
     }
 
     @Override
