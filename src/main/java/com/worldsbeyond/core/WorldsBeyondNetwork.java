@@ -1,5 +1,6 @@
 package com.worldsbeyond.core;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -141,11 +142,6 @@ public final class WorldsBeyondNetwork {
                         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                             "Не удалось разместить начало истории в безопасном месте. Попробуй ещё раз."));
                     }
-                }
-                /* validated on server; the atlas is refreshed below */
-                if (false) {
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "Эта история уже начата или завершена."));
                 }
                 sendAtlas(player);
             }
