@@ -16,7 +16,7 @@ public final class FloorCatalog {
         }
 
         public boolean isMilestoneFloor(int floor) {
-            return floor == lastFloor;
+            return floor >= 10 && floor <= 100 && floor % 10 == 0;
         }
     }
 
