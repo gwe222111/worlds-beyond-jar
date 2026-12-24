@@ -43,6 +43,19 @@ public final class WorldsBeyondNetwork {
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas()); }
+    private static void sendAtlas(ServerPlayer player) {
+        List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player);
+        String patron = DivineProgress.getPatron(player);
+        DivineCatalog.Deity deity = DivineCatalog.byId(patron);
+        List<AdditionalStoryCatalog.Story> stories =
+            AdditionalStoryCatalog.forFloor(FloorProgress.get(player));
+        List<AdditionalStoryProgress.State> states = stories.stream()
+            .map(story -> AdditionalStoryProgress.get(player, story.id())).toList();
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new AtlasData(markers, deity == null ? "" : deity.name(),
+                DivineProgress.getFavor(player), DivineProgress.getPoints(player),
+                FloorProgress.get(player), stories, states));
+    }
     public static void openDeitySelection(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenDeitySelection());
     }
@@ -55,19 +68,7 @@ public final class WorldsBeyondNetwork {
         private static void handle(RequestAtlas message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) {
-                List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player);
-                String patron = DivineProgress.getPatron(player);
-                DivineCatalog.Deity deity = DivineCatalog.byId(patron);
-                List<AdditionalStoryCatalog.Story> stories =
-                    AdditionalStoryCatalog.forFloor(FloorProgress.get(player));
-                List<AdditionalStoryProgress.State> states = stories.stream()
-                    .map(story -> AdditionalStoryProgress.get(player, story.id())).toList();
-                CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                    new AtlasData(markers, deity == null ? "" : deity.name(),
-                        DivineProgress.getFavor(player), DivineProgress.getPoints(player),
-                        FloorProgress.get(player), stories, states));
-            }
+            if (player != null) sendAtlas(player);
             context.setPacketHandled(true);
         }
     }
@@ -125,7 +126,7 @@ public final class WorldsBeyondNetwork {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "Эта история уже начата или завершена."));
                 }
-                requestAtlas();
+                sendAtlas(player);
             }
             context.setPacketHandled(true);
         }
