@@ -56,25 +56,27 @@ public final class WorldsBeyond {
                 .then(Commands.literal("enter")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        ServerLevel floorOne = player.getServer().getLevel(FloorOneDimension.FLOOR_ONE);
-                        if (floorOne == null) {
+                        int floor = FloorProgress.get(player);
+                        ServerLevel targetFloor = player.getServer().getLevel(
+                            FloorOneDimension.keyForFloor(floor));
+                        if (targetFloor == null) {
                             ctx.getSource().sendFailure(Component.literal(
-                                "Измерение первого этажа не загружено. Проверь datapack мода."
+                                "Измерение этажа " + floor + " не загружено. Проверь файлы измерений мода."
                             ));
                             return 0;
                         }
 
-                        FloorOneDimension.prepareSpawn(floorOne);
-                        FloorProgress.set(player, 1);
-                        BlockPos naturalSpawn = floorOne.getSharedSpawnPos();
-                        int surfaceY = floorOne.getHeight(
+                        FloorOneDimension.prepareSpawn(targetFloor);
+                        BlockPos naturalSpawn = targetFloor.getSharedSpawnPos();
+                        int surfaceY = targetFloor.getHeight(
                             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                             naturalSpawn.getX(), naturalSpawn.getZ());
-                        player.teleportTo(floorOne, naturalSpawn.getX() + 0.5D, surfaceY + 1.0D,
+                        player.teleportTo(targetFloor, naturalSpawn.getX() + 0.5D, surfaceY + 1.0D,
                             naturalSpawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
-                        AdditionalStorySite.ensureFloor(floorOne, 1);
+                        AdditionalStorySite.ensureFloor(targetFloor, floor);
                         player.sendSystemMessage(Component.literal(
-                            "Ты прибыл на этаж 1/100. Здесь лесная зона с обычной сменой погоды."
+                            "Ты прибыл на этаж " + floor + "/100. " + FloorCatalog.getZone(floor).title()
+                                + ". " + FloorCatalog.getZone(floor).terrain()
                         ));
                         return 1;
                     })
@@ -179,7 +181,7 @@ public final class WorldsBeyond {
                             spawn.getY() + 1.0D, spawn.getZ() + 0.5D,
                             java.util.Set.of(), player.getYRot(), player.getXRot());
                         player.sendSystemMessage(Component.literal(
-                            "Ты покинул этаж 1. Прогресс сохранён."
+                            "Ты покинул этаж " + FloorProgress.get(player) + ". Прогресс сохранён."
                         ));
                         return 1;
                     })
