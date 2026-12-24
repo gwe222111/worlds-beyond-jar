@@ -191,12 +191,12 @@ public final class WorldsBeyondNetwork {
             }
             String patron = buf.readUtf(128);
             int favor = buf.readVarInt(), points = buf.readVarInt(), floor = buf.readVarInt();
-            int storyCount = Math.min(buf.readVarInt(), 3);
+            int storyCount = Math.min(buf.readVarInt(), 5);
             List<AdditionalStoryCatalog.Story> stories = new ArrayList<>();
             List<AdditionalStoryProgress.State> states = new ArrayList<>();
             for (int i = 0; i < storyCount; i++) {
                 String id = buf.readUtf(96); int storyFloor = buf.readVarInt();
-                int difficulty = Math.max(0, Math.min(2, buf.readVarInt()));
+                int difficulty = Math.max(0, Math.min(3, buf.readVarInt()));
                 stories.add(new AdditionalStoryCatalog.Story(id, storyFloor,
                     AdditionalStoryCatalog.Difficulty.values()[difficulty], buf.readUtf(128),
                     buf.readUtf(256), buf.readUtf(256), buf.readUtf(256)));
