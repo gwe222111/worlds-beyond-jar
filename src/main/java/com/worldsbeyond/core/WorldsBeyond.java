@@ -1,6 +1,7 @@
 package com.worldsbeyond.core;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
@@ -13,12 +14,14 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod(WorldsBeyond.MOD_ID)
 public final class WorldsBeyond {
     public static final String MOD_ID = "worldsbeyond";
 
     public WorldsBeyond() {
+        WorldsBeyondItems.register(FMLJavaModLoadingContext.get().getModEventBus());
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -58,6 +61,38 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("wallet")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal(CurrencyWallet.describe(player)), false);
+                        return 1;
+                    })
+                )
+                .then(Commands.literal("quests")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        int floor = FloorProgress.get(player);
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal(QuestCatalog.describeAt(floor)), false);
+                        return 1;
+                    })
+                )
+                .then(Commands.literal("map")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal(AtlasDiscovery.describe(player)), false);
+                        return 1;
+                    })
+                )
+                .then(Commands.literal("bosses")
+                    .executes(ctx -> {
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal(BossCatalog.describe()), false);
+                        return 1;
+                    })
+                )
                 .then(Commands.literal("leave")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -94,6 +129,40 @@ public final class WorldsBeyond {
                                     ));
                                     return 1;
                                 })
+                            )
+                        )
+                    )
+                    .then(Commands.literal("revealboss")
+                        .then(Commands.argument("player", EntityArgument.player())
+                            .then(Commands.argument("id", StringArgumentType.word())
+                                .then(Commands.argument("x", IntegerArgumentType.integer())
+                                    .then(Commands.argument("y", IntegerArgumentType.integer())
+                                        .then(Commands.argument("z", IntegerArgumentType.integer())
+                                            .executes(ctx -> {
+                                                ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                                                String id = StringArgumentType.getString(ctx, "id");
+                                                BossCatalog.Boss boss = BossCatalog.byId(id);
+                                                if (boss == null) {
+                                                    ctx.getSource().sendFailure(Component.literal("Неизвестный ID босса: " + id));
+                                                    return 0;
+                                                }
+                                                int x = IntegerArgumentType.getInteger(ctx, "x");
+                                                int y = IntegerArgumentType.getInteger(ctx, "y");
+                                                int z = IntegerArgumentType.getInteger(ctx, "z");
+                                                boolean added = AtlasDiscovery.discover(target,
+                                                    new AtlasDiscovery.Marker(id, boss.name(), boss.floor(),
+                                                        target.level().dimension().location().toString(),
+                                                        x, y, z, boss.kind().name()));
+                                                ctx.getSource().sendSuccess(
+                                                    () -> Component.literal(added
+                                                        ? "Метка " + boss.name() + " добавлена в атлас игрока."
+                                                        : "Эта босс-локация уже открыта в атласе."),
+                                                    true);
+                                                return 1;
+                                            })
+                                        )
+                                    )
+                                )
                             )
                         )
                     )
