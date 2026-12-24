@@ -15,6 +15,16 @@ public final class ExplorerAtlasItem extends Item {
     }
 
     @Override
+    public void appendHoverText(ItemStack stack, Level level, java.util.List<net.minecraft.network.chat.Component> tooltip,
+                                net.minecraft.world.item.TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        for (int line = 1; line <= 3; line++) {
+            tooltip.add(net.minecraft.network.chat.Component.translatable(
+                "item.worldsbeyond.explorer_atlas.tooltip." + line));
+        }
+    }
+
+    @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
