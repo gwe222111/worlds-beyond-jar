@@ -21,7 +21,7 @@ public final class BossArenaSite {
         BossCatalog.Boss boss = BossCatalog.forFloor(floor).stream().findFirst().orElse(null);
         if (boss == null) return;
         BlockPos origin = locate(level, boss);
-        if (origin != null && !level.getBlockState(origin).is(marker(floor))) {
+        if (origin != null && !level.getBlockState(origin).is(marker(floor).getBlock())) {
             build(level, origin, floor);
         }
     }
