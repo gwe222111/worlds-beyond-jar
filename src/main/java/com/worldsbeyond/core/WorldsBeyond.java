@@ -182,6 +182,15 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("bossplan")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        int floor = FloorProgress.get(player);
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal(BossModPlan.describe(floor)), false);
+                        return 1;
+                    })
+                )
                 .then(Commands.literal("leave")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
