@@ -9,7 +9,7 @@ public final class TalentBookCatalog {
 
     private static final List<TalentBook> BOOKS = List.of(
         new TalentBook("round_table", "Книга талантов Рыцарей Круглого стола",
-            "round_table", "B",
+            "round_table", "D",
             "Усиление длинного меча; улучшение боя мечом и щитом; повышенная устойчивость при блокировании.",
             "Клятва круглого стола",
             "Временная стойка: следующий обмен ударами усиливает рубящий удар и укрепляет блок щитом.")
