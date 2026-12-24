@@ -3,14 +3,14 @@ package com.worldsbeyond.core;
 import java.util.List;
 
 /**
- * Central catalogue for the 100-floor campaign.
- * Boss names are candidate rosters; entity registry IDs are verified separately
- * against the exact mod jars before automatic spawning is enabled.
+ * The campaign's approved floor-to-mod plan.
+ * This is planning metadata: it does not yet spawn bosses or prove that every
+ * listed entity exists in the user's exact mod versions.
  */
 public final class FloorCatalog {
     public record Zone(int firstFloor, int lastFloor, String title,
-                       String terrain, String bossMod, String bossRoster,
-                       boolean eternalWinter) {
+                       String terrain, List<String> bossMods,
+                       String bossPlan, boolean eternalWinter) {
         public boolean contains(int floor) {
             return floor >= firstFloor && floor <= lastFloor;
         }
@@ -21,28 +21,50 @@ public final class FloorCatalog {
     }
 
     private static final List<Zone> ZONES = List.of(
-        new Zone(1, 10, "Лесные и горные территории", "Леса, холмы и горные массивы SRTG",
-            "Mowzie's Mobs", "Ferrous Wroughtnaut, Frostmaw, Umvuthi, Tongbi", false),
-        new Zone(11, 20, "Пустыни и древние руины", "Пустыни, каньоны и руины",
-            "Eternal Tales", "Unahzaal, Grotesterk / Stormtiger, Ice Dragon, Ekatebrina, Rock-Blaze, Nyetet / Fallen Titan", false),
-        new Zone(21, 30, "Ледяные земли", "Снежные горы, ледяные пещеры и вечная зима",
-            "Alex's Caves", "Tremorzilla, Luxtructosaurus, Forsaken, Magnetron", true),
-        new Zone(31, 40, "Тропические острова", "Джунгли, острова и влажные пещеры",
-            "EEEAB's Mobs", "Corpse Warlock, Realmwarden, Relic Annihilator, The Immortal", false),
-        new Zone(41, 50, "Земли фракций", "Территории и крепости Dungeons and Combat",
-            "Block Factory's Bosses", "Underworld Knight, Yeti, Infernal Dragon, Sandworm", false),
-        new Zone(51, 60, "Подземные владения", "Подземелья и территории других модов",
-            "L_Ender's Cataclysm", "Netherite Monstrosity, Ender Guardian, Harbinger, Ancient Remnant", false),
-        new Zone(61, 70, "Опасные континенты", "Самые суровые континенты SRTG",
-            "Eternal Tales", "Unahzaal, Grotesterk / Stormtiger, Ice Dragon, Ekatebrina, Rock-Blaze, Nyetet / Fallen Titan", false),
-        new Zone(71, 80, "Царства катаклизмов", "Арены и владения боссов Cataclysm",
-            "L_Ender's Cataclysm", "Ignis, Leviathan, Scylla, Maledictus", false),
-        new Zone(81, 90, "Предел силы", "Усиленные арены и смешанные биомы",
-            "Разные моды", "Сильнейшие боссы Mowzie's Mobs, Eternal Tales, Alex's Caves, EEEAB's Mobs и Cataclysm", false),
-        new Zone(91, 99, "Легендарные испытания", "Испытательные арены и уникальные измерения",
-            "Worlds Beyond", "Уникальные усиленные противники", false),
-        new Zone(100, 100, "Последний этаж", "Финальная арена Worlds Beyond",
-            "Worlds Beyond / Eternal Tales", "Unahzaal или собственный финальный босс", false)
+        new Zone(1, 10, "Лесные и горные территории",
+            "Леса, холмы и горные массивы SRTG",
+            List.of("Mowzie's Mobs", "Eternal Tales", "Dungeons and Combat"),
+            "Боссы и мини-боссы всех трёх модов по тематике локаций", false),
+        new Zone(11, 20, "Пустыни и древние руины",
+            "Пустыни, каньоны и руины",
+            List.of("Ice and Fire", "L_Ender's Cataclysm", "Eternal Tales"),
+            "Драконы, стражи руин и боссы пустынных арен", false),
+        new Zone(21, 30, "Ледяные земли",
+            "Снежные горы, ледяные пещеры и вечная зима",
+            List.of("Alex's Caves", "Mowzie's Mobs", "EEEAB's Mobs"),
+            "Ледяные и подземные боссы; постоянная зимняя погода", true),
+        new Zone(31, 40, "Тропические острова",
+            "Джунгли, острова и влажные пещеры",
+            List.of("Dungeons and Combat", "Block Factory's Bosses", "L_Ender's Cataclysm"),
+            "Боссы фракций, островных арен и скрытых подземелий", false),
+        new Zone(41, 50, "Земли древних цивилизаций",
+            "Территории, острова, пещеры и руины",
+            List.of("Eternal Tales", "Ice and Fire", "Alex's Caves"),
+            "Смешанные тематические боссы трёх модов", false),
+        new Zone(51, 60, "Подземные владения",
+            "Подземелья и территории других модов",
+            List.of("L_Ender's Cataclysm", "EEEAB's Mobs", "Mowzie's Mobs"),
+            "Боссы глубоких подземелий и охранники сокровищ", false),
+        new Zone(61, 70, "Опасные континенты",
+            "Самые суровые континенты SRTG",
+            List.of("Block Factory's Bosses", "Eternal Tales", "Ice and Fire"),
+            "Сильные боссы открытых континентов и древних логовищ", false),
+        new Zone(71, 80, "Царства катаклизмов",
+            "Опасные биомы, арены и владения боссов",
+            List.of("Alex's Caves", "L_Ender's Cataclysm", "Dungeons and Combat"),
+            "Боссы арен, катакомб и опасных территорий", false),
+        new Zone(81, 90, "Предел силы",
+            "Усиленные арены и смешанные биомы",
+            List.of("Все поддерживаемые моды"),
+            "Усиленные версии сильнейших боссов разных модов", false),
+        new Zone(91, 99, "Легендарные испытания",
+            "Испытательные арены и уникальные измерения",
+            List.of("Все поддерживаемые моды"),
+            "Самые сильные боссы всех модов и особые испытания", false),
+        new Zone(100, 100, "Последний этаж",
+            "Финальная арена Worlds Beyond",
+            List.of("Worlds Beyond"),
+            "Финальный уникальный босс Worlds Beyond", false)
     );
 
     private FloorCatalog() {}
@@ -58,12 +80,13 @@ public final class FloorCatalog {
     public static String describe(int floor) {
         Zone zone = getZone(floor);
         String milestone = zone.isMilestoneFloor(floor)
-            ? " Да — это боссовой этаж зоны."
-            : " Следующий боссовой этаж зоны: " + zone.lastFloor() + ".";
+            ? " Это последний этаж данной зоны."
+            : " Боссовой рубеж зоны: этаж " + zone.lastFloor() + ".";
         return "Зона: " + zone.title()
             + " (" + zone.firstFloor() + "–" + zone.lastFloor() + "). "
             + "Местность: " + zone.terrain() + ". "
-            + "Боссы: " + zone.bossMod() + " — " + zone.bossRoster() + "."
+            + "Моды: " + String.join(", ", zone.bossMods()) + ". "
+            + "План боссов: " + zone.bossPlan() + "."
             + (zone.eternalWinter() ? " Здесь действует вечная зима." : "")
             + milestone;
     }
