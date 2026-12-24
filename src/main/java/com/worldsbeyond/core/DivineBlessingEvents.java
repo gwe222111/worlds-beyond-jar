@@ -1,0 +1,84 @@
+package com.worldsbeyond.core;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Server-side passive patron blessings. All effects are vanilla-safe and need no optional mod. */
+@Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
+public final class DivineBlessingEvents {
+    private DivineBlessingEvents() {}
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
+        if (player.tickCount % 100 != 0 || !DivineProgress.hasPatron(player)) return;
+
+        DivineCatalog.Deity deity = DivineCatalog.byId(DivineProgress.getPatron(player));
+        if (deity == null) return;
+        int favor = DivineProgress.getFavor(player);
+        int amplifier = favor >= 1500 ? 1 : 0;
+        applyFocus(player, deity.focus(), amplifier);
+        applySignature(player, deity.id(), amplifier);
+    }
+
+    private static void applyFocus(ServerPlayer player, DivineCatalog.Focus focus, int amplifier) {
+        switch (focus) {
+            case COMBAT -> give(player, MobEffects.DAMAGE_BOOST, 120, amplifier);
+            case MAGIC -> give(player, MobEffects.DIG_SPEED, 120, amplifier);
+            case DEFENSE -> give(player, MobEffects.DAMAGE_RESISTANCE, 120, amplifier);
+            case RECOVERY -> give(player, MobEffects.REGENERATION, 120, 0);
+            case EXPLORATION -> give(player, MobEffects.MOVEMENT_SPEED, 120, amplifier);
+            case ELEMENTAL -> give(player, MobEffects.FIRE_RESISTANCE, 120, 0);
+            case BALANCED -> {
+                give(player, MobEffects.DAMAGE_RESISTANCE, 120, 0);
+                give(player, MobEffects.MOVEMENT_SPEED, 120, 0);
+            }
+        }
+    }
+
+    private static void applySignature(ServerPlayer player, String id, int amplifier) {
+        switch (id) {
+            case "zeus", "thor", "perun", "raijin" ->
+                give(player, MobEffects.DAMAGE_BOOST, 120, amplifier);
+            case "athena", "vishnu", "jade_emperor", "anubis" ->
+                give(player, MobEffects.ABSORPTION, 120, amplifier);
+            case "poseidon", "dragon_king", "tlaloc", "tangaroa" ->
+                give(player, MobEffects.WATER_BREATHING, 120, 0);
+            case "apollo", "amaterasu", "ra", "dazhbog", "shamash" ->
+                give(player, MobEffects.NIGHT_VISION, 120, 0);
+            case "hermes", "loki", "sun_wukong", "fuujin", "stribog" ->
+                give(player, MobEffects.JUMP, 120, amplifier);
+            case "hephaestus", "svarog", "pele", "huitzilopochtli" ->
+                give(player, MobEffects.FIRE_RESISTANCE, 120, 0);
+            case "odin", "thoth", "enki", "hecate", "shiva" ->
+                give(player, MobEffects.LUCK, 120, 0);
+            case "freya", "isis", "mokosh", "dagda", "tane" ->
+                give(player, MobEffects.REGENERATION, 120, 0);
+            case "heimdall", "baldr", "sobek" ->
+                give(player, MobEffects.DAMAGE_RESISTANCE, 120, amplifier);
+            case "cernunnos", "quetzalcoatl" ->
+                give(player, MobEffects.SLOW_FALLING, 120, 0);
+            default -> { }
+        }
+    }
+
+    private static void give(ServerPlayer player, MobEffect effect, int duration, int amplifier) {
+        player.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, true));
+    }
+
+    /** Defeating hostile creatures earns a small amount of favor; no client packet can award it. */
+    @SubscribeEvent
+    public static void onHostileKilled(LivingDeathEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof Monster)) return;
+        if (!DivineProgress.hasPatron(player)) return;
+        DivineProgress.addFavor(player, 1);
+    }
+}
