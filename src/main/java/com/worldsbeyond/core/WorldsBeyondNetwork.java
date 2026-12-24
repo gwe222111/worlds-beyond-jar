@@ -27,7 +27,8 @@ public final class WorldsBeyondNetwork {
 
     public static void register() {
         CHANNEL.messageBuilder(RequestAtlas.class, packetId++)
-            .encoder((msg, buf) -> {}).decoder(buf -> new RequestAtlas())
+            .encoder((msg, buf) -> buf.writeVarInt(msg.floor()))
+            .decoder(buf -> new RequestAtlas(buf.readVarInt()))
             .consumerMainThread(RequestAtlas::handle).add();
         CHANNEL.messageBuilder(AtlasData.class, packetId++)
             .encoder(AtlasData::encode).decoder(AtlasData::decode)
@@ -43,20 +44,25 @@ public final class WorldsBeyondNetwork {
             .consumerMainThread(StartAdditionalStory::handle).add();
     }
 
-    public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas()); }
-    private static void sendAtlas(ServerPlayer player) {
-        MainStorySite.ensure(player, FloorProgress.get(player));
-        List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player);
+    public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
+    public static void requestAtlasFloor(int floor) {
+        CHANNEL.sendToServer(new RequestAtlas(Math.max(1, Math.min(100, floor))));
+    }
+    private static void sendAtlas(ServerPlayer player, int requestedFloor) {
+        int viewedFloor = requestedFloor < 1 ? FloorProgress.get(player)
+            : Math.max(1, Math.min(100, requestedFloor));
+        List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player).stream()
+            .filter(marker -> marker.floor() == viewedFloor).toList();
         String patron = DivineProgress.getPatron(player);
         DivineCatalog.Deity deity = DivineCatalog.byId(patron);
         List<AdditionalStoryCatalog.Story> stories =
-            AdditionalStoryCatalog.forFloor(FloorProgress.get(player));
+            AdditionalStoryCatalog.forFloor(viewedFloor);
         List<AdditionalStoryProgress.State> states = stories.stream()
             .map(story -> AdditionalStoryProgress.get(player, story.id())).toList();
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new AtlasData(markers, deity == null ? "" : deity.name(),
                 DivineProgress.getFavor(player), DivineProgress.getPoints(player),
-                FloorProgress.get(player), stories, states));
+                viewedFloor, stories, states));
     }
     public static void openDeitySelection(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenDeitySelection());
@@ -66,11 +72,11 @@ public final class WorldsBeyondNetwork {
         CHANNEL.sendToServer(new StartAdditionalStory(id));
     }
 
-    private record RequestAtlas() {
+    private record RequestAtlas(int floor) {
         private static void handle(RequestAtlas message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) sendAtlas(player);
+            if (player != null) sendAtlas(player, message.floor());
             context.setPacketHandled(true);
         }
     }
@@ -144,7 +150,7 @@ public final class WorldsBeyondNetwork {
                             "Не удалось разместить начало истории в безопасном месте. Попробуй ещё раз."));
                     }
                 }
-                sendAtlas(player);
+                sendAtlas(player, FloorProgress.get(player));
             }
             context.setPacketHandled(true);
         }
