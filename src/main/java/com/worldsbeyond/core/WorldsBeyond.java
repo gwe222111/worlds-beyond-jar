@@ -53,7 +53,7 @@ public final class WorldsBeyond {
                         player.teleportTo(floorOne, 0.5D, 101.0D, 0.5D,
                             java.util.Set.of(), 0.0F, 0.0F);
                         player.sendSystemMessage(Component.literal(
-                            "Ты прибыл на этаж 1/100. Здесь вечная зима."
+                            "Ты прибыл на этаж 1/100. Здесь лесная зона с обычной сменой погоды."
                         ));
                         return 1;
                     })
