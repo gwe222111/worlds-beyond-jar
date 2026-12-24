@@ -45,6 +45,9 @@ public final class AtlasScreen extends Screen {
     protected void init() {
         int left = width / 2 - 180;
         int top = height / 2 - 145;
+        addRenderableWidget(Button.builder(Component.literal("Книги"),
+            button -> TalentBookScreen.open())
+            .bounds(left + 280, top + 7, 70, 18).build());
         for (int i = 0; i < stories.size() && i < 3; i++) {
             AdditionalStoryCatalog.Story story = stories.get(i);
             AdditionalStoryProgress.State state = storyStates.get(i);
