@@ -48,6 +48,12 @@ public final class AdditionalStorySite {
             int z = spawn.getZ() + (int) Math.round(Math.sin(angle) * distance);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos origin = new BlockPos(x, y, z);
+            for (int dy = -3; dy <= 3; dy++) {
+                BlockPos possibleLectern = origin.offset(0, dy, 0);
+                if (level.getBlockState(possibleLectern).is(Blocks.LECTERN)) {
+                    return possibleLectern.below();
+                }
+            }
             if (!level.getWorldBorder().isWithinBounds(origin)) continue;
             if (!level.getBlockState(origin).isAir()
                 || !level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), Direction.UP)) continue;
