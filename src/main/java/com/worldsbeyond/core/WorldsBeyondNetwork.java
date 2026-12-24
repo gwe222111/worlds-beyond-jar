@@ -119,10 +119,31 @@ public final class WorldsBeyondNetwork {
                 if (story == null || story.floor() != FloorProgress.get(player)) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "Эта история недоступна на текущем этаже."));
-                } else if (AdditionalStoryProgress.start(player, message.id())) {
+                } else if (AdditionalStoryProgress.get(player, message.id())
+                    == AdditionalStoryProgress.State.ACTIVE) {
+                    BlockPos existingSite = AdditionalStorySite.create(player, story);
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "Начата история: " + story.title() + ". " + story.objective()));
+                        existingSite == null ? "Не удалось найти безопасное место для начала истории."
+                            : "История уже начата. Место начала отмечено в Атласе: "
+                                + existingSite.getX() + ", " + existingSite.getY() + ", " + existingSite.getZ()));
+                } else if (AdditionalStoryProgress.get(player, message.id())
+                    == AdditionalStoryProgress.State.COMPLETED) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "Эта история уже завершена."));
                 } else {
+                    BlockPos site = AdditionalStorySite.create(player, story);
+                    if (site != null && AdditionalStoryProgress.start(player, message.id())) {
+                        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "История начата: " + story.title() + ". Найди отмеченную в Атласе случайно размещённую точку "
+                                + "и взаимодействуй с кафедрой. " + story.objective()
+                                + " Координаты: " + site.getX() + ", " + site.getY() + ", " + site.getZ()));
+                    } else {
+                        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                            "Не удалось разместить начало истории в безопасном месте. Попробуй ещё раз."));
+                    }
+                }
+                /* validated on server; the atlas is refreshed below */
+                if (false) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "Эта история уже начата или завершена."));
                 }
