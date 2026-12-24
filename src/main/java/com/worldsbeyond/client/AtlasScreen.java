@@ -56,14 +56,14 @@ public final class AtlasScreen extends Screen {
             button -> TalentBookScreen.open())
             .bounds(left + 438, top + 8, 72, 20).build());
 
-        for (int i = 0; i < stories.size() && i < 3; i++) {
+        for (int i = 0; i < stories.size() && i < 5; i++) {
             AdditionalStoryCatalog.Story story = stories.get(i);
             AdditionalStoryProgress.State state = storyStates.get(i);
             String label = state == AdditionalStoryProgress.State.COMPLETED ? "Готово"
                 : state == AdditionalStoryProgress.State.ACTIVE ? "Продолжить" : "Начать";
             addRenderableWidget(Button.builder(Component.literal(label),
                 button -> WorldsBeyondNetwork.startAdditionalStory(story.id()))
-                .bounds(left + 426, top + 112 + i * 65, 82, 20).build());
+                .bounds(left + 426, top + 112 + i * 39, 82, 20).build());
         }
     }
 
@@ -104,14 +104,15 @@ public final class AtlasScreen extends Screen {
 
         int panelX = left + 272;
         graphics.drawString(font, "Дополнительные истории", panelX, top + 65, 0xFFE7D8A5, false);
-        for (int i = 0; i < stories.size() && i < 3; i++) {
+        for (int i = 0; i < stories.size() && i < 5; i++) {
             AdditionalStoryCatalog.Story story = stories.get(i);
             AdditionalStoryProgress.State state = storyStates.get(i);
-            int y = top + 88 + i * 65;
+            int y = top + 88 + i * 39;
             int color = switch (story.difficulty()) {
                 case EASY -> 0xFF83D58B;
                 case MEDIUM -> 0xFFFFD166;
                 case HARD -> 0xFFFF7777;
+                case VERY_HARD -> 0xFFCE66FF;
             };
             graphics.drawString(font, story.title() + " — " + difficultyName(story.difficulty()),
                 panelX, y, color, false);
@@ -154,6 +155,7 @@ public final class AtlasScreen extends Screen {
             case EASY -> "Лёгкая";
             case MEDIUM -> "Средняя";
             case HARD -> "Высокая";
+            case VERY_HARD -> "Очень высокая";
         };
     }
 
