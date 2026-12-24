@@ -1,0 +1,26 @@
+package com.worldsbeyond.core;
+
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID, value = Dist.CLIENT)
+public final class ClientKeyHandler {
+    private ClientKeyHandler() {}
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+
+        Minecraft minecraft = Minecraft.getInstance();
+        if (ClientKeyBindings.SHOW_FLOOR.consumeClick()
+            && minecraft.player != null
+            && minecraft.getConnection() != null) {
+            minecraft.getConnection().sendCommand("worldsbeyond floor");
+        }
+    }
+}
