@@ -92,18 +92,29 @@ public final class AtlasScreen extends Screen {
             graphics.drawString(font, "Статус: " + stateName(state), left + 12, y + 26, 0xFFAAAAAA, false);
         }
 
+        AtlasDiscovery.Marker mainStory = markers.stream()
+            .filter(marker -> marker.floor() == floor && marker.kind().equals("MAIN_STORY"))
+            .findFirst().orElse(null);
+        if (mainStory == null) {
+            graphics.drawString(font, "Основной сюжет: место начала ещё не найдено.",
+                left + 12, top + 210, 0xFFFFD56A, false);
+        } else {
+            graphics.drawString(font, "Начало основной истории: " + mainStory.x() + ", "
+                + mainStory.y() + ", " + mainStory.z(), left + 12, top + 210,
+                0xFFFFD56A, false);
+        }
         List<AtlasDiscovery.Marker> storySites = markers.stream()
             .filter(marker -> marker.floor() == floor && marker.kind().equals("STORY_SITE"))
             .limit(3).toList();
         if (storySites.isEmpty()) {
-            graphics.drawString(font, "Точки начала историй появятся после выбора истории.",
-                left + 12, top + 218, 0xFFB8C7B8, false);
+            graphics.drawString(font, "Дополнительные истории: места появятся после начала заданий.",
+                left + 12, top + 224, 0xFFB8C7B8, false);
         } else {
-            graphics.drawString(font, "Найденные сюжетные места:", left + 12, top + 212, 0xFFE7D8A5, false);
+            graphics.drawString(font, "Дополнительные сюжетные места:", left + 12, top + 222, 0xFFE7D8A5, false);
             for (int i = 0; i < storySites.size(); i++) {
                 AtlasDiscovery.Marker marker = storySites.get(i);
                 graphics.drawString(font, marker.name() + ": " + marker.x() + ", "
-                    + marker.y() + ", " + marker.z(), left + 12, top + 224 + i * 10,
+                    + marker.y() + ", " + marker.z(), left + 12, top + 233 + i * 9,
                     0xFFB8C7B8, false);
             }
         }
