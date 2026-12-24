@@ -79,9 +79,10 @@ public final class FloorCatalog {
 
     public static String describe(int floor) {
         Zone zone = getZone(floor);
+        int nextMilestone = Math.min(100, ((floor / 10) + 1) * 10);
         String milestone = zone.isMilestoneFloor(floor)
-            ? " Это последний этаж данной зоны."
-            : " Боссовой рубеж зоны: этаж " + zone.lastFloor() + ".";
+            ? " Это рубежный этаж с обязательным боссом."
+            : " Следующий боссовой рубеж: этаж " + nextMilestone + ".";
         return "Зона: " + zone.title()
             + " (" + zone.firstFloor() + "–" + zone.lastFloor() + "). "
             + "Местность: " + zone.terrain() + ". "
