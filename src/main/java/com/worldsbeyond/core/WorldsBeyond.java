@@ -1,0 +1,75 @@
+package com.worldsbeyond.core;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.EntityArgument;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod(WorldsBeyond.MOD_ID)
+public final class WorldsBeyond {
+    public static final String MOD_ID = "worldsbeyond";
+
+    public WorldsBeyond() {
+        MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @SubscribeEvent
+    public void onRegisterCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(
+            Commands.literal("worldsbeyond")
+                .then(Commands.literal("floor")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        int floor = FloorProgress.get(player);
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal("Worlds Beyond: этаж " + floor + " из 100"),
+                            false
+                        );
+                        return 1;
+                    })
+                )
+                .then(Commands.literal("admin")
+                    .requires(source -> source.hasPermission(2))
+                    .then(Commands.literal("setfloor")
+                        .then(Commands.argument("player", EntityArgument.player())
+                            .then(Commands.argument("floor", IntegerArgumentType.integer(1, 100))
+                                .executes(ctx -> {
+                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                                    int floor = IntegerArgumentType.getInteger(ctx, "floor");
+                                    FloorProgress.set(target, floor);
+                                    ctx.getSource().sendSuccess(
+                                        () -> Component.literal("Игроку " + target.getGameProfile().getName()
+                                            + " установлен этаж " + floor + "."),
+                                        true
+                                    );
+                                    target.sendSystemMessage(Component.literal(
+                                        "Твой текущий этаж Worlds Beyond: " + floor + "/100"
+                                    ));
+                                    return 1;
+                                })
+                            )
+                        )
+                    )
+                    .then(Commands.literal("reset")
+                        .then(Commands.argument("player", EntityArgument.player())
+                            .executes(ctx -> {
+                                ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                                FloorProgress.set(target, 1);
+                                ctx.getSource().sendSuccess(
+                                    () -> Component.literal("Прогресс " + target.getGameProfile().getName()
+                                        + " сброшен на этаж 1."),
+                                    true
+                                );
+                                return 1;
+                            })
+                        )
+                    )
+                )
+        );
+    }
+}
