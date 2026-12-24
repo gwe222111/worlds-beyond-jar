@@ -17,6 +17,7 @@ public final class AtlasScreen extends Screen {
     private final List<AdditionalStoryCatalog.Story> stories;
     private final List<AdditionalStoryProgress.State> storyStates;
     private final int floor;
+    private final int highestUnlockedFloor;
     private final String patronName;
     private final int favor;
     private final int points;
@@ -24,7 +25,8 @@ public final class AtlasScreen extends Screen {
     private final int playerZ;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
-                       int floor, int playerX, int playerZ, List<AdditionalStoryCatalog.Story> stories,
+                       int floor, int playerX, int playerZ, int highestUnlockedFloor,
+                       List<AdditionalStoryCatalog.Story> stories,
                        List<AdditionalStoryProgress.State> storyStates) {
         super(Component.literal("Атлас искателя"));
         this.markers = List.copyOf(markers);
@@ -32,6 +34,7 @@ public final class AtlasScreen extends Screen {
         this.favor = favor;
         this.points = points;
         this.floor = Math.max(1, Math.min(100, floor));
+        this.highestUnlockedFloor = Math.max(this.floor, Math.min(100, highestUnlockedFloor));
         this.playerX = playerX;
         this.playerZ = playerZ;
         this.stories = List.copyOf(stories);
@@ -40,10 +43,12 @@ public final class AtlasScreen extends Screen {
 
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
                             int favor, int points, int floor, int playerX, int playerZ,
+                            int highestUnlockedFloor,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         net.minecraft.client.Minecraft.getInstance().setScreen(
-            new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ, stories, storyStates));
+            new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
+                highestUnlockedFloor, stories, storyStates));
     }
 
     @Override
@@ -54,12 +59,26 @@ public final class AtlasScreen extends Screen {
             button -> WorldsBeyondNetwork.requestAtlasFloor(floor - 1))
             .bounds(left + 8, top + 8, 24, 20).build());
         addRenderableWidget(Button.builder(Component.literal("›"),
-            button -> WorldsBeyondNetwork.requestAtlasFloor(floor + 1))
+            button -> WorldsBeyondNetwork.requestAtlasFloor(Math.min(highestUnlockedFloor, floor + 1)))
             .bounds(left + 36, top + 8, 24, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Книги"),
             button -> TalentBookScreen.open())
             .bounds(left + 438, top + 8, 72, 20).build());
 
+        // Ten-by-ten floor index. Locked floors are visible as silhouettes but cannot be opened.
+        int panelX = left + 272;
+        int gridY = top + 82;
+        for (int number = 1; number <= 100; number++) {
+            final int targetFloor = number;
+            int column = (number - 1) % 10;
+            int row = (number - 1) / 10;
+            String label = number == floor ? "◆" + number : Integer.toString(number);
+            Button button = Button.builder(Component.literal(label),
+                click -> WorldsBeyondNetwork.requestAtlasFloor(targetFloor))
+                .bounds(panelX + column * 22, gridY + row * 18, 21, 17).build();
+            button.active = number <= highestUnlockedFloor;
+            addRenderableWidget(button);
+        }
     }
 
     @Override
@@ -82,45 +101,59 @@ public final class AtlasScreen extends Screen {
         }
 
         int mapX = left + 12, mapY = top + 62, mapW = 245, mapH = 242;
-        graphics.fill(mapX, mapY, mapX + mapW, mapY + mapH, 0xFFBDA77A);
-        graphics.fill(mapX + 4, mapY + 4, mapX + mapW - 4, mapY + mapH - 4, 0xFFE0D0A2);
-        for (int i = 1; i < 8; i++) {
-            int gx = mapX + 4 + i * (mapW - 8) / 8;
-            int gz = mapY + 4 + i * (mapH - 8) / 8;
-            graphics.fill(gx, mapY + 4, gx + 1, mapY + mapH - 4, 0x33715B39);
-            graphics.fill(mapX + 4, gz, mapX + mapW - 4, gz + 1, 0x33715B39);
-        }
-        graphics.drawString(font, "Карта этажа • радиус 4096 блоков", mapX + 8, mapY + 8, 0xFF49371F, false);
+        drawFloorMap(graphics, mapX, mapY, mapW, mapH);
         drawMapMarkers(graphics, mapX + 10, mapY + 27, mapW - 20, mapH - 39);
         if (markers.isEmpty()) {
             graphics.drawCenteredString(font, "Исследуй этаж, чтобы открыть места",
                 mapX + mapW / 2, mapY + mapH / 2, 0xFF5C4A31);
         }
+        graphics.drawString(font, "Твоя позиция: " + playerX + ", " + playerZ,
+            mapX + 8, mapY + mapH - 17, 0xFF49371F, false);
 
         int panelX = left + 272;
-        graphics.drawString(font, "Дополнительные истории", panelX, top + 65, 0xFFE7D8A5, false);
-        for (int i = 0; i < stories.size() && i < 5; i++) {
+        graphics.drawString(font, "Этажи Атласа", panelX, top + 65, 0xFFE7D8A5, false);
+        graphics.drawString(font, "Открыто: " + highestUnlockedFloor + "/100",
+            panelX + 142, top + 65, 0xFFB8C7B8, false);
+        graphics.drawString(font, "◆ — выбранный этаж; серые — ещё закрыты",
+            panelX, top + 265, 0xFFBBBBBB, false);
+
+        graphics.drawString(font, "Истории этого этажа", panelX, top + 283, 0xFFE7D8A5, false);
+        int shown = Math.min(3, stories.size());
+        for (int i = 0; i < shown; i++) {
             AdditionalStoryCatalog.Story story = stories.get(i);
             AdditionalStoryProgress.State state = storyStates.get(i);
-            int y = top + 82 + i * 44;
             int color = switch (story.difficulty()) {
                 case EASY -> 0xFF83D58B;
                 case MEDIUM -> 0xFFFFD166;
                 case HARD -> 0xFFFF7777;
                 case VERY_HARD -> 0xFFCE66FF;
             };
-            graphics.drawString(font, story.title() + " • " + typeName(story.type()) + " — " + difficultyName(story.difficulty()),
-                panelX, y, color, false);
-            graphics.drawString(font, story.description(), panelX, y + 14, 0xFFCCCCCC, false);
-            graphics.drawString(font, "Статус: " + stateName(state), panelX, y + 29,
-                0xFFAAAAAA, false);
+            graphics.drawString(font, story.title() + " — " + difficultyName(story.difficulty())
+                + " • " + stateName(state), panelX, top + 297 + i * 12, color, false);
         }
-
-        graphics.drawString(font, "Отметок на карте: " + markers.size(),
-            panelX, top + 310, 0xFFFFD56A, false);
-        graphics.drawCenteredString(font, "Истории необязательны для прохождения этажей.",
-            width / 2, top + 321, 0xFFBBBBBB);
+        if (stories.size() > shown) {
+            graphics.drawString(font, "И ещё " + (stories.size() - shown) + " историй в журнале.",
+                panelX, top + 333, 0xFFBBBBBB, false);
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private void drawFloorMap(GuiGraphics graphics, int x, int y, int w, int h) {
+        int outer = floor <= 10 ? 0xFF6D8150 : floor <= 20 ? 0xFFB88C4F
+            : floor <= 30 ? 0xFF789EAD : floor <= 40 ? 0xFF477A50
+            : floor <= 60 ? 0xFF665B58 : floor <= 80 ? 0xFF77664E
+            : floor <= 90 ? 0xFF66518A : 0xFF8A794E;
+        graphics.fill(x, y, x + w, y + h, 0xFF342B20);
+        graphics.fill(x + 3, y + 3, x + w - 3, y + h - 3, outer);
+        graphics.fill(x + 7, y + 7, x + w - 7, y + h - 7, 0x668D9870);
+        for (int i = 1; i < 8; i++) {
+            int gx = x + 7 + i * (w - 14) / 8;
+            int gz = y + 7 + i * (h - 14) / 8;
+            graphics.fill(gx, y + 7, gx + 1, y + h - 7, 0x33715B39);
+            graphics.fill(x + 7, gz, x + w - 7, gz + 1, 0x33715B39);
+        }
+        graphics.drawString(font, "Карта этажа • радиус 4096 блоков",
+            x + 8, y + 8, 0xFFFFFFFF, false);
     }
 
     private void drawMapMarkers(GuiGraphics graphics, int x, int y, int w, int h) {
@@ -142,17 +175,6 @@ public final class AtlasScreen extends Screen {
         graphics.fill(cx - 1, cz + 5, cx + 2, cz + 8, 0xFFFFD34F);
         graphics.fill(cx - 7, cz - 1, cx - 4, cz + 2, 0xFFFFD34F);
         graphics.fill(cx + 5, cz - 1, cx + 8, cz + 2, 0xFFFFD34F);
-    }
-
-    private static String typeName(AdditionalStoryCatalog.StoryType type) {
-        return switch (type) {
-            case SURVIVORS -> "Выжившие";
-            case MONSTER_HUNT -> "Охота";
-            case DARK_CULT -> "Культ";
-            case DUNGEON -> "Подземелье";
-            case CIVILIZATION -> "Цивилизация";
-            case DIVINE_TRIAL -> "Божественное испытание";
-        };
     }
 
     private static String difficultyName(AdditionalStoryCatalog.Difficulty difficulty) {

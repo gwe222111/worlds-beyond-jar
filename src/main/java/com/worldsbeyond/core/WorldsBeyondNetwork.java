@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -52,8 +52,11 @@ public final class WorldsBeyondNetwork {
     private static void sendAtlas(ServerPlayer player, int requestedFloor) {
         int viewedFloor = requestedFloor < 1 ? FloorProgress.get(player)
             : Math.max(1, Math.min(100, requestedFloor));
+        int highestUnlockedFloor = FloorProgress.getHighestUnlocked(player);
+        viewedFloor = Math.min(viewedFloor, highestUnlockedFloor);
+        final int atlasFloor = viewedFloor;
         List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player).stream()
-            .filter(marker -> marker.floor() == viewedFloor).toList();
+            .filter(marker -> marker.floor() == atlasFloor).toList();
         String patron = DivineProgress.getPatron(player);
         DivineCatalog.Deity deity = DivineCatalog.byId(patron);
         ServerLevel atlasLevel = player.getServer().getLevel(FloorOneDimension.keyForFloor(viewedFloor));
@@ -72,7 +75,7 @@ public final class WorldsBeyondNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new AtlasData(markers, deity == null ? "" : deity.name(),
                 DivineProgress.getFavor(player), DivineProgress.getPoints(player),
-                viewedFloor, mapCenterX, mapCenterZ, stories, states));
+                viewedFloor, mapCenterX, mapCenterZ, highestUnlockedFloor, stories, states));
     }
     public static void openDeitySelection(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenDeitySelection());
@@ -168,7 +171,7 @@ public final class WorldsBeyondNetwork {
 
     public record AtlasData(List<AtlasDiscovery.Marker> markers, String patronName,
                             int favor, int points, int floor, int playerX, int playerZ,
-                            List<AdditionalStoryCatalog.Story> stories,
+                            int highestUnlockedFloor, List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         private static void encode(AtlasData message, FriendlyByteBuf buf) {
             buf.writeVarInt(message.markers().size());
@@ -181,6 +184,7 @@ public final class WorldsBeyondNetwork {
             buf.writeVarInt(message.favor()); buf.writeVarInt(message.points());
             buf.writeVarInt(message.floor());
             buf.writeInt(message.playerX()); buf.writeInt(message.playerZ());
+            buf.writeVarInt(message.highestUnlockedFloor());
             buf.writeVarInt(message.stories().size());
             for (int i = 0; i < message.stories().size(); i++) {
                 AdditionalStoryCatalog.Story story = message.stories().get(i);
@@ -204,6 +208,7 @@ public final class WorldsBeyondNetwork {
             String patron = buf.readUtf(128);
             int favor = buf.readVarInt(), points = buf.readVarInt(), floor = buf.readVarInt();
             int playerX = buf.readInt(), playerZ = buf.readInt();
+            int highestUnlockedFloor = Math.max(1, Math.min(100, buf.readVarInt()));
             int storyCount = Math.min(buf.readVarInt(), 5);
             List<AdditionalStoryCatalog.Story> stories = new ArrayList<>();
             List<AdditionalStoryProgress.State> states = new ArrayList<>();
@@ -219,7 +224,7 @@ public final class WorldsBeyondNetwork {
                 states.add(AdditionalStoryProgress.State.values()[state]);
             }
             return new AtlasData(List.copyOf(markers), patron, favor, points, floor, playerX, playerZ,
-                List.copyOf(stories), List.copyOf(states));
+                highestUnlockedFloor, List.copyOf(stories), List.copyOf(states));
         }
 
         private static void handle(AtlasData message, Supplier<NetworkEvent.Context> supplier) {
@@ -227,7 +232,8 @@ public final class WorldsBeyondNetwork {
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> com.worldsbeyond.client.AtlasScreen.open(message.markers(),
                     message.patronName(), message.favor(), message.points(), message.floor(),
-                    message.playerX(), message.playerZ(), message.stories(), message.storyStates())));
+                    message.playerX(), message.playerZ(), message.highestUnlockedFloor(),
+                    message.stories(), message.storyStates())));
             context.setPacketHandled(true);
         }
     }
