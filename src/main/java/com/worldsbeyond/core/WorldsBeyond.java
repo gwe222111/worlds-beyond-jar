@@ -72,6 +72,7 @@ public final class WorldsBeyond {
                             naturalSpawn.getX(), naturalSpawn.getZ());
                         player.teleportTo(floorOne, naturalSpawn.getX() + 0.5D, surfaceY + 1.0D,
                             naturalSpawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
+                        AdditionalStorySite.ensureFloor(floorOne, 1);
                         player.sendSystemMessage(Component.literal(
                             "Ты прибыл на этаж 1/100. Здесь лесная зона с обычной сменой погоды."
                         ));
