@@ -152,6 +152,16 @@ public final class BossCatalog {
         return BOSSES.stream().filter(b -> b.id().equals(id)).findFirst().orElse(null);
     }
 
+    public static String describeFloor(int floor) {
+        Boss boss = BOSSES.stream().filter(entry -> entry.floor() == floor).findFirst().orElse(null);
+        if (boss == null) return "Для этажа " + floor + " босс не найден.";
+        return "Главный босс этажа " + floor + ": " + boss.name()
+            + ". Место: " + boss.location()
+            + ". Источник: " + boss.sourceMod()
+            + ". Статус реализации: " + boss.status()
+            + ". ID: " + boss.id();
+    }
+
     public static String describe() {
         StringBuilder text = new StringBuilder("Главные боссы Worlds Beyond (100 этажей):");
         for (Boss boss : BOSSES) {
