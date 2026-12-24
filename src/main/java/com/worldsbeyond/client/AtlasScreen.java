@@ -20,9 +20,11 @@ public final class AtlasScreen extends Screen {
     private final String patronName;
     private final int favor;
     private final int points;
+    private final int playerX;
+    private final int playerZ;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
-                       int floor, List<AdditionalStoryCatalog.Story> stories,
+                       int floor, int playerX, int playerZ, List<AdditionalStoryCatalog.Story> stories,
                        List<AdditionalStoryProgress.State> storyStates) {
         super(Component.literal("Атлас искателя"));
         this.markers = List.copyOf(markers);
@@ -30,16 +32,18 @@ public final class AtlasScreen extends Screen {
         this.favor = favor;
         this.points = points;
         this.floor = Math.max(1, Math.min(100, floor));
+        this.playerX = playerX;
+        this.playerZ = playerZ;
         this.stories = List.copyOf(stories);
         this.storyStates = List.copyOf(storyStates);
     }
 
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points, int floor,
+                            int favor, int points, int floor, int playerX, int playerZ,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         net.minecraft.client.Minecraft.getInstance().setScreen(
-            new AtlasScreen(markers, patronName, favor, points, floor, stories, storyStates));
+            new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ, stories, storyStates));
     }
 
     @Override
@@ -86,7 +90,7 @@ public final class AtlasScreen extends Screen {
             graphics.fill(gx, mapY + 4, gx + 1, mapY + mapH - 4, 0x33715B39);
             graphics.fill(mapX + 4, gz, mapX + mapW - 4, gz + 1, 0x33715B39);
         }
-        graphics.drawString(font, "Карта обнаруженных мест", mapX + 8, mapY + 8, 0xFF49371F, false);
+        graphics.drawString(font, "Карта этажа • радиус 4096 блоков", mapX + 8, mapY + 8, 0xFF49371F, false);
         drawMapMarkers(graphics, mapX + 10, mapY + 27, mapW - 20, mapH - 39);
         if (markers.isEmpty()) {
             graphics.drawCenteredString(font, "Исследуй этаж, чтобы открыть места",
@@ -125,20 +129,24 @@ public final class AtlasScreen extends Screen {
     }
 
     private void drawMapMarkers(GuiGraphics graphics, int x, int y, int w, int h) {
-        if (markers.isEmpty()) return;
-        int minX = markers.stream().mapToInt(AtlasDiscovery.Marker::x).min().orElse(0);
-        int maxX = markers.stream().mapToInt(AtlasDiscovery.Marker::x).max().orElse(0);
-        int minZ = markers.stream().mapToInt(AtlasDiscovery.Marker::z).min().orElse(0);
-        int maxZ = markers.stream().mapToInt(AtlasDiscovery.Marker::z).max().orElse(0);
+        final double radius = 4096.0D;
         for (AtlasDiscovery.Marker marker : markers) {
-            double nx = maxX == minX ? 0.5D : (marker.x() - minX) / (double) (maxX - minX);
-            double nz = maxZ == minZ ? 0.5D : (marker.z() - minZ) / (double) (maxZ - minZ);
-            int px = x + 5 + (int) Math.round(nx * (w - 10));
-            int pz = y + 5 + (int) Math.round(nz * (h - 10));
+            double dx = marker.x() - playerX;
+            double dz = marker.z() - playerZ;
+            if (Math.abs(dx) > radius || Math.abs(dz) > radius) continue;
+            int px = x + w / 2 + (int) Math.round((dx / radius) * (w / 2 - 5));
+            int pz = y + h / 2 + (int) Math.round((dz / radius) * (h / 2 - 5));
             int color = marker.kind().equals("MAIN_STORY") ? 0xFF9A2D25
                 : marker.kind().equals("STORY_SITE") ? 0xFF285B9A : 0xFF59442B;
             graphics.fill(px - 3, pz - 3, px + 4, pz + 4, color);
         }
+        int cx = x + w / 2;
+        int cz = y + h / 2;
+        graphics.fill(cx - 4, cz - 4, cx + 5, cz + 5, 0xFFFFD34F);
+        graphics.fill(cx - 1, cz - 7, cx + 2, cz - 4, 0xFFFFD34F);
+        graphics.fill(cx - 1, cz + 5, cx + 2, cz + 8, 0xFFFFD34F);
+        graphics.fill(cx - 7, cz - 1, cx - 4, cz + 2, 0xFFFFD34F);
+        graphics.fill(cx + 5, cz - 1, cx + 8, cz + 2, 0xFFFFD34F);
     }
 
     private static String difficultyName(AdditionalStoryCatalog.Difficulty difficulty) {
