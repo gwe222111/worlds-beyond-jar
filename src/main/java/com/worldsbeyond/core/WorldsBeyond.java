@@ -62,6 +62,62 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("deity")
+                    .then(Commands.literal("status")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            String patronId = DivineProgress.getPatron(player);
+                            if (!DivineProgress.hasPatron(player)) {
+                                ctx.getSource().sendSuccess(
+                                    () -> Component.literal("Покровитель ещё не выбран. Выбери бога командой /worldsbeyond deity choose <id>. Каталог: /worldsbeyond deity list"),
+                                    false);
+                            } else {
+                                DivineCatalog.Deity deity = DivineCatalog.byId(patronId);
+                                ctx.getSource().sendSuccess(
+                                    () -> Component.literal("Твой покровитель: " + deity.name()
+                                        + ". Благосклонность: " + DivineProgress.getFavor(player)
+                                        + ". Очки пути: " + DivineProgress.getPoints(player)),
+                                    false);
+                            }
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("list")
+                        .executes(ctx -> {
+                            String list = DivineCatalog.all().stream()
+                                .map(deity -> deity.id() + " — " + deity.name()
+                                    + " (" + deity.pantheon().name() + ")")
+                                .collect(java.util.stream.Collectors.joining(", "));
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal("Доступные боги: " + list), false);
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("choose")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                            .executes(ctx -> {
+                                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                String id = StringArgumentType.getString(ctx, "id");
+                                DivineCatalog.Deity deity = DivineCatalog.byId(id);
+                                if (deity == null) {
+                                    ctx.getSource().sendFailure(Component.literal(
+                                        "Неизвестный бог. Посмотри список: /worldsbeyond deity list"));
+                                    return 0;
+                                }
+                                if (!DivineProgress.choosePatron(player, id)) {
+                                    ctx.getSource().sendFailure(Component.literal(
+                                        "Покровитель уже выбран. Повторный выбор пока недоступен."));
+                                    return 0;
+                                }
+                                ctx.getSource().sendSuccess(
+                                    () -> Component.literal("Ты выбрал покровителя: " + deity.name()
+                                        + ". Его путь развития будет доступен в Атласе искателя."),
+                                    false);
+                                return 1;
+                            })
+                        )
+                    )
+                )
                 .then(Commands.literal("wallet")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
