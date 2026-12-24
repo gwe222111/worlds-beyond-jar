@@ -75,7 +75,7 @@ public final class AdditionalStorySite {
     }
 
     private static void build(ServerLevel level, BlockPos o, AdditionalStoryCatalog.Story story) {
-        Palette p = palette(story.floor());
+        Palette p = palette(story.floor(), story.type());
         int variant = Math.floorMod(story.id().hashCode(), 5);
 
         // A distinct footprint and silhouette for each story entry.
@@ -116,7 +116,32 @@ public final class AdditionalStorySite {
         level.setBlock(o.above(), Blocks.LECTERN.defaultBlockState(), 3);
     }
 
-    private static Palette palette(int floor) {
+    private static Palette palette(int floor, AdditionalStoryCatalog.StoryType type) {
+        if (type == AdditionalStoryCatalog.StoryType.DARK_CULT) {
+            return new Palette(Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(),
+                Blocks.CRYING_OBSIDIAN.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(),
+                Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState());
+        }
+        if (type == AdditionalStoryCatalog.StoryType.DUNGEON) {
+            return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
+                Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Blocks.DEEPSLATE_TILES.defaultBlockState(),
+                Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        }
+        if (type == AdditionalStoryCatalog.StoryType.CIVILIZATION) {
+            return new Palette(Blocks.CUT_SANDSTONE.defaultBlockState(),
+                Blocks.CHISELED_SANDSTONE.defaultBlockState(), Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
+                Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        }
+        if (type == AdditionalStoryCatalog.StoryType.DIVINE_TRIAL) {
+            return new Palette(Blocks.QUARTZ_BLOCK.defaultBlockState(),
+                Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.QUARTZ_PILLAR.defaultBlockState(),
+                Blocks.END_ROD.defaultBlockState(), Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState());
+        }
+        if (type == AdditionalStoryCatalog.StoryType.MONSTER_HUNT) {
+            return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+                Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), Blocks.STONE_BRICKS.defaultBlockState(),
+                Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        }
         if (floor <= 10) return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
             Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
             Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
