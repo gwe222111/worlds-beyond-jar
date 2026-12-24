@@ -109,7 +109,7 @@ public final class AtlasScreen extends Screen {
                 case HARD -> 0xFFFF7777;
                 case VERY_HARD -> 0xFFCE66FF;
             };
-            graphics.drawString(font, story.title() + " — " + difficultyName(story.difficulty()),
+            graphics.drawString(font, story.title() + " • " + typeName(story.type()) + " — " + difficultyName(story.difficulty()),
                 panelX, y, color, false);
             graphics.drawString(font, story.description(), panelX, y + 14, 0xFFCCCCCC, false);
             graphics.drawString(font, "Статус: " + stateName(state), panelX, y + 29,
@@ -142,6 +142,17 @@ public final class AtlasScreen extends Screen {
         graphics.fill(cx - 1, cz + 5, cx + 2, cz + 8, 0xFFFFD34F);
         graphics.fill(cx - 7, cz - 1, cx - 4, cz + 2, 0xFFFFD34F);
         graphics.fill(cx + 5, cz - 1, cx + 8, cz + 2, 0xFFFFD34F);
+    }
+
+    private static String typeName(AdditionalStoryCatalog.StoryType type) {
+        return switch (type) {
+            case SURVIVORS -> "Выжившие";
+            case MONSTER_HUNT -> "Охота";
+            case DARK_CULT -> "Культ";
+            case DUNGEON -> "Подземелье";
+            case CIVILIZATION -> "Цивилизация";
+            case DIVINE_TRIAL -> "Божественное испытание";
+        };
     }
 
     private static String difficultyName(AdditionalStoryCatalog.Difficulty difficulty) {
