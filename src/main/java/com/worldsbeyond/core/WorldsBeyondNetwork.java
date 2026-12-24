@@ -45,6 +45,7 @@ public final class WorldsBeyondNetwork {
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas()); }
     private static void sendAtlas(ServerPlayer player) {
+        MainStorySite.ensure(player, FloorProgress.get(player));
         List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player);
         String patron = DivineProgress.getPatron(player);
         DivineCatalog.Deity deity = DivineCatalog.byId(patron);
