@@ -50,7 +50,7 @@ public final class WorldsBeyond {
 
                         FloorOneDimension.prepareSpawn(floorOne);
                         FloorProgress.set(player, 1);
-                        player.teleportTo(floorOne, 0.5D, 102.0D, 0.5D,
+                        player.teleportTo(floorOne, 0.5D, 101.0D, 0.5D,
                             java.util.Set.of(), 0.0F, 0.0F);
                         player.sendSystemMessage(Component.literal(
                             "Ты прибыл на этаж 1/100. Здесь вечная зима."
