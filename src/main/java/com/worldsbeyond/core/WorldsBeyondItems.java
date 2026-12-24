@@ -87,7 +87,7 @@ public final class WorldsBeyondItems {
     }
 
     private static RegistryObject<Item> artifact(String id) {
-        return ITEMS.register(id, () -> new Item(new Item.Properties().stacksTo(1)));
+        return ITEMS.register(id, () -> new ArtifactItem(id));
     }
 
     public static void register(IEventBus modBus) {
