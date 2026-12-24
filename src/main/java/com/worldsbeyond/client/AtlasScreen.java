@@ -56,15 +56,6 @@ public final class AtlasScreen extends Screen {
             button -> TalentBookScreen.open())
             .bounds(left + 438, top + 8, 72, 20).build());
 
-        for (int i = 0; i < stories.size() && i < 5; i++) {
-            AdditionalStoryCatalog.Story story = stories.get(i);
-            AdditionalStoryProgress.State state = storyStates.get(i);
-            String label = state == AdditionalStoryProgress.State.COMPLETED ? "Готово"
-                : state == AdditionalStoryProgress.State.ACTIVE ? "Продолжить" : "Начать";
-            addRenderableWidget(Button.builder(Component.literal(label),
-                button -> WorldsBeyondNetwork.startAdditionalStory(story.id()))
-                .bounds(left + 426, top + 112 + i * 39, 82, 20).build());
-        }
     }
 
     @Override
