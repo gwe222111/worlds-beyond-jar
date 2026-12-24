@@ -51,6 +51,21 @@ public final class AdditionalStoryCatalog {
         return List.copyOf(stories);
     }
 
+    public static String locationHint(Story story) {
+        int floor = story.floor();
+        if (floor <= 10) return "в лесах, у старых сторожек и среди горных троп";
+        if (floor <= 20) return "в каньонах, пустынных руинах и погребённых храмах";
+        if (floor <= 30) return "в ледяных пещерах, снежных перевалах и заброшенных лагерях";
+        if (floor <= 40) return "на островах, в джунглях и возле древних храмов";
+        if (floor <= 50) return "в крепостях фракций, катакомбах и культовых убежищах";
+        if (floor <= 60) return "в глубоких пещерах, подземных городах и шахтах";
+        if (floor <= 70) return "на опасных континентах, у вулканов и в логовах";
+        if (floor <= 80) return "в логовах чудовищ и на забытых охотничьих аренах";
+        if (floor <= 90) return "у пространственных разломов и искажённых руин";
+        if (floor <= 99) return "в легендарных святилищах и испытательных комплексах";
+        return "в скрытых залах и структурах Первого Архитектора";
+    }
+
     public static Story byId(String id) {
         if (id == null) return null;
         for (int floor = 1; floor <= 100; floor++) {
