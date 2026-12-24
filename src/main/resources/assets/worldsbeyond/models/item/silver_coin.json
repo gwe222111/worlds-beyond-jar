@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/iron_nugget" }
+  "textures": {
+    "layer0": "worldsbeyond:item/silver_coin"
+  }
 }
