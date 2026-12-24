@@ -5,83 +5,168 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.util.RandomSource;
 
-import java.util.List;
-
-/** Creates a small story entry point at a randomized, safe surface position in the current generated terrain. */
+/**
+ * Creates one seed-stable, randomly positioned entry structure for each optional
+ * story on a floor. The structures are shared by everyone in the world; each
+ * player's progress and Atlas discovery remain individual.
+ */
 public final class AdditionalStorySite {
-    private static final String ROOT = "WorldsBeyondStorySites";
     private AdditionalStorySite() {}
 
+    public static void ensureFloor(ServerLevel level, int floor) {
+        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(floor)) {
+            createAtSeededPosition(level, story);
+        }
+    }
+
+    /** Compatibility entry point used by the network handler. */
     public static BlockPos create(ServerPlayer player, AdditionalStoryCatalog.Story story) {
-        ServerLevel level = player.serverLevel();
-        BlockPos existing = storedPosition(player, story.id());
-        if (existing != null && level.dimension().location().toString()
-            .equals(data(player).getString(story.id() + "_dimension"))) return existing;
+        return createAtSeededPosition(player.serverLevel(), story);
+    }
 
+    private static BlockPos createAtSeededPosition(ServerLevel level, AdditionalStoryCatalog.Story story) {
+        BlockPos existing = findSeededPosition(level, story);
+        if (existing == null) return null;
+        if (!level.getBlockState(existing.above()).is(Blocks.LECTERN)) {
+            build(level, existing, story);
+        }
+        return existing.above();
+    }
+
+    private static BlockPos findSeededPosition(ServerLevel level, AdditionalStoryCatalog.Story story) {
+        long seed = level.getSeed() ^ ((long) story.id().hashCode() * 0x9E3779B97F4A7C15L);
+        RandomSource random = RandomSource.create(seed);
+        BlockPos spawn = level.getSharedSpawnPos();
         for (int attempt = 0; attempt < 48; attempt++) {
-            double angle = level.random.nextDouble() * Math.PI * 2.0D;
-            int distance = 72 + level.random.nextInt(145);
-            int x = player.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
-            int z = player.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
-            if (!level.getWorldBorder().isWithinBounds(new BlockPos(x, player.blockPosition().getY(), z))) continue;
-
+            double angle = random.nextDouble() * Math.PI * 2.0D;
+            int distance = 384 + random.nextInt(2049);
+            int x = spawn.getX() + (int) Math.round(Math.cos(angle) * distance);
+            int z = spawn.getZ() + (int) Math.round(Math.sin(angle) * distance);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            BlockPos pos = new BlockPos(x, y, z);
-            if (!level.hasChunkAt(pos) || !level.getBlockState(pos).isAir()
-                || !level.getBlockState(pos.above()).isAir()
-                || !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) continue;
+            BlockPos origin = new BlockPos(x, y, z);
+            if (!level.getWorldBorder().isWithinBounds(origin)) continue;
+            if (!level.getBlockState(origin).isAir()
+                || !level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), Direction.UP)) continue;
 
-            BlockState site = Blocks.LECTERN.defaultBlockState();
-            if (!level.setBlock(pos, site, 3)) continue;
-            CompoundTagAccess.save(player, story.id(), pos, level.dimension().location().toString());
-            AtlasDiscovery.discover(player, new AtlasDiscovery.Marker(
-                story.id() + "_site", "Начало истории: " + story.title(), story.floor(),
-                level.dimension().location().toString(), x, y, z, "STORY_SITE"));
-            return pos;
+            boolean clear = true;
+            for (int dx = -4; dx <= 4 && clear; dx++) {
+                for (int dz = -4; dz <= 4 && clear; dz++) {
+                    for (int dy = 1; dy <= 6; dy++) {
+                        if (!level.getBlockState(origin.offset(dx, dy, dz)).isAir()) {
+                            clear = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (clear) return origin;
         }
         return null;
     }
 
+    private static void build(ServerLevel level, BlockPos o, AdditionalStoryCatalog.Story story) {
+        Palette p = palette(story.floor());
+        int variant = Math.floorMod(story.id().hashCode(), 5);
+
+        // A distinct footprint and silhouette for each story entry.
+        for (int dx = -4; dx <= 4; dx++) {
+            for (int dz = -4; dz <= 4; dz++) {
+                boolean edge = Math.abs(dx) == 4 || Math.abs(dz) == 4;
+                boolean corner = Math.abs(dx) == 4 && Math.abs(dz) == 4;
+                if (variant == 1 && edge && (dx + dz) % 2 == 0) continue;
+                if (variant == 2 && Math.abs(dx) + Math.abs(dz) > 6) continue;
+                level.setBlock(o.offset(dx, 0, dz), corner ? p.trim : edge ? p.trim : p.floor, 3);
+            }
+        }
+
+        int[][] pillars = variant == 3
+            ? new int[][]{{0,-3},{3,0},{0,3},{-3,0}}
+            : new int[][]{{-3,-3},{3,-3},{-3,3},{3,3}};
+        for (int[] pillar : pillars) {
+            for (int dy = 1; dy <= (variant == 4 ? 4 : 3); dy++) {
+                level.setBlock(o.offset(pillar[0], dy, pillar[1]), p.pillar, 3);
+            }
+            level.setBlock(o.offset(pillar[0], variant == 4 ? 5 : 4, pillar[1]), p.light, 3);
+        }
+
+        if (variant == 1) {
+            for (int dx : new int[]{-1, 1}) {
+                for (int dy = 1; dy <= 3; dy++) level.setBlock(o.offset(dx, dy, -4), p.pillar, 3);
+            }
+            level.setBlock(o.offset(0, 3, -4), p.trim, 3);
+        } else if (variant == 2) {
+            for (int dy = 1; dy <= 4; dy++) level.setBlock(o.above(dy), p.pillar, 3);
+            level.setBlock(o.above(5), p.light, 3);
+        } else if (variant == 4) {
+            level.setBlock(o.offset(0, 1, -4), p.trim, 3);
+            level.setBlock(o.offset(0, 2, -4), p.trim, 3);
+        }
+
+        level.setBlock(o, p.seal, 3);
+        level.setBlock(o.above(), Blocks.LECTERN.defaultBlockState(), 3);
+    }
+
+    private static Palette palette(int floor) {
+        if (floor <= 10) return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+            Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
+            Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        if (floor <= 20) return new Palette(Blocks.SANDSTONE.defaultBlockState(),
+            Blocks.CUT_SANDSTONE.defaultBlockState(), Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
+            Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_SANDSTONE.defaultBlockState());
+        if (floor <= 30) return new Palette(Blocks.PACKED_ICE.defaultBlockState(),
+            Blocks.BLUE_ICE.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState(),
+            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        if (floor <= 40) return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+            Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.JUNGLE_LOG.defaultBlockState(),
+            Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        if (floor <= 50) return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
+            Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Blocks.DEEPSLATE_TILES.defaultBlockState(),
+            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        if (floor <= 60) return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
+            Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Blocks.DEEPSLATE_TILES.defaultBlockState(),
+            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        if (floor <= 70) return new Palette(Blocks.BLACKSTONE.defaultBlockState(),
+            Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), Blocks.BASALT.defaultBlockState(),
+            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState());
+        if (floor <= 90) return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
+            Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.POLISHED_BLACKSTONE.defaultBlockState(),
+            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        return new Palette(Blocks.QUARTZ_BRICKS.defaultBlockState(),
+            Blocks.QUARTZ_BLOCK.defaultBlockState(), Blocks.PURPUR_PILLAR.defaultBlockState(),
+            Blocks.END_ROD.defaultBlockState(), Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState());
+    }
+
     public static boolean visit(ServerPlayer player, BlockPos clicked) {
-        for (AdditionalStoryCatalog.Story story :
-            AdditionalStoryCatalog.forFloor(FloorProgress.get(player))) {
-            if (AdditionalStoryProgress.get(player, story.id()) != AdditionalStoryProgress.State.ACTIVE) continue;
-            BlockPos site = storedPosition(player, story.id());
-            if (site == null || !site.equals(clicked)) continue;
-            var tag = data(player);
-            String visitedKey = story.id() + "_visited";
-            if (tag.getBoolean(visitedKey)) return false;
-            tag.putBoolean(visitedKey, true);
+        int floor = FloorProgress.get(player);
+        ServerLevel level = player.serverLevel();
+        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(floor)) {
+            BlockPos base = findSeededPosition(level, story);
+            if (base == null || !base.above().equals(clicked)) continue;
+
+            AdditionalStoryProgress.State state = AdditionalStoryProgress.get(player, story.id());
+            if (state == AdditionalStoryProgress.State.COMPLETED) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Эта история уже завершена: " + story.title()));
+                return true;
+            }
+            if (state == AdditionalStoryProgress.State.NOT_STARTED) {
+                AdditionalStoryProgress.start(player, story.id());
+            }
+            AtlasDiscovery.discover(player, new AtlasDiscovery.Marker(
+                story.id() + "_site", "Начало истории: " + story.title(), story.floor(),
+                level.dimension().location().toString(), clicked.getX(), clicked.getY(),
+                clicked.getZ(), "STORY_SITE"));
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Началась дополнительная история: " + story.title() + ". " + story.objective()));
             return true;
         }
         return false;
     }
 
-    private static BlockPos storedPosition(ServerPlayer player, String id) {
-        var tag = data(player);
-        if (!tag.contains(id + "_x")) return null;
-        return new BlockPos(tag.getInt(id + "_x"), tag.getInt(id + "_y"), tag.getInt(id + "_z"));
-    }
-
-    private static net.minecraft.nbt.CompoundTag data(ServerPlayer player) {
-        var root = player.getPersistentData();
-        if (!root.contains(ROOT, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
-            root.put(ROOT, new net.minecraft.nbt.CompoundTag());
-        }
-        return root.getCompound(ROOT);
-    }
-
-    private static final class CompoundTagAccess {
-        private static void save(ServerPlayer player, String id, BlockPos pos, String dimension) {
-            var tag = data(player);
-            tag.putInt(id + "_x", pos.getX());
-            tag.putInt(id + "_y", pos.getY());
-            tag.putInt(id + "_z", pos.getZ());
-            tag.putString(id + "_dimension", dimension);
-            tag.putBoolean(id + "_visited", false);
-        }
-    }
+    private record Palette(BlockState floor, BlockState trim, BlockState pillar,
+                           BlockState light, BlockState seal) {}
 }
