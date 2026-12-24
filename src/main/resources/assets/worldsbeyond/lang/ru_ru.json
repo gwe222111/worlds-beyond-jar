@@ -1,5 +1,25 @@
 {
   "key.worldsbeyond.show_floor": "Показать текущий этаж",
   "key.worldsbeyond.open_atlas": "Открыть атлас искателя",
-  "key.categories.worldsbeyond": "Worlds Beyond"
+  "key.categories.worldsbeyond": "Worlds Beyond",
+  "item.worldsbeyond.forest_essence": "Эссенция Древнего Леса",
+  "item.worldsbeyond.desert_essence": "Эссенция Песчаного Царя",
+  "item.worldsbeyond.ice_essence": "Ледяная эссенция",
+  "item.worldsbeyond.jungle_essence": "Эссенция Зарослей",
+  "item.worldsbeyond.executioner_essence": "Эссенция Палача",
+  "item.worldsbeyond.deep_essence": "Эссенция Глубин",
+  "item.worldsbeyond.ash_essence": "Эссенция Пепла",
+  "item.worldsbeyond.rift_essence": "Эссенция Разлома",
+  "item.worldsbeyond.archon_essence": "Эссенция Архонта",
+  "item.worldsbeyond.architect_essence": "Эссенция Первого Архитектора",
+  "item.worldsbeyond.forest_heart": "Сердце древнего леса",
+  "item.worldsbeyond.desert_seal": "Печать песчаного царя",
+  "item.worldsbeyond.ice_core": "Ледяное ядро",
+  "item.worldsbeyond.life_seed": "Семя древней жизни",
+  "item.worldsbeyond.executioner_medallion": "Медальон палача",
+  "item.worldsbeyond.deep_heart": "Сердце глубин",
+  "item.worldsbeyond.ash_shard": "Пепельный осколок",
+  "item.worldsbeyond.rift_shard": "Осколок разлома",
+  "item.worldsbeyond.archon_crown": "Корона архонта",
+  "item.worldsbeyond.architect_heart": "Сердце Первого Архитектора"
 }
