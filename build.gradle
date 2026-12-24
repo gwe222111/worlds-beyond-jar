@@ -12,7 +12,7 @@ apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
 apply plugin: 'maven-publish'
 
-version = '0.4.1'
+version = '0.4.2'
 group = 'com.worldsbeyond'
 archivesBaseName = 'worlds-beyond'
 
@@ -39,10 +39,12 @@ minecraft {
 
 repositories {
     mavenCentral()
+    maven { url = 'https://cursemaven.com' }
 }
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.32'
+    implementation fg.deobf('curse.maven:curios-309927:6418456')
 }
 
 tasks.named('processResources', ProcessResources).configure {
