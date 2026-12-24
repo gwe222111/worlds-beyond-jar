@@ -89,12 +89,25 @@ public final class AtlasScreen extends Screen {
             graphics.drawString(font, "Статус: " + stateName(state), left + 12, y + 26, 0xFFAAAAAA, false);
         }
 
-        graphics.drawString(font, "Обнаружено босс-локаций: " + markers.size(),
-            left + 12, top + 222, 0xFFB8C7B8, false);
+        List<AtlasDiscovery.Marker> storySites = markers.stream()
+            .filter(marker -> marker.floor() == floor && marker.kind().equals("STORY_SITE"))
+            .limit(3).toList();
+        if (storySites.isEmpty()) {
+            graphics.drawString(font, "Точки начала историй появятся после выбора истории.",
+                left + 12, top + 218, 0xFFB8C7B8, false);
+        } else {
+            graphics.drawString(font, "Найденные сюжетные места:", left + 12, top + 212, 0xFFE7D8A5, false);
+            for (int i = 0; i < storySites.size(); i++) {
+                AtlasDiscovery.Marker marker = storySites.get(i);
+                graphics.drawString(font, marker.name() + ": " + marker.x() + ", "
+                    + marker.y() + ", " + marker.z(), left + 12, top + 224 + i * 10,
+                    0xFFB8C7B8, false);
+            }
+        }
         graphics.drawCenteredString(font, "Истории необязательны для прохождения этажей.",
-            width / 2, top + 250, 0xFFBBBBBB);
+            width / 2, top + 263, 0xFFBBBBBB);
         graphics.drawCenteredString(font, "M — открыть атлас   •   Esc — закрыть",
-            width / 2, top + 270, 0xFFBBBBBB);
+            width / 2, top + 279, 0xFFBBBBBB);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
