@@ -168,6 +168,15 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("boss")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        int floor = FloorProgress.get(player);
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal(BossCatalog.describeFloor(floor)), false);
+                        return 1;
+                    })
+                )
                 .then(Commands.literal("leave")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
