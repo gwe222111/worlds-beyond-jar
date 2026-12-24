@@ -55,6 +55,15 @@ public final class WorldsBeyondNetwork {
             .filter(marker -> marker.floor() == viewedFloor).toList();
         String patron = DivineProgress.getPatron(player);
         DivineCatalog.Deity deity = DivineCatalog.byId(patron);
+        ServerLevel atlasLevel = player.getServer().getLevel(FloorOneDimension.keyForFloor(viewedFloor));
+        BlockPos mapCenter = atlasLevel == null ? BlockPos.ZERO
+            : atlasLevel.getSharedSpawnPos();
+        int mapCenterX = player.serverLevel().dimension().location().equals(
+            FloorOneDimension.keyForFloor(viewedFloor).location())
+            ? (int) Math.floor(player.getX()) : mapCenter.getX();
+        int mapCenterZ = player.serverLevel().dimension().location().equals(
+            FloorOneDimension.keyForFloor(viewedFloor).location())
+            ? (int) Math.floor(player.getZ()) : mapCenter.getZ();
         List<AdditionalStoryCatalog.Story> stories =
             AdditionalStoryCatalog.forFloor(viewedFloor);
         List<AdditionalStoryProgress.State> states = stories.stream()
@@ -62,7 +71,7 @@ public final class WorldsBeyondNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new AtlasData(markers, deity == null ? "" : deity.name(),
                 DivineProgress.getFavor(player), DivineProgress.getPoints(player),
-                viewedFloor, (int) Math.floor(player.getX()), (int) Math.floor(player.getZ()), stories, states));
+                viewedFloor, mapCenterX, mapCenterZ, stories, states));
     }
     public static void openDeitySelection(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenDeitySelection());
