@@ -38,9 +38,19 @@ public final class DivineProgress {
         return data(player).getInt(FAVOR_KEY);
     }
 
+    /** Favor is awarded only by trusted server-side gameplay events. */
     public static void addFavor(ServerPlayer player, int amount) {
-        if (amount > 0) data(player).putInt(FAVOR_KEY,
-            Math.min(10000, getFavor(player) + amount));
+        if (amount <= 0 || !hasPatron(player)) return;
+        CompoundTag tag = data(player);
+        int oldFavor = tag.getInt(FAVOR_KEY);
+        int newFavor = Math.min(10000, oldFavor + amount);
+        tag.putInt(FAVOR_KEY, newFavor);
+        int oldMilestones = oldFavor / 100;
+        int newMilestones = newFavor / 100;
+        if (newMilestones > oldMilestones) {
+            int points = Math.min(100, tag.getInt(POINTS_KEY) + newMilestones - oldMilestones);
+            tag.putInt(POINTS_KEY, points);
+        }
     }
 
     public static int getPoints(ServerPlayer player) {
