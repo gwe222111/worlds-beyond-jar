@@ -41,6 +41,10 @@ public final class BossCatalog {
         return BOSSES.stream().filter(b -> b.floor() == floor).toList();
     }
 
+    public static Boss byId(String id) {
+        return BOSSES.stream().filter(b -> b.id().equals(id)).findFirst().orElse(null);
+    }
+
     public static String describe() {
         StringBuilder text = new StringBuilder("Каталог боссов Worlds Beyond:");
         for (Boss boss : BOSSES) {
