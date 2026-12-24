@@ -102,7 +102,7 @@ public final class AtlasScreen extends Screen {
         for (int i = 0; i < stories.size() && i < 5; i++) {
             AdditionalStoryCatalog.Story story = stories.get(i);
             AdditionalStoryProgress.State state = storyStates.get(i);
-            int y = top + 82 + i * 43;
+            int y = top + 82 + i * 44;
             int color = switch (story.difficulty()) {
                 case EASY -> 0xFF83D58B;
                 case MEDIUM -> 0xFFFFD166;
@@ -116,13 +116,8 @@ public final class AtlasScreen extends Screen {
                 0xFFAAAAAA, false);
         }
 
-        int listY = top + 290;
-        graphics.drawString(font, "Найдено отметок: " + markers.size(), panelX, listY, 0xFFFFD56A, false);
-        for (int i = 0; i < markers.size() && i < 3; i++) {
-            AtlasDiscovery.Marker marker = markers.get(i);
-            graphics.drawString(font, marker.name() + " (" + marker.x() + ", " + marker.z() + ")",
-                panelX, listY + 13 + i * 11, 0xFFB8C7B8, false);
-        }
+        graphics.drawString(font, "Отметок на карте: " + markers.size(),
+            panelX, top + 310, 0xFFFFD56A, false);
         graphics.drawCenteredString(font, "Истории необязательны для прохождения этажей.",
             width / 2, top + 321, 0xFFBBBBBB);
         super.render(graphics, mouseX, mouseY, partialTick);
