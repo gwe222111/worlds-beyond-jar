@@ -23,6 +23,16 @@ public final class TalentBookItem extends Item {
     }
 
     @Override
+    public void appendHoverText(ItemStack stack, Level level, java.util.List<Component> tooltip,
+                                net.minecraft.world.item.TooltipFlag flag) {
+        super.appendHoverText(stack, level, tooltip, flag);
+        for (int line = 1; line <= 3; line++) {
+            tooltip.add(Component.translatable(
+                "item.worldsbeyond.round_table_talent_book.tooltip." + line));
+        }
+    }
+
+    @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide) return InteractionResultHolder.sidedSuccess(stack, true);
