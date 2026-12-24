@@ -24,6 +24,16 @@ public final class TalentBookScreen extends Screen {
         int left = width / 2 - 150;
         int top = height / 2 - 112;
         int pages = Math.max(1, (TalentBookCatalog.all().size() + PAGE_SIZE - 1) / PAGE_SIZE);
+        int visibleStart = page * PAGE_SIZE;
+        int visibleEnd = Math.min(visibleStart + PAGE_SIZE, TalentBookCatalog.all().size());
+        for (int index = visibleStart; index < visibleEnd; index++) {
+            final TalentBookCatalog.TalentBook book = TalentBookCatalog.all().get(index);
+            int y = top + 34 + (index - visibleStart) * 39;
+            addRenderableWidget(Button.builder(Component.literal("i"),
+                button -> net.minecraft.client.Minecraft.getInstance().setScreen(
+                    new TalentBookDetailScreen(book)))
+                .bounds(left + 260, y + 7, 26, 18).build());
+        }
         addRenderableWidget(Button.builder(Component.literal("Назад"), button -> {
             page = Math.max(0, page - 1);
             clearWidgets();
@@ -60,9 +70,9 @@ public final class TalentBookScreen extends Screen {
             graphics.drawCenteredString(font, Component.literal(style.emblem()),
                 panelLeft + 27, y + 12, 0xFF17202A);
 
-            graphics.drawString(font, book.name(), panelLeft + 50, y + 1, 0xFFFFFFFF, false);
+            graphics.drawString(font, font.plainSubstrByWidth(book.name(), 204), panelLeft + 50, y + 1, 0xFFFFFFFF, false);
             graphics.drawString(font, style.subtitle(), panelLeft + 50, y + 13, style.trim(), false);
-            graphics.drawString(font, "Ранг " + book.requiredRank() + "  •  " + book.activeSkill(),
+            graphics.drawString(font, font.plainSubstrByWidth("Ранг " + book.requiredRank() + " • " + book.activeSkill(), 204),
                 panelLeft + 50, y + 25, 0xFFCCCCCC, false);
         }
 
