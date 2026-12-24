@@ -241,12 +241,12 @@ public final class WorldsBeyond {
                         .then(Commands.argument("player", EntityArgument.player())
                             .executes(ctx -> {
                                 ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-                                PlayerQuestProgress.addProgress(target, 450);
+                                PlayerQuestProgress.addProgress(target, 100);
                                 PlayerTalentProgress.markStoryChapter(target, "round_table");
                                 ctx.getSource().sendSuccess(
                                     () -> Component.literal("Тест книги подготовлен для "
                                         + target.getGameProfile().getName()
-                                        + ": установлен минимум ранга B и отмечена сюжетная глава round_table."),
+                                        + ": установлен минимум ранга D и отмечена сюжетная глава round_table."),
                                     true);
                                 target.sendSystemMessage(Component.literal(
                                     "Теперь можно использовать Книгу талантов Рыцарей Круглого стола."
