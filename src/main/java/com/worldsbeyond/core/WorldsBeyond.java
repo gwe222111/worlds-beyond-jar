@@ -30,7 +30,11 @@ public final class WorldsBeyond {
     @SubscribeEvent
     public void onStorySiteInteract(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ServerPlayer player)) return;
-        if (BossArenaSite.visit(player, event.getPos())) {\n            event.setCanceled(true);\n            return;\n        }\n        if (AdditionalStorySite.visit(player, event.getPos())) {
+        if (BossArenaSite.visit(player, event.getPos())) {
+            event.setCanceled(true);
+            return;
+        }
+        if (AdditionalStorySite.visit(player, event.getPos())) {
             event.setCanceled(true);
             player.sendSystemMessage(Component.literal(
                 "Первая зацепка добавлена в Атлас искателя. Продолжай исследовать этот этаж и следуй подсказкам истории."));
@@ -72,7 +76,8 @@ public final class WorldsBeyond {
                             naturalSpawn.getX(), naturalSpawn.getZ());
                         player.teleportTo(targetFloor, naturalSpawn.getX() + 0.5D, surfaceY + 1.0D,
                             naturalSpawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
-                        AdditionalStorySite.ensureFloor(targetFloor, floor);\n                        BossArenaSite.ensureFloor(targetFloor, floor);
+                        AdditionalStorySite.ensureFloor(targetFloor, floor);
+                        BossArenaSite.ensureFloor(targetFloor, floor);
                         player.sendSystemMessage(Component.literal(
                             "Ты прибыл на этаж " + floor + "/100. " + FloorCatalog.getZone(floor).title()
                                 + ". " + FloorCatalog.getZone(floor).terrain()
