@@ -185,7 +185,8 @@ public final class WorldsBeyondNetwork {
             for (int i = 0; i < message.stories().size(); i++) {
                 AdditionalStoryCatalog.Story story = message.stories().get(i);
                 buf.writeUtf(story.id(), 96); buf.writeVarInt(story.floor());
-                buf.writeVarInt(story.difficulty().ordinal()); buf.writeUtf(story.title(), 128);
+                buf.writeVarInt(story.difficulty().ordinal()); buf.writeVarInt(story.type().ordinal());
+                buf.writeUtf(story.title(), 128);
                 buf.writeUtf(story.description(), 256); buf.writeUtf(story.objective(), 256);
                 buf.writeUtf(story.reward(), 256);
                 buf.writeVarInt(message.storyStates().get(i).ordinal());
@@ -209,8 +210,10 @@ public final class WorldsBeyondNetwork {
             for (int i = 0; i < storyCount; i++) {
                 String id = buf.readUtf(96); int storyFloor = buf.readVarInt();
                 int difficulty = Math.max(0, Math.min(3, buf.readVarInt()));
+                int type = Math.max(0, Math.min(5, buf.readVarInt()));
                 stories.add(new AdditionalStoryCatalog.Story(id, storyFloor,
-                    AdditionalStoryCatalog.Difficulty.values()[difficulty], buf.readUtf(128),
+                    AdditionalStoryCatalog.Difficulty.values()[difficulty],
+                    AdditionalStoryCatalog.StoryType.values()[type], buf.readUtf(128),
                     buf.readUtf(256), buf.readUtf(256), buf.readUtf(256)));
                 int state = Math.max(0, Math.min(2, buf.readVarInt()));
                 states.add(AdditionalStoryProgress.State.values()[state]);
