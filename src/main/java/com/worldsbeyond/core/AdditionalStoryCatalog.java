@@ -10,8 +10,9 @@ import java.util.List;
  */
 public final class AdditionalStoryCatalog {
     public enum Difficulty { EASY, MEDIUM, HARD, VERY_HARD }
+    public enum StoryType { SURVIVORS, MONSTER_HUNT, DARK_CULT, DUNGEON, CIVILIZATION, DIVINE_TRIAL }
 
-    public record Story(String id, int floor, Difficulty difficulty, String title,
+    public record Story(String id, int floor, Difficulty difficulty, StoryType type, String title,
                         String description, String objective, String reward) {}
 
     private AdditionalStoryCatalog() {}
@@ -20,30 +21,30 @@ public final class AdditionalStoryCatalog {
         int safeFloor = Math.max(1, Math.min(100, floor));
         String region = regionName(safeFloor);
         List<Story> stories = new ArrayList<>();
-        stories.add(new Story(id(safeFloor, Difficulty.EASY), safeFloor, Difficulty.EASY,
+        stories.add(new Story(id(safeFloor, Difficulty.EASY), safeFloor, Difficulty.EASY, StoryType.SURVIVORS,
             "Следы " + region, "Найди забытые свидетельства прошлого этого этажа.",
             "Исследовать случайно расположенное место, найти три улики и передать их хранителю.",
             "Бронзовые монеты, материалы и опыт ранга."));
-        stories.add(new Story(id(safeFloor, Difficulty.MEDIUM), safeFloor, Difficulty.MEDIUM,
+        stories.add(new Story(id(safeFloor, Difficulty.MEDIUM), safeFloor, Difficulty.MEDIUM, StoryType.MONSTER_HUNT,
             "Испытание " + region, "Помоги обитателям этажа справиться с угрозой, скрытой среди местных земель.",
             "Найти персонажа, выполнить цепочку поручений и победить охраняющего логово противника.",
             "Серебряные монеты, редкие материалы и благосклонность бога."));
-        stories.add(new Story(id(safeFloor, Difficulty.HARD), safeFloor, Difficulty.HARD,
+        stories.add(new Story(id(safeFloor, Difficulty.HARD), safeFloor, Difficulty.HARD, StoryType.DUNGEON,
             "Тайна " + region, "Раскрой опасную тайну, следы которой спрятаны в особой сюжетной структуре.",
             "Отыскать руины, решить загадки, пройти подземную часть и победить сильного противника.",
             "Золотые монеты и шанс получить редкую книгу талантов или артефакт."));
 
         if (safeFloor % 10 == 5) {
-            stories.add(new Story(safeFloor + "_forgotten_archive", safeFloor, Difficulty.HARD,
+            stories.add(new Story(safeFloor + "_forgotten_archive", safeFloor, Difficulty.HARD, StoryType.CIVILIZATION,
                 "Забытый архив " + region, "Особая история этого этажа о пропавших исследователях и запечатанном архиве.",
                 "Найти архивную структуру, восстановить записи и защитить найденные сведения.",
                 "Редкие материалы, серебряные и золотые монеты, уникальная запись для Атласа."));
         } else if (safeFloor % 10 == 0) {
-            stories.add(new Story(safeFloor + "_milestone_trial", safeFloor, Difficulty.HARD,
+            stories.add(new Story(safeFloor + "_milestone_trial", safeFloor, Difficulty.HARD, StoryType.DIVINE_TRIAL,
                 "Испытание рубежа " + region, "Скрытое испытание, связанное с историей десятого этажа рубежа.",
                 "Найти древнее испытательное сооружение, активировать его механизмы и одолеть хранителя.",
                 "Особая эссенция, редкие материалы и высокая награда ранга."));
-            stories.add(new Story(safeFloor + "_legacy", safeFloor, Difficulty.VERY_HARD,
+            stories.add(new Story(safeFloor + "_legacy", safeFloor, Difficulty.VERY_HARD, StoryType.DARK_CULT,
                 "Наследие " + region, "Самая опасная дополнительная история этого рубежа. Она не обязательна для основного прохождения.",
                 "Отыскать секретное святилище, пройти несколько испытаний и победить уникального противника.",
                 "Легендарная награда, редкая книга навыков и особый трофей."));
