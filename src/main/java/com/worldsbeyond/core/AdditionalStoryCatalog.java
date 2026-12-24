@@ -3,9 +3,13 @@ package com.worldsbeyond.core;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Three optional side stories for every floor. Story content is authored per floor zone. */
+/**
+ * Floor-specific optional story catalogue.
+ * Regular floors have 3 stories, content-rich floors ending in 5 have 4,
+ * and milestone floors ending in 0 have 5.
+ */
 public final class AdditionalStoryCatalog {
-    public enum Difficulty { EASY, MEDIUM, HARD }
+    public enum Difficulty { EASY, MEDIUM, HARD, VERY_HARD }
 
     public record Story(String id, int floor, Difficulty difficulty, String title,
                         String description, String objective, String reward) {}
@@ -15,20 +19,36 @@ public final class AdditionalStoryCatalog {
     public static List<Story> forFloor(int floor) {
         int safeFloor = Math.max(1, Math.min(100, floor));
         String region = regionName(safeFloor);
-        return List.of(
-            new Story(id(safeFloor, Difficulty.EASY), safeFloor, Difficulty.EASY,
-                "Следы " + region, "Найди забытые свидетельства прошлого этого этажа.",
-                "Исследовать отмеченное место и собрать подсказки.",
-                "Бронзовые монеты, материалы и опыт ранга."),
-            new Story(id(safeFloor, Difficulty.MEDIUM), safeFloor, Difficulty.MEDIUM,
-                "Испытание " + region, "Помоги местным обитателям справиться с опасностью.",
-                "Пройти цепочку испытаний и победить мини-босса.",
-                "Серебряные монеты, редкие материалы и благосклонность бога."),
-            new Story(id(safeFloor, Difficulty.HARD), safeFloor, Difficulty.HARD,
-                "Тайна " + region, "Раскрой скрытую угрозу, о которой умалчивают жители этажа.",
-                "Завершить сложную цепочку заданий и победить сильного противника.",
-                "Золотые монеты и шанс получить редкую книгу талантов или артефакт.")
-        );
+        List<Story> stories = new ArrayList<>();
+        stories.add(new Story(id(safeFloor, Difficulty.EASY), safeFloor, Difficulty.EASY,
+            "Следы " + region, "Найди забытые свидетельства прошлого этого этажа.",
+            "Исследовать случайно расположенное место, найти три улики и передать их хранителю.",
+            "Бронзовые монеты, материалы и опыт ранга."));
+        stories.add(new Story(id(safeFloor, Difficulty.MEDIUM), safeFloor, Difficulty.MEDIUM,
+            "Испытание " + region, "Помоги обитателям этажа справиться с угрозой, скрытой среди местных земель.",
+            "Найти персонажа, выполнить цепочку поручений и победить охраняющего логово противника.",
+            "Серебряные монеты, редкие материалы и благосклонность бога."));
+        stories.add(new Story(id(safeFloor, Difficulty.HARD), safeFloor, Difficulty.HARD,
+            "Тайна " + region, "Раскрой опасную тайну, следы которой спрятаны в особой сюжетной структуре.",
+            "Отыскать руины, решить загадки, пройти подземную часть и победить сильного противника.",
+            "Золотые монеты и шанс получить редкую книгу талантов или артефакт."));
+
+        if (safeFloor % 10 == 5) {
+            stories.add(new Story(safeFloor + "_forgotten_archive", safeFloor, Difficulty.HARD,
+                "Забытый архив " + region, "Особая история этого этажа о пропавших исследователях и запечатанном архиве.",
+                "Найти архивную структуру, восстановить записи и защитить найденные сведения.",
+                "Редкие материалы, серебряные и золотые монеты, уникальная запись для Атласа."));
+        } else if (safeFloor % 10 == 0) {
+            stories.add(new Story(safeFloor + "_milestone_trial", safeFloor, Difficulty.HARD,
+                "Испытание рубежа " + region, "Скрытое испытание, связанное с историей десятого этажа рубежа.",
+                "Найти древнее испытательное сооружение, активировать его механизмы и одолеть хранителя.",
+                "Особая эссенция, редкие материалы и высокая награда ранга."));
+            stories.add(new Story(safeFloor + "_legacy", safeFloor, Difficulty.VERY_HARD,
+                "Наследие " + region, "Самая опасная дополнительная история этого рубежа. Она не обязательна для основного прохождения.",
+                "Отыскать секретное святилище, пройти несколько испытаний и победить уникального противника.",
+                "Легендарная награда, редкая книга навыков и особый трофей."));
+        }
+        return List.copyOf(stories);
     }
 
     public static Story byId(String id) {
