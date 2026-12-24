@@ -31,7 +31,7 @@ public final class WorldsBeyond {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
                         int floor = FloorProgress.get(player);
                         ctx.getSource().sendSuccess(
-                            () -> Component.literal("Worlds Beyond: этаж " + floor + " из 100"),
+                            () -> Component.literal("Worlds Beyond: этаж " + floor + " из 100. " + FloorCatalog.describe(floor)),
                             false
                         );
                         return 1;
