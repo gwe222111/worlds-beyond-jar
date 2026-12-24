@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:gold_block"
+    },
+    "B": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "worldsbeyond:archon_essence"
+    }
+  },
+  "result": {
+    "item": "worldsbeyond:archon_crown",
+    "count": 1
+  }
+}
