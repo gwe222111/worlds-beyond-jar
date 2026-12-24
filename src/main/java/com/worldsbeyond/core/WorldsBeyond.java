@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -24,6 +25,17 @@ public final class WorldsBeyond {
         WorldsBeyondItems.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorldsBeyondNetwork.register();
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @SubscribeEvent
+    public void onStorySiteInteract(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (AdditionalStorySite.visit(player, event.getPos())) {
+            event.setCanceled(true);
+            player.sendSystemMessage(Component.literal(
+                "Ты обнаружил первую улику дополнительной истории! Вернись к Атласу искателя: "
+                    + "там будет отмечена следующая часть приключения после её добавления."));
+        }
     }
 
     @SubscribeEvent
