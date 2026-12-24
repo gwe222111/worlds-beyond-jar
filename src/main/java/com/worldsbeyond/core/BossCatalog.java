@@ -13,17 +13,20 @@ public final class BossCatalog {
     public enum Kind { MOD_BOSS, UNIQUE_BOSS, FINAL_BOSS }
 
     public record Boss(String id, String name, int floor, String sourceMod,
-                       String location, Kind kind, String status) {}
+                       String location, Kind kind, String status,
+                       int health, int attackDamage, int phases) {}
 
     private static Boss unique(String id, String name, int floor, String location) {
         return new Boss(id, name, floor, "Worlds Beyond", location,
-            floor == 100 ? Kind.FINAL_BOSS : Kind.UNIQUE_BOSS, "DESIGN_ONLY");
+            floor == 100 ? Kind.FINAL_BOSS : Kind.UNIQUE_BOSS, "DESIGN_ONLY",
+            suggestedHealth(floor), suggestedDamage(floor), floor == 100 ? 4 : (floor % 10 == 0 ? 3 : 1));
     }
 
     private static Boss mod(String id, String name, int floor, String source,
                             String location) {
         return new Boss(id, name, floor, source, location, Kind.MOD_BOSS,
-            "REGISTRY_ID_AND_VERSION_CHECK_REQUIRED");
+            "REGISTRY_ID_AND_VERSION_CHECK_REQUIRED",
+            suggestedHealth(floor), suggestedDamage(floor), 1);
     }
 
     private static final List<Boss> BOSSES = List.of(
@@ -138,6 +141,18 @@ public final class BossCatalog {
         unique("floor100_first_architect", "Первый Архитектор", 100, "Финальная арена Worlds Beyond")
     );
 
+    private static int suggestedHealth(int floor) {
+        if (floor == 100) return 30000;
+        if (floor % 10 == 0) return 2200 + (floor / 10 - 1) * 650;
+        return 160 + floor * 38;
+    }
+
+    private static int suggestedDamage(int floor) {
+        if (floor == 100) return 55;
+        if (floor % 10 == 0) return 16 + (floor / 10) * 4;
+        return 5 + floor / 2;
+    }
+
     private BossCatalog() {}
 
     public static List<Boss> all() {
@@ -158,6 +173,8 @@ public final class BossCatalog {
         return "Главный босс этажа " + floor + ": " + boss.name()
             + ". Место: " + boss.location()
             + ". Источник: " + boss.sourceMod()
+            + ". Предварительные параметры: " + boss.health() + " HP, урон "
+            + boss.attackDamage() + ", фаз: " + boss.phases()
             + ". Статус реализации: " + boss.status()
             + ". ID: " + boss.id();
     }
