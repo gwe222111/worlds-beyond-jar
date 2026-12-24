@@ -26,37 +26,29 @@ public final class WorldsBeyondNetwork {
 
     public static void register() {
         CHANNEL.messageBuilder(RequestAtlas.class, packetId++)
-            .encoder((msg, buf) -> {})
-            .decoder(buf -> new RequestAtlas())
-            .consumerMainThread(RequestAtlas::handle)
-            .add();
+            .encoder((msg, buf) -> {}).decoder(buf -> new RequestAtlas())
+            .consumerMainThread(RequestAtlas::handle).add();
         CHANNEL.messageBuilder(AtlasData.class, packetId++)
-            .encoder(AtlasData::encode)
-            .decoder(AtlasData::decode)
-            .consumerMainThread(AtlasData::handle)
-            .add();
+            .encoder(AtlasData::encode).decoder(AtlasData::decode)
+            .consumerMainThread(AtlasData::handle).add();
         CHANNEL.messageBuilder(OpenDeitySelection.class, packetId++)
-            .encoder((msg, buf) -> {})
-            .decoder(buf -> new OpenDeitySelection())
-            .consumerMainThread(OpenDeitySelection::handle)
-            .add();
+            .encoder((msg, buf) -> {}).decoder(buf -> new OpenDeitySelection())
+            .consumerMainThread(OpenDeitySelection::handle).add();
         CHANNEL.messageBuilder(ChooseDeity.class, packetId++)
-            .encoder(ChooseDeity::encode)
-            .decoder(ChooseDeity::decode)
-            .consumerMainThread(ChooseDeity::handle)
-            .add();
+            .encoder(ChooseDeity::encode).decoder(ChooseDeity::decode)
+            .consumerMainThread(ChooseDeity::handle).add();
+        CHANNEL.messageBuilder(StartAdditionalStory.class, packetId++)
+            .encoder(StartAdditionalStory::encode).decoder(StartAdditionalStory::decode)
+            .consumerMainThread(StartAdditionalStory::handle).add();
     }
 
-    public static void requestAtlas() {
-        CHANNEL.sendToServer(new RequestAtlas());
-    }
-
+    public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas()); }
     public static void openDeitySelection(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenDeitySelection());
     }
-
-    public static void chooseDeity(String id) {
-        CHANNEL.sendToServer(new ChooseDeity(id));
+    public static void chooseDeity(String id) { CHANNEL.sendToServer(new ChooseDeity(id)); }
+    public static void startAdditionalStory(String id) {
+        CHANNEL.sendToServer(new StartAdditionalStory(id));
     }
 
     private record RequestAtlas() {
@@ -67,10 +59,14 @@ public final class WorldsBeyondNetwork {
                 List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player);
                 String patron = DivineProgress.getPatron(player);
                 DivineCatalog.Deity deity = DivineCatalog.byId(patron);
-                String patronName = deity == null ? "" : deity.name();
+                List<AdditionalStoryCatalog.Story> stories =
+                    AdditionalStoryCatalog.forFloor(FloorProgress.get(player));
+                List<AdditionalStoryProgress.State> states = stories.stream()
+                    .map(story -> AdditionalStoryProgress.get(player, story.id())).toList();
                 CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                    new AtlasData(markers, patronName, DivineProgress.getFavor(player),
-                        DivineProgress.getPoints(player)));
+                    new AtlasData(markers, deity == null ? "" : deity.name(),
+                        DivineProgress.getFavor(player), DivineProgress.getPoints(player),
+                        FloorProgress.get(player), stories, states));
             }
             context.setPacketHandled(true);
         }
@@ -86,14 +82,8 @@ public final class WorldsBeyondNetwork {
     }
 
     private record ChooseDeity(String id) {
-        private static void encode(ChooseDeity message, FriendlyByteBuf buf) {
-            buf.writeUtf(message.id(), 64);
-        }
-
-        private static ChooseDeity decode(FriendlyByteBuf buf) {
-            return new ChooseDeity(buf.readUtf(64));
-        }
-
+        private static void encode(ChooseDeity message, FriendlyByteBuf buf) { buf.writeUtf(message.id(), 64); }
+        private static ChooseDeity decode(FriendlyByteBuf buf) { return new ChooseDeity(buf.readUtf(64)); }
         private static void handle(ChooseDeity message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
@@ -113,44 +103,91 @@ public final class WorldsBeyondNetwork {
         }
     }
 
+    private record StartAdditionalStory(String id) {
+        private static void encode(StartAdditionalStory message, FriendlyByteBuf buf) {
+            buf.writeUtf(message.id(), 96);
+        }
+        private static StartAdditionalStory decode(FriendlyByteBuf buf) {
+            return new StartAdditionalStory(buf.readUtf(96));
+        }
+        private static void handle(StartAdditionalStory message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) {
+                AdditionalStoryCatalog.Story story = AdditionalStoryCatalog.byId(message.id());
+                if (story == null || story.floor() != FloorProgress.get(player)) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "Эта история недоступна на текущем этаже."));
+                } else if (AdditionalStoryProgress.start(player, message.id())) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "Начата история: " + story.title() + ". " + story.objective()));
+                } else {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "Эта история уже начата или завершена."));
+                }
+                requestAtlas();
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
     public record AtlasData(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points) {
+                            int favor, int points, int floor,
+                            List<AdditionalStoryCatalog.Story> stories,
+                            List<AdditionalStoryProgress.State> storyStates) {
         private static void encode(AtlasData message, FriendlyByteBuf buf) {
             buf.writeVarInt(message.markers().size());
             for (AtlasDiscovery.Marker marker : message.markers()) {
-                buf.writeUtf(marker.id());
-                buf.writeUtf(marker.name());
-                buf.writeVarInt(marker.floor());
-                buf.writeUtf(marker.dimension());
-                buf.writeInt(marker.x());
-                buf.writeInt(marker.y());
-                buf.writeInt(marker.z());
-                buf.writeUtf(marker.kind());
+                buf.writeUtf(marker.id()); buf.writeUtf(marker.name()); buf.writeVarInt(marker.floor());
+                buf.writeUtf(marker.dimension()); buf.writeInt(marker.x()); buf.writeInt(marker.y());
+                buf.writeInt(marker.z()); buf.writeUtf(marker.kind());
             }
             buf.writeUtf(message.patronName(), 128);
-            buf.writeVarInt(message.favor());
-            buf.writeVarInt(message.points());
+            buf.writeVarInt(message.favor()); buf.writeVarInt(message.points());
+            buf.writeVarInt(message.floor());
+            buf.writeVarInt(message.stories().size());
+            for (int i = 0; i < message.stories().size(); i++) {
+                AdditionalStoryCatalog.Story story = message.stories().get(i);
+                buf.writeUtf(story.id(), 96); buf.writeVarInt(story.floor());
+                buf.writeVarInt(story.difficulty().ordinal()); buf.writeUtf(story.title(), 128);
+                buf.writeUtf(story.description(), 256); buf.writeUtf(story.objective(), 256);
+                buf.writeUtf(story.reward(), 256);
+                buf.writeVarInt(message.storyStates().get(i).ordinal());
+            }
         }
 
         private static AtlasData decode(FriendlyByteBuf buf) {
             int count = Math.min(buf.readVarInt(), 512);
             List<AtlasDiscovery.Marker> markers = new ArrayList<>();
             for (int i = 0; i < count; i++) {
-                markers.add(new AtlasDiscovery.Marker(
-                    buf.readUtf(128), buf.readUtf(256), buf.readVarInt(),
-                    buf.readUtf(256), buf.readInt(), buf.readInt(), buf.readInt(),
-                    buf.readUtf(64)
-                ));
+                markers.add(new AtlasDiscovery.Marker(buf.readUtf(128), buf.readUtf(256),
+                    buf.readVarInt(), buf.readUtf(256), buf.readInt(), buf.readInt(),
+                    buf.readInt(), buf.readUtf(64)));
             }
-            return new AtlasData(List.copyOf(markers), buf.readUtf(128),
-                buf.readVarInt(), buf.readVarInt());
+            String patron = buf.readUtf(128);
+            int favor = buf.readVarInt(), points = buf.readVarInt(), floor = buf.readVarInt();
+            int storyCount = Math.min(buf.readVarInt(), 3);
+            List<AdditionalStoryCatalog.Story> stories = new ArrayList<>();
+            List<AdditionalStoryProgress.State> states = new ArrayList<>();
+            for (int i = 0; i < storyCount; i++) {
+                String id = buf.readUtf(96); int storyFloor = buf.readVarInt();
+                int difficulty = Math.max(0, Math.min(2, buf.readVarInt()));
+                stories.add(new AdditionalStoryCatalog.Story(id, storyFloor,
+                    AdditionalStoryCatalog.Difficulty.values()[difficulty], buf.readUtf(128),
+                    buf.readUtf(256), buf.readUtf(256), buf.readUtf(256)));
+                int state = Math.max(0, Math.min(2, buf.readVarInt()));
+                states.add(AdditionalStoryProgress.State.values()[state]);
+            }
+            return new AtlasData(List.copyOf(markers), patron, favor, points, floor,
+                List.copyOf(stories), List.copyOf(states));
         }
 
         private static void handle(AtlasData message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> com.worldsbeyond.client.AtlasScreen.open(
-                    message.markers(), message.patronName(), message.favor(), message.points())));
+                () -> () -> com.worldsbeyond.client.AtlasScreen.open(message.markers(),
+                    message.patronName(), message.favor(), message.points(), message.floor(),
+                    message.stories(), message.storyStates())));
             context.setPacketHandled(true);
         }
     }
