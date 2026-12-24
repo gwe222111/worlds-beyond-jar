@@ -52,7 +52,7 @@ public final class DivineQuestSystem {
         tag.putLong(LAST_OFFER_DAY, day);
         if (!tag.getString(OFFER).isBlank() || !tag.getString(ACTIVE).isBlank()) return null;
         if (random.nextInt(12) != 0) return null;
-        int floor = FloorProgress.getCurrentFloor(player);
+        int floor = FloorProgress.get(player);
         List<Contract> available = CONTRACTS.stream().filter(q -> q.minFloor() <= floor).toList();
         if (available.isEmpty()) return null;
         Contract selected = available.get(random.nextInt(available.size()));
