@@ -33,8 +33,7 @@ public final class WorldsBeyond {
         if (AdditionalStorySite.visit(player, event.getPos())) {
             event.setCanceled(true);
             player.sendSystemMessage(Component.literal(
-                "Ты обнаружил первую улику дополнительной истории! Вернись к Атласу искателя: "
-                    + "там будет отмечена следующая часть приключения после её добавления."));
+                "Первая зацепка добавлена в Атлас искателя. Продолжай исследовать этот этаж и следуй подсказкам истории."));
         }
     }
 
