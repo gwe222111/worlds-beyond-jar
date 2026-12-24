@@ -66,8 +66,12 @@ public final class WorldsBeyond {
 
                         FloorOneDimension.prepareSpawn(floorOne);
                         FloorProgress.set(player, 1);
-                        player.teleportTo(floorOne, 0.5D, 101.0D, 0.5D,
-                            java.util.Set.of(), 0.0F, 0.0F);
+                        BlockPos naturalSpawn = floorOne.getSharedSpawnPos();
+                        int surfaceY = floorOne.getHeight(
+                            net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                            naturalSpawn.getX(), naturalSpawn.getZ());
+                        player.teleportTo(floorOne, naturalSpawn.getX() + 0.5D, surfaceY + 1.0D,
+                            naturalSpawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
                         player.sendSystemMessage(Component.literal(
                             "Ты прибыл на этаж 1/100. Здесь лесная зона с обычной сменой погоды."
                         ));
