@@ -237,6 +237,24 @@ public final class WorldsBeyond {
                             })
                         )
                     )
+                    .then(Commands.literal("preparebook")
+                        .then(Commands.argument("player", EntityArgument.player())
+                            .executes(ctx -> {
+                                ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                                PlayerQuestProgress.addProgress(target, 450);
+                                PlayerTalentProgress.markStoryChapter(target, "round_table");
+                                ctx.getSource().sendSuccess(
+                                    () -> Component.literal("Тест книги подготовлен для "
+                                        + target.getGameProfile().getName()
+                                        + ": установлен минимум ранга B и отмечена сюжетная глава round_table."),
+                                    true);
+                                target.sendSystemMessage(Component.literal(
+                                    "Теперь можно использовать Книгу талантов Рыцарей Круглого стола."
+                                ));
+                                return 1;
+                            })
+                        )
+                    )
                 )
         );
     }
