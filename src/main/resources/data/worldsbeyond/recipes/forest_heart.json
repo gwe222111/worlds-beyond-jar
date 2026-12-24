@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:emerald"
+    },
+    "B": {
+      "item": "minecraft:oak_sapling"
+    },
+    "C": {
+      "item": "worldsbeyond:forest_essence"
+    }
+  },
+  "result": {
+    "item": "worldsbeyond:forest_heart",
+    "count": 1
+  }
+}
