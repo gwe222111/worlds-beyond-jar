@@ -12,7 +12,7 @@ apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
 apply plugin: 'maven-publish'
 
-version = '0.4.3'
+version = '0.4.4'
 group = 'com.worldsbeyond'
 archivesBaseName = 'worlds-beyond'
 
@@ -74,4 +74,97 @@ jar {
         ])
     }
     finalizedBy 'reobfJar'
+}
+
+
+// Generate original pixel-art item textures during every build. Keeping the
+// source as code makes the PNG assets reproducible and avoids missing binaries.
+def worldsBeyondItemIds = [
+    'bronze_coin', 'silver_coin', 'gold_coin', 'explorer_atlas', 'round_table_talent_book',
+    'forest_essence', 'desert_essence', 'ice_essence', 'jungle_essence',
+    'executioner_essence', 'deep_essence', 'ash_essence', 'rift_essence',
+    'archon_essence', 'architect_essence',
+    'forest_heart', 'desert_seal', 'ice_core', 'life_seed', 'executioner_medallion',
+    'deep_heart', 'ash_shard', 'rift_shard', 'archon_crown', 'architect_heart'
+]
+
+def worldsBeyondTexturePalettes = [
+    bronze_coin: [0xA85D24, 0xF2B45D, 0x60351F, 0xFFE0A0],
+    silver_coin: [0x9BAAB5, 0xF0F6FA, 0x4A5967, 0xFFFFFF],
+    gold_coin: [0xD69A18, 0xFFF078, 0x80500B, 0xFFF7C2],
+    explorer_atlas: [0x704326, 0xD9B77A, 0x382319, 0x6E9A54],
+    round_table_talent_book: [0x513A83, 0xB49BEA, 0x21183D, 0xF2D77B],
+    forest_essence: [0x286D39, 0x91E879, 0x103B26, 0xD7FF9B],
+    desert_essence: [0xB87927, 0xFFE08A, 0x603512, 0xFFF2BE],
+    ice_essence: [0x3B9EBB, 0xC8F8FF, 0x174A78, 0xFFFFFF],
+    jungle_essence: [0x32804B, 0xB5EF65, 0x17442C, 0xF5D86B],
+    executioner_essence: [0x8B273A, 0xF06A67, 0x3F1426, 0xFFCE8A],
+    deep_essence: [0x354A7E, 0x8FBAE8, 0x151D42, 0xD9E8FF],
+    ash_essence: [0xB34C24, 0xFFB34C, 0x4B211C, 0xFFE7A0],
+    rift_essence: [0x633BA0, 0xD8A5FF, 0x24143F, 0x70F4E8],
+    archon_essence: [0xA88A35, 0xFFF0A0, 0x4A3A1D, 0xFFFFFF],
+    architect_essence: [0x526B9B, 0xE2F0FF, 0x202B52, 0xF7D77B],
+    forest_heart: [0x276B35, 0x8AE66A, 0x12371F, 0xE2FF9B],
+    desert_seal: [0xA86B26, 0xF4C45D, 0x513015, 0xFFF0A3],
+    ice_core: [0x398DB8, 0xB8F4FF, 0x153D6C, 0xFFFFFF],
+    life_seed: [0x43863B, 0xB8E86A, 0x1D4728, 0xF5D68B],
+    executioner_medallion: [0x812A35, 0xE66A60, 0x351421, 0xF5D38C],
+    deep_heart: [0x344E82, 0x8FC8E8, 0x151D3B, 0xD9F4FF],
+    ash_shard: [0xA94C25, 0xFFB44F, 0x451D18, 0xFFF0A0],
+    rift_shard: [0x5B379B, 0xC99AFF, 0x21123F, 0x75F3E2],
+    archon_crown: [0xA88A35, 0xFFF0A0, 0x4B3519, 0xFFFFFF],
+    architect_heart: [0x465F9A, 0xD6E8FF, 0x1B2450, 0xF7D77B]
+]
+
+def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')
+sourceSets.main.resources.srcDir(generatedItemTextures)
+
+tasks.register('generateItemTextures') {
+    outputs.dir(generatedItemTextures)
+    doLast {
+        def root = generatedItemTextures.get().dir('assets/worldsbeyond/textures/item').asFile
+        root.mkdirs()
+        worldsBeyondItemIds.each { itemId ->
+            def palette = worldsBeyondTexturePalettes[itemId]
+            def image = new java.awt.image.BufferedImage(32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g = image.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
+            def dark = new java.awt.Color(palette[2])
+            def base = new java.awt.Color(palette[0])
+            def light = new java.awt.Color(palette[1])
+            def accent = new java.awt.Color(palette[3])
+            g.setColor(dark)
+            if (itemId.contains('coin')) {
+                g.fillOval(4, 4, 24, 24)
+                g.setColor(base); g.fillOval(6, 6, 20, 20)
+                g.setColor(light); g.fillOval(9, 8, 13, 13)
+                g.setColor(dark); g.fillOval(11, 11, 10, 10)
+                g.setColor(accent); g.fillRect(15, 10, 3, 12); g.fillRect(11, 15, 11, 3)
+            } else if (itemId.contains('atlas') || itemId.contains('book')) {
+                g.fillRoundRect(5, 3, 23, 27, 2, 2)
+                g.setColor(base); g.fillRect(8, 4, 17, 24)
+                g.setColor(light); g.fillRect(10, 6, 13, 19)
+                g.setColor(dark); g.fillRect(8, 4, 3, 24)
+                g.setColor(accent); g.fillRect(13, 10, 9, 2); g.fillRect(13, 15, 8, 1); g.fillRect(13, 19, 7, 1)
+            } else {
+                def diamond = new java.awt.Polygon([16, 27, 16, 5] as int[], [3, 16, 29, 16] as int[], 4)
+                g.fillPolygon(diamond)
+                g.setColor(base)
+                def inner = new java.awt.Polygon([16, 24, 16, 8] as int[], [6, 16, 26, 16] as int[], 4)
+                g.fillPolygon(inner)
+                g.setColor(light)
+                g.fillPolygon(new java.awt.Polygon([16, 21, 16, 11] as int[], [8, 16, 24, 16] as int[], 4))
+                g.setColor(accent)
+                g.fillRect(14, 11, 4, 10); g.fillRect(11, 14, 10, 4)
+                g.setColor(dark)
+                g.fillRect(14, 14, 4, 4)
+            }
+            g.dispose()
+            javax.imageio.ImageIO.write(image, 'png', new File(root, itemId + '.png'))
+        }
+    }
+}
+
+tasks.named('processResources') {
+    dependsOn tasks.named('generateItemTextures')
 }
