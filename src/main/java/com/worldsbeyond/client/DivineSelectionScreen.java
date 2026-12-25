@@ -9,10 +9,12 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
-/** First-login patron selection. The server validates and stores the final choice. */
+/** Pantheon-themed patron selection. The server validates and stores the final choice. */
 public final class DivineSelectionScreen extends Screen {
-    private static final int PAGE_SIZE = 6;
-    private int page;
+    private static final int PANEL = 0xE8171720;
+    private DivineCatalog.Pantheon selectedPantheon = DivineCatalog.Pantheon.GREEK;
+    private DivineCatalog.Deity selectedDeity = DivineCatalog.byPantheon(DivineCatalog.Pantheon.GREEK).get(0);
+    private PantheonTheme theme = PantheonTheme.of(DivineCatalog.Pantheon.GREEK);
 
     public DivineSelectionScreen() {
         super(Component.literal("Выбор божественного покровителя"));
@@ -21,29 +23,43 @@ public final class DivineSelectionScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
-        List<DivineCatalog.Deity> deities = DivineCatalog.all();
-        int pages = (deities.size() + PAGE_SIZE - 1) / PAGE_SIZE;
-        page = Math.max(0, Math.min(page, pages - 1));
-        int left = width / 2 - 150;
-        int top = height / 2 - 82;
-        int start = page * PAGE_SIZE;
-        int end = Math.min(start + PAGE_SIZE, deities.size());
-        for (int i = start; i < end; i++) {
-            DivineCatalog.Deity deity = deities.get(i);
-            int y = top + 8 + (i - start) * 24;
-            addRenderableWidget(Button.builder(
-                Component.literal(deity.name() + "  ·  " + pantheonName(deity.pantheon())),
-                button -> {
-                    WorldsBeyondNetwork.chooseDeity(deity.id());
-                    onClose();
-                }).bounds(left, y, 300, 20).build());
+        int left = Math.max(12, width / 2 - 390);
+        int top = Math.max(38, height / 2 - 150);
+        int pantheonX = left + 10;
+        int pantheonY = top + 44;
+        int pantheonW = 142;
+        int pantheonH = 19;
+        DivineCatalog.Pantheon[] pantheons = DivineCatalog.Pantheon.values();
+        for (int i = 0; i < pantheons.length; i++) {
+            DivineCatalog.Pantheon pantheon = pantheons[i];
+            int y = pantheonY + i * 22;
+            addRenderableWidget(Button.builder(Component.literal(pantheonName(pantheon)),
+                b -> selectPantheon(pantheon)).bounds(pantheonX, y, pantheonW, pantheonH).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("Назад"), b -> {
-            page--; init();
-        }).bounds(left, top + 158, 90, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Далее"), b -> {
-            page++; init();
-        }).bounds(left + 210, top + 158, 90, 20).build());
+
+        int deityX = left + 166;
+        int deityY = top + 44;
+        int deityW = 174;
+        List<DivineCatalog.Deity> deities = DivineCatalog.byPantheon(selectedPantheon);
+        for (int i = 0; i < deities.size(); i++) {
+            DivineCatalog.Deity deity = deities.get(i);
+            int y = deityY + i * 22;
+            addRenderableWidget(Button.builder(Component.literal(deity.name()),
+                b -> { selectedDeity = deity; init(); })
+                .bounds(deityX, y, deityW, pantheonH).build());
+        }
+
+        addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
+            WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
+            onClose();
+        }).bounds(left + 500, top + 254, 190, 24).build());
+    }
+
+    private void selectPantheon(DivineCatalog.Pantheon pantheon) {
+        selectedPantheon = pantheon;
+        theme = PantheonTheme.of(pantheon);
+        selectedDeity = DivineCatalog.byPantheon(pantheon).get(0);
+        init();
     }
 
     private static String pantheonName(DivineCatalog.Pantheon pantheon) {
@@ -55,7 +71,7 @@ public final class DivineSelectionScreen extends Screen {
             case SLAVIC -> "Славянский";
             case CELTIC -> "Кельтский";
             case CHINESE -> "Китайский";
-            case HINDU -> "Индуистский";
+            case HINDU -> "Индийский";
             case AZTEC -> "Ацтекский";
             case MESOPOTAMIAN -> "Месопотамский";
             case POLYNESIAN -> "Полинезийский";
@@ -63,27 +79,83 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
-        int left = width / 2 - 160;
-        int top = height / 2 - 105;
-        graphics.fill(left, top, left + 320, top + 218, 0xE8202924);
-        graphics.drawCenteredString(font, title, width / 2, top + 10, 0xFFFFFF);
-        graphics.drawCenteredString(font, "Выбор сохранится навсегда для этого персонажа.",
-            width / 2, top + 26, 0xFFE7D8A5);
-        int pages = (DivineCatalog.all().size() + PAGE_SIZE - 1) / PAGE_SIZE;
-        graphics.drawCenteredString(font, "Страница " + (page + 1) + " / " + pages,
-            width / 2, top + 190, 0xFFBBBBBB);
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        int left = Math.max(12, width / 2 - 390);
+        int top = Math.max(38, height / 2 - 150);
+        int right = Math.min(width - 12, left + 710);
+        int bottom = Math.min(height - 28, top + 290);
+
+        g.fillGradient(0, 0, width, height, theme.backgroundTop(), theme.backgroundBottom());
+        // Soft atmospheric bands and themed ornament lines.
+        for (int i = 0; i < 7; i++) {
+            int x = (i * 137 + 41) % Math.max(1, width);
+            g.fill(x, 0, x + 2, height, theme.glow());
+        }
+        g.fill(left, top, right, bottom, PANEL);
+        g.fill(left, top, right, top + 3, theme.accent());
+        g.fill(left, bottom - 3, right, bottom, theme.accent());
+        g.fill(left + 154, top + 34, left + 156, bottom - 12, theme.border());
+        g.fill(left + 348, top + 34, left + 350, bottom - 12, theme.border());
+        g.fill(left + 356, top + 38, right - 10, bottom - 12, theme.panel());
+
+        g.drawCenteredString(font, "ВЫБОР ПОКРОВИТЕЛЯ", width / 2, top + 10, theme.title());
+        g.drawCenteredString(font, pantheonName(selectedPantheon).toUpperCase() + " • " + theme.subtitle(),
+            width / 2, top + 25, theme.text());
+
+        g.drawString(font, "ПАНТЕОНЫ", left + 12, top + 34, theme.accent());
+        g.drawString(font, "БОЖЕСТВА", left + 166, top + 34, theme.accent());
+        g.drawString(font, "СВЯТИЛИЩЕ", left + 366, top + 34, theme.accent());
+
+        // The central shrine changes its palette and emblem with the selected pantheon.
+        int shrineX = left + 365;
+        int shrineY = top + 55;
+        g.fill(shrineX + 52, shrineY + 18, shrineX + 250, shrineY + 21, theme.border());
+        g.fill(shrineX + 74, shrineY + 21, shrineX + 228, shrineY + 24, theme.accent());
+        g.drawCenteredString(font, theme.emblem(), shrineX + 151, shrineY + 45, theme.title());
+        g.drawCenteredString(font, selectedDeity.name(), shrineX + 151, shrineY + 75, theme.title());
+        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", shrineX + 151, shrineY + 96, theme.accent());
+        g.fill(shrineX + 25, shrineY + 120, shrineX + 277, shrineY + 122, theme.border());
+        g.drawString(font, "Благословение", shrineX + 28, shrineY + 135, theme.accent());
+        drawWrapped(g, selectedDeity.blessingSummary(), shrineX + 28, shrineY + 148, 246, theme.text());
+        g.drawString(font, "Божественный путь", shrineX + 28, shrineY + 190, theme.accent());
+        drawWrapped(g, theme.pathDescription(), shrineX + 28, shrineY + 203, 246, theme.text());
+
+        super.render(g, mouseX, mouseY, partialTick);
     }
 
-    @Override
-    public boolean shouldCloseOnEsc() {
-        return false;
+    private void drawWrapped(GuiGraphics g, String value, int x, int y, int maxWidth, int color) {
+        StringBuilder line = new StringBuilder();
+        for (String word : value.split(" ")) {
+            String candidate = line.length() == 0 ? word : line + " " + word;
+            if (font.width(candidate) > maxWidth && line.length() > 0) {
+                g.drawString(font, line.toString(), x, y, color);
+                y += 11;
+                line = new StringBuilder(word);
+            } else line = new StringBuilder(candidate);
+        }
+        if (line.length() > 0) g.drawString(font, line.toString(), x, y, color);
     }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+    @Override public boolean shouldCloseOnEsc() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
+
+    private record PantheonTheme(int backgroundTop, int backgroundBottom, int panel, int accent,
+                                 int border, int glow, int title, int text, String subtitle,
+                                 String emblem, String motif, String pathDescription) {
+        static PantheonTheme of(DivineCatalog.Pantheon pantheon) {
+            return switch (pantheon) {
+                case GREEK -> new PantheonTheme(0xFF172B50,0xFF080D1C,0xE8262635,0xFFFFD36A,0xFFB88A42,0x443F9BFF,0xFFFFE6A0,0xFFE8E8F0,"Олимп и мраморные храмы","♜","МОЛНИИ • ОЛИМП","Путь силы, мудрости и небесного порядка.");
+                case NORSE -> new PantheonTheme(0xFF17344B,0xFF080F1A,0xE8202C38,0xFF9BCDE8,0xFF7898B4,0x4437BCEB,0xFFE2F5FF,0xFFD8E5EF,"Асгард и рунические залы","ᚱ","РУНЫ • ИГГДРАСИЛЬ","Путь стойкости, судьбы и древних рун.");
+                case EGYPTIAN -> new PantheonTheme(0xFF68451F,0xFF1D130D,0xE834281C,0xFFFFD36B,0xFFB68A42,0x44F5B942,0xFFFFE9A8,0xFFF0DFC0,"Пески и храмы Ра","☼","СОЛНЦЕ • ПЕСКИ","Путь солнца, загробных тайн и вечной жизни.");
+                case JAPANESE -> new PantheonTheme(0xFF542B43,0xFF160F20,0xE82B1C2A,0xFFFF777D,0xFFC44D59,0x44FF658B,0xFFFFD9D9,0xFFF4E4E8,"Сакура и святилища ками","鳥","САКУРА • ДУХИ","Путь гармонии, стихий и духовного равновесия.");
+                case SLAVIC -> new PantheonTheme(0xFF29452E,0xFF101A14,0xE8223023,0xFFFFC45C,0xFF9B7138,0x4446C56B,0xFFFFE1A0,0xFFE3EBD9,"Священные леса и капища","☀","ЛЕС • ГРОМ","Путь природы, ремесла и сил древнего мира.");
+                case CELTIC -> new PantheonTheme(0xFF1D493C,0xFF091A17,0xE8203029,0xFF9EE3A8,0xFF6FA77B,0x4439D18B,0xFFD7FFE0,0xFFE0EEE3,"Туманные рощи друидов","✥","РУНЫ • ДРЕВЕСА","Путь природы, магии и древних клятв.");
+                case CHINESE -> new PantheonTheme(0xFF632B2A,0xFF1B1018,0xE82E1C20,0xFFFFD36A,0xFFC75A42,0x44F04C36,0xFFFFE5A1,0xFFF4E2D6,"Небесные дворцы и драконы","龍","ДРАКОНЫ • НЕБО","Путь небесного порядка, удачи и драконьей силы.");
+                case HINDU -> new PantheonTheme(0xFF54316A,0xFF160E22,0xE82B1D36,0xFFFFB45C,0xFFB77AD8,0x447F45D6,0xFFFFD9A2,0xFFEFE1F4,"Небесные мандалы и лотосы","ॐ","МАНДАЛЫ • ЛОТОС","Путь созидания, сохранения и преображения.");
+                case AZTEC -> new PantheonTheme(0xFF18504D,0xFF0A171B,0xE820302D,0xFFFFB65C,0xFFB66B3C,0x4435D6C1,0xFFFFD99C,0xFFE6E9D8,"Храмы солнца в джунглях","◉","СОЛНЦЕ • КАМЕНЬ","Путь солнца, жертвенной отваги и стихий.");
+                case MESOPOTAMIAN -> new PantheonTheme(0xFF263F69,0xFF0B1221,0xE8222938,0xFF80C8E8,0xFFB68A55,0x444C8CE0,0xFFE1F4FF,0xFFE0E6EF,"Вавилон и древние зиккураты","𒀭","ЗВЁЗДЫ • КЛИНОПИСЬ","Путь древней мудрости, закона и царской силы.");
+                case POLYNESIAN -> new PantheonTheme(0xFF14505A,0xFF071820,0xE81B3035,0xFFFF9872,0xFF65B9B0,0x4437D5D0,0xFFFFD7C6,0xFFE0F3EF,"Океанические острова и вулканы","◈","ОКЕАН • ВУЛКАН","Путь океана, огня и первозданной природы.");
+            };
+        }
     }
 }
