@@ -48,8 +48,8 @@ public final class FloorSrtgContext {
     private final Native nativeLib;
     private final long handle;
     private final AtomicReferenceArray<BlockState> states;
-    private final FloorSrtgFauna fauna;
-    private final ThreadLocal<ByteBuffer[]> buffers = new ThreadLocal<>();
+    private volatile FloorSrtgFauna fauna;
+    private volatile ThreadLocal<ByteBuffer[]> buffers = new ThreadLocal<>();
 
     private boolean closing;
     private boolean closed;
@@ -200,6 +200,7 @@ public final class FloorSrtgContext {
         }
         closing = true;
         nativeLib.close(handle);
+        releaseCaches();
         closed = true;
         closing = false;
         return true;
@@ -226,8 +227,18 @@ public final class FloorSrtgContext {
                 return;
             }
             nativeLib.close(handle);
+            releaseCaches();
             closed = true;
             closing = false;
+        }
+    }
+
+    /** Drop direct per-thread buffers and fauna caches once the native handle is gone. */
+    private void releaseCaches() {
+        buffers = null;
+        fauna = null;
+        for (int i = 0; i < states.length(); i++) {
+            states.set(i, null);
         }
     }
 
@@ -243,14 +254,15 @@ public final class FloorSrtgContext {
             return get(worldSeed, floor, minY, height).chunk(chunkX, chunkZ);
         }
         try {
-        ByteBuffer[] local = buffers.get();
+        ThreadLocal<ByteBuffer[]> bufferStore = buffers;
+        ByteBuffer[] local = bufferStore.get();
         int required = height * 256 * Integer.BYTES;
         if (local == null || local[0].capacity() < required) {
             local = new ByteBuffer[] {
                 ByteBuffer.allocateDirect(required).order(ByteOrder.nativeOrder()),
                 ByteBuffer.allocateDirect(16)
             };
-            buffers.set(local);
+            bufferStore.set(local);
         }
         local[0].clear();
         local[1].clear();
@@ -303,7 +315,20 @@ public final class FloorSrtgContext {
 
     /** The context's continent-specific animal spawn catalog. */
     public FloorSrtgFauna fauna() {
-        return fauna;
+        if (isClosed()) {
+            return get(worldSeed, floor, minY, height).fauna();
+        }
+        FloorSrtgFauna current = fauna;
+        if (current == null) {
+            synchronized (this) {
+                current = fauna;
+                if (current == null && !closed && !closing) {
+                    current = new FloorSrtgFauna(this);
+                    fauna = current;
+                }
+            }
+        }
+        return current != null ? current : get(worldSeed, floor, minY, height).fauna();
     }
 
     /** Native SRTG fauna spawn list at a block column, encoded as JSON. */
