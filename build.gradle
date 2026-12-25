@@ -51,7 +51,7 @@ dependencies {
     // Sprez's Far View 1.3.0 for Minecraft 1.20.1 (Forge).
     implementation fg.deobf('curse.maven:sprezs-far-view-1870324:10284948')
     // MCA Reborn 7.7.7 for Minecraft 1.20.1 (Forge/Fabric universal); family systems are provided by MCA.
-    compileOnly fg.deobf('curse.maven:minecraft-comes-alive-reborn-535291:10561635')
+    runtimeOnly fg.deobf('curse.maven:minecraft-comes-alive-reborn-535291:10561635')
 }
 
 tasks.named('processResources', ProcessResources).configure {
