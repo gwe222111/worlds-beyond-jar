@@ -2,6 +2,8 @@ package com.worldsbeyond.core;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.item.ItemStack;
+import software.bernie.geckolib.animatable.GeoItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
@@ -43,11 +45,22 @@ public final class WorldsBeyondNetwork {
         CHANNEL.messageBuilder(StartAdditionalStory.class, packetId++)
             .encoder(StartAdditionalStory::encode).decoder(StartAdditionalStory::decode)
             .consumerMainThread(StartAdditionalStory::handle).add();
+        CHANNEL.messageBuilder(AtlasAnimation.class, packetId++)
+            .encoder((msg, buf) -> buf.writeVarInt(msg.action()))
+            .decoder(buf -> new AtlasAnimation(buf.readVarInt()))
+            .consumerMainThread(AtlasAnimation::handle).add();
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
     public static void requestAtlasFloor(int floor) {
+        requestAtlasPageTurnAnimation();
         CHANNEL.sendToServer(new RequestAtlas(Math.max(1, Math.min(100, floor))));
+    }
+    public static void requestAtlasCloseAnimation() {
+        CHANNEL.sendToServer(new AtlasAnimation(0));
+    }
+    private static void requestAtlasPageTurnAnimation() {
+        CHANNEL.sendToServer(new AtlasAnimation(1));
     }
     private static void sendAtlas(ServerPlayer player, int requestedFloor) {
         int viewedFloor = requestedFloor < 1 ? FloorProgress.get(player)
@@ -170,6 +183,25 @@ public final class WorldsBeyondNetwork {
                     }
                 }
                 sendAtlas(player, FloorProgress.get(player));
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+
+    /** Client requests a synchronized close/page-turn animation on the held Atlas item. */
+    private record AtlasAnimation(int action) {
+        private static void handle(AtlasAnimation message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) {
+                ItemStack stack = player.getMainHandItem();
+                if (!(stack.getItem() instanceof ExplorerAtlasItem)) stack = player.getOffhandItem();
+                if (stack.getItem() instanceof ExplorerAtlasItem atlas) {
+                    long instanceId = GeoItem.getOrAssignId(stack, player.serverLevel());
+                    atlas.triggerAnim(player, instanceId, "AtlasActions",
+                        message.action() == 1 ? "page_turn" : "close");
+                }
             }
             context.setPacketHandled(true);
         }
