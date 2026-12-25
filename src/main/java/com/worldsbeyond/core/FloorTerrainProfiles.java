@@ -87,6 +87,22 @@ public final class FloorTerrainProfiles {
         return Map.copyOf(weights);
     }
 
+    /**
+     * Derives a reproducible terrain seed for one floor from the world's seed.
+     *
+     * <p>Every floor receives a distinct deterministic seed while the same save
+     * always recreates the same floor. This must be passed to an isolated
+     * per-dimension SRTG context; it is not safe to use with SRTG's current
+     * process-wide singleton until that isolation is implemented.
+     */
+    public static long seedForFloor(long worldSeed, int floor) {
+        int safeFloor = Math.max(1, Math.min(100, floor));
+        long value = worldSeed ^ (0x9E3779B97F4A7C15L * safeFloor);
+        value = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
+        value = (value ^ (value >>> 27)) * 0x94D049BB133111EBL;
+        return value ^ (value >>> 31);
+    }
+
     /** The SRTG region identifiers known to this profile catalog. */
     public static List<String> regionIds() {
         return ALL_REGIONS;
