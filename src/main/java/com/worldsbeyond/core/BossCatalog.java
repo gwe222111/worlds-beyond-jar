@@ -30,7 +30,7 @@ public final class BossCatalog {
     }
 
     private static final List<Boss> BOSSES = List.of(
-        unique("floor01_forest_scavenger", "Лесной падальщик", 1, "Лесное логово"),
+        mod("floor01_starlit_crusher", "Звёздный Крушитель", 1, "Blue Skies", "Заросшее лесное святилище"),
         unique("floor02_stone_crusher", "Каменный крушитель", 2, "Горная руина"),
         unique("floor03_spider_matriarch", "Матриарх пауков", 3, "Паучья пещера"),
         unique("floor04_woodland_hunter", "Древесный охотник", 4, "Древняя роща"),

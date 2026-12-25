@@ -32,23 +32,21 @@ public final class BossArenaSite {
             build(level, origin, floor);
         }
 
-        // Floor 9's Ferrous Wroughtnaut is an actual optional integration.
-        // A beacon at the arena center records that its one-time spawn was attempted,
-        // preventing a defeated boss from respawning on every dimension visit.
-        if (floor == 9 && !level.getBlockState(origin).is(Blocks.BEACON)) {
-            spawnFerrousWroughtnaut(level, origin);
+        // Optional mod integrations. A beacon records a successful one-time spawn,
+        // so defeated bosses are not recreated every time the floor is loaded.
+        if ((floor == 1 || floor == 9) && !level.getBlockState(origin).is(Blocks.BEACON)) {
+            if (floor == 1) {
+                spawnOptionalBoss(level, origin, "blue_skies", "starlit_crusher");
+            } else {
+                spawnOptionalBoss(level, origin, "mowziesmobs", "ferrous_wroughtnaut");
+            }
         }
     }
 
-    private static void spawnFerrousWroughtnaut(ServerLevel level, BlockPos arenaFloor) {
-        ResourceLocation id = new ResourceLocation("mowziesmobs", "ferrous_wroughtnaut");
-        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
-            level.getServer().getPlayerList().broadcastSystemMessage(
-                net.minecraft.network.chat.Component.literal(
-                    "Worlds Beyond: для босса 9-го этажа нужен Mowzie's Mobs."),
-                false);
-            return;
-        }
+    private static void spawnOptionalBoss(ServerLevel level, BlockPos arenaFloor,
+                                          String namespace, String path) {
+        ResourceLocation id = new ResourceLocation(namespace, path);
+        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) return;
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
         Entity boss = type.create(level).orElse(null);
         if (boss == null) return;
