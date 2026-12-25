@@ -1,8 +1,6 @@
 package com.worldsbeyond.core;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.worldsbeyond.client.ExplorerAtlasItemRenderer;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -11,9 +9,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModList;
-import org.lwjgl.glfw.GLFW;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -71,11 +70,9 @@ public final class ExplorerAtlasItem extends Item implements GeoItem {
         }
         if (level.isClientSide) {
             if (ModList.get().isLoaded("ryus_atlas")) {
-                // Forward the action to the default M binding owned by Ryu's Atlas Map.
-                // FREE_MAP mode is recommended so the Ryu map does not require its own atlas item.
-                KeyMapping.click(InputConstants.getKey(GLFW.GLFW_KEY_M, 0));
+                DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> com.worldsbeyond.client.RyuAtlasClientBridge.openMap());
             } else {
-                // Preserve the original Worlds Beyond atlas as a compatibility fallback.
                 WorldsBeyondNetwork.requestAtlas();
             }
         }
