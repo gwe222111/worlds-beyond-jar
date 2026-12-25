@@ -103,7 +103,7 @@ public final class WorldsBeyond {
         if (x != player.getX() || z != player.getZ()) {
             player.teleportTo(level, x, player.getY(), z, java.util.Set.of(),
                 player.getYRot(), player.getXRot());
-            player.sendSystemMessage(Component.literal("Ты достиг границы этажа 256 × 256 блоков."));
+            player.sendSystemMessage(Component.literal("Ты достиг границы этажа 128 × 128 чанков."));
         }
     }
 
@@ -161,7 +161,7 @@ public final class WorldsBeyond {
                         }
 
                         FloorTestPlatform.ensure(targetFloor);
-                        // Keep each floor's playable area at exactly 256x256 blocks.
+                        // Keep each floor's playable area at exactly 128x128 chunks.
                         FloorBounds.ensureWorldBorder(targetFloor);
                         BlockPos safeSpawn = FloorSpawnSite.ensure(targetFloor);
                         FloorPerimeter.ensure(targetFloor);
