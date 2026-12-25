@@ -188,9 +188,8 @@ test {
 }
 
 
-// Generate the 99 remaining floor dimension definitions. Each dimension carries
-// its own floor id; the runtime generator derives its seed and continent profile
-// independently and stores that profile in the current save.
+// Generate the 99 remaining floor dimension definitions using Minecraft's
+// standard Overworld noise settings and biome preset.
 def generatedFloorDimensions = layout.buildDirectory.dir('generated/floor-dimensions')
 sourceSets.main.resources.srcDir(generatedFloorDimensions)
 
