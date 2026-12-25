@@ -62,7 +62,7 @@ def png(path, pixels):
 
 def make_skin(index, colors):
     base, cloth, accent = colors
-    p = [[(0,0,0,0) for _ in range(64)] for _ in range(64)]
+    p = [[((base>>16)&255,(base>>8)&255,base&255,255) for _ in range(64)] for _ in range(64)]
     def rect(x,y,w,h,c):
         for yy in range(y,y+h):
             for xx in range(x,x+w):
