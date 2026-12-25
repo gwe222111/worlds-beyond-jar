@@ -28,10 +28,14 @@ GitHub Actions has successfully compiled and packaged:
 - the isolated per-floor native generator and separate floor dimension definitions;
 - idle-context cleanup and the per-floor save files;
 - the SRTG fauna integration;
-- the third-party underground-ore placement pass.
+- third-party placed-feature processing in eight selected biome-decoration steps;
+- biome-compatible vanilla and modded structure placement and structure references;
+- the four-handle LRU limit, including deterministic regeneration after context eviction;
+- an integration test that opens two or more floor contexts, alternates chunk generation, verifies separate saved profiles, evicts/reopens a floor, and checks that its block/biome data remains stable;
+- a resource test that verifies all 100 dimension JSON definitions are packaged with matching floor IDs.
 
-These checks verify compilation, resource processing and JAR packaging. They do **not** substitute for launching Minecraft and generating a real test world. Runtime smoke testing is still required for dimension loading, chunk generation, alternating between floors, fauna, block-entity contents, and saved-profile reopening after a restart.
+The CI suite verifies Java compilation, the real SRTG native API, per-floor profile persistence, deterministic chunk/biome results after switching and reopening contexts, generated dimension resources, resource processing and JAR packaging. It does **not** substitute for launching a full Minecraft server and generating a real play world. Runtime smoke testing is still required for datapack dimension loading, structure starts in-game, animal spawning, modded features with their owning mods installed, block-entity contents, and multiplayer travel.
 
 ## Known integration boundary
 
-The custom generator intentionally omits vanilla vegetation and ordinary feature decoration because SRTG's own native chunks already include their own vegetation and surface features. It currently restores third-party placed features in selected decoration steps and registered modded/vanilla structure sets whose biome requirements match the floor's biomes. Other third-party decoration categories (for example, modded plants, trees, surface rocks, and cave decoration) still need targeted compatibility passes before claiming full compatibility with every installed world-generation mod.
+The custom generator intentionally omits vanilla vegetation and ordinary feature decoration because SRTG's own native chunks already include their own vegetation and surface features. It currently restores third-party placed features in selected decoration steps and registered modded/vanilla structure sets whose biome requirements match the floor's biomes. Placed features registered in RAW_GENERATION and TOP_LAYER_MODIFICATION are not run by the custom pass yet. Those two categories, modded carvers, and any mod feature that assumes a specific third-party chunk generator still need compatibility work and in-game validation before claiming full compatibility with every installed world-generation mod.
