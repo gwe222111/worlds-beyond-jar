@@ -55,7 +55,7 @@ public final class DivineSelectionScreen extends Screen {
     private void buildCompact(int left, int top, int panelW, int panelH) {
         int innerW = panelW - 20;
         int gap = 4;
-        int colW = Math.max(70, (innerW - gap) / 2);
+        int colW = Math.max(40, (panelW - 76 - gap) / 2);
         int y = top + 43;
         int pCount = DivineCatalog.Pantheon.values().length;
         int pPages = (pCount + 5) / 6;
@@ -87,7 +87,7 @@ public final class DivineSelectionScreen extends Screen {
             int x = left + 38 + (slot % 2) * (colW + gap);
             int by = deityY + 18 + (slot / 2) * 17;
             addRenderableWidget(Button.builder(Component.literal(deity.name()),
-                b -> { selectedDeity = deity; init(); }).bounds(x, by, colW, 19).build());
+                b -> { selectedDeity = deity; init(); }).bounds(x, by, colW, 16).build());
         }
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
@@ -176,9 +176,9 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, "БОЖЕСТВА  •  " + (deityPage + 1), left + 12, y + 61, theme.accent());
         int detailsY = top + panelH - 59;
         g.fill(left + 8, detailsY - 5, left + panelW - 8, detailsY - 4, theme.border());
-        g.drawString(font, selectedDeity.name() + " — " + selectedDeity.blessingSummary(),
-            left + 12, detailsY, theme.text());
-        g.drawString(font, theme.emblem() + "  " + theme.motif(), left + 12, detailsY + 12, theme.accent());
+        g.drawString(font, selectedDeity.name(), left + 12, detailsY, theme.title());
+        drawWrapped(g, selectedDeity.blessingSummary(), left + 12, detailsY + 11, panelW - 24, theme.text());
+        g.drawString(font, theme.emblem() + "  " + theme.motif(), left + 12, detailsY + 24, theme.accent());
     }
 
     private void drawPantheonArchitecture(GuiGraphics g, int x, int y) {
