@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 
 class FloorDimensionResourcesTest {
     @Test
-    void allOneHundredFloorDimensionsUseVanillaOverworldNoiseGeneration() throws Exception {
+    void allOneHundredFloorDimensionsUseEmptyVoidGenerationForTestMode() throws Exception {
         ClassLoader loader = getClass().getClassLoader();
 
         for (int floor = 1; floor <= 100; floor++) {
@@ -25,16 +25,18 @@ class FloorDimensionResourcesTest {
                     "wrong dimension type on floor " + floor);
 
                 JsonObject generator = dimension.getAsJsonObject("generator");
-                assertEquals("minecraft:noise", generator.get("type").getAsString(),
-                    "wrong chunk generator on floor " + floor);
-                assertEquals("minecraft:overworld", generator.get("settings").getAsString(),
-                    "wrong noise settings on floor " + floor);
+                assertEquals("minecraft:flat", generator.get("type").getAsString(),
+                    "test floors must not use normal terrain generation: " + floor);
 
-                JsonObject biomeSource = generator.getAsJsonObject("biome_source");
-                assertEquals("minecraft:multi_noise", biomeSource.get("type").getAsString(),
-                    "wrong biome source on floor " + floor);
-                assertEquals("minecraft:overworld", biomeSource.get("preset").getAsString(),
-                    "wrong biome preset on floor " + floor);
+                JsonObject settings = generator.getAsJsonObject("settings");
+                assertEquals("minecraft:the_void", settings.get("biome").getAsString(),
+                    "test floors must use the void biome: " + floor);
+                assertFalse(settings.get("features").getAsBoolean(),
+                    "features must be disabled on test floor " + floor);
+                assertFalse(settings.get("lakes").getAsBoolean(),
+                    "lakes must be disabled on test floor " + floor);
+                assertTrue(settings.getAsJsonArray("layers").isEmpty(),
+                    "void generator must not create terrain layers on floor " + floor);
             }
         }
 
