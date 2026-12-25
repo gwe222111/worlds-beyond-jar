@@ -174,8 +174,8 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, "БОЖЕСТВА", left + 166, top + 38, theme.accent());
         g.drawString(font, "3D-ПРЕДСТАВЛЕНИЕ", left + 366, top + 38, theme.accent());
         drawPantheonArchitecture(g, left + 350, top + 47);
-        renderGodAura(g, left + 465, top + 142);
-        renderGodModel(g, left + 465, top + 190, 52, mouseX, mouseY);
+        renderGodAura(g, left + 445, top + 148);
+        renderGodModel(g, left + 445, top + 222, 72, mouseX, mouseY);
         g.drawCenteredString(font, selectedDeity.name(), left + 585, top + 91, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 585, top + 108, theme.accent());
         g.drawString(font, "Благословение", left + 535, top + 137, theme.accent());
@@ -379,17 +379,29 @@ public final class DivineSelectionScreen extends Screen {
         }
     }
 
-    /** Pantheon-colored rays frame the 3D figure without covering its model or text. */
+    /** Large pantheon halo and rays make the deity read as a divine figure, not a tiny player icon. */
     private void renderGodAura(GuiGraphics g, int centerX, int centerY) {
         int accent = theme.accent();
+        int border = theme.border();
         int glow = theme.glow();
-        for (int i = 0; i < 4; i++) {
-            int offset = 30 + i * 8;
-            g.fill(centerX - offset, centerY - 1, centerX - offset + 3, centerY + 2, accent);
-            g.fill(centerX + offset - 3, centerY - 1, centerX + offset, centerY + 2, accent);
+
+        // Layered halo behind the head and shoulders.
+        g.fill(centerX - 34, centerY - 42, centerX + 34, centerY - 40, border);
+        g.fill(centerX - 42, centerY - 34, centerX - 40, centerY + 28, border);
+        g.fill(centerX + 40, centerY - 34, centerX + 42, centerY + 28, border);
+        g.fill(centerX - 30, centerY - 38, centerX + 30, centerY - 36, accent);
+        g.fill(centerX - 36, centerY - 30, centerX - 34, centerY + 22, accent);
+        g.fill(centerX + 34, centerY - 30, centerX + 36, centerY + 22, accent);
+
+        // Crown-like rays, kept outside the rendered model silhouette.
+        for (int i = 0; i < 7; i++) {
+            int dx = (i - 3) * 11;
+            int rayHeight = 8 + (3 - Math.abs(i - 3)) * 4;
+            g.fill(centerX + dx - 1, centerY - 44 - rayHeight,
+                centerX + dx + 2, centerY - 42, glow);
         }
-        g.fill(centerX - 2, centerY - 42, centerX + 2, centerY - 34, glow);
-        g.fill(centerX - 2, centerY + 34, centerX + 2, centerY + 42, glow);
+        g.fill(centerX - 48, centerY + 30, centerX + 48, centerY + 32, border);
+        g.fill(centerX - 38, centerY + 33, centerX + 38, centerY + 35, accent);
     }
 
     private void drawWrapped(GuiGraphics g, String value, int x, int y, int maxWidth, int color) {
