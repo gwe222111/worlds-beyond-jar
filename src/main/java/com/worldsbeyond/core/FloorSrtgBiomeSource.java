@@ -60,7 +60,7 @@ public final class FloorSrtgBiomeSource extends BiomeSource {
                     for (int i = 0; i < lib.biomeCount(); i++) {
                         ResourceKey<Biome> key = ResourceKey.create(
                             Registries.BIOME, new ResourceLocation(lib.biomeName(i)));
-                        current.add(getter.get(key).orElse(fallback));
+                        current.add(getter.get(key).<Holder<Biome>>map(holder -> holder).orElse(fallback));
                     }
                     holders = current;
                 }
