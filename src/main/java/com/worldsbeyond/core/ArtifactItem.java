@@ -22,6 +22,15 @@ public final class ArtifactItem extends Item {
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
         String[] lines = switch (id) {
+            case "zeus_relic" -> new String[]{"Знак верховной власти Зевса, выкованный из небесного грома.",
+                "Квестовая реликвия бога молний; служит ключом к испытаниям Олимпа.",
+                "Не является оружием и не занимает слот экипировки."};
+            case "athena_relic" -> new String[]{"Эгида мудрости — символ защиты и стратегического разума Афины.",
+                "Квестовая реликвия, открывающая древние испытания и тайники Афины.",
+                "Не является щитом для экипировки и не занимает слот экипировки."};
+            case "ares_relic" -> new String[]{"Печать войны Ареса, пропитанная яростью древних сражений.",
+                "Квестовая реликвия, подтверждающая право пройти боевые испытания Ареса.",
+                "Не является оружием и не занимает слот экипировки."};
             case "forest_heart" -> new String[]{"Осколок жизненной силы древнего леса.",
                 "Пассивно ускоряет восстановление здоровья;",
                 "эффект усиливается, когда владелец ранен.",
@@ -55,7 +64,13 @@ public final class ArtifactItem extends Item {
                 "Получение: эссенция Первого Архитектора, этаж 100."};
             default -> new String[]{"Древний артефакт Worlds Beyond.", "Его свойства ещё не раскрыты."};
         };
-        tooltip.add(Component.literal("Реликвия рубежа").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        String title = switch (id) {
+            case "zeus_relic" -> "Реликвия Зевса";
+            case "athena_relic" -> "Реликвия Афины";
+            case "ares_relic" -> "Реликвия Ареса";
+            default -> "Реликвия рубежа";
+        };
+        tooltip.add(Component.literal(title).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         for (String line : lines) tooltip.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Пассивный эффект • не расходуется при ношении")
             .withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
