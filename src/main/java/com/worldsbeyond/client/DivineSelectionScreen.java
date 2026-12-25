@@ -20,7 +20,6 @@ import java.util.List;
 
 /** Responsive patron selection screen. The server validates and stores the final choice. */
 public final class DivineSelectionScreen extends Screen {
-    private static final int PANEL = 0xE8171720;
     private static final int PAGE_SIZE = 6;
     private DivineCatalog.Pantheon selectedPantheon = DivineCatalog.Pantheon.GREEK;
     private DivineCatalog.Deity selectedDeity = DivineCatalog.byPantheon(DivineCatalog.Pantheon.GREEK).get(0);
@@ -155,9 +154,10 @@ public final class DivineSelectionScreen extends Screen {
             int x = (i * 137 + 41) % Math.max(1, width);
             g.fill(x, 0, x + 2, height, theme.glow());
         }
-        g.fill(left, top, left + panelW, top + panelH, PANEL);
-        g.fill(left, top, left + panelW, top + 3, theme.accent());
-        g.fill(left, top + panelH - 3, left + panelW, top + panelH, theme.accent());
+        g.fill(left, top, left + panelW, top + panelH, theme.panel());
+        drawPantheonFrame(g, left, top, panelW, panelH);
+        g.fill(left + 3, top + 3, left + panelW - 3, top + 5, theme.accent());
+        g.fill(left + 3, top + panelH - 5, left + panelW - 3, top + panelH - 3, theme.accent());
         g.drawCenteredString(font, "ВЫБОР БОЖЕСТВЕННОГО ПОКРОВИТЕЛЯ", width / 2, top + 10, theme.title());
         g.drawCenteredString(font, pantheonName(selectedPantheon) + " • " + theme.subtitle(),
             width / 2, top + 25, theme.text());
@@ -171,6 +171,7 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, "ПАНТЕОНЫ", left + 12, top + 38, theme.accent());
         g.drawString(font, "БОЖЕСТВА", left + 166, top + 38, theme.accent());
         g.drawString(font, "3D-ПРЕДСТАВЛЕНИЕ", left + 366, top + 38, theme.accent());
+        drawPantheonArchitecture(g, left + 350, top + 47);
         renderGodModel(g, left + 480, top + 184, 48, mouseX, mouseY);
         g.drawCenteredString(font, selectedDeity.name(), left + 585, top + 91, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 585, top + 108, theme.accent());
@@ -315,6 +316,28 @@ public final class DivineSelectionScreen extends Screen {
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, centerX, bottomY, scale,
                 (float) mouseX, (float) mouseY, godPreview);
         }
+    }
+
+    /** Ornate frame whose material, glow and corner marks follow the active pantheon. */
+    private void drawPantheonFrame(GuiGraphics g, int x, int y, int w, int h) {
+        int border = theme.border();
+        int accent = theme.accent();
+        int glow = theme.glow();
+        g.fill(x, y, x + w, y + 2, border);
+        g.fill(x, y + h - 2, x + w, y + h, border);
+        g.fill(x, y, x + 2, y + h, border);
+        g.fill(x + w - 2, y, x + w, y + h, border);
+        int corner = 10;
+        g.fill(x + 5, y + 5, x + 5 + corner, y + 7, accent);
+        g.fill(x + 5, y + 5, x + 7, y + 5 + corner, accent);
+        g.fill(x + w - 5 - corner, y + 5, x + w - 5, y + 7, accent);
+        g.fill(x + w - 7, y + 5, x + w - 5, y + 5 + corner, accent);
+        g.fill(x + 5, y + h - 7, x + 5 + corner, y + h - 5, accent);
+        g.fill(x + 5, y + h - 5 - corner, x + 7, y + h - 5, accent);
+        g.fill(x + w - 5 - corner, y + h - 7, x + w - 5, y + h - 5, accent);
+        g.fill(x + w - 7, y + h - 5 - corner, x + w - 5, y + h - 5, accent);
+        g.fill(x + w / 2 - 18, y + 1, x + w / 2 + 18, y + 3, glow);
+        g.fill(x + w / 2 - 12, y + h - 3, x + w / 2 + 12, y + h - 1, glow);
     }
 
     private void drawPantheonArchitecture(GuiGraphics g, int x, int y) {
