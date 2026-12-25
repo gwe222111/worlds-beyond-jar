@@ -110,6 +110,7 @@ public final class WorldsBeyond {
                             return 0;
                         }
 
+                        FloorTestPlatform.ensure(targetFloor);
                         FloorPerimeter.ensure(targetFloor);
                         BlockPos naturalSpawn = targetFloor.getSharedSpawnPos();
                         // TEST MODE: clamp the dimension's visible/playable world border to exactly 16x16 blocks.
