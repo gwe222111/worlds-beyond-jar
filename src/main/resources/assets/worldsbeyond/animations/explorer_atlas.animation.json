@@ -2,27 +2,82 @@
   "format_version": "1.8.0",
   "animations": {
     "animation.explorer_atlas.open": {
-      "animation_length": 0.8,
+      "animation_length": 0.9,
       "loop": false,
       "bones": {
         "front_cover": {
           "rotation": {
             "0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
-            "0.35": {"vector": [0, 0, -62], "easing": "easeOutBack"},
-            "0.8": {"vector": [0, 0, -78]}
-          },
-          "position": {
-            "0.0": [0, 0, 0],
-            "0.35": [0, 0, -0.15],
-            "0.8": [0, 0, 0]
+            "0.35": {"vector": [0, 0, -88], "easing": "easeOutBack"},
+            "0.9": {"vector": [0, 0, -166]}
           }
         },
-        "page_block": {
+        "page_leaf_1": {
           "rotation": {
             "0.0": [0, 0, 0],
-            "0.35": [0, 0, 4],
-            "0.55": [0, 0, -3],
-            "0.8": [0, 0, 0]
+            "0.45": [0, 0, -4],
+            "0.9": [0, 0, -7]
+          }
+        },
+        "page_leaf_2": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.55": [0, 0, 3],
+            "0.9": [0, 0, 5]
+          }
+        }
+      }
+    },
+    "animation.explorer_atlas.close": {
+      "animation_length": 0.72,
+      "loop": false,
+      "bones": {
+        "front_cover": {
+          "rotation": {
+            "0.0": [0, 0, -166],
+            "0.35": {"vector": [0, 0, -78], "easing": "easeInOutSine"},
+            "0.72": [0, 0, 0]
+          }
+        },
+        "page_leaf_1": {
+          "rotation": {
+            "0.0": [0, 0, -7],
+            "0.72": [0, 0, 0]
+          }
+        },
+        "page_leaf_2": {
+          "rotation": {
+            "0.0": [0, 0, 5],
+            "0.72": [0, 0, 0]
+          }
+        }
+      }
+    },
+    "animation.explorer_atlas.page_turn": {
+      "animation_length": 0.62,
+      "loop": false,
+      "bones": {
+        "page_leaf_1": {
+          "rotation": {
+            "0.0": [0, 0, -7],
+            "0.18": {"vector": [0, 0, -48], "easing": "easeInOutSine"},
+            "0.34": {"vector": [0, 0, -178], "easing": "easeOutCubic"},
+            "0.48": {"vector": [0, 0, -205], "easing": "easeInOutSine"},
+            "0.62": [0, 0, -7]
+          }
+        },
+        "page_leaf_2": {
+          "rotation": {
+            "0.0": [0, 0, 5],
+            "0.3": [0, 0, -3],
+            "0.62": [0, 0, 0]
+          }
+        },
+        "page_leaf_3": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.31": [0, 0, 4],
+            "0.62": [0, 0, 0]
           }
         }
       }
