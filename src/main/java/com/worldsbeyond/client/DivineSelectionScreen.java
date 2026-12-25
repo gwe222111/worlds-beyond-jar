@@ -207,7 +207,6 @@ public final class DivineSelectionScreen extends Screen {
         }
 
         RemotePlayer preview = new RemotePlayer(level, localPlayer.getGameProfile());
-        preview.setNoAi(true);
         preview.setNoGravity(true);
         preview.setYRot(180.0F);
         preview.setYBodyRot(180.0F);
