@@ -236,8 +236,8 @@ public final class DivineSelectionScreen extends Screen {
     private record DeityLook(int primaryColor, int secondaryColor, Item headgear,
                              Item relic, Item offhand,
                              net.minecraft.core.Rotations leftArmPose,
-                             net.minecraft.world.entity.decoration.ArmorStand.Rotations rightArmPose,
-                             net.minecraft.world.entity.decoration.ArmorStand.Rotations headPose) {
+                             net.minecraft.core.Rotations rightArmPose,
+                             net.minecraft.core.Rotations headPose) {
         static DeityLook forDeity(String id, DivineCatalog.Pantheon pantheon) {
             int hash = id.hashCode();
             int[][] palettes = {
@@ -291,9 +291,9 @@ public final class DivineSelectionScreen extends Screen {
             };
             float armAngle = (Math.floorMod(hash, 3) - 1) * 0.12F;
             return new DeityLook(primary, secondary, head, relic, offhand,
-                new net.minecraft.world.entity.decoration.ArmorStand.Rotations(-10.0F, 0.0F, -8.0F + armAngle),
-                new net.minecraft.world.entity.decoration.ArmorStand.Rotations(-18.0F, 0.0F, 10.0F - armAngle),
-                new net.minecraft.world.entity.decoration.ArmorStand.Rotations(0.0F, 180.0F, 0.0F));
+                new net.minecraft.core.Rotations(-10.0F, 0.0F, -8.0F + armAngle),
+                new net.minecraft.core.Rotations(-18.0F, 0.0F, 10.0F - armAngle),
+                new net.minecraft.core.Rotations(0.0F, 180.0F, 0.0F));
         }
 
         private static int tint(int color, int amount) {
