@@ -66,6 +66,8 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.slf4j.Logger;
@@ -205,7 +207,9 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
 
     @Override
     public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> sets, RandomState random, long seed) {
-        return ChunkGeneratorStructureState.createForFlat(random, seed, biomeSource, Stream.empty());
+        // Keep registered vanilla and modded structure sets whose biome requirements
+        // overlap this floor's generated biomes (same filtering as ordinary terrain).
+        return ChunkGeneratorStructureState.createForNormal(random, seed, biomeSource, sets);
     }
 
     @Override
@@ -287,6 +291,7 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
         BitSet[] features = modFeatures(level);
+        boolean placeStructures = structures.shouldGenerateStructures();
         boolean any = false;
         for (BitSet step : features) {
             if (!step.isEmpty()) {
@@ -294,25 +299,47 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
                 break;
             }
         }
-        if (!any) {
+        if (!any && !placeStructures) {
             return;
         }
 
         ChunkPos pos = chunk.getPos();
         SectionPos section = SectionPos.of(pos, level.getMinSection());
         BlockPos origin = section.origin();
-        Set<Holder<Biome>> biomes = biomesAround(level, section);
+        Set<Holder<Biome>> biomes = any ? biomesAround(level, section) : Set.of();
+        Registry<Structure> structureRegistry =
+            level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Map<Integer, List<Structure>> structuresByStep = placeStructures
+            ? structureRegistry.stream().collect(java.util.stream.Collectors.groupingBy(
+                structure -> structure.step().ordinal()))
+            : Map.of();
         WorldgenRandom random = new WorldgenRandom(
             new XoroshiroRandomSource(RandomSupport.generateUniqueSeed()));
         long decorationSeed = random.setDecorationSeed(
             level.getSeed(), origin.getX(), origin.getZ());
 
-        for (int step = 0; step < features.length; step++) {
-            if (!features[step].isEmpty()) {
+        int steps = GenerationStep.Decoration.values().length;
+        int featureSteps = features.length;
+        int structureIndex = 0;
+        var heights = chunk.getHeightAccessorForGeneration();
+        BoundingBox box = new BoundingBox(
+            pos.getMinBlockX(), heights.getMinBuildHeight() + 1, pos.getMinBlockZ(),
+            pos.getMinBlockX() + 15, heights.getMaxBuildHeight() - 1, pos.getMinBlockZ() + 15);
+        for (int step = 0; step < steps; step++) {
+            for (Structure structure : structuresByStep.getOrDefault(step, List.of())) {
+                random.setFeatureSeed(decorationSeed, structureIndex++, step);
+                level.setCurrentlyGenerating(() -> structureRegistry.getResourceKey(structure)
+                    .map(Object::toString).orElseGet(structure::toString));
+                for (StructureStart start : structures.startsForStructure(section, structure)) {
+                    start.placeInChunk(level, structures, this, random, box, pos);
+                }
+            }
+            if (step < featureSteps && !features[step].isEmpty()) {
                 placeModFeatures(level, step, features[step], biomes, random,
                     decorationSeed, origin);
             }
         }
+        level.setCurrentlyGenerating(null);
         level.setCurrentlyGenerating(null);
     }
 
@@ -408,10 +435,12 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
     @Override
     public void createStructures(RegistryAccess access, ChunkGeneratorStructureState state,
             StructureManager structures, ChunkAccess chunk, StructureTemplateManager templates) {
+        super.createStructures(access, state, structures, chunk, templates);
     }
 
     @Override
     public void createReferences(WorldGenLevel level, StructureManager structures, ChunkAccess chunk) {
+        super.createReferences(level, structures, chunk);
     }
 
     @Override
