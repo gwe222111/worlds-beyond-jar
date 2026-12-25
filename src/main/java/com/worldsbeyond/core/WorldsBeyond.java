@@ -27,7 +27,6 @@ public final class WorldsBeyond {
     private static int serverTicksUntilTerrainPrune;
 
     public WorldsBeyond() {
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(FloorSrtgChunkGenerator::register);
         WorldsBeyondItems.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorldsBeyondNetwork.register();
         MinecraftForge.EVENT_BUS.register(this);
@@ -36,23 +35,12 @@ public final class WorldsBeyond {
     @SubscribeEvent
     public void onServerAboutToStart(ServerAboutToStartEvent event) {
         serverTicksUntilTerrainPrune = 0;
-        FloorSrtgContext.openForSave(event.getServer().getWorldPath(LevelResource.ROOT));
+
     }
 
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
-        FloorSrtgContext.closeAll();
         serverTicksUntilTerrainPrune = 0;
-    }
-
-    /** Release native SRTG handles that have not been touched for five minutes. */
-    @SubscribeEvent
-    public void pruneIdleTerrainContexts(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (++serverTicksUntilTerrainPrune >= 6000) {
-            serverTicksUntilTerrainPrune = 0;
-            FloorSrtgContext.closeIdle();
-        }
     }
 
     @SubscribeEvent
