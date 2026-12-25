@@ -305,8 +305,10 @@ public final class DivineSelectionScreen extends Screen {
             refreshGodPreview();
         }
         if (godPreview != null) {
+            // Keep the deity preview at a fixed viewing angle; cursor movement must not rotate it.
+            // The fixed coordinates are deliberately independent of the actual mouse position.
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, centerX, bottomY, scale,
-                (float) mouseX, (float) mouseY, godPreview);
+                (float) (centerX + 51), (float) (bottomY + 25), godPreview);
         }
     }
 
