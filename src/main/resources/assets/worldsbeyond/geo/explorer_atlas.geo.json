@@ -23,7 +23,7 @@
         {
           "name": "front_cover",
           "parent": "book_root",
-          "pivot": [0, 0, -5],
+          "pivot": [-7, 0, 0],
           "cubes": [
             {"origin": [-7, 0, -5.5], "size": [14, 1, 10], "uv": [0, 16]}
           ]
