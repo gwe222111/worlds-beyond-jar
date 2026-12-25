@@ -49,7 +49,7 @@ PALETTES = [
     (0xB77B3B,0x4C392D,0xE8C98D),(0xC85B35,0x5C2926,0xF8C36A),(0x347D91,0x203F59,0xC4E6E8),
     (0x5B8A4A,0x294936,0xD2E5A5),
 ]
-assert len(DEITIES) == len(PALETTES) == 64
+assert len(DEITIES) == len(PALETTES) == 65
 
 def png(path, pixels):
     raw = b"".join(b"\x00" + bytes(sum((list(px) for px in row), [])) for row in pixels)
