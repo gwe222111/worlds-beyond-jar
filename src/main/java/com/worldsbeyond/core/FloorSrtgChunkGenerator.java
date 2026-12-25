@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.WeightedRandomList;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -111,6 +112,7 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
 
     private final int floor;
     private final FloorSrtgBiomeSource floorBiomeSource;
+    private volatile FloorSrtgContext activeContext;
 
     public FloorSrtgChunkGenerator(BiomeSource biomeSource, int floor) {
         super(biomeSource);
@@ -137,15 +139,30 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
     private FloorSrtgContext context(RandomState random, LevelHeightAccessor level) {
         FloorSrtgContext result = FloorSrtgContext.get(
             SeededRandomState.of(random), floor, level.getMinBuildHeight(), level.getHeight());
-        floorBiomeSource.bind(result);
+        bindContext(result);
         return result;
     }
 
     private FloorSrtgContext context(RandomState random) {
         FloorSrtgContext result = FloorSrtgContext.get(
             SeededRandomState.of(random), floor, MIN_Y, HEIGHT);
-        floorBiomeSource.bind(result);
+        bindContext(result);
         return result;
+    }
+
+    private void bindContext(FloorSrtgContext context) {
+        activeContext = context;
+        floorBiomeSource.bind(context);
+    }
+
+    private FloorSrtgContext activeContext() {
+        FloorSrtgContext current = activeContext;
+        if (current != null && current.isClosed()) {
+            current = FloorSrtgContext.get(
+                current.worldSeed(), floor, current.minY(), current.height());
+            bindContext(current);
+        }
+        return current;
     }
 
     /** The SRTG server mixin also asks this for the generator's natural spawn continent. */
@@ -264,13 +281,12 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public MobSpawnSettings.WeightedRandomList<MobSpawnSettings.SpawnerData> getMobsAt(
+    public WeightedRandomList<MobSpawnSettings.SpawnerData> getMobsAt(
             Holder<Biome> biome, StructureManager structures, MobCategory category, BlockPos pos) {
-        FloorSrtgContext world = FloorSrtgContext.get(
-            structures.level().getSeed(), floor, structures.level().getMinBuildHeight(),
-            structures.level().getHeight());
-        return world.fauna().at(category, pos).orElseGet(
-            () -> super.getMobsAt(biome, structures, category, pos));
+        FloorSrtgContext world = activeContext();
+        return world == null ? super.getMobsAt(biome, structures, category, pos)
+            : world.fauna().at(category, pos).orElseGet(
+                () -> super.getMobsAt(biome, structures, category, pos));
     }
 
     @Override
@@ -278,6 +294,7 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
         ChunkPos pos = region.getCenter();
         FloorSrtgContext world = FloorSrtgContext.get(
             region.getSeed(), floor, region.getMinBuildHeight(), region.getHeight());
+        bindContext(world);
         spawnStructureEntities(region, world, pos);
 
         BlockPos at = pos.getWorldPosition().atY(region.getMaxBuildHeight() - 1);
