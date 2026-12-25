@@ -27,7 +27,7 @@ public final class WorldsBeyond {
     private static int serverTicksUntilTerrainPrune;
 
     public WorldsBeyond() {
-        FloorSrtgChunkGenerator.register();
+        FloorSrtgChunkGenerator.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorldsBeyondItems.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorldsBeyondNetwork.register();
         MinecraftForge.EVENT_BUS.register(this);
