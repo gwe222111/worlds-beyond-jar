@@ -82,7 +82,7 @@ jar {
 }
 
 
-// Generate original pixel-art item textures during every build. Keeping the
+// Generate individual 64x64 Minecraft player skins for all 64 catalogued deities.\ndef generatedDeitySkins = layout.buildDirectory.dir('generated/deity-skins')\nsourceSets.main.resources.srcDir(generatedDeitySkins)\n\ntasks.register('generateDeitySkins', Exec) {\n    inputs.file('tools/generate_deity_skins.py')\n    outputs.dir(generatedDeitySkins)\n    commandLine 'python3', 'tools/generate_deity_skins.py'\n}\n\n// Generate original pixel-art item textures during every build. Keeping the
 // source as code makes the PNG assets reproducible and avoids missing binaries.
 def worldsBeyondItemIds = [
     'bronze_coin', 'silver_coin', 'gold_coin', 'explorer_atlas', 'round_table_talent_book',
