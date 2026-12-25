@@ -196,7 +196,7 @@ public final class AtlasScreen extends Screen {
         }
         graphics.fill(x + 5, y + 5, x + w - 5, y + 6, 0x99533E27);
         graphics.drawString(font, "РЕЛЬЕФ МЕСТНОСТИ", x + 9, y + 8, 0xFF49371F, false);
-        graphics.drawString(font, "128 × 128 блоков", x + 9, y + h - 15, 0xFF49371F, false);
+        graphics.drawString(font, "128 × 128 чанков", x + 9, y + h - 15, 0xFF49371F, false);
         graphics.drawString(font, "N", x + w - 19, y + 8, 0xFF49371F, false);
     }
 
@@ -246,7 +246,7 @@ public final class AtlasScreen extends Screen {
     }
 
     private void drawMapMarkers(GuiGraphics graphics, int x, int y, int w, int h) {
-        final double radius = 64.0D;
+        final double radius = 1024.0D;
         for (AtlasDiscovery.Marker marker : markers) {
             double dx = marker.x() - playerX;
             double dz = marker.z() - playerZ;

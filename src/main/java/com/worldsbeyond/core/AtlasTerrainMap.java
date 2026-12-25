@@ -7,11 +7,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 
-/** Server-side terrain sampling and per-player discovery for the Explorer Atlas. */
+/** Server-side terrain sampling and per-player discovery for the 128x128-chunk Explorer Atlas. */
 public final class AtlasTerrainMap {
     public static final int SIZE = 33;
     public static final int CELLS = SIZE * SIZE;
-    public static final int BLOCKS_PER_CELL = 4;
+    public static final int BLOCKS_PER_CELL = 62;
     private static final String ROOT = "WorldsBeyondAtlas";
     private static final String EXPLORED = "ExploredTerrain";
 

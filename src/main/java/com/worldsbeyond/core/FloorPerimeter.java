@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Builds a themed brick perimeter around each 256x256 floor.
+ * Builds a themed brick perimeter around each 128x128-chunk floor.
  * Optional blocks from supported content mods are resolved by registry ID,
  * so those mods remain optional dependencies.
  */
