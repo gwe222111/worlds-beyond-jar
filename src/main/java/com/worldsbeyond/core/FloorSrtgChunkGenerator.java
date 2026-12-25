@@ -65,6 +65,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.slf4j.Logger;
@@ -93,7 +94,7 @@ import java.util.stream.Stream;
  * caves and SRTG structures. Vanilla feature/structure decoration is disabled
  * here to prevent a second tree/structure pass over that terrain.
  */
-public final class FloorSrtgChunkGenerator extends ChunkGenerator {
+public class FloorSrtgChunkGenerator extends ChunkGenerator {
     private static final Logger LOGGER = LoggerFactory.getLogger("worldsbeyond");
 
     public static final Codec<FloorSrtgChunkGenerator> CODEC = RecordCodecBuilder.create(i ->
