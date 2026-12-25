@@ -196,7 +196,10 @@ def make_skin(index, colors):
     dark = shade(cloth, -65)
     bright = gold_light
     if head_style in ("crown_beard", "sun_crown", "imperial_crown", "royal_crown",
-                      "golden_circlet", "celtic_crown", "flower_crown", "star_crown", "sun_disc"):
+                      "golden_circlet", "celtic_crown", "flower_crown", "star_crown", "sun_disc",
+                      "sea_crown", "underworld_crown", "smith_band", "desert_crown",
+                      "vulture_crown", "river_crown", "island_crown", "leaf_crown",
+                      "ceremonial_crown", "elephant_crown"):
         rect(40, 0, 8, 2, bright)
         rect(41, 2, 2, 2, bright); rect(45, 2, 2, 2, bright)
         rect(43, 1, 2, 4, accent)
@@ -208,6 +211,9 @@ def make_skin(index, colors):
             rect(39, 0, 2, 4, bright); rect(47, 0, 2, 4, bright)
         if head_style in ("feather_crown", "falcon_crown"):
             rect(41, 0, 1, 5, bright); rect(44, 0, 1, 5, bright)
+    elif head_style == "winged_cap":
+        rect(40, 0, 8, 3, accent); rect(39, 1, 2, 4, bright)
+        rect(47, 1, 2, 4, bright); rect(42, 2, 4, 2, cloth)
     elif head_style in ("jackal_mask", "obsidian_mask", "rain_mask"):
         rect(40, 0, 8, 8, dark); rect(41, 2, 2, 2, bright)
         rect(45, 2, 2, 2, bright); rect(42, 5, 4, 1, accent)
