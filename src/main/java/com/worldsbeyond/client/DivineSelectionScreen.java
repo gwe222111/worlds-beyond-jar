@@ -106,9 +106,10 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, "БОЖЕСТВА", left + 166, top + 34, theme.accent());
         g.drawString(font, "СВЯТИЛИЩЕ", left + 366, top + 34, theme.accent());
 
-        // The central shrine changes its palette and emblem with the selected pantheon.
+        // Pantheon-specific architectural silhouette behind the selected deity.
         int shrineX = left + 365;
         int shrineY = top + 55;
+        drawPantheonArchitecture(g, shrineX, shrineY);
         g.fill(shrineX + 52, shrineY + 18, shrineX + 250, shrineY + 21, theme.border());
         g.fill(shrineX + 74, shrineY + 21, shrineX + 228, shrineY + 24, theme.accent());
         g.drawCenteredString(font, theme.emblem(), shrineX + 151, shrineY + 45, theme.title());
@@ -121,6 +122,105 @@ public final class DivineSelectionScreen extends Screen {
         drawWrapped(g, theme.pathDescription(), shrineX + 28, shrineY + 203, 246, theme.text());
 
         super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /**
+     * Draws a distinct low-contrast shrine silhouette for each mythology.
+     * It deliberately uses vanilla GUI primitives so no external texture pack is required.
+     */
+    private void drawPantheonArchitecture(GuiGraphics g, int x, int y) {
+        int a = theme.border();
+        int b = theme.glow();
+        int hi = theme.accent();
+        // Shared altar base and side pillars frame every deity preview.
+        g.fill(x + 35, y + 111, x + 267, y + 115, a);
+        g.fill(x + 48, y + 115, x + 254, y + 119, hi);
+        g.fill(x + 59, y + 119, x + 243, y + 123, a);
+        switch (selectedPantheon) {
+            case GREEK -> {
+                g.fill(x + 58, y + 27, x + 67, y + 108, a);
+                g.fill(x + 235, y + 27, x + 244, y + 108, a);
+                for (int i = 0; i < 5; i++) {
+                    g.fill(x + 56 + i * 2, y + 24, x + 69 + i * 2, y + 28, hi);
+                    g.fill(x + 233 + i * 2, y + 24, x + 246 + i * 2, y + 28, hi);
+                }
+                g.fill(x + 50, y + 18, x + 252, y + 23, a);
+                g.drawCenteredString(font, "△   OLYMPUS   △", x + 151, y + 7, hi);
+            }
+            case NORSE -> {
+                g.fill(x + 48, y + 31, x + 52, y + 104, a);
+                g.fill(x + 250, y + 31, x + 254, y + 104, a);
+                g.drawCenteredString(font, "ᚠ ᚢ ᚦ ᚨ ᚱ ᚲ", x + 151, y + 8, hi);
+                g.drawCenteredString(font, "ᛟ       ᛉ       ᛟ", x + 151, y + 105, hi);
+            }
+            case EGYPTIAN -> {
+                for (int i = 0; i < 5; i++) {
+                    g.fill(x + 65 + i * 13, y + 28 + i * 7, x + 86 + i * 13, y + 32 + i * 7, a);
+                }
+                g.fill(x + 92, y + 22, x + 210, y + 26, hi);
+                g.drawCenteredString(font, "☼ 𓂀 ☼", x + 151, y + 8, hi);
+            }
+            case JAPANESE -> {
+                g.fill(x + 49, y + 23, x + 253, y + 28, a);
+                g.fill(x + 59, y + 28, x + 65, y + 104, hi);
+                g.fill(x + 237, y + 28, x + 243, y + 104, hi);
+                g.fill(x + 39, y + 18, x + 263, y + 22, hi);
+                g.drawCenteredString(font, "鳥居  •  桜  •  神", x + 151, y + 7, hi);
+            }
+            case SLAVIC -> {
+                g.fill(x + 147, y + 18, x + 155, y + 108, a);
+                for (int i = 0; i < 4; i++) {
+                    g.fill(x + 151 - (i + 1) * 18, y + 31 + i * 15, x + 151, y + 35 + i * 15, b);
+                    g.fill(x + 151, y + 31 + i * 15, x + 151 + (i + 1) * 18, y + 35 + i * 15, b);
+                }
+                g.drawCenteredString(font, "☀  ДРЕВО ЖИЗНИ  ☀", x + 151, y + 7, hi);
+            }
+            case CELTIC -> {
+                g.drawCenteredString(font, "✥  ✥  ✥  ✥  ✥", x + 151, y + 8, hi);
+                for (int i = 0; i < 4; i++) {
+                    g.fill(x + 54 + i * 7, y + 30 + i * 17, x + 58 + i * 7, y + 100, a);
+                    g.fill(x + 244 - i * 7, y + 30 + i * 17, x + 248 - i * 7, y + 100, a);
+                }
+            }
+            case CHINESE -> {
+                g.fill(x + 49, y + 25, x + 253, y + 30, hi);
+                g.fill(x + 61, y + 30, x + 67, y + 105, a);
+                g.fill(x + 235, y + 30, x + 241, y + 105, a);
+                g.fill(x + 39, y + 18, x + 263, y + 22, a);
+                g.drawCenteredString(font, "龍  •  天宮  •  龍", x + 151, y + 7, hi);
+            }
+            case HINDU -> {
+                for (int i = 0; i < 4; i++) {
+                    int inset = i * 12;
+                    g.fill(x + 151 - 45 + inset, y + 24 + inset / 2, x + 151 + 45 - inset, y + 27 + inset / 2, a);
+                }
+                g.drawCenteredString(font, "ॐ  ◇  ॐ  ◇  ॐ", x + 151, y + 8, hi);
+            }
+            case AZTEC -> {
+                for (int i = 0; i < 5; i++) {
+                    g.fill(x + 78 + i * 10, y + 28 + i * 7, x + 224 - i * 10, y + 32 + i * 7, a);
+                }
+                g.drawCenteredString(font, "◉  СОЛНЕЧНЫЙ ХРАМ  ◉", x + 151, y + 8, hi);
+            }
+            case MESOPOTAMIAN -> {
+                for (int i = 0; i < 5; i++) {
+                    int inset = i * 10;
+                    g.fill(x + 58 + inset, y + 28 + i * 9, x + 244 - inset, y + 32 + i * 9, a);
+                }
+                g.drawCenteredString(font, "𒀭  ВАВИЛОН  𒀭", x + 151, y + 8, hi);
+            }
+            case POLYNESIAN -> {
+                for (int i = 0; i < 4; i++) {
+                    g.fill(x + 50, y + 34 + i * 17, x + 252, y + 37 + i * 17, b);
+                }
+                g.drawCenteredString(font, "≈  ОКЕАН  ≈  ВУЛКАН  ≈", x + 151, y + 8, hi);
+            }
+        }
+        // Fine corner marks make the selected pantheon's color identity visible in the frame.
+        g.fill(x + 25, y + 14, x + 31, y + 20, a);
+        g.fill(x + 271, y + 14, x + 277, y + 20, a);
+        g.fill(x + 25, y + 108, x + 31, y + 114, hi);
+        g.fill(x + 271, y + 108, x + 277, y + 114, hi);
     }
 
     private void drawWrapped(GuiGraphics g, String value, int x, int y, int maxWidth, int color) {
