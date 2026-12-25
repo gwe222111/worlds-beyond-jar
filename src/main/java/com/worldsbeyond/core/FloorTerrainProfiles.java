@@ -64,7 +64,13 @@ public final class FloorTerrainProfiles {
         List<String> active = ZONE_REGIONS.get(zone);
         Map<String, Double> weights = new LinkedHashMap<>();
         for (String region : ALL_REGIONS) {
-            weights.put(region, active.contains(region) ? 1.0 : 0.0);
+            // Floors in the same ten-floor zone share a biome family, but not
+            // an identical continent mix. The deterministic multiplier keeps
+            // each floor recognizable while giving it its own regional balance.
+            double weight = active.contains(region)
+                ? 0.90 + unitValue(seedForFloor(0x574F524C445342L, safeFloor) ^ region.hashCode()) * 0.20
+                : 0.0;
+            weights.put(region, weight);
         }
         // Keep coastal island terrain less common than the main landforms.
         if (zone == 1) weights.put("florida_keys", 0.7);
@@ -101,6 +107,14 @@ public final class FloorTerrainProfiles {
         value = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
         value = (value ^ (value >>> 27)) * 0x94D049BB133111EBL;
         return value ^ (value >>> 31);
+    }
+
+    /** A stable value in [0, 1), derived without depending on runtime randomness. */
+    private static double unitValue(long value) {
+        value = (value ^ (value >>> 30)) * 0xBF58476D1CE4E5B9L;
+        value = (value ^ (value >>> 27)) * 0x94D049BB133111EBL;
+        value ^= value >>> 31;
+        return (value >>> 11) * 0x1.0p-53;
     }
 
     /** The SRTG region identifiers known to this profile catalog. */

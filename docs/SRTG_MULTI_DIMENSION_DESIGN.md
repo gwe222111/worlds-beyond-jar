@@ -24,7 +24,7 @@ A safe implementation needs all of the following, not just a larger cache:
 
 ## Campaign profile data
 
-`FloorTerrainProfiles` defines the intended continent-region weights for all ten floor zones. Floors 1–9 use the matching zone profile; floor 100 uses the final-zone profile. The profiles are preparatory data only and are intentionally not connected to the dimension JSONs until the SRTG isolation work is implemented and tested.
+`FloorTerrainProfiles` defines the intended continent-region weights for all ten floor zones. Floors in a zone share its landform family, but each floor receives a deterministic regional weight variation so neighboring floors do not have identical continent mixes. The floor seed and weights are reproducible for the same save and floor. These profiles are preparatory data only and are intentionally not connected to the dimension JSONs until the SRTG isolation work is implemented and tested.
 
 SRTG's current 1.20.1 source was inspected at:
 - `dev.terraintool.world.TerrainWorld`
