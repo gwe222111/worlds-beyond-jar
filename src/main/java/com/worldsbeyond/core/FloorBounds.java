@@ -11,6 +11,15 @@ public final class FloorBounds {
 
     private FloorBounds() {}
 
+    /** Keep the dimension's actual vanilla border synchronized with the 128x128 floor bounds. */
+    public static void ensureWorldBorder(ServerLevel level) {
+        BlockPos center = level.getSharedSpawnPos();
+        level.getWorldBorder().setCenter(center.getX() + 0.5D, center.getZ() + 0.5D);
+        if (Math.abs(level.getWorldBorder().getSize() - SIZE) > 0.01D) {
+            level.getWorldBorder().setSize(SIZE);
+        }
+    }
+
     public static boolean contains(ServerLevel level, BlockPos pos, int margin) {
         BlockPos center = level.getSharedSpawnPos();
         int inset = Math.max(0, margin);

@@ -11,6 +11,16 @@ import java.nio.charset.StandardCharsets;
 
 class FloorDimensionResourcesTest {
     @Test
+    void firstTenFloorsShareOneForestThemeWithoutEternalWinter() {
+        for (int floor = 1; floor <= 10; floor++) {
+            FloorCatalog.Zone zone = FloorCatalog.getZone(floor);
+            assertEquals("Забытые земли и древние леса", zone.title());
+            assertFalse(zone.eternalWinter());
+            assertTrue(zone.terrain().contains("древние леса"));
+        }
+    }
+
+    @Test
     void firstTenFloorsUseProceduralOverworldTerrainAndRemainingFloorsStayVoid() throws Exception {
         ClassLoader loader = getClass().getClassLoader();
 

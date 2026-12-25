@@ -68,8 +68,7 @@ public final class WorldsBeyond {
         FloorTestPlatform.ensure(targetFloor);
         FloorPerimeter.ensure(targetFloor);
         BlockPos spawn = targetFloor.getSharedSpawnPos();
-        targetFloor.getWorldBorder().setCenter(spawn.getX() + 0.5D, spawn.getZ() + 0.5D);
-        targetFloor.getWorldBorder().setSize(FloorBounds.SIZE);
+        FloorBounds.ensureWorldBorder(targetFloor);
 
         int surfaceY = targetFloor.getHeight(
             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -92,6 +91,7 @@ public final class WorldsBeyond {
         String path = player.level().dimension().location().getPath();
         if (!path.matches("floor_[0-9]+")) return;
         if (player.tickCount % 20 == 0) {
+            FloorBounds.ensureWorldBorder(player.serverLevel());
             BossArenaSite.discoverNearby(player);
             AdditionalStorySite.discoverNearby(player);
         }
@@ -156,8 +156,7 @@ public final class WorldsBeyond {
                         FloorPerimeter.ensure(targetFloor);
                         BlockPos naturalSpawn = targetFloor.getSharedSpawnPos();
                         // Keep each floor's playable area at exactly 128x128 blocks.
-                        targetFloor.getWorldBorder().setCenter(naturalSpawn.getX() + 0.5D, naturalSpawn.getZ() + 0.5D);
-                        targetFloor.getWorldBorder().setSize(FloorBounds.SIZE);
+                        FloorBounds.ensureWorldBorder(targetFloor);
                         int surfaceY = targetFloor.getHeight(
                             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                             naturalSpawn.getX(), naturalSpawn.getZ());
