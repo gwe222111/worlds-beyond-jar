@@ -224,7 +224,7 @@ public final class DivineSelectionScreen extends Screen {
     private static final class DeityPreviewPlayer extends RemotePlayer {
         private final ResourceLocation deitySkin;
 
-        private DeityPreviewPlayer(net.minecraft.world.level.Level level,
+        private DeityPreviewPlayer(net.minecraft.client.multiplayer.ClientLevel level,
                                    com.mojang.authlib.GameProfile profile,
                                    ResourceLocation deitySkin) {
             super(level, profile);
