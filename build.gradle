@@ -178,3 +178,38 @@ tasks.named('processResources') {
 test {
     useJUnitPlatform()
 }
+
+
+// Generate the 99 remaining floor dimension definitions. Each dimension carries
+// its own floor id; the runtime generator derives its seed and continent profile
+// independently and stores that profile in the current save.
+def generatedFloorDimensions = layout.buildDirectory.dir('generated/floor-dimensions')
+sourceSets.main.resources.srcDir(generatedFloorDimensions)
+
+tasks.register('generateFloorDimensions') {
+    outputs.dir(generatedFloorDimensions)
+    doLast {
+        def dimensionRoot = generatedFloorDimensions.get()
+            .dir('data/worldsbeyond/dimension').asFile
+        dimensionRoot.mkdirs()
+        (2..100).each { floor ->
+            def dimensionFile = new File(dimensionRoot, "floor_${floor}.json")
+            dimensionFile.setText("""{
+  "type": "terraintool:overworld",
+  "generator": {
+    "type": "worldsbeyond:floor_srtg",
+    "floor": ${floor},
+    "biome_source": {
+      "type": "worldsbeyond:floor_srtg",
+      "floor": ${floor}
+    }
+  }
+}
+""", 'UTF-8')
+        }
+    }
+}
+
+tasks.named('processResources') {
+    dependsOn tasks.named('generateFloorDimensions')
+}
