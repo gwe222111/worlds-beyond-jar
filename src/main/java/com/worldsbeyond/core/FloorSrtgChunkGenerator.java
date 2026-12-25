@@ -1,5 +1,10 @@
 package com.worldsbeyond.core;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -10,6 +15,10 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -32,7 +41,15 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.NoiseSettings;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -40,7 +57,12 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.biome.Climate;
 
 import java.util.EnumSet;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -68,6 +90,17 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
     private static final int SEA_LEVEL = 63;
     private static final EnumSet<Heightmap.Types> HEIGHTMAPS = EnumSet.of(
         Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG);
+    private static final Map<Block, String> BLOCK_ENTITY_IDS = new ConcurrentHashMap<>();
+    private static final Set<String> REFUSED_BLOCK_ENTITIES = Set.of(
+        "minecraft:command_block", "minecraft:structure_block", "minecraft:jigsaw",
+        "minecraft:mob_spawner", "minecraft:trial_spawner", "minecraft:test_block",
+        "minecraft:test_instance_block", "minecraft:end_gateway");
+    private static final Set<String> REFUSED_ENTITIES = Set.of(
+        "minecraft:command_block_minecart", "minecraft:tnt_minecart", "minecraft:spawner_minecart",
+        "minecraft:tnt", "minecraft:end_crystal", "minecraft:wither", "minecraft:ender_dragon",
+        "minecraft:lightning_bolt", "minecraft:falling_block", "minecraft:fireball",
+        "minecraft:small_fireball", "minecraft:dragon_fireball", "minecraft:wither_skull",
+        "minecraft:area_effect_cloud");
 
     private final int floor;
     private final FloorSrtgBiomeSource floorBiomeSource;
@@ -156,6 +189,7 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
         int minY = world.minY();
         int top = Math.min(data.top(), minY + world.height());
         LevelChunkSection[] sections = chunk.getSections();
+        List<int[]> blockEntities = null;
         for (LevelChunkSection section : sections) {
             section.acquire();
         }
@@ -172,12 +206,23 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
                     if (!state.isAir()) {
                         section.setBlockState(index & 15, localY, index >> 4, state, false);
                     }
+                    if (state.getBlock() instanceof EntityBlock) {
+                        if (blockEntities == null) {
+                            blockEntities = new ArrayList<>();
+                        }
+                        blockEntities.add(new int[] {
+                            x0 + (index & 15), y, z0 + (index >> 4), stateId
+                        });
+                    }
                 }
             }
         } finally {
             for (LevelChunkSection section : sections) {
                 section.release();
             }
+        }
+        if (blockEntities != null) {
+            addBlockEntities(world, chunk, blockEntities);
         }
         Heightmap.primeHeightmaps(chunk, HEIGHTMAPS);
         return CompletableFuture.completedFuture(chunk);
@@ -213,6 +258,119 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
 
     @Override
     public void spawnOriginalMobs(WorldGenRegion region) {
+        ChunkPos pos = region.getCenter();
+        FloorSrtgContext world = FloorSrtgContext.get(
+            region.getSeed(), floor, region.getMinBuildHeight(), region.getHeight());
+        spawnStructureEntities(region, world, pos);
+    }
+
+    /** Restore structure containers, signs and other block entities from SRTG's structure marks. */
+    private static void addBlockEntities(FloorSrtgContext world, ChunkAccess chunk, List<int[]> at) {
+        ChunkPos pos = chunk.getPos();
+        Map<Long, String> data = new HashMap<>();
+        try {
+            JsonObject marks = JsonParser.parseString(world.marks(pos.x, pos.z)).getAsJsonObject();
+            JsonArray blockEntities = marks.getAsJsonArray("be");
+            if (blockEntities != null) {
+                for (JsonElement element : blockEntities) {
+                    JsonArray entry = element.getAsJsonArray();
+                    data.put(BlockPos.asLong(
+                        entry.get(0).getAsInt(), entry.get(1).getAsInt(), entry.get(2).getAsInt()),
+                        entry.get(3).getAsString());
+                }
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("Couldn't read SRTG block-entity marks for floor {} chunk {}", world.floor(), pos, e);
+        }
+
+        for (int[] block : at) {
+            BlockPos position = new BlockPos(block[0], block[1], block[2]);
+            BlockState state = world.state(block[3]);
+            String snbt = data.get(position.asLong());
+            CompoundTag tag = null;
+            if (snbt != null) {
+                String id = BLOCK_ENTITY_IDS.computeIfAbsent(
+                    state.getBlock(), ignored -> blockEntityId(state, position));
+                if (!id.isEmpty() && !REFUSED_BLOCK_ENTITIES.contains(id)) {
+                    try {
+                        tag = TagParser.parseTag(snbt);
+                        tag.putString("id", id);
+                    } catch (CommandSyntaxException e) {
+                        LOGGER.warn("SRTG block-entity data was invalid on floor {}: {}", world.floor(), e.getMessage());
+                    }
+                }
+            }
+            if (tag == null) {
+                tag = new CompoundTag();
+                tag.putString("id", "DUMMY");
+            }
+            tag.putInt("x", block[0]);
+            tag.putInt("y", block[1]);
+            tag.putInt("z", block[2]);
+            chunk.setBlockEntityNbt(tag);
+        }
+    }
+
+    private static String blockEntityId(BlockState state, BlockPos position) {
+        if (state.getBlock() instanceof EntityBlock entityBlock) {
+            BlockEntity blockEntity = entityBlock.newBlockEntity(position, state);
+            if (blockEntity != null) {
+                ResourceLocation id = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType());
+                if (id != null) {
+                    return id.toString();
+                }
+            }
+        }
+        return "";
+    }
+
+    /** Restore safe non-hostile entities explicitly placed in SRTG structures. */
+    private static void spawnStructureEntities(WorldGenRegion region, FloorSrtgContext world, ChunkPos pos) {
+        JsonArray entities;
+        try {
+            JsonObject marks = JsonParser.parseString(world.marks(pos.x, pos.z)).getAsJsonObject();
+            entities = marks.getAsJsonArray("entities");
+            if (entities == null) {
+                return;
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("Couldn't read SRTG entity marks for floor {} chunk {}", world.floor(), pos, e);
+            return;
+        }
+
+        RandomSource random = RandomSource.create(((long) pos.x << 32) ^ (pos.z & 0xFFFFFFFFL));
+        for (JsonElement element : entities) {
+            JsonArray entry = element.getAsJsonArray();
+            double x = entry.get(0).getAsDouble();
+            double y = entry.get(1).getAsDouble();
+            double z = entry.get(2).getAsDouble();
+            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(entry.get(3).getAsString()));
+            if (type.isEmpty() || type.get().getCategory() == MobCategory.MONSTER
+                    || REFUSED_ENTITIES.contains(String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(type.get())))) {
+                continue;
+            }
+
+            CompoundTag tag;
+            try {
+                String snbt = entry.size() > 4 ? entry.get(4).getAsString() : "";
+                tag = snbt.isEmpty() ? new CompoundTag() : TagParser.parseTag(snbt);
+            } catch (CommandSyntaxException e) {
+                tag = new CompoundTag();
+            }
+            tag.remove("Passengers");
+            tag.putString("id", BuiltInRegistries.ENTITY_TYPE.getKey(type.get()).toString());
+            float yaw = random.nextFloat() * 360.0F;
+            Entity entity = EntityType.loadEntityRecursive(tag, region.getLevel(), loaded -> {
+                loaded.moveTo(x, y, z, yaw, 0.0F);
+                return loaded;
+            });
+            if (entity != null) {
+                if (entity instanceof Mob mob) {
+                    mob.setPersistenceRequired();
+                }
+                region.addFreshEntityWithPassengers(entity);
+            }
+        }
     }
 
     @Override

@@ -181,6 +181,11 @@ public final class FloorSrtgContext {
         return wet ? Math.max(ground, water[0]) : ground;
     }
 
+    /** Per-chunk structure block-entity and entity marks, encoded as the native generator's JSON. */
+    public String marks(int chunkX, int chunkZ) {
+        return nativeLib.marks(handle, chunkX, chunkZ);
+    }
+
     /** Native generator's suggested spawn position (x, y, z). */
     public int[] spawn() {
         return nativeLib.spawn(handle);
