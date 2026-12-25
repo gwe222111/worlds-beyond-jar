@@ -52,6 +52,14 @@ versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
+# Optional Ryu's Atlas Map companion integration for Forge 1.20.1.
+[[dependencies.worldsbeyond]]
+modId="ryus_atlas_map"
+mandatory=false
+versionRange="[0.19.0,)"
+ordering="AFTER"
+side="BOTH"
+
 # Optional world-generation integrations. Worlds Beyond remains playable without them.
 [[dependencies.worldsbeyond]]
 modId="terralith"
