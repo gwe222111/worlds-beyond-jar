@@ -46,6 +46,10 @@ class FloorSrtgNativeHandlesTest {
         long worldSeed = 0x574F524C445342L;
         FloorSrtgContext.openForSave(gameDirectory);
 
+        int chunkBufferSize = 1088 * 256 * Integer.BYTES;
+        int firstChunkTop;
+        byte[] firstBlocks;
+        byte[] firstBiomes;
         FloorSrtgContext floorOne = FloorSrtgContext.get(worldSeed, 1, -64, 1088);
         FloorSrtgContext floorEleven = FloorSrtgContext.get(worldSeed, 11, -64, 1088);
         try {
@@ -59,16 +63,16 @@ class FloorSrtgNativeHandlesTest {
             assertTrue(Files.isRegularFile(terrainFolder.resolve("floor_1.json")));
             assertTrue(Files.isRegularFile(terrainFolder.resolve("floor_11.json")));
 
-            int chunkBufferSize = 1088 * 256 * Integer.BYTES;
             FloorSrtgContext.Chunk firstChunk = floorOne.chunk(0, 0);
-            byte[] firstBlocks = Native.bytes(firstChunk.states(), chunkBufferSize);
-            byte[] firstBiomes = floorOne.biomes3d(0, 0);
+            firstChunkTop = firstChunk.top();
+            firstBlocks = Native.bytes(firstChunk.states(), chunkBufferSize);
+            firstBiomes = floorOne.biomes3d(0, 0);
 
             FloorSrtgContext.Chunk otherFloorChunk = floorEleven.chunk(0, 0);
             assertNotEquals(Native.FAILED, otherFloorChunk.top());
 
             FloorSrtgContext.Chunk repeatedChunk = floorOne.chunk(0, 0);
-            assertEquals(firstChunk.top(), repeatedChunk.top(),
+            assertEquals(firstChunkTop, repeatedChunk.top(),
                 "generating another floor must not change the first floor's height data");
             assertArrayEquals(firstBlocks, Native.bytes(repeatedChunk.states(), chunkBufferSize),
                 "the first floor's terrain must remain deterministic after switching contexts");
@@ -80,6 +84,21 @@ class FloorSrtgNativeHandlesTest {
 
         assertTrue(floorOne.isClosed());
         assertTrue(floorEleven.isClosed());
+
+        // Simulate reopening the save after a server restart. The stored JSON
+        // profiles must reproduce the same terrain without borrowing the other floor's data.
+        FloorSrtgContext.openForSave(gameDirectory);
+        FloorSrtgContext reopenedFloorOne =
+            FloorSrtgContext.get(worldSeed, 1, -64, 1088);
+        try {
+            FloorSrtgContext.Chunk reopenedChunk = reopenedFloorOne.chunk(0, 0);
+            assertEquals(firstChunkTop, reopenedChunk.top());
+            assertArrayEquals(firstBlocks,
+                Native.bytes(reopenedChunk.states(), chunkBufferSize));
+            assertArrayEquals(firstBiomes, reopenedFloorOne.biomes3d(0, 0));
+        } finally {
+            FloorSrtgContext.closeAll();
+        }
     }
 
     private static final class HeadlessPlatform extends Platform {

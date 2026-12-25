@@ -369,22 +369,29 @@ public final class FloorSrtgContext {
 
     /** Resolve an SRTG block-state index into this Minecraft runtime. */
     public BlockState state(int index) {
-        if (index < 0 || index >= states.length()) {
-            return Blocks.STONE.defaultBlockState();
+        if (!beginUse()) {
+            return get(worldSeed, floor, minY, height).state(index);
         }
-        BlockState cached = states.get(index);
-        if (cached != null) {
-            return cached;
-        }
-        BlockState parsed;
         try {
-            parsed = Substitutes.parse(nativeLib.stateString(index), false);
-        } catch (CommandSyntaxException | RuntimeException e) {
-            LOGGER.warn("Unknown SRTG block state on floor {}: {}", floor, e.getMessage());
-            parsed = Blocks.STONE.defaultBlockState();
+            if (index < 0 || index >= states.length()) {
+                return Blocks.STONE.defaultBlockState();
+            }
+            BlockState cached = states.get(index);
+            if (cached != null) {
+                return cached;
+            }
+            BlockState parsed;
+            try {
+                parsed = Substitutes.parse(nativeLib.stateString(index), false);
+            } catch (CommandSyntaxException | RuntimeException e) {
+                LOGGER.warn("Unknown SRTG block state on floor {}: {}", floor, e.getMessage());
+                parsed = Blocks.STONE.defaultBlockState();
+            }
+            states.compareAndSet(index, null, parsed);
+            return states.get(index);
+        } finally {
+            endUse();
         }
-        states.compareAndSet(index, null, parsed);
-        return states.get(index);
     }
 
     public record Chunk(ByteBuffer states, int top) {
