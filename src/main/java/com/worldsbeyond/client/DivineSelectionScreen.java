@@ -13,7 +13,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Component;\nimport net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
@@ -206,30 +206,37 @@ public final class DivineSelectionScreen extends Screen {
             return;
         }
 
-        RemotePlayer preview = new RemotePlayer(level, localPlayer.getGameProfile());
+        ResourceLocation deitySkin = new ResourceLocation(\"worldsbeyond\",\"textures/entity/deities/\" + selectedDeity.id() + ".png");\n        RemotePlayer preview = new DeityPreviewPlayer(level, localPlayer.getGameProfile(), deitySkin);
         preview.setNoGravity(true);
         preview.setYRot(180.0F);
         preview.setYBodyRot(180.0F);
         preview.setYHeadRot(180.0F);
 
         DeityLook look = DeityLook.forDeity(selectedDeity.id(), selectedPantheon);
-        ItemStack chest = new ItemStack(Items.LEATHER_CHESTPLATE);
-        ItemStack legs = new ItemStack(Items.LEATHER_LEGGINGS);
-        ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);
-        ((DyeableLeatherItem) Items.LEATHER_CHESTPLATE).setColor(chest, look.primaryColor());
-        ((DyeableLeatherItem) Items.LEATHER_LEGGINGS).setColor(legs, look.secondaryColor());
-        ((DyeableLeatherItem) Items.LEATHER_BOOTS).setColor(boots, look.primaryColor());
-
-        preview.setItemSlot(EquipmentSlot.HEAD, new ItemStack(look.headgear()));
-        preview.setItemSlot(EquipmentSlot.CHEST, chest);
-        preview.setItemSlot(EquipmentSlot.LEGS, legs);
-        preview.setItemSlot(EquipmentSlot.FEET, boots);
+        // Keep armor slots empty so the deity's individual skin remains visible.
         preview.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(look.relic()));
         preview.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(look.offhand()));
         godPreview = preview;
     }
 
-    /** Pantheon palette and deity-specific equipment layered over the player's skin. */
+    /** Remote preview player that renders the generated deity-specific skin texture. */
+    private static final class DeityPreviewPlayer extends RemotePlayer {
+        private final ResourceLocation deitySkin;
+
+        private DeityPreviewPlayer(net.minecraft.world.level.Level level,
+                                   com.mojang.authlib.GameProfile profile,
+                                   ResourceLocation deitySkin) {
+            super(level, profile);
+            this.deitySkin = deitySkin;
+        }
+
+        @Override
+        public ResourceLocation getSkinTextureLocation() {
+            return deitySkin;
+        }
+    }
+
+    /** Pantheon palette and deity-specific hand-held relics complement the individual skin. */
     private record DeityLook(int primaryColor, int secondaryColor, Item headgear,
                              Item relic, Item offhand) {
         static DeityLook forDeity(String id, DivineCatalog.Pantheon pantheon) {
