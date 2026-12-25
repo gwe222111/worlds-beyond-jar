@@ -3,24 +3,17 @@ package com.worldsbeyond.client;
 import com.worldsbeyond.core.DivineCatalog;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 
-import java.nio.charset.StandardCharsets;
-import java.util.UUID;
 
 import java.util.List;
 
-/** Responsive patron selection screen. The server validates and stores the final choice. */
+/** Responsive patron selection screen with a rotating signature artifact. The server validates and stores the final choice. */
 public final class DivineSelectionScreen extends Screen {
     private static final int PAGE_SIZE = 6;
     private DivineCatalog.Pantheon selectedPantheon = DivineCatalog.Pantheon.GREEK;
@@ -29,7 +22,6 @@ public final class DivineSelectionScreen extends Screen {
     private int pantheonPage;
     private int deityPage;
     private boolean compact;
-    private RemotePlayer godPreview;
 
     public DivineSelectionScreen() {
         super(Component.literal("Выбор божественного покровителя"));
@@ -38,7 +30,6 @@ public final class DivineSelectionScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
-        refreshGodPreview();
         compact = width < 720 || height < 360;
         int panelW = Math.min(710, width - 16);
         int panelH = Math.min(290, height - 16);
@@ -172,7 +163,7 @@ public final class DivineSelectionScreen extends Screen {
     private void renderWideDetails(GuiGraphics g, int left, int top, int mouseX, int mouseY) {
         g.drawString(font, "ПАНТЕОНЫ", left + 12, top + 38, theme.accent());
         g.drawString(font, "БОЖЕСТВА", left + 166, top + 38, theme.accent());
-        g.drawString(font, "3D-ПРЕДСТАВЛЕНИЕ", left + 366, top + 38, theme.accent());
+        g.drawString(font, "АРТЕФАКТ БОЖЕСТВА", left + 366, top + 38, theme.accent());
         drawPantheonArchitecture(g, left + 350, top + 47);
         // Center the deity inside the dedicated left half of the preview pane.
         int deityCenterX = left + 438;
@@ -200,75 +191,7 @@ public final class DivineSelectionScreen extends Screen {
         renderGodModel(g, modelX, top + 205, 34, mouseX, mouseY);
     }
 
-    /**
-     * Builds a client-only player preview using the local player's GameProfile.
-     * This preserves the player's actual Minecraft skin for every selected deity.
-     */
-    private void refreshGodPreview() {
-        var minecraft = Minecraft.getInstance();
-        var level = minecraft.level;
-        var localPlayer = minecraft.player;
-        if (level == null || localPlayer == null) {
-            godPreview = null;
-            return;
-        }
-
-        UUID previewId = UUID.nameUUIDFromBytes(
-            ("worldsbeyond:deity-preview:" + selectedDeity.id()).getBytes(StandardCharsets.UTF_8));
-        com.mojang.authlib.GameProfile previewProfile =
-            new com.mojang.authlib.GameProfile(previewId, localPlayer.getGameProfile().getName());
-        ResourceLocation deitySkin = new ResourceLocation("worldsbeyond",
-            "textures/entity/deities/" + selectedDeity.id() + ".png");
-        RemotePlayer preview = new DeityPreviewPlayer(level, previewProfile, deitySkin);
-        preview.setNoGravity(true);
-        preview.setYRot(180.0F);
-        preview.setYBodyRot(180.0F);
-        preview.setYHeadRot(180.0F);
-
-        DeityLook look = DeityLook.forDeity(selectedDeity.id(), selectedPantheon);
-        preview.setItemSlot(EquipmentSlot.HEAD, new ItemStack(look.headgear()));
-        preview.setItemSlot(EquipmentSlot.CHEST, armorForPantheon(selectedPantheon, EquipmentSlot.CHEST));
-        preview.setItemSlot(EquipmentSlot.LEGS, armorForPantheon(selectedPantheon, EquipmentSlot.LEGS));
-        preview.setItemSlot(EquipmentSlot.FEET, armorForPantheon(selectedPantheon, EquipmentSlot.FEET));
-        preview.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(look.relic()));
-        preview.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(look.offhand()));
-        godPreview = preview;
-    }
-
-    private static ItemStack armorForPantheon(DivineCatalog.Pantheon pantheon, EquipmentSlot slot) {
-        Item item = switch (pantheon) {
-            case NORSE, SLAVIC, CELTIC -> slot == EquipmentSlot.CHEST ? Items.IRON_CHESTPLATE
-                : slot == EquipmentSlot.LEGS ? Items.IRON_LEGGINGS : Items.IRON_BOOTS;
-            case JAPANESE, CHINESE -> slot == EquipmentSlot.CHEST ? Items.DIAMOND_CHESTPLATE
-                : slot == EquipmentSlot.LEGS ? Items.DIAMOND_LEGGINGS : Items.DIAMOND_BOOTS;
-            case EGYPTIAN, GREEK, MESOPOTAMIAN -> slot == EquipmentSlot.CHEST ? Items.GOLDEN_CHESTPLATE
-                : slot == EquipmentSlot.LEGS ? Items.GOLDEN_LEGGINGS : Items.GOLDEN_BOOTS;
-            case HINDU, AZTEC -> slot == EquipmentSlot.CHEST ? Items.CHAINMAIL_CHESTPLATE
-                : slot == EquipmentSlot.LEGS ? Items.CHAINMAIL_LEGGINGS : Items.CHAINMAIL_BOOTS;
-            case POLYNESIAN -> slot == EquipmentSlot.CHEST ? Items.LEATHER_CHESTPLATE
-                : slot == EquipmentSlot.LEGS ? Items.LEATHER_LEGGINGS : Items.LEATHER_BOOTS;
-        };
-        return new ItemStack(item);
-    }
-
-    /** Preview player uses an isolated UUID and the generated skin for the selected deity. */
-    private static final class DeityPreviewPlayer extends RemotePlayer {
-        private final ResourceLocation deitySkin;
-
-        private DeityPreviewPlayer(net.minecraft.client.multiplayer.ClientLevel level,
-                                   com.mojang.authlib.GameProfile profile,
-                                   ResourceLocation deitySkin) {
-            super(level, profile);
-            this.deitySkin = deitySkin;
-        }
-
-        @Override
-        public ResourceLocation getSkinTextureLocation() {
-            return deitySkin;
-        }
-    }
-
-    /** Pantheon palette and deity-specific hand-held relics complement the individual skin. */
+    /** Pantheon palette and deity-specific relics identify each patron. */
     private record DeityLook(int primaryColor, int secondaryColor, Item headgear,
                              Item relic, Item offhand) {
         static DeityLook forDeity(String id, DivineCatalog.Pantheon pantheon) {
@@ -368,15 +291,18 @@ public final class DivineSelectionScreen extends Screen {
 
     private void renderGodModel(GuiGraphics graphics, int centerX, int bottomY, int scale,
                                 int mouseX, int mouseY) {
-        if (godPreview == null || godPreview.level() != Minecraft.getInstance().level) {
-            refreshGodPreview();
-        }
-        if (godPreview != null) {
-            // Keep the deity preview at a fixed viewing angle; cursor movement must not rotate it.
-            // The fixed coordinates are deliberately independent of the actual mouse position.
-            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, centerX, bottomY, scale,
-                (float) (centerX + 51), (float) (bottomY + 25), godPreview);
-        }
+        // The deity's signature artifact replaces the player/skin preview and slowly spins in place.
+        net.minecraft.world.item.ItemStack artifact =
+            new net.minecraft.world.item.ItemStack(DeityLook.forDeity(selectedDeity.id(), selectedPantheon).relic());
+        float angle = (System.currentTimeMillis() % 6000L) * 0.06F;
+        var pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(centerX, bottomY - 28, 0.0F);
+        pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angle));
+        float itemScale = scale >= 60 ? 2.5F : 1.7F;
+        pose.scale(itemScale, itemScale, 1.0F);
+        graphics.renderItem(artifact, -8, -8);
+        pose.popPose();
     }
 
     /** Ornate frame whose material, glow and corner marks follow the active pantheon. */
@@ -417,7 +343,7 @@ public final class DivineSelectionScreen extends Screen {
         }
     }
 
-    /** Large pantheon halo and rays make the deity read as a divine figure, not a tiny player icon. */
+    /** Pantheon halo frames the selected deity's rotating artifact. */
     private void renderGodAura(GuiGraphics g, int centerX, int centerY) {
         int accent = theme.accent();
         int border = theme.border();
