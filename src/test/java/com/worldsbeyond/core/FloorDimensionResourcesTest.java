@@ -21,7 +21,7 @@ class FloorDimensionResourcesTest {
     }
 
     @Test
-    void firstTenFloorsUseProceduralOverworldTerrainAndRemainingFloorsStayVoid() throws Exception {
+    void firstTenFloorsUseProceduralForestTerrainAndRemainingFloorsStayVoid() throws Exception {
         ClassLoader loader = getClass().getClassLoader();
 
         for (int floor = 1; floor <= 100; floor++) {
@@ -40,9 +40,12 @@ class FloorDimensionResourcesTest {
                         "the first ten floors must use procedural terrain: " + floor);
                     assertEquals("minecraft:overworld", generator.get("settings").getAsString(),
                         "the first ten floors must use vanilla Overworld terrain settings: " + floor);
-                    assertEquals("minecraft:multi_noise",
+                    assertEquals("minecraft:fixed",
                         generator.getAsJsonObject("biome_source").get("type").getAsString(),
-                        "the first ten floors must have varied natural biomes: " + floor);
+                        "the first ten floors must use the forest biome: " + floor);
+                    assertEquals("minecraft:forest",
+                        generator.getAsJsonObject("biome_source").get("biome").getAsString(),
+                        "the first ten floors must stay within the forest theme: " + floor);
                 } else {
                     assertEquals("minecraft:flat", generator.get("type").getAsString(),
                         "later floors remain in test void mode: " + floor);
