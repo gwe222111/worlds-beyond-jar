@@ -1,96 +1,45 @@
 {
-  "type": "minecraft:overworld",
+  "type": "terraintool:overworld",
   "generator": {
-    "type": "minecraft:noise",
-    "settings": "minecraft:overworld",
+    "type": "terraintool:continents",
     "biome_source": {
-      "type": "minecraft:multi_noise",
-      "biomes": [
-        {
-          "biome": "minecraft:forest",
-          "parameters": {
-            "temperature": 0.65,
-            "humidity": 0.8,
-            "continentalness": 0.25,
-            "erosion": 0.1,
-            "depth": 0,
-            "weirdness": 0,
-            "offset": 0
-          }
-        },
-        {
-          "biome": "minecraft:birch_forest",
-          "parameters": {
-            "temperature": 0.6,
-            "humidity": 0.55,
-            "continentalness": 0.2,
-            "erosion": 0.2,
-            "depth": 0,
-            "weirdness": 0.25,
-            "offset": 0
-          }
-        },
-        {
-          "biome": "minecraft:old_growth_birch_forest",
-          "parameters": {
-            "temperature": 0.6,
-            "humidity": 0.75,
-            "continentalness": 0.5,
-            "erosion": -0.1,
-            "depth": 0,
-            "weirdness": 0.4,
-            "offset": 0
-          }
-        },
-        {
-          "biome": "minecraft:meadow",
-          "parameters": {
-            "temperature": 0.55,
-            "humidity": 0.4,
-            "continentalness": 0.55,
-            "erosion": -0.2,
-            "depth": 0,
-            "weirdness": 0.2,
-            "offset": 0
-          }
-        },
-        {
-          "biome": "minecraft:flower_forest",
-          "parameters": {
-            "temperature": 0.7,
-            "humidity": 0.8,
-            "continentalness": 0.35,
-            "erosion": 0.05,
-            "depth": 0,
-            "weirdness": 0.3,
-            "offset": 0
-          }
-        },
-        {
-          "biome": "minecraft:cherry_grove",
-          "parameters": {
-            "temperature": 0.55,
-            "humidity": 0.4,
-            "continentalness": 0.45,
-            "erosion": -0.35,
-            "depth": 0,
-            "weirdness": 0.15,
-            "offset": 0
-          }
-        },
-        {
-          "biome": "minecraft:plains",
-          "parameters": {
-            "temperature": 0.7,
-            "humidity": 0.4,
-            "continentalness": 0.1,
-            "erosion": 0.3,
-            "depth": 0,
-            "weirdness": -0.3,
-            "offset": 0
-          }
-        }
-      ]
+      "type": "terraintool:continents"
+    },
+    "settings": {
+      "weights": {
+        "blue_ridge": 1,
+        "redwood_coast": 1,
+        "colchis": 1,
+        "kweilin_karst": 1,
+        "big_sur": 1,
+        "crimean_peninsula": 1,
+        "cape_formentor": 1,
+        "mediterranean_coast": 1,
+        "florida_keys": 0.7,
+        "lake_country": 0,
+        "highland_glens": 0,
+        "cherry_valleys": 0,
+        "dolomites": 0,
+        "bora_bora": 0,
+        "the_arctic": 0,
+        "muldrow_glacier": 0,
+        "death_valley": 0,
+        "bateke_plateaus": 0,
+        "dells_of_the_wisconsin": 0,
+        "abiod_valley": 0,
+        "ahaggar_mountains": 0,
+        "andes_apurimac": 0,
+        "apuseni_mountains": 0,
+        "ben_nevis": 0,
+        "everglades": 0,
+        "grand_tetons": 0,
+        "himalayas": 0,
+        "lakes_of_killarney": 0,
+        "lake_kivu": 0,
+        "lena_pillars": 0,
+        "las_marismas": 0,
+        "moorea": 0
+      }
     }
   }
 }
