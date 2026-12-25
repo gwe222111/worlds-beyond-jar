@@ -365,7 +365,7 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
         return current;
     }
 
-    /** Find only registered foreign features in the underground-ore decoration step. */
+    /** Find registered foreign features in the explicitly supported decoration steps. */
     private BitSet[] findModFeatures(WorldGenLevel level) {
         Registry<PlacedFeature> registry =
             level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
