@@ -68,16 +68,16 @@ public final class WorldsBeyond {
         }
         ServerLevel level = player.serverLevel();
         BlockPos center = level.getSharedSpawnPos();
-        double minX = center.getX() - FloorBounds.HALF_SIZE + 1;
-        double maxX = center.getX() + FloorBounds.HALF_SIZE - 1;
-        double minZ = center.getZ() - FloorBounds.HALF_SIZE + 1;
-        double maxZ = center.getZ() + FloorBounds.HALF_SIZE - 1;
+        double minX = center.getX() + FloorBounds.MIN_OFFSET + 0.5D;
+        double maxX = center.getX() + FloorBounds.MAX_OFFSET + 0.5D;
+        double minZ = center.getZ() + FloorBounds.MIN_OFFSET + 0.5D;
+        double maxZ = center.getZ() + FloorBounds.MAX_OFFSET + 0.5D;
         double x = Math.max(minX, Math.min(maxX, player.getX()));
         double z = Math.max(minZ, Math.min(maxZ, player.getZ()));
         if (x != player.getX() || z != player.getZ()) {
             player.teleportTo(level, x, player.getY(), z, java.util.Set.of(),
                 player.getYRot(), player.getXRot());
-            player.sendSystemMessage(Component.literal("Ты достиг границы этажа 128 × 128 блоков."));
+            player.sendSystemMessage(Component.literal("Ты достиг границы этажа 16 × 16 блоков."));
         }
     }
 
