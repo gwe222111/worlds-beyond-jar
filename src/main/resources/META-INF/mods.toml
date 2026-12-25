@@ -80,3 +80,10 @@ mandatory=false
 versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.worldsbeyond]]
+modId="geckolib"
+mandatory=true
+versionRange="[4.8.6,)"
+ordering="AFTER"
+side="BOTH"
