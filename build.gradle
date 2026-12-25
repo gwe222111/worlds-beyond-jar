@@ -213,3 +213,9 @@ tasks.register('generateFloorDimensions') {
 tasks.named('processResources') {
     dependsOn tasks.named('generateFloorDimensions')
 }
+
+
+// Ensure generated deity skin PNGs exist before resources are packaged into the mod JAR.
+tasks.named('processResources') {
+    dependsOn tasks.named('generateDeitySkins')
+}
