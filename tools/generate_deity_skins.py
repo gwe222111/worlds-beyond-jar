@@ -61,33 +61,108 @@ def png(path, pixels):
     path.write_bytes(data)
 
 def make_skin(index, colors):
-    base, cloth, accent = colors
-    p = [[((base>>16)&255,(base>>8)&255,base&255,255) for _ in range(64)] for _ in range(64)]
-    def rect(x,y,w,h,c):
-        for yy in range(y,y+h):
-            for xx in range(x,x+w):
-                p[yy][xx] = ((c>>16)&255,(c>>8)&255,c&255,255)
-    # Head base, hair/crown, face and deity-specific markings.
-    rect(8,0,8,8,cloth); rect(0,8,8,8,cloth); rect(8,8,8,8,base)
-    rect(16,8,8,8,cloth); rect(8,16,8,8,accent); rect(24,8,8,8,cloth)
-    rect(10,9,4,2,cloth); rect(9,12,1,1,accent); rect(14,12,1,1,accent)
-    rect(10,14,4,1,accent)
-    # Torso, sleeves, trousers and boots on the classic 64x64 skin UV.
-    rect(20,20,8,12,cloth); rect(16,20,4,12,base); rect(28,20,4,12,base)
-    rect(20,32,8,4,accent); rect(20,16,8,4,accent)
-    rect(44,20,4,12,cloth); rect(40,20,4,12,base); rect(48,20,4,12,base)
-    rect(36,52,4,12,cloth); rect(32,52,4,12,base); rect(40,52,4,12,base)
-    rect(20,52,4,12,cloth); rect(16,52,4,12,base); rect(24,52,4,12,base)
-    rect(4,20,4,12,cloth); rect(0,20,4,12,base); rect(8,20,4,12,base)
-    # Signature vertical/symbol motif varies by deity; accents are unique per ID.
-    motif = index % 4
-    for yy in range(22,31):
-        xx = 23 + ((yy + motif) % 3 - 1)
-        rect(xx,yy,1,1,accent)
-    rect(22 + index % 5, 24 + index % 3, 2, 2, accent)
-    # Sleeves and boots receive matching trim.
-    rect(44,29,4,2,accent); rect(4,29,4,2,accent)
-    rect(20,61,4,3,accent); rect(36,61,4,3,accent)
+    skin, cloth, accent = colors
+
+    def shade(color, amount):
+        channels = [max(0, min(255, ((color >> shift) & 255) + amount))
+                    for shift in (16, 8, 0)]
+        return (channels[0] << 16) | (channels[1] << 8) | channels[2]
+
+    shadow = shade(cloth, -38)
+    light = shade(cloth, 28)
+    gold_shadow = shade(accent, -42)
+    gold_light = shade(accent, 24)
+    skin_shadow = shade(skin, -24)
+    hair = shade(cloth, -18)
+    p = [[((skin >> 16) & 255, (skin >> 8) & 255, skin & 255, 255)
+          for _ in range(64)] for _ in range(64)]
+
+    def rect(x, y, w, h, color):
+        rgb = ((color >> 16) & 255, (color >> 8) & 255, color & 255, 255)
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                p[yy][xx] = rgb
+
+    def pixel(x, y, color):
+        rect(x, y, 1, 1, color)
+
+    # Face and hair.
+    rect(8, 8, 8, 8, skin)
+    rect(8, 8, 8, 2, hair)
+    rect(8, 10, 1, 5, hair)
+    rect(15, 10, 1, 5, hair)
+    rect(10, 12, 1, 1, 0x24212A)
+    rect(13, 12, 1, 1, 0x24212A)
+    pixel(11, 14, skin_shadow)
+    rect(11, 15, 2, 1, gold_shadow)
+    rect(8, 0, 8, 8, cloth)
+    rect(0, 8, 8, 8, hair)
+    rect(16, 8, 8, 8, cloth)
+    rect(24, 8, 8, 8, hair)
+    rect(8, 16, 8, 8, shadow)
+    # Crown/hood details on the outer head layer.
+    rect(40, 0, 8, 8, shadow)
+    rect(40, 0, 8, 2, accent)
+    rect(42 + index % 3, 2, 2, 3, gold_light)
+    rect(32, 8, 8, 8, cloth)
+    rect(32, 8, 8, 2, accent)
+
+    # Robe/tunic with collar, shaded sides, belt and central emblem.
+    rect(20, 20, 8, 12, cloth)
+    rect(16, 20, 4, 12, shadow)
+    rect(28, 20, 4, 12, shadow)
+    rect(20, 16, 8, 4, light)
+    rect(20, 20, 1, 12, gold_shadow)
+    rect(27, 20, 1, 12, gold_shadow)
+    rect(21, 20, 6, 2, accent)
+    rect(21, 27, 6, 1, shadow)
+    rect(20, 28, 8, 2, gold_shadow)
+    rect(20, 29, 8, 1, accent)
+    rect(23, 23, 2, 3, gold_light)
+    pixel(24, 24, accent)
+    rect(32, 20, 8, 12, shadow)
+    rect(32, 20, 8, 2, accent)
+    rect(16, 32, 4, 12, cloth)
+    rect(20, 32, 8, 4, accent)
+    rect(28, 32, 4, 12, cloth)
+
+    # Sleeves, cuffs and shoulder trim.
+    for x in (44, 36):
+        rect(x, 20, 4, 12, cloth)
+        rect(x, 20, 1, 12, shadow)
+        rect(x + 3, 20, 1, 12, light)
+        rect(x, 28, 4, 2, gold_shadow)
+        rect(x, 29, 4, 1, accent)
+        rect(x, 16, 4, 4, accent)
+    rect(40, 20, 4, 12, shadow)
+    rect(48, 20, 4, 12, shadow)
+    rect(52, 20, 4, 12, cloth)
+    rect(40, 16, 4, 4, cloth)
+    rect(48, 16, 4, 4, cloth)
+
+    # Trousers/robe panels, boots and decorative hems.
+    rect(4, 20, 4, 12, cloth)
+    rect(0, 20, 4, 12, shadow)
+    rect(8, 20, 4, 12, light)
+    rect(20, 52, 4, 12, cloth)
+    rect(16, 52, 4, 12, shadow)
+    rect(24, 52, 4, 12, light)
+    rect(0, 29, 12, 2, accent)
+    rect(16, 61, 12, 2, gold_shadow)
+    rect(20, 61, 4, 2, accent)
+    rect(4, 32, 4, 4, shadow)
+    rect(20, 48, 4, 4, shadow)
+
+    # Fine, restrained motifs unique to each deity.
+    motif = index % 5
+    for yy in (22, 24, 26):
+        pixel(22 + ((yy + motif) % 3), yy, gold_light)
+    for yy in (23, 25, 27):
+        pixel(25 - ((yy + motif) % 2), yy, accent)
+    rect(16, 36, 4, 2, accent)
+    rect(28, 36, 4, 2, accent)
+    rect(20, 36, 8, 2, gold_shadow)
+    rect(20, 37, 8, 1, accent)
     return p
 
 OUT.mkdir(parents=True, exist_ok=True)
