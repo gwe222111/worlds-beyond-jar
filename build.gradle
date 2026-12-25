@@ -48,6 +48,11 @@ dependencies {
     implementation fg.deobf('curse.maven:curios-309927:6418456')
     // MCA Reborn 7.7.7 for Minecraft 1.20.1 (Forge/Fabric universal); family systems are provided by MCA.
     runtimeOnly fg.deobf('curse.maven:minecraft-comes-alive-reborn-535291:10561635')
+    // Optional world-generation add-ons for the Forge 1.20.1 development runtime.
+    runtimeOnly fg.deobf('curse.maven:terralith-513688:4720221')
+    runtimeOnly fg.deobf('curse.maven:yungs-api-421850:5331703')
+    runtimeOnly fg.deobf('curse.maven:yungs-better-dungeons-510089:5271360')
+    runtimeOnly fg.deobf('curse.maven:repurposed-structures-368293:8688287')
 }
 
 tasks.named('processResources', ProcessResources).configure {
@@ -188,48 +193,51 @@ test {
 }
 
 
-// Generate the 99 remaining floor dimension definitions using Minecraft's
-// standard Overworld noise settings and biome preset.
+// Generate all 100 floors as real, biome-themed Overworld noise dimensions.
+// Terralith expands the vanilla Overworld preset used on floors 1-10 when installed.
 def generatedFloorDimensions = layout.buildDirectory.dir('generated/floor-dimensions')
 sourceSets.main.resources.srcDir(generatedFloorDimensions)
 
+def floorBiomeGroups = [
+    [1, 10, ['minecraft:forest']],
+    [11, 20, ['minecraft:desert', 'minecraft:badlands', 'minecraft:wooded_badlands']],
+    [21, 30, ['minecraft:snowy_slopes', 'minecraft:ice_spikes', 'minecraft:frozen_peaks']],
+    [31, 40, ['minecraft:jungle', 'minecraft:bamboo_jungle', 'minecraft:sparse_jungle']],
+    [41, 50, ['minecraft:badlands', 'minecraft:savanna_plateau', 'minecraft:wooded_badlands']],
+    [51, 60, ['minecraft:deep_dark', 'minecraft:dripstone_caves', 'minecraft:lush_caves']],
+    [61, 70, ['minecraft:windswept_savanna', 'minecraft:eroded_badlands', 'minecraft:badlands']],
+    [71, 80, ['minecraft:dark_forest', 'minecraft:old_growth_pine_taiga', 'minecraft:meadow']],
+    [81, 90, ['minecraft:cherry_grove', 'minecraft:jagged_peaks', 'minecraft:stony_peaks']],
+    [91, 99, ['minecraft:end_highlands', 'minecraft:end_midlands', 'minecraft:small_end_islands']],
+    [100, 100, ['minecraft:the_end']]
+]
+
 tasks.register('generateFloorDimensions') {
+    inputs.property('floorBiomeGroups', floorBiomeGroups.toString())
     outputs.dir(generatedFloorDimensions)
     doLast {
         def dimensionRoot = generatedFloorDimensions.get()
             .dir('data/worldsbeyond/dimension').asFile
         dimensionRoot.mkdirs()
-        (2..100).each { floor ->
+        (1..100).each { floor ->
+            def group = floorBiomeGroups.find { floor >= it[0] && floor <= it[1] }
+            def biomes = group[2]
+            def biome = biomes[(floor - group[0]) % biomes.size()]
+            def biomeSource = floor <= 10
+                ? '"biome_source": { "type": "minecraft:multi_noise", "preset": "minecraft:overworld" }'
+                : '"biome_source": { "type": "minecraft:fixed", "biome": "' + biome + '" }'
+            def terrainSettings = floor >= 81 ? 'minecraft:amplified'
+                : (floor >= 61 ? 'minecraft:large_biomes' : 'minecraft:overworld')
             def dimensionFile = new File(dimensionRoot, "floor_${floor}.json")
-            if (floor <= 10) {
-                dimensionFile.setText("""{
+            dimensionFile.setText("""{
   "type": "minecraft:overworld",
   "generator": {
     "type": "minecraft:noise",
-    "settings": "minecraft:overworld",
-    "biome_source": {
-      "type": "minecraft:fixed",
-      "biome": "minecraft:forest"
-    }
+    "settings": "${terrainSettings}",
+    ${biomeSource}
   }
 }
 """, 'UTF-8')
-            } else {
-                dimensionFile.setText("""{
-  "type": "minecraft:overworld",
-  "generator": {
-    "type": "minecraft:flat",
-    "settings": {
-      "biome": "minecraft:the_void",
-      "features": false,
-      "lakes": false,
-      "layers": [],
-      "structure_overrides": []
-    }
-  }
-}
-""", 'UTF-8')
-            }
         }
     }
 }

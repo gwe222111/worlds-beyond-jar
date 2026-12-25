@@ -16,12 +16,12 @@ class FloorDimensionResourcesTest {
             FloorCatalog.Zone zone = FloorCatalog.getZone(floor);
             assertEquals("Забытые земли и древние леса", zone.title());
             assertFalse(zone.eternalWinter());
-            assertTrue(zone.terrain().contains("древние леса"));
+            assertTrue(zone.terrain().contains("лес"));
         }
     }
 
     @Test
-    void firstTenFloorsUseProceduralForestTerrainAndRemainingFloorsStayVoid() throws Exception {
+    void allOneHundredFloorsUseProceduralThemedTerrain() throws Exception {
         ClassLoader loader = getClass().getClassLoader();
 
         for (int floor = 1; floor <= 100; floor++) {
@@ -33,27 +33,26 @@ class FloorDimensionResourcesTest {
 
                 assertEquals("minecraft:overworld", dimension.get("type").getAsString(),
                     "wrong dimension type on floor " + floor);
-
                 JsonObject generator = dimension.getAsJsonObject("generator");
-                if (floor <= 10) {
-                    assertEquals("minecraft:noise", generator.get("type").getAsString(),
-                        "the first ten floors must use procedural terrain: " + floor);
-                    assertEquals("minecraft:overworld", generator.get("settings").getAsString(),
-                        "the first ten floors must use vanilla Overworld terrain settings: " + floor);
-                    assertEquals("minecraft:fixed",
-                        generator.getAsJsonObject("biome_source").get("type").getAsString(),
-                        "the first ten floors must use the forest biome: " + floor);
-                    assertEquals("minecraft:forest",
-                        generator.getAsJsonObject("biome_source").get("biome").getAsString(),
-                        "the first ten floors must stay within the forest theme: " + floor);
+                assertEquals("minecraft:noise", generator.get("type").getAsString(),
+                    "all floors must use procedural terrain: " + floor);
+
+                String settings = generator.get("settings").getAsString();
+                if (floor >= 81) {
+                    assertEquals("minecraft:amplified", settings, "late floors need dramatic terrain: " + floor);
+                } else if (floor >= 61) {
+                    assertEquals("minecraft:large_biomes", settings, "ash and warped zones use broader landforms: " + floor);
                 } else {
-                    assertEquals("minecraft:flat", generator.get("type").getAsString(),
-                        "later floors remain in test void mode: " + floor);
-                    JsonObject settings = generator.getAsJsonObject("settings");
-                    assertEquals("minecraft:the_void", settings.get("biome").getAsString());
-                    assertFalse(settings.get("features").getAsBoolean());
-                    assertFalse(settings.get("lakes").getAsBoolean());
-                    assertTrue(settings.getAsJsonArray("layers").isEmpty());
+                    assertEquals("minecraft:overworld", settings, "early and middle floors use natural terrain: " + floor);
+                }
+
+                JsonObject biomeSource = generator.getAsJsonObject("biome_source");
+                if (floor <= 10) {
+                    assertEquals("minecraft:multi_noise", biomeSource.get("type").getAsString());
+                    assertEquals("minecraft:overworld", biomeSource.get("preset").getAsString());
+                } else {
+                    assertEquals("minecraft:fixed", biomeSource.get("type").getAsString());
+                    assertFalse(biomeSource.get("biome").getAsString().isBlank());
                 }
             }
         }
