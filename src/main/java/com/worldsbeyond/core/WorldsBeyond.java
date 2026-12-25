@@ -24,6 +24,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 @Mod(WorldsBeyond.MOD_ID)
 public final class WorldsBeyond {
     public static final String MOD_ID = "worldsbeyond";
+    private static int serverTicksUntilTerrainPrune;
 
     public WorldsBeyond() {
         FloorSrtgChunkGenerator.register();
@@ -34,12 +35,24 @@ public final class WorldsBeyond {
 
     @SubscribeEvent
     public void onServerAboutToStart(ServerAboutToStartEvent event) {
+        serverTicksUntilTerrainPrune = 0;
         FloorSrtgContext.openForSave(event.getServer().getWorldPath(LevelResource.ROOT));
     }
 
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
         FloorSrtgContext.closeAll();
+        serverTicksUntilTerrainPrune = 0;
+    }
+
+    /** Release native SRTG handles that have not been touched for five minutes. */
+    @SubscribeEvent
+    public void pruneIdleTerrainContexts(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (++serverTicksUntilTerrainPrune >= 6000) {
+            serverTicksUntilTerrainPrune = 0;
+            FloorSrtgContext.closeIdle();
+        }
     }
 
     @SubscribeEvent

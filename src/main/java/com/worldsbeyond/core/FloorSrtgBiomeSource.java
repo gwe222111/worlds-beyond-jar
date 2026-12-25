@@ -109,6 +109,11 @@ public final class FloorSrtgBiomeSource extends BiomeSource {
         if (current == null) {
             return fallback;
         }
+        if (current.isClosed()) {
+            current = FloorSrtgContext.get(
+                current.worldSeed(), floor, current.minY(), current.height());
+            context = current;
+        }
         byte[] values = LAST.get().get(current, quartX >> 2, quartZ >> 2);
         int layers = values.length / 16;
         int layer = Math.max(0, Math.min(layers - 1, quartY - (current.minY() >> 2)));
