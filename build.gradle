@@ -219,7 +219,7 @@ tasks.register('generateFloorDimensions') {
         def dimensionRoot = generatedFloorDimensions.get()
             .dir('data/worldsbeyond/dimension').asFile
         dimensionRoot.mkdirs()
-        (1..100).each { floor ->
+        (2..100).each { floor ->
             def group = floorBiomeGroups.find { floor >= it[0] && floor <= it[1] }
             def biomes = group[2]
             def biome = biomes[(floor - group[0]) % biomes.size()]
