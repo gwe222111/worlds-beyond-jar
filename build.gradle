@@ -46,10 +46,6 @@ dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.32'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     implementation fg.deobf('curse.maven:curios-309927:6418456')
-    // SRTG 1.0.2 for Minecraft 1.20.1 (Forge).
-    implementation fg.deobf('curse.maven:sprezs-realistic-terrain-generator-1856502:10290155')
-    // Sprez's Far View 1.3.0 for Minecraft 1.20.1 (Forge).
-    implementation fg.deobf('curse.maven:sprezs-far-view-1870324:10284948')
     // MCA Reborn 7.7.7 for Minecraft 1.20.1 (Forge/Fabric universal); family systems are provided by MCA.
     runtimeOnly fg.deobf('curse.maven:minecraft-comes-alive-reborn-535291:10561635')
 }
@@ -207,13 +203,13 @@ tasks.register('generateFloorDimensions') {
         (2..100).each { floor ->
             def dimensionFile = new File(dimensionRoot, "floor_${floor}.json")
             dimensionFile.setText("""{
-  "type": "terraintool:overworld",
+  "type": "minecraft:overworld",
   "generator": {
-    "type": "worldsbeyond:floor_srtg",
-    "floor": ${floor},
+    "type": "minecraft:noise",
+    "settings": "minecraft:overworld",
     "biome_source": {
-      "type": "worldsbeyond:floor_srtg",
-      "floor": ${floor}
+      "type": "minecraft:multi_noise",
+      "preset": "minecraft:overworld"
     }
   }
 }
