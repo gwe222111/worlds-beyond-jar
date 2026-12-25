@@ -80,6 +80,12 @@ public final class PlayerQuestProgress {
             getProgress(player) - Math.max(1, (int) Math.ceil(barSize * 0.10D))));
     }
 
+    /** Administrative rank override; S is the maximum rank. */
+    public static void setRankS(ServerPlayer player) {
+        CompoundTag tag = data(player);
+        tag.putInt(PROGRESS, THRESHOLDS[THRESHOLDS.length - 1]);
+    }
+
     public static void addProgress(ServerPlayer player, int amount) {
         if (amount <= 0) return;
         CompoundTag tag = data(player);
