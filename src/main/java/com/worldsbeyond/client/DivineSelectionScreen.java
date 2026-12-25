@@ -174,7 +174,8 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, "БОЖЕСТВА", left + 166, top + 38, theme.accent());
         g.drawString(font, "3D-ПРЕДСТАВЛЕНИЕ", left + 366, top + 38, theme.accent());
         drawPantheonArchitecture(g, left + 350, top + 47);
-        renderGodModel(g, left + 470, top + 190, 36, mouseX, mouseY);
+        renderGodAura(g, left + 465, top + 142);
+        renderGodModel(g, left + 465, top + 190, 52, mouseX, mouseY);
         g.drawCenteredString(font, selectedDeity.name(), left + 585, top + 91, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 585, top + 108, theme.accent());
         g.drawString(font, "Благословение", left + 535, top + 137, theme.accent());
@@ -193,7 +194,8 @@ public final class DivineSelectionScreen extends Screen {
         drawWrapped(g, selectedDeity.blessingSummary(), left + 12, detailsY + 11, panelW - 24, theme.text());
         g.drawString(font, theme.emblem() + "  " + theme.motif(), left + 12, detailsY + 24, theme.accent());
         int modelX = left + 38 + Math.max(40, (panelW - 80) / 2) + 70;
-        renderGodModel(g, modelX, top + 205, 25, mouseX, mouseY);
+        renderGodAura(g, modelX, top + 176);
+        renderGodModel(g, modelX, top + 205, 34, mouseX, mouseY);
     }
 
     /**
@@ -222,9 +224,29 @@ public final class DivineSelectionScreen extends Screen {
         preview.setYHeadRot(180.0F);
 
         DeityLook look = DeityLook.forDeity(selectedDeity.id(), selectedPantheon);
+        preview.setItemSlot(EquipmentSlot.HEAD, new ItemStack(look.headgear()));
+        preview.setItemSlot(EquipmentSlot.CHEST, armorForPantheon(selectedPantheon, EquipmentSlot.CHEST));
+        preview.setItemSlot(EquipmentSlot.LEGS, armorForPantheon(selectedPantheon, EquipmentSlot.LEGS));
+        preview.setItemSlot(EquipmentSlot.FEET, armorForPantheon(selectedPantheon, EquipmentSlot.FEET));
         preview.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(look.relic()));
         preview.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(look.offhand()));
         godPreview = preview;
+    }
+
+    private static ItemStack armorForPantheon(DivineCatalog.Pantheon pantheon, EquipmentSlot slot) {
+        Item item = switch (pantheon) {
+            case NORSE, SLAVIC, CELTIC -> slot == EquipmentSlot.CHEST ? Items.IRON_CHESTPLATE
+                : slot == EquipmentSlot.LEGS ? Items.IRON_LEGGINGS : Items.IRON_BOOTS;
+            case JAPANESE, CHINESE -> slot == EquipmentSlot.CHEST ? Items.DIAMOND_CHESTPLATE
+                : slot == EquipmentSlot.LEGS ? Items.DIAMOND_LEGGINGS : Items.DIAMOND_BOOTS;
+            case EGYPTIAN, GREEK, MESOPOTAMIAN -> slot == EquipmentSlot.CHEST ? Items.GOLDEN_CHESTPLATE
+                : slot == EquipmentSlot.LEGS ? Items.GOLDEN_LEGGINGS : Items.GOLDEN_BOOTS;
+            case HINDU, AZTEC -> slot == EquipmentSlot.CHEST ? Items.CHAINMAIL_CHESTPLATE
+                : slot == EquipmentSlot.LEGS ? Items.CHAINMAIL_LEGGINGS : Items.CHAINMAIL_BOOTS;
+            case POLYNESIAN -> slot == EquipmentSlot.CHEST ? Items.TURTLE_HELMET
+                : slot == EquipmentSlot.LEGS ? Items.LEATHER_LEGGINGS : Items.LEATHER_BOOTS;
+        };
+        return new ItemStack(item);
     }
 
     /** Preview player uses an isolated UUID and the generated skin for the selected deity. */
@@ -342,23 +364,32 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     private void drawPantheonArchitecture(GuiGraphics g, int x, int y) {
-        int a = theme.border(), b = theme.glow(), hi = theme.accent();
-        g.fill(x + 35, y + 199, x + 267, y + 203, a);
-        g.fill(x + 48, y + 203, x + 254, y + 207, hi);
-        switch (selectedPantheon) {
-            case GREEK -> { g.fill(x+58,y+27,x+67,y+196,a); g.fill(x+235,y+27,x+244,y+196,a); g.drawCenteredString(font,"△ OLYMPUS △",x+151,y+7,hi); }
-            case NORSE -> { g.fill(x+48,y+31,x+52,y+192,a); g.fill(x+250,y+31,x+254,y+192,a); g.drawCenteredString(font,"ᚠ ᚢ ᚦ ᚨ ᚱ",x+151,y+8,hi); }
-            case EGYPTIAN -> { for(int i=0;i<5;i++) g.fill(x+65+i*13,y+28+i*7,x+86+i*13,y+32+i*7,a); g.drawCenteredString(font,"☼ 𓂀 ☼",x+151,y+8,hi); }
-            case JAPANESE -> { g.fill(x+49,y+23,x+253,y+28,a); g.fill(x+39,y+18,x+263,y+22,hi); g.drawCenteredString(font,"鳥居 • 桜 • 神",x+151,y+8,hi); }
-            case SLAVIC -> { g.fill(x+147,y+18,x+155,y+196,a); g.drawCenteredString(font,"☀ ДРЕВО ЖИЗНИ ☀",x+151,y+8,hi); }
-            case CELTIC -> { g.drawCenteredString(font,"✥ ✥ ✥ ✥ ✥",x+151,y+8,hi); for(int i=0;i<4;i++) g.fill(x+54+i*7,y+30+i*17,x+58+i*7,y+100,a); }
-            case CHINESE -> { g.fill(x+49,y+25,x+253,y+30,hi); g.drawCenteredString(font,"龍 • 天宮 • 龍",x+151,y+8,hi); }
-            case HINDU -> { g.drawCenteredString(font,"ॐ ◇ ॐ ◇ ॐ",x+151,y+8,hi); }
-            case AZTEC -> { for(int i=0;i<5;i++) g.fill(x+78+i*10,y+28+i*7,x+224-i*10,y+32+i*7,a); g.drawCenteredString(font,"◉ СОЛНЕЧНЫЙ ХРАМ ◉",x+151,y+8,hi); }
-            case MESOPOTAMIAN -> { for(int i=0;i<5;i++) g.fill(x+58+i*10,y+28+i*9,x+244-i*10,y+32+i*9,a); g.drawCenteredString(font,"𒀭 ВАВИЛОН 𒀭",x+151,y+8,hi); }
-            case POLYNESIAN -> { for(int i=0;i<4;i++) g.fill(x+50,y+34+i*17,x+252,y+37+i*17,b); g.drawCenteredString(font,"≈ ОКЕАН ≈ ВУЛКАН ≈",x+151,y+8,hi); }
+        int a = theme.border(), hi = theme.accent();
+        g.drawCenteredString(font, theme.emblem() + "  " + theme.motif() + "  " + theme.emblem(),
+            x + 151, y + 8, hi);
+        g.fill(x + 35, y + 199, x + 267, y + 202, a);
+        g.fill(x + 48, y + 203, x + 254, y + 206, hi);
+        // Keep the deity and blessing text unobstructed: temple pillars used to cross both.
+        g.fill(x + 25, y + 14, x + 31, y + 20, a);
+        g.fill(x + 271, y + 14, x + 277, y + 20, a);
+        for (int i = 0; i < 5; i++) {
+            int dx = 88 + i * 31;
+            g.fill(x + dx, y + 31, x + dx + 2, y + 36, a);
+            g.fill(x + dx - 2, y + 33, x + dx + 4, y + 35, hi);
         }
-        g.fill(x+25,y+14,x+31,y+20,a); g.fill(x+271,y+14,x+277,y+20,a);
+    }
+
+    /** Pantheon-colored rays frame the 3D figure without covering its model or text. */
+    private void renderGodAura(GuiGraphics g, int centerX, int centerY) {
+        int accent = theme.accent();
+        int glow = theme.glow();
+        for (int i = 0; i < 4; i++) {
+            int offset = 30 + i * 8;
+            g.fill(centerX - offset, centerY - 1, centerX - offset + 3, centerY + 2, accent);
+            g.fill(centerX + offset - 3, centerY - 1, centerX + offset, centerY + 2, accent);
+        }
+        g.fill(centerX - 2, centerY - 42, centerX + 2, centerY - 34, glow);
+        g.fill(centerX - 2, centerY + 34, centerX + 2, centerY + 42, glow);
     }
 
     private void drawWrapped(GuiGraphics g, String value, int x, int y, int maxWidth, int color) {
