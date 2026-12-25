@@ -251,7 +251,7 @@ public final class WorldsBeyond {
                                     );
                                     target.sendSystemMessage(Component.literal(
                                         "Твой ранг Worlds Beyond повышен до S! Прогресс ранга: "
-                                            + PlayerQuestProgress.getProgress() + "/1000."
+                                            + PlayerQuestProgress.getProgress(target) + "/1000."
                                     ));
                                     return 1;
                                 })
