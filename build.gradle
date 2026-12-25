@@ -45,6 +45,8 @@ repositories {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.32'
     implementation fg.deobf('curse.maven:curios-309927:6418456')
+    // SRTG 1.0.2 for Minecraft 1.20.1 (Forge).
+    implementation fg.deobf('curse.maven:sprezs-realistic-terrain-generator-1856502:10290155')
 }
 
 tasks.named('processResources', ProcessResources).configure {
