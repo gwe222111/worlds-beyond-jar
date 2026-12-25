@@ -93,6 +93,7 @@ public final class WorldsBeyond {
                         }
 
                         FloorOneDimension.prepareSpawn(targetFloor);
+                        FloorPerimeter.ensure(targetFloor);
                         BlockPos naturalSpawn = targetFloor.getSharedSpawnPos();
                         int surfaceY = targetFloor.getHeight(
                             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
