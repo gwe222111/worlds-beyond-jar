@@ -16,7 +16,6 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -111,7 +110,6 @@ public final class WorldsBeyond {
                             return 0;
                         }
 
-                        FloorOneDimension.prepareSpawn(targetFloor);
                         FloorPerimeter.ensure(targetFloor);
                         BlockPos naturalSpawn = targetFloor.getSharedSpawnPos();
                         int surfaceY = targetFloor.getHeight(
