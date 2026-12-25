@@ -32,7 +32,6 @@ final class FemaleGenderPreviewCompat {
         GenderPlayer gender = new GenderPlayer(id, GenderPlayer.Gender.FEMALE);
         gender.updateBustSize(0.65F);
         gender.updateBreastPhysics(false);
-        gender.updateArmorPhysicsOverride(true);
         WildfireGender.CLOTHING_PLAYERS.put(id, gender);
 
         IGenderArmor armor = WildfireHelper.getArmorConfig(ItemStack.EMPTY);
