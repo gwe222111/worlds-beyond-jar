@@ -112,6 +112,9 @@ public final class WorldsBeyond {
 
                         FloorPerimeter.ensure(targetFloor);
                         BlockPos naturalSpawn = targetFloor.getSharedSpawnPos();
+                        // TEST MODE: clamp the dimension's visible/playable world border to exactly 16x16 blocks.
+                        targetFloor.getWorldBorder().setCenter(naturalSpawn.getX() + 0.5D, naturalSpawn.getZ() + 0.5D);
+                        targetFloor.getWorldBorder().setSize(FloorBounds.SIZE);
                         int surfaceY = targetFloor.getHeight(
                             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                             naturalSpawn.getX(), naturalSpawn.getZ());
