@@ -1,0 +1,50 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.worldsbeyond.explorer_atlas",
+        "texture_width": 32,
+        "texture_height": 32,
+        "visible_bounds_width": 2.0,
+        "visible_bounds_height": 1.5,
+        "visible_bounds_offset": [0, 0.25, 0]
+      },
+      "bones": [
+        {
+          "name": "book_root",
+          "pivot": [0, 0, 0],
+          "cubes": [
+            {"origin": [-7, -1, -5], "size": [14, 2, 10], "uv": [0, 0]},
+            {"origin": [-7, -1.5, -5], "size": [1, 3, 10], "uv": [0, 12]},
+            {"origin": [-6, -0.5, -4.5], "size": [12, 1, 9], "uv": [2, 12]}
+          ]
+        },
+        {
+          "name": "front_cover",
+          "parent": "book_root",
+          "pivot": [0, 0, -5],
+          "cubes": [
+            {"origin": [-7, 0, -5.5], "size": [14, 1, 10], "uv": [0, 16]}
+          ]
+        },
+        {
+          "name": "back_cover",
+          "parent": "book_root",
+          "pivot": [0, 0, 5],
+          "cubes": [
+            {"origin": [-7, -1, -5], "size": [14, 1, 10], "uv": [0, 16]}
+          ]
+        },
+        {
+          "name": "page_block",
+          "parent": "book_root",
+          "pivot": [0, 0, 0],
+          "cubes": [
+            {"origin": [-6, -0.25, -4.5], "size": [12, 0.5, 9], "uv": [0, 26]}
+          ]
+        }
+      ]
+    }
+  ]
+}
