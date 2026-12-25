@@ -81,9 +81,9 @@ public final class AtlasTerrainMap {
         if (holder.is(BiomeTags.IS_OCEAN)) return 1;
         if (holder.is(BiomeTags.IS_RIVER)) return 2;
         if (biome.getBaseTemperature() <= 0.15F) return 6;
-        if (biome.getDownfall() <= 0.05F && biome.getBaseTemperature() >= 1.0F) return 5;
-        if (biome.getBaseTemperature() >= 0.85F && biome.getDownfall() >= 0.55F) return 4;
-        if (biome.getDownfall() >= 0.35F && biome.getBaseTemperature() >= 0.45F) return 3;
+        if (biome.getBaseTemperature() >= 1.15F) return 5;
+        if (biome.getBaseTemperature() >= 0.85F) return 4;
+        if (biome.getBaseTemperature() >= 0.45F) return 3;
         return 9;
     }
 
