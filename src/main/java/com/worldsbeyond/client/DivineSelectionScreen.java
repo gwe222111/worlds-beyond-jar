@@ -305,7 +305,6 @@ public final class DivineSelectionScreen extends Screen {
                 case "dragon_king", "quetzalcoatl" -> Items.DRAGON_HEAD;
                 case "ganesha" -> Items.PIGLIN_HEAD;
                 case "shiva", "vishnu", "marduk" -> Items.GOLDEN_HELMET;
-                case "quetzalcoatl" -> Items.DRAGON_HEAD;
                 case "huitzilopochtli" -> Items.GOLDEN_HELMET;
                 case "tlaloc" -> Items.TURTLE_HELMET;
                 case "maui", "pele", "tane" -> Items.LEATHER_HELMET;
@@ -327,7 +326,6 @@ public final class DivineSelectionScreen extends Screen {
                 case "freya", "isis", "mokosh", "hathor", "tane" -> Items.POPPY;
                 case "inari", "dagda", "ganesha" -> Items.EMERALD;
                 case "quetzalcoatl", "fuujin", "stribog" -> Items.FEATHER;
-                case "athena" -> Items.SHIELD;
                 case "vishnu" -> Items.TRIDENT;
                 case "durga" -> Items.DIAMOND_SWORD;
                 case "nezha" -> Items.BLAZE_ROD;
@@ -350,7 +348,7 @@ public final class DivineSelectionScreen extends Screen {
                 case "morrigan", "hel", "hades", "mara" -> Items.WITHER_ROSE;
                 case "inari", "dagda", "ganesha" -> Items.EMERALD;
                 case "quetzalcoatl", "fuujin", "stribog" -> Items.FEATHER;
-                case "apollo", "yarilo", "dazhbog" -> Items.SUNFLOWER;
+                case "yarilo", "dazhbog" -> Items.SUNFLOWER;
                 case "pele", "hephaestus", "svarog" -> Items.FIRE_CHARGE;
                 case "loki", "sun_wukong", "maui" -> Items.GOLDEN_APPLE;
                 default -> Items.TOTEM_OF_UNDYING;
