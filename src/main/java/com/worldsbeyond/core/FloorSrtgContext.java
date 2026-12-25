@@ -91,7 +91,7 @@ public final class FloorSrtgContext {
                 if (Files.exists(file)) {
                     String saved = Files.readString(file, StandardCharsets.UTF_8);
                     JsonObject parsed = JsonParser.parseString(saved).getAsJsonObject();
-                    if (parsed.isEmpty()) {
+                    if (parsed.size() == 0) {
                         throw new IllegalStateException("Сохранённый профиль SRTG пуст: " + file);
                     }
                     return saved;
