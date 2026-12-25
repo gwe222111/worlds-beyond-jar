@@ -3,32 +3,28 @@ package com.worldsbeyond.core;
 import static org.junit.jupiter.api.Assertions.*;
 
 import dev.terraintool.platform.Platform;
-import dev.terraintool.world.ContinentsSettings;
-import dev.terraintool.world.Native;
 import dev.terraintool.world.BlockyTerrain;
+import dev.terraintool.world.Native;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Exercises the native SRTG API used by FloorSrtgContext without starting a
- * complete Minecraft server. Two different floor generators must remain
- * independent when chunks are generated in alternating order.
+ * Exercises the actual Worlds Beyond floor context against SRTG's native
+ * library, without starting a complete Minecraft server.
  */
 class FloorSrtgNativeHandlesTest {
     private static Path gameDirectory;
@@ -41,59 +37,49 @@ class FloorSrtgNativeHandlesTest {
 
     @AfterAll
     static void clearHeadlessPlatform() {
+        FloorSrtgContext.closeAll();
         Platform.set(null);
     }
 
     @Test
-    void nativeHandlesStayIndependentWhenFloorsAreGeneratedAlternately() {
-        Native nativeLib = Native.get();
+    void floorContextsPersistSeparateProfilesAndStayDeterministic() throws Exception {
         long worldSeed = 0x574F524C445342L;
-        long seedOne = FloorTerrainProfiles.seedForFloor(worldSeed, 1);
-        long seedTwo = FloorTerrainProfiles.seedForFloor(worldSeed, 11);
+        FloorSrtgContext.openForSave(gameDirectory);
 
-        String definitionOne = definition(nativeLib, 1);
-        String definitionTwo = definition(nativeLib, 11);
-
-        long floorOne = nativeLib.open(definitionOne, seedOne, -64, 1088);
-        assertNotEquals(0L, floorOne, nativeLib.lastError());
-
-        long floorTwo = 0L;
+        FloorSrtgContext floorOne = FloorSrtgContext.get(worldSeed, 1, -64, 1088);
+        FloorSrtgContext floorEleven = FloorSrtgContext.get(worldSeed, 11, -64, 1088);
         try {
-            floorTwo = nativeLib.open(definitionTwo, seedTwo, -64, 1088);
-            assertNotEquals(0L, floorTwo, nativeLib.lastError());
-            assertNotEquals(floorOne, floorTwo, "each floor must own a distinct native handle");
+            assertNotSame(floorOne, floorEleven);
+            assertNotEquals(floorOne.seed(), floorEleven.seed(),
+                "each floor must receive a stable independent seed");
+            assertSame(floorOne, FloorSrtgContext.get(worldSeed, 1, -64, 1088),
+                "a floor must reuse its open context instead of opening another native handle");
 
-            int bufferSize = 1088 * 256 * Integer.BYTES;
-            ByteBuffer floorOneStates = Native.buffer(bufferSize);
-            ByteBuffer floorOneBiomes = Native.buffer(16);
-            ByteBuffer floorTwoStates = Native.buffer(bufferSize);
-            ByteBuffer floorTwoBiomes = Native.buffer(16);
+            Path terrainFolder = gameDirectory.resolve("worldsbeyond").resolve("terrain");
+            assertTrue(Files.isRegularFile(terrainFolder.resolve("floor_1.json")));
+            assertTrue(Files.isRegularFile(terrainFolder.resolve("floor_11.json")));
 
-            int firstTop = nativeLib.chunk(floorOne, 0, 0, floorOneStates, floorOneBiomes);
-            assertNotEquals(Native.FAILED, firstTop, nativeLib.lastError());
-            byte[] firstResult = Native.bytes(floorOneStates, bufferSize);
+            int chunkBufferSize = 1088 * 256 * Integer.BYTES;
+            FloorSrtgContext.Chunk firstChunk = floorOne.chunk(0, 0);
+            byte[] firstBlocks = Native.bytes(firstChunk.states(), chunkBufferSize);
+            byte[] firstBiomes = floorOne.biomes3d(0, 0);
 
-            int secondTop = nativeLib.chunk(floorTwo, 0, 0, floorTwoStates, floorTwoBiomes);
-            assertNotEquals(Native.FAILED, secondTop, nativeLib.lastError());
+            FloorSrtgContext.Chunk otherFloorChunk = floorEleven.chunk(0, 0);
+            assertNotEquals(Native.FAILED, otherFloorChunk.top());
 
-            int repeatedTop = nativeLib.chunk(floorOne, 0, 0, floorOneStates, floorOneBiomes);
-            assertNotEquals(Native.FAILED, repeatedTop, nativeLib.lastError());
-            assertEquals(firstTop, repeatedTop,
-                "generating another floor must not change the first floor's output");
-            assertArrayEquals(firstResult, Native.bytes(floorOneStates, bufferSize),
-                "the first floor's block data must remain deterministic after switching handles");
+            FloorSrtgContext.Chunk repeatedChunk = floorOne.chunk(0, 0);
+            assertEquals(firstChunk.top(), repeatedChunk.top(),
+                "generating another floor must not change the first floor's height data");
+            assertArrayEquals(firstBlocks, Native.bytes(repeatedChunk.states(), chunkBufferSize),
+                "the first floor's terrain must remain deterministic after switching contexts");
+            assertArrayEquals(firstBiomes, floorOne.biomes3d(0, 0),
+                "the first floor's biome data must remain independent after switching contexts");
         } finally {
-            if (floorTwo != 0L) {
-                nativeLib.close(floorTwo);
-            }
-            nativeLib.close(floorOne);
+            FloorSrtgContext.closeAll();
         }
-    }
 
-    private static String definition(Native nativeLib, int floor) {
-        ContinentsSettings settings = new ContinentsSettings(
-            Optional.empty(), Optional.empty(), FloorTerrainProfiles.weightsForFloor(floor));
-        return ContinentsSettings.forNewWorld(settings.apply(nativeLib.builtinWorld()));
+        assertTrue(floorOne.isClosed());
+        assertTrue(floorEleven.isClosed());
     }
 
     private static final class HeadlessPlatform extends Platform {
