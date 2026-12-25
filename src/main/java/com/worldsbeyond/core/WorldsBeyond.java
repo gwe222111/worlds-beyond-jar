@@ -67,14 +67,10 @@ public final class WorldsBeyond {
         }
 
         FloorTestPlatform.ensure(targetFloor);
-        FloorPerimeter.ensure(targetFloor);
-        BlockPos spawn = targetFloor.getSharedSpawnPos();
         FloorBounds.ensureWorldBorder(targetFloor);
-
-        int surfaceY = targetFloor.getHeight(
-            net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-            spawn.getX(), spawn.getZ());
-        player.teleportTo(targetFloor, spawn.getX() + 0.5D, surfaceY + 1.0D,
+        BlockPos spawn = FloorSpawnSite.ensure(targetFloor);
+        FloorPerimeter.ensure(targetFloor);
+        player.teleportTo(targetFloor, spawn.getX() + 0.5D, spawn.getY() + 1.0D,
             spawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
 
         AdditionalStorySite.ensureFloor(targetFloor, floor);
@@ -165,15 +161,12 @@ public final class WorldsBeyond {
                         }
 
                         FloorTestPlatform.ensure(targetFloor);
-                        FloorPerimeter.ensure(targetFloor);
-                        BlockPos naturalSpawn = targetFloor.getSharedSpawnPos();
                         // Keep each floor's playable area at exactly 256x256 blocks.
                         FloorBounds.ensureWorldBorder(targetFloor);
-                        int surfaceY = targetFloor.getHeight(
-                            net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                            naturalSpawn.getX(), naturalSpawn.getZ());
-                        player.teleportTo(targetFloor, naturalSpawn.getX() + 0.5D, surfaceY + 1.0D,
-                            naturalSpawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
+                        BlockPos safeSpawn = FloorSpawnSite.ensure(targetFloor);
+                        FloorPerimeter.ensure(targetFloor);
+                        player.teleportTo(targetFloor, safeSpawn.getX() + 0.5D, safeSpawn.getY() + 1.0D,
+                            safeSpawn.getZ() + 0.5D, java.util.Set.of(), player.getYRot(), player.getXRot());
                         AdditionalStorySite.ensureFloor(targetFloor, floor);
                         BossArenaSite.ensureFloor(targetFloor, floor);
                         player.sendSystemMessage(Component.literal(
