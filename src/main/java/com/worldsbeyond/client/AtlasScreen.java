@@ -19,6 +19,7 @@ public final class AtlasScreen extends Screen {
     private final List<AdditionalStoryProgress.State> storyStates;
     private final int floor;
     private final int highestUnlockedFloor;
+    private final int explorationPercent;
     private final String patronName;
     private final int favor;
     private final int points;
@@ -28,7 +29,7 @@ public final class AtlasScreen extends Screen {
     private final byte[] terrainHeights;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
-                       int floor, int playerX, int playerZ, int highestUnlockedFloor,
+                       int floor, int playerX, int playerZ, int highestUnlockedFloor, int explorationPercent,
                        byte[] terrainBiomes, byte[] terrainHeights,
                        List<AdditionalStoryCatalog.Story> stories,
                        List<AdditionalStoryProgress.State> storyStates) {
@@ -39,6 +40,7 @@ public final class AtlasScreen extends Screen {
         this.points = points;
         this.floor = Math.max(1, Math.min(100, floor));
         this.highestUnlockedFloor = Math.max(this.floor, Math.min(100, highestUnlockedFloor));
+        this.explorationPercent = Math.max(0, Math.min(100, explorationPercent));
         this.playerX = playerX;
         this.playerZ = playerZ;
         this.terrainBiomes = terrainBiomes == null ? new byte[1089] : terrainBiomes.clone();
@@ -49,13 +51,13 @@ public final class AtlasScreen extends Screen {
 
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
                             int favor, int points, int floor, int playerX, int playerZ,
-                            int highestUnlockedFloor,
+                            int highestUnlockedFloor, int explorationPercent,
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         net.minecraft.client.Minecraft.getInstance().setScreen(
             new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
-                highestUnlockedFloor, terrainBiomes, terrainHeights, stories, storyStates));
+                highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates));
     }
 
     @Override
@@ -123,7 +125,12 @@ public final class AtlasScreen extends Screen {
 
         int panelX = left + 272;
         graphics.drawString(font, "Этажи Атласа", panelX, top + 65, 0xFFE7D8A5, false);
-        graphics.drawString(font, "Найденные места: " + markers.size(), panelX, top + 265, 0xFFE7D8A5, false);
+        graphics.drawString(font, "Исследовано: " + explorationPercent + "%", panelX, top + 245, 0xFFE7D8A5, false);
+        graphics.fill(panelX, top + 258, panelX + 214, top + 264, 0xFF493B2A);
+        graphics.fill(panelX, top + 258,
+            panelX + Math.max(0, Math.min(214, 214 * explorationPercent / 100)), top + 264,
+            0xFF78A85B);
+        graphics.drawString(font, "Найденные места: " + markers.size(), panelX, top + 270, 0xFFE7D8A5, false);
         graphics.drawString(font, "Открыто: " + highestUnlockedFloor + "/100",
             panelX + 142, top + 65, 0xFFB8C7B8, false);
         graphics.drawString(font, "◆ — выбранный; серые — закрыты",

@@ -77,6 +77,31 @@ public final class AtlasTerrainMap {
         return new Snapshot(biomes, heights);
     }
 
+    /** Percentage of the floor's 33x33 atlas cells that this player has explored. */
+    public static int exploredPercent(ServerPlayer player, ServerLevel level, int floor) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(ROOT, 10)) return 0;
+        CompoundTag atlas = data.getCompound(ROOT);
+        CompoundTag explored = atlas.getCompound(EXPLORED);
+        CompoundTag floorExplored = explored.getCompound("floor_" + floor);
+        BlockPos center = level.getSharedSpawnPos();
+        int startX = center.getX() + FloorBounds.MIN_OFFSET;
+        int startZ = center.getZ() + FloorBounds.MIN_OFFSET;
+        int discovered = 0;
+        for (int row = 0; row < SIZE; row++) {
+            for (int column = 0; column < SIZE; column++) {
+                int worldX = startX + column * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
+                int worldZ = startZ + row * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
+                if (floorExplored.getBoolean(cellKey(
+                    Math.floorDiv(worldX, BLOCKS_PER_CELL),
+                    Math.floorDiv(worldZ, BLOCKS_PER_CELL)))) {
+                    discovered++;
+                }
+            }
+        }
+        return Math.round(discovered * 100.0F / CELLS);
+    }
+
     private static int classify(net.minecraft.core.Holder<Biome> holder, Biome biome) {
         if (holder.is(BiomeTags.IS_OCEAN)) return 1;
         if (holder.is(BiomeTags.IS_RIVER)) return 2;
