@@ -78,6 +78,27 @@ class FloorSrtgNativeHandlesTest {
                 "the first floor's terrain must remain deterministic after switching contexts");
             assertArrayEquals(firstBiomes, floorOne.biomes3d(0, 0),
                 "the first floor's biome data must remain independent after switching contexts");
+
+            // Open more than the four-handle budget. The least recently used
+            // floor (11) should be evicted, while the newest floor remains open.
+            FloorSrtgContext.Chunk floorElevenChunk = floorEleven.chunk(0, 0);
+            int floorElevenTop = floorElevenChunk.top();
+            byte[] floorElevenBlocks =
+                Native.bytes(floorElevenChunk.states(), chunkBufferSize);
+            byte[] floorElevenBiomes = floorEleven.biomes3d(0, 0);
+            for (int floor : new int[] {2, 3, 4, 5}) {
+                FloorSrtgContext.get(worldSeed, floor, -64, 1088);
+            }
+            assertTrue(floorEleven.isClosed(),
+                "the least recently used handle should be evicted at the open-context limit");
+            FloorSrtgContext reopenedEleven =
+                FloorSrtgContext.get(worldSeed, 11, -64, 1088);
+            assertNotSame(floorEleven, reopenedEleven);
+            FloorSrtgContext.Chunk reopenedElevenChunk = reopenedEleven.chunk(0, 0);
+            assertEquals(floorElevenTop, reopenedElevenChunk.top());
+            assertArrayEquals(floorElevenBlocks,
+                Native.bytes(reopenedElevenChunk.states(), chunkBufferSize));
+            assertArrayEquals(floorElevenBiomes, reopenedEleven.biomes3d(0, 0));
         } finally {
             FloorSrtgContext.closeAll();
         }

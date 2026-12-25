@@ -37,6 +37,7 @@ public final class FloorSrtgContext {
     private static final Map<Key, FloorSrtgContext> CONTEXTS = new ConcurrentHashMap<>();
     private static final Object DEFINITION_LOCK = new Object();
     private static final long IDLE_TIMEOUT_NANOS = TimeUnit.MINUTES.toNanos(5);
+    private static final int MAX_OPEN_CONTEXTS = 4;
     private static final long SHUTDOWN_WAIT_MILLIS = 10_000L;
     private static volatile Path saveRoot;
 
@@ -86,13 +87,15 @@ public final class FloorSrtgContext {
         int safeFloor = Math.max(1, Math.min(100, floor));
         long floorSeed = FloorTerrainProfiles.seedForFloor(worldSeed, safeFloor);
         Key key = new Key(safeFloor, worldSeed, floorSeed, minY, height);
-        return CONTEXTS.compute(key, (k, existing) -> {
+        FloorSrtgContext result = CONTEXTS.compute(key, (k, existing) -> {
             if (existing != null && existing.touchIfOpen()) {
                 return existing;
             }
             Native lib = Native.get();
             return new FloorSrtgContext(k, lib, loadOrCreateDefinition(safeFloor, lib));
         });
+        evictOverflow(key);
+        return result;
     }
 
     private static String loadOrCreateDefinition(int floor, Native lib) {
@@ -135,6 +138,34 @@ public final class FloorSrtgContext {
             Optional.empty(), Optional.empty(), weights);
         String customized = settings.apply(lib.builtinWorld());
         return ContinentsSettings.forNewWorld(customized);
+    }
+
+    /**
+     * Keep at most four native worlds open. Evict the least-recently-used
+     * contexts first; a handle is closed only between native calls. Its floor
+     * profile remains saved and is reopened deterministically when needed.
+     */
+    private static void evictOverflow(Key keepOpen) {
+        if (CONTEXTS.size() <= MAX_OPEN_CONTEXTS) {
+            return;
+        }
+        java.util.List<Map.Entry<Key, FloorSrtgContext>> oldest =
+            new java.util.ArrayList<>(CONTEXTS.entrySet());
+        oldest.sort(java.util.Comparator.comparingLong(entry ->
+            entry.getValue().lastAccessNanos));
+        for (Map.Entry<Key, FloorSrtgContext> entry : oldest) {
+            if (CONTEXTS.size() <= MAX_OPEN_CONTEXTS) {
+                break;
+            }
+            if (entry.getKey().equals(keepOpen)) {
+                continue;
+            }
+            FloorSrtgContext context = entry.getValue();
+            if (context.closeIfIdle(Long.MAX_VALUE)) {
+                CONTEXTS.remove(entry.getKey(), context);
+                LOGGER.debug("Evicted idle native SRTG context for floor {}", context.floor);
+            }
+        }
     }
 
     /**
