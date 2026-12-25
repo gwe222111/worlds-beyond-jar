@@ -238,6 +238,26 @@ public final class WorldsBeyond {
                 )
                 .then(Commands.literal("admin")
                     .requires(source -> source.hasPermission(2))
+                    .then(Commands.literal("setrank")
+                        .then(Commands.argument("player", EntityArgument.player())
+                            .then(Commands.literal("S")
+                                .executes(ctx -> {
+                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
+                                    PlayerQuestProgress.setRankS(target);
+                                    ctx.getSource().sendSuccess(
+                                        () -> Component.literal("Игроку " + target.getGameProfile().getName()
+                                            + " установлен максимальный S-ранг."),
+                                        true
+                                    );
+                                    target.sendSystemMessage(Component.literal(
+                                        "Твой ранг Worlds Beyond повышен до S! Прогресс ранга: "
+                                            + PlayerQuestProgress.getProgress() + "/1000."
+                                    ));
+                                    return 1;
+                                })
+                            )
+                        )
+                    )
                     .then(Commands.literal("setfloor")
                         .then(Commands.argument("player", EntityArgument.player())
                             .then(Commands.argument("floor", IntegerArgumentType.integer(1, 100))
