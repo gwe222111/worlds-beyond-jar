@@ -201,7 +201,21 @@ tasks.register('generateFloorDimensions') {
         dimensionRoot.mkdirs()
         (2..100).each { floor ->
             def dimensionFile = new File(dimensionRoot, "floor_${floor}.json")
-            dimensionFile.setText("""{
+            if (floor <= 10) {
+                dimensionFile.setText("""{
+  "type": "minecraft:overworld",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "minecraft:overworld",
+    "biome_source": {
+      "type": "minecraft:multi_noise",
+      "preset": "minecraft:overworld"
+    }
+  }
+}
+""", 'UTF-8')
+            } else {
+                dimensionFile.setText("""{
   "type": "minecraft:overworld",
   "generator": {
     "type": "minecraft:flat",
@@ -215,6 +229,7 @@ tasks.register('generateFloorDimensions') {
   }
 }
 """, 'UTF-8')
+            }
         }
     }
 }

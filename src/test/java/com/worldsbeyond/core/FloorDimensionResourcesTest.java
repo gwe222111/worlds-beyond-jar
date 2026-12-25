@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 
 class FloorDimensionResourcesTest {
     @Test
-    void allOneHundredFloorDimensionsUseEmptyVoidGenerationForTestMode() throws Exception {
+    void firstTenFloorsUseProceduralOverworldTerrainAndRemainingFloorsStayVoid() throws Exception {
         ClassLoader loader = getClass().getClassLoader();
 
         for (int floor = 1; floor <= 100; floor++) {
@@ -25,18 +25,23 @@ class FloorDimensionResourcesTest {
                     "wrong dimension type on floor " + floor);
 
                 JsonObject generator = dimension.getAsJsonObject("generator");
-                assertEquals("minecraft:flat", generator.get("type").getAsString(),
-                    "test floors must not use normal terrain generation: " + floor);
-
-                JsonObject settings = generator.getAsJsonObject("settings");
-                assertEquals("minecraft:the_void", settings.get("biome").getAsString(),
-                    "test floors must use the void biome: " + floor);
-                assertFalse(settings.get("features").getAsBoolean(),
-                    "features must be disabled on test floor " + floor);
-                assertFalse(settings.get("lakes").getAsBoolean(),
-                    "lakes must be disabled on test floor " + floor);
-                assertTrue(settings.getAsJsonArray("layers").isEmpty(),
-                    "void generator must not create terrain layers on floor " + floor);
+                if (floor <= 10) {
+                    assertEquals("minecraft:noise", generator.get("type").getAsString(),
+                        "the first ten floors must use procedural terrain: " + floor);
+                    assertEquals("minecraft:overworld", generator.get("settings").getAsString(),
+                        "the first ten floors must use vanilla Overworld terrain settings: " + floor);
+                    assertEquals("minecraft:multi_noise",
+                        generator.getAsJsonObject("biome_source").get("type").getAsString(),
+                        "the first ten floors must have varied natural biomes: " + floor);
+                } else {
+                    assertEquals("minecraft:flat", generator.get("type").getAsString(),
+                        "later floors remain in test void mode: " + floor);
+                    JsonObject settings = generator.getAsJsonObject("settings");
+                    assertEquals("minecraft:the_void", settings.get("biome").getAsString());
+                    assertFalse(settings.get("features").getAsBoolean());
+                    assertFalse(settings.get("lakes").getAsBoolean());
+                    assertTrue(settings.getAsJsonArray("layers").isEmpty());
+                }
             }
         }
 

@@ -3,9 +3,9 @@ package com.worldsbeyond.core;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
-/** Shared 16x16 playable footprint for every Worlds Beyond floor. */
+/** Shared 128x128 playable footprint for every Worlds Beyond floor. */
 public final class FloorBounds {
-    public static final int SIZE = 16;
+    public static final int SIZE = 128;
     public static final int MIN_OFFSET = -(SIZE / 2);
     public static final int MAX_OFFSET = MIN_OFFSET + SIZE - 1;
 

@@ -22,7 +22,7 @@ public final class FloorCatalog {
 
     private static final List<Zone> ZONES = List.of(
         new Zone(1, 10, "Лесные и горные территории",
-            "Леса, холмы и горные массивы SRTG",
+            "Процедурные леса, холмы, реки, долины и горные массивы; обычная смена погоды без вечной зимы",
             List.of("Mowzie's Mobs", "Eternal Tales", "Dungeons and Combat"),
             "Боссы и мини-боссы всех трёх модов по тематике локаций", false),
         new Zone(11, 20, "Пустыни и древние руины",

@@ -13,12 +13,12 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Builds a themed brick perimeter around each 16x16 floor.
+ * Builds a themed brick perimeter around each 128x128 floor.
  * Optional blocks from supported content mods are resolved by registry ID,
  * so those mods remain optional dependencies.
  */
 public final class FloorPerimeter {
-    private static final int WALL_HEIGHT = 16;
+    private static final int WALL_HEIGHT = 6;
     private static final int MIN = FloorBounds.MIN_OFFSET;
     private static final int MAX = FloorBounds.MAX_OFFSET;
     private static final Set<String> MOD_NAMESPACES = Set.of(
