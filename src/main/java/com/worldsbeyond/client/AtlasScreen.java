@@ -304,5 +304,11 @@ public final class AtlasScreen extends Screen {
     }
 
     @Override
+    public void onClose() {
+        WorldsBeyondNetwork.requestAtlasCloseAnimation();
+        super.onClose();
+    }
+
+    @Override
     public boolean isPauseScreen() { return false; }
 }
