@@ -261,7 +261,7 @@ public final class DivineSelectionScreen extends Screen {
                 case "hathor", "freya", "isis", "mokosh", "durga" -> Items.GOLDEN_HELMET;
                 case "hel", "hades", "tezcatlipoca", "mara" -> Items.WITHER_SKELETON_SKULL;
                 case "sun_wukong", "maui", "thor", "ares", "perun", "svarog" -> Items.IRON_HELMET;
-                case "poseidon", "tangaroa", "tlanoc" -> Items.TURTLE_HELMET;
+                case "poseidon", "tangaroa", "tlaloc" -> Items.TURTLE_HELMET;
                 case "loki", "hermes", "inari", "fuujin", "stribog" -> Items.CHAINMAIL_HELMET;
                 default -> Items.GOLDEN_HELMET;
             };
@@ -271,7 +271,7 @@ public final class DivineSelectionScreen extends Screen {
                 case "athena", "tyr", "marduk", "lugh" -> Items.SHIELD;
                 case "odin", "thoth", "enki", "shiva" -> Items.BLAZE_ROD;
                 case "apollo", "amaterasu", "ra", "shamash" -> Items.GLOWSTONE;
-                case "hephaestus", "svarog", "pele" -> Items.MACE;
+                case "hephaestus", "svarog", "pele" -> Items.IRON_AXE;
                 case "hermes", "loki", "sun_wukong", "maui" -> Items.GOLDEN_SWORD;
                 case "hades", "hel", "mara", "tezcatlipoca" -> Items.NETHERITE_SWORD;
                 case "anubis", "sobek", "cernunnos" -> Items.BONE;
