@@ -46,6 +46,11 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> ARCHON_CROWN = artifact("archon_crown");
     public static final RegistryObject<Item> ARCHITECT_HEART = artifact("architect_heart");
 
+    // First three unique quest relics for the Greek pantheon.
+    public static final RegistryObject<Item> ZEUS_RELIC = artifact("zeus_relic");
+    public static final RegistryObject<Item> ATHENA_RELIC = artifact("athena_relic");
+    public static final RegistryObject<Item> ARES_RELIC = artifact("ares_relic");
+
     public static final RegistryObject<CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
         CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.worldsbeyond"))
@@ -76,6 +81,9 @@ public final class WorldsBeyondItems {
                 output.accept(RIFT_SHARD.get());
                 output.accept(ARCHON_CROWN.get());
                 output.accept(ARCHITECT_HEART.get());
+                output.accept(ZEUS_RELIC.get());
+                output.accept(ATHENA_RELIC.get());
+                output.accept(ARES_RELIC.get());
             })
             .build()
     );
