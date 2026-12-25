@@ -50,12 +50,12 @@ public final class BossArenaSite {
         BlockPos spawn = level.getSharedSpawnPos();
         for (int attempt = 0; attempt < 64; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
-            int distance = 640 + random.nextInt(1409);
+            int distance = 24 + random.nextInt(25);
             int x = spawn.getX() + (int) Math.round(Math.cos(angle) * distance);
             int z = spawn.getZ() + (int) Math.round(Math.sin(angle) * distance);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos origin = new BlockPos(x, y, z);
-            if (!level.getWorldBorder().isWithinBounds(origin) || !level.hasChunkAt(origin)) continue;
+            if (!FloorBounds.contains(level, origin, 7) || !level.hasChunkAt(origin)) continue;
             if (!level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), Direction.UP)) continue;
             boolean clear = true;
             for (int dx = -6; dx <= 6 && clear; dx++) {

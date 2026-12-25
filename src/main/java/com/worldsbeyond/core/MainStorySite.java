@@ -21,12 +21,12 @@ public final class MainStorySite {
 
         for (int attempt = 0; attempt < 64; attempt++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
-            int distance = 128 + level.random.nextInt(193);
+            int distance = 12 + level.random.nextInt(24);
             int x = player.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
             int z = player.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos origin = new BlockPos(x, y, z);
-            if (!level.getWorldBorder().isWithinBounds(origin) || !level.hasChunkAt(origin)) continue;
+            if (!FloorBounds.contains(level, origin, 6) || !level.hasChunkAt(origin)) continue;
             if (!level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), net.minecraft.core.Direction.UP)) continue;
 
             boolean clear = true;

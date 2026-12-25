@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -25,6 +26,28 @@ public final class WorldsBeyond {
         WorldsBeyondItems.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorldsBeyondNetwork.register();
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @SubscribeEvent
+    public void keepPlayersInsideFloor(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()) return;
+        if (!(event.player instanceof ServerPlayer player)) return;
+        if (!player.level().dimension().location().getNamespace().equals(MOD_ID)) return;
+        String path = player.level().dimension().location().getPath();
+        if (!path.matches("floor_[0-9]+")) return;
+        ServerLevel level = player.serverLevel();
+        BlockPos center = level.getSharedSpawnPos();
+        double minX = center.getX() - FloorBounds.HALF_SIZE + 1;
+        double maxX = center.getX() + FloorBounds.HALF_SIZE - 1;
+        double minZ = center.getZ() - FloorBounds.HALF_SIZE + 1;
+        double maxZ = center.getZ() + FloorBounds.HALF_SIZE - 1;
+        double x = Math.max(minX, Math.min(maxX, player.getX()));
+        double z = Math.max(minZ, Math.min(maxZ, player.getZ()));
+        if (x != player.getX() || z != player.getZ()) {
+            player.teleportTo(level, x, player.getY(), z, java.util.Set.of(),
+                player.getYRot(), player.getXRot());
+            player.sendSystemMessage(Component.literal("Ты достиг границы этажа 128 × 128 блоков."));
+        }
     }
 
     @SubscribeEvent

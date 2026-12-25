@@ -11,7 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 public final class AtlasTerrainMap {
     public static final int SIZE = 33;
     public static final int CELLS = SIZE * SIZE;
-    public static final int BLOCKS_PER_CELL = 128;
+    public static final int BLOCKS_PER_CELL = 4;
     private static final String ROOT = "WorldsBeyondAtlas";
     private static final String EXPLORED = "ExploredTerrain";
 

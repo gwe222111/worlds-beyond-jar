@@ -43,7 +43,7 @@ public final class AdditionalStorySite {
         BlockPos spawn = level.getSharedSpawnPos();
         for (int attempt = 0; attempt < 48; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2.0D;
-            int distance = 384 + random.nextInt(2049);
+            int distance = 18 + random.nextInt(27);
             int x = spawn.getX() + (int) Math.round(Math.cos(angle) * distance);
             int z = spawn.getZ() + (int) Math.round(Math.sin(angle) * distance);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -54,7 +54,7 @@ public final class AdditionalStorySite {
                     return possibleLectern.below();
                 }
             }
-            if (!level.getWorldBorder().isWithinBounds(origin)) continue;
+            if (!FloorBounds.contains(level, origin, 5)) continue;
             if (!level.getBlockState(origin).isAir()
                 || !level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), Direction.UP)) continue;
 
