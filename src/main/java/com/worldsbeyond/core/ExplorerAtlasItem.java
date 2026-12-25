@@ -22,7 +22,9 @@ import java.util.function.Consumer;
 
 /** Animated 3D field atlas. Its use animation plays as the live map is opened. */
 public final class ExplorerAtlasItem extends Item implements GeoItem {
-    private static final RawAnimation OPEN_ANIMATION = RawAnimation.begin().thenPlay("animation.explorer_atlas.open");
+    private static final RawAnimation OPEN_ANIMATION = RawAnimation.begin().thenPlayAndHold("animation.explorer_atlas.open");
+    private static final RawAnimation CLOSE_ANIMATION = RawAnimation.begin().thenPlay("animation.explorer_atlas.close");
+    private static final RawAnimation PAGE_TURN_ANIMATION = RawAnimation.begin().thenPlay("animation.explorer_atlas.page_turn");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
 
     public ExplorerAtlasItem(Properties properties) {
@@ -45,9 +47,11 @@ public final class ExplorerAtlasItem extends Item implements GeoItem {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "AtlasOpen", 0, state ->
+        controllers.add(new AnimationController<>(this, "AtlasActions", 0, state ->
             software.bernie.geckolib.core.object.PlayState.STOP)
-            .triggerableAnim("open", OPEN_ANIMATION));
+            .triggerableAnim("open", OPEN_ANIMATION)
+            .triggerableAnim("close", CLOSE_ANIMATION)
+            .triggerableAnim("page_turn", PAGE_TURN_ANIMATION));
     }
 
     @Override
@@ -59,7 +63,7 @@ public final class ExplorerAtlasItem extends Item implements GeoItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel serverLevel) {
-            triggerAnim(player, GeoItem.getOrAssignId(stack, serverLevel), "AtlasOpen", "open");
+            triggerAnim(player, GeoItem.getOrAssignId(stack, serverLevel), "AtlasActions", "open");
         }
         if (level.isClientSide) {
             WorldsBeyondNetwork.requestAtlas();
