@@ -3,15 +3,15 @@ package com.worldsbeyond.core;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
-/** Shared 128x128 playable footprint for every Worlds Beyond floor. */
+/** Shared 256x256 playable footprint for every Worlds Beyond floor. */
 public final class FloorBounds {
-    public static final int SIZE = 128;
+    public static final int SIZE = 256;
     public static final int MIN_OFFSET = -(SIZE / 2);
     public static final int MAX_OFFSET = MIN_OFFSET + SIZE - 1;
 
     private FloorBounds() {}
 
-    /** Keep the dimension's actual vanilla border synchronized with the 128x128 floor bounds. */
+    /** Keep the dimension's actual vanilla border synchronized with the 256x256 floor bounds. */
     public static void ensureWorldBorder(ServerLevel level) {
         BlockPos center = level.getSharedSpawnPos();
         level.getWorldBorder().setCenter(center.getX() + 0.5D, center.getZ() + 0.5D);
