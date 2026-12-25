@@ -11,6 +11,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DyeableLeatherItem;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -211,38 +212,99 @@ public final class DivineSelectionScreen extends Screen {
         stand.setYBodyRot(180.0F);
         stand.setYHeadRot(180.0F);
 
-        int tier = switch (selectedPantheon) {
-            case GREEK, EGYPTIAN, CHINESE -> 2;
-            case NORSE, CELTIC, POLYNESIAN -> 1;
-            case JAPANESE, SLAVIC, MESOPOTAMIAN -> 3;
-            case HINDU, AZTEC -> 4;
-        };
-        tier = Math.min(5, tier + Math.floorMod(selectedDeity.id().hashCode(), 2));
-        Item[] helmets = {Items.LEATHER_HELMET, Items.CHAINMAIL_HELMET, Items.GOLDEN_HELMET,
-            Items.IRON_HELMET, Items.DIAMOND_HELMET, Items.NETHERITE_HELMET};
-        Item[] chestplates = {Items.LEATHER_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE, Items.GOLDEN_CHESTPLATE,
-            Items.IRON_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE};
-        Item[] leggings = {Items.LEATHER_LEGGINGS, Items.CHAINMAIL_LEGGINGS, Items.GOLDEN_LEGGINGS,
-            Items.IRON_LEGGINGS, Items.DIAMOND_LEGGINGS, Items.NETHERITE_LEGGINGS};
-        Item[] boots = {Items.LEATHER_BOOTS, Items.CHAINMAIL_BOOTS, Items.GOLDEN_BOOTS,
-            Items.IRON_BOOTS, Items.DIAMOND_BOOTS, Items.NETHERITE_BOOTS};
-        stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmets[tier]));
-        stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chestplates[tier]));
-        stand.setItemSlot(EquipmentSlot.LEGS, new ItemStack(leggings[tier]));
-        stand.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots[tier]));
-
-        Item[] relics = {Items.TRIDENT, Items.IRON_SWORD, Items.GOLDEN_SWORD, Items.DIAMOND_SWORD,
-            Items.IRON_AXE, Items.BOW, Items.CROSSBOW, Items.BLAZE_ROD, Items.SHIELD, Items.NETHERITE_SWORD};
-        int relicIndex = Math.floorMod(selectedDeity.id().hashCode()
-            + selectedPantheon.ordinal() * 7, relics.length);
-        stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(relics[relicIndex]));
-        if (selectedDeity.focus() == DivineCatalog.Focus.DEFENSE) {
-            stand.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-        } else if (selectedDeity.focus() == DivineCatalog.Focus.MAGIC) {
-            stand.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.AMETHYST_SHARD));
-        }
+        DeityLook look = DeityLook.forDeity(selectedDeity.id(), selectedPantheon);
+        ItemStack helmet = new ItemStack(look.headgear());
+        ItemStack chest = new ItemStack(Items.LEATHER_CHESTPLATE);
+        ItemStack legs = new ItemStack(Items.LEATHER_LEGGINGS);
+        ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);
+        DyeableLeatherItem.setColor(chest, look.primaryColor());
+        DyeableLeatherItem.setColor(legs, look.secondaryColor());
+        DyeableLeatherItem.setColor(boots, look.primaryColor());
+        stand.setItemSlot(EquipmentSlot.HEAD, helmet);
+        stand.setItemSlot(EquipmentSlot.CHEST, chest);
+        stand.setItemSlot(EquipmentSlot.LEGS, legs);
+        stand.setItemSlot(EquipmentSlot.FEET, boots);
+        stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(look.relic()));
+        stand.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(look.offhand()));
+        stand.setLeftArmPose(look.leftArmPose());
+        stand.setRightArmPose(look.rightArmPose());
+        stand.setHeadPose(look.headPose());
         godPreview = stand;
     }
+
+    /** Per-deity silhouette, palette and held relic. All previews remain client-only. */
+    private record DeityLook(int primaryColor, int secondaryColor, Item headgear,
+                             Item relic, Item offhand,
+                             net.minecraft.world.entity.decoration.ArmorStand.Rotations leftArmPose,
+                             net.minecraft.world.entity.decoration.ArmorStand.Rotations rightArmPose,
+                             net.minecraft.world.entity.decoration.ArmorStand.Rotations headPose) {
+        static DeityLook forDeity(String id, DivineCatalog.Pantheon pantheon) {
+            int hash = id.hashCode();
+            int[][] palettes = {
+                {0xC99A42,0x263B68}, {0x526D82,0x172A3C}, {0xD5A13B,0x6B3E1F},
+                {0xA83D50,0x351B35}, {0xA66A32,0x254A32}, {0x567D55,0x263E34},
+                {0xC34B35,0xE2B85A}, {0x6E45A0,0xD6A74A}, {0x277A70,0xC68A35},
+                {0x4C6B9A,0xB68B50}, {0x277F88,0xB75A37}
+            };
+            int[] palette = palettes[pantheon.ordinal()];
+            int primary = palette[0];
+            int secondary = palette[1];
+            // Subtle deity-specific variation keeps members of one pantheon related, not identical.
+            int shift = Math.floorMod(hash, 5) * 0x050303;
+            primary = tint(primary, shift);
+            Item head = switch (id) {
+                case "anubis" -> Items.WITHER_SKELETON_SKULL;
+                case "sobek", "dragon_king", "quetzalcoatl" -> Items.DRAGON_HEAD;
+                case "horus", "ra", "amaterasu", "shamash" -> Items.GOLDEN_HELMET;
+                case "ganesha" -> Items.PIGLIN_HEAD;
+                case "cernunnos" -> Items.LEATHER_HELMET;
+                case "hathor", "freya", "isis", "mokosh", "durga" -> Items.GOLDEN_HELMET;
+                case "hel", "hades", "tezcatlipoca", "mara" -> Items.WITHER_SKELETON_SKULL;
+                case "sun_wukong", "maui", "thor", "ares", "perun", "svarog" -> Items.IRON_HELMET;
+                case "poseidon", "tangaroa", "tlanoc" -> Items.TURTLE_HELMET;
+                case "loki", "hermes", "inari", "fuujin", "stribog" -> Items.CHAINMAIL_HELMET;
+                default -> Items.GOLDEN_HELMET;
+            };
+            Item relic = switch (id) {
+                case "zeus", "thor", "perun", "raijin" -> Items.TRIDENT;
+                case "poseidon", "tangaroa", "dragon_king" -> Items.TRIDENT;
+                case "athena", "tyr", "marduk", "lugh" -> Items.SHIELD;
+                case "odin", "thoth", "enki", "shiva" -> Items.BLAZE_ROD;
+                case "apollo", "amaterasu", "ra", "shamash" -> Items.GLOWSTONE;
+                case "hephaestus", "svarog", "pele" -> Items.MACE;
+                case "hermes", "loki", "sun_wukong", "maui" -> Items.GOLDEN_SWORD;
+                case "hades", "hel", "mara", "tezcatlipoca" -> Items.NETHERITE_SWORD;
+                case "anubis", "sobek", "cernunnos" -> Items.BONE;
+                case "freya", "isis", "mokosh", "tane" -> Items.POPPY;
+                case "inari", "dagda", "ganesha" -> Items.EMERALD;
+                case "quetzalcoatl", "fuujin", "stribog" -> Items.FEATHER;
+                default -> Items.IRON_SWORD;
+            };
+            Item offhand = switch (id) {
+                case "athena", "heimdall", "vishnu", "jade_emperor", "tangaroa" -> Items.SHIELD;
+                case "zeus", "thor", "perun", "raijin", "set" -> Items.LIGHTNING_ROD;
+                case "apollo", "amaterasu", "ra", "shamash", "baldr" -> Items.GLOWSTONE;
+                case "poseidon", "sobek", "dragon_king" -> Items.HEART_OF_THE_SEA;
+                case "odin", "thoth", "enki", "hecate", "shiva" -> Items.AMETHYST_SHARD;
+                case "freya", "isis", "mokosh", "hathor", "tane" -> Items.GLOW_BERRIES;
+                default -> Items.TOTEM_OF_UNDYING;
+            };
+            float armAngle = (Math.floorMod(hash, 3) - 1) * 0.12F;
+            return new DeityLook(primary, secondary, head, relic, offhand,
+                new net.minecraft.world.entity.decoration.ArmorStand.Rotations(-10.0F, 0.0F, -8.0F + armAngle),
+                new net.minecraft.world.entity.decoration.ArmorStand.Rotations(-18.0F, 0.0F, 10.0F - armAngle),
+                new net.minecraft.world.entity.decoration.ArmorStand.Rotations(0.0F, 180.0F, 0.0F));
+        }
+
+        private static int tint(int color, int amount) {
+            int r = Math.min(255, ((color >> 16) & 255) + amount);
+            int g = Math.min(255, ((color >> 8) & 255) + amount / 2);
+            int b = Math.min(255, (color & 255) + amount / 3);
+            return (r << 16) | (g << 8) | b;
+        }
+    }
+
+
 
     private void renderGodModel(GuiGraphics graphics, int centerX, int bottomY, int scale,
                                 int mouseX, int mouseY) {
