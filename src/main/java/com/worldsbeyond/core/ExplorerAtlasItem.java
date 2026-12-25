@@ -1,6 +1,8 @@
 package com.worldsbeyond.core;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.worldsbeyond.client.ExplorerAtlasItemRenderer;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -10,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.fml.ModList;
+import org.lwjgl.glfw.GLFW;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -20,7 +24,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.Consumer;
 
-/** Animated 3D field atlas. Its use animation plays as the live map is opened. */
+/** Animated 3D field atlas. With Ryu installed, using it forwards the open action to Ryu's map key. */
 public final class ExplorerAtlasItem extends Item implements GeoItem {
     private static final RawAnimation OPEN_ANIMATION = RawAnimation.begin().thenPlayAndHold("animation.explorer_atlas.open");
     private static final RawAnimation CLOSE_ANIMATION = RawAnimation.begin().thenPlay("animation.explorer_atlas.close");
@@ -66,7 +70,14 @@ public final class ExplorerAtlasItem extends Item implements GeoItem {
             triggerAnim(player, GeoItem.getOrAssignId(stack, serverLevel), "AtlasActions", "open");
         }
         if (level.isClientSide) {
-            WorldsBeyondNetwork.requestAtlas();
+            if (ModList.get().isLoaded("ryus_atlas")) {
+                // Forward the action to the default M binding owned by Ryu's Atlas Map.
+                // FREE_MAP mode is recommended so the Ryu map does not require its own atlas item.
+                KeyMapping.click(InputConstants.getKey(GLFW.GLFW_KEY_M, 0));
+            } else {
+                // Preserve the original Worlds Beyond atlas as a compatibility fallback.
+                WorldsBeyondNetwork.requestAtlas();
+            }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
