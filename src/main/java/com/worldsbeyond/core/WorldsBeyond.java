@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.event.TickEvent;
@@ -107,6 +108,17 @@ public final class WorldsBeyond {
             player.teleportTo(level, x, player.getY(), z, java.util.Set.of(),
                 player.getYRot(), player.getXRot());
             player.sendSystemMessage(Component.literal("Ты достиг границы этажа 256 × 256 блоков."));
+        }
+    }
+
+    /** Nether and End are intentionally unavailable in Worlds Beyond progression. */
+    @SubscribeEvent
+    public void preventVanillaDimensionPortals(EntityTravelToDimensionEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getDimension().equals(Level.NETHER) || event.getDimension().equals(Level.END)) {
+            event.setCanceled(true);
+            player.sendSystemMessage(Component.literal(
+                "Порталы в Незер и Энд отключены. Продолжай путешествие по этажам Worlds Beyond."));
         }
     }
 
