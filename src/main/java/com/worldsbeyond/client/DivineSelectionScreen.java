@@ -12,7 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;\nimport net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
@@ -205,7 +206,8 @@ public final class DivineSelectionScreen extends Screen {
             return;
         }
 
-        ResourceLocation deitySkin = new ResourceLocation(\"worldsbeyond\",\"textures/entity/deities/\" + selectedDeity.id() + ".png");\n        RemotePlayer preview = new DeityPreviewPlayer(level, localPlayer.getGameProfile(), deitySkin);
+        ResourceLocation deitySkin = new ResourceLocation("worldsbeyond","textures/entity/deities/" + selectedDeity.id() + ".png");
+        RemotePlayer preview = new DeityPreviewPlayer(level, localPlayer.getGameProfile(), deitySkin);
         preview.setNoGravity(true);
         preview.setYRot(180.0F);
         preview.setYBodyRot(180.0F);
