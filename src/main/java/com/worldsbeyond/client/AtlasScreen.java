@@ -11,6 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Random;
 
 public final class AtlasScreen extends Screen {
     private final List<AtlasDiscovery.Marker> markers;
@@ -104,7 +105,7 @@ public final class AtlasScreen extends Screen {
         drawFloorMap(graphics, mapX, mapY, mapW, mapH);
         drawMapMarkers(graphics, mapX + 10, mapY + 27, mapW - 20, mapH - 39);
         if (markers.isEmpty()) {
-            graphics.drawCenteredString(font, "Исследуй этаж, чтобы открыть места",
+            graphics.drawCenteredString(font, "Пока нет открытых отметок",
                 mapX + mapW / 2, mapY + mapH / 2, 0xFF5C4A31);
         }
         graphics.drawString(font, "Твоя позиция: " + playerX + ", " + playerZ,
@@ -138,22 +139,108 @@ public final class AtlasScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
+    /** Draws a parchment-style illustrated map. Terrain motifs are deterministic per floor. */
     private void drawFloorMap(GuiGraphics graphics, int x, int y, int w, int h) {
-        int outer = floor <= 10 ? 0xFF6D8150 : floor <= 20 ? 0xFFB88C4F
-            : floor <= 30 ? 0xFF789EAD : floor <= 40 ? 0xFF477A50
-            : floor <= 60 ? 0xFF665B58 : floor <= 80 ? 0xFF77664E
-            : floor <= 90 ? 0xFF66518A : 0xFF8A794E;
-        graphics.fill(x, y, x + w, y + h, 0xFF342B20);
-        graphics.fill(x + 3, y + 3, x + w - 3, y + h - 3, outer);
-        graphics.fill(x + 7, y + 7, x + w - 7, y + h - 7, 0x668D9870);
-        for (int i = 1; i < 8; i++) {
-            int gx = x + 7 + i * (w - 14) / 8;
-            int gz = y + 7 + i * (h - 14) / 8;
-            graphics.fill(gx, y + 7, gx + 1, y + h - 7, 0x33715B39);
-            graphics.fill(x + 7, gz, x + w - 7, gz + 1, 0x33715B39);
+        int land = floor <= 10 ? 0xFFB6B07B : floor <= 20 ? 0xFFC9A66C
+            : floor <= 30 ? 0xFFB8C9C8 : floor <= 40 ? 0xFF91A66E
+            : floor <= 60 ? 0xFF9B8974 : floor <= 80 ? 0xFFB09A72
+            : floor <= 90 ? 0xFF9B8AAE : 0xFFC2AE82;
+        int ink = 0xFF55452F;
+        graphics.fill(x, y, x + w, y + h, 0xFF382A1C);
+        graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFFE0C994);
+        graphics.fill(x + 5, y + 5, x + w - 5, y + h - 5, land);
+        graphics.fill(x + 7, y + 7, x + w - 7, y + h - 7, 0x22745C36);
+
+        Random random = new Random(0x51A7L + floor * 7919L);
+        // Faint contour strokes give the page the look of a hand-drawn terrain chart.
+        for (int i = 0; i < 13; i++) {
+            int yy = y + 22 + random.nextInt(Math.max(1, h - 44));
+            int xx = x + 8 + random.nextInt(18);
+            int length = 30 + random.nextInt(Math.max(1, w - 55));
+            int previousY = yy;
+            for (int step = 0; step < length; step += 3) {
+                int nextY = previousY + random.nextInt(5) - 2;
+                drawMapLine(graphics, xx + step, previousY, xx + step + 3, nextY, 0x3353422B);
+                previousY = nextY;
+            }
         }
-        graphics.drawString(font, "Карта этажа • радиус 4096 блоков",
-            x + 8, y + 8, 0xFFFFFFFF, false);
+
+        // A winding river or frozen ravine is a visual landmark on the floor chart.
+        int riverColor = floor >= 21 && floor <= 30 ? 0xFF7FAEBB : 0xFF638F9A;
+        int riverX = x + w / 3;
+        int riverY = y + 35;
+        for (int i = 0; i < 42; i++) {
+            int nextX = riverX + (i % 3 == 0 ? 2 : -1);
+            int nextY = riverY + 4;
+            drawMapLine(graphics, riverX, riverY, nextX, nextY, riverColor);
+            drawMapLine(graphics, riverX + 1, riverY, nextX + 1, nextY, 0x668FD0D5);
+            riverX = nextX;
+            riverY = nextY;
+            if (riverY > y + h - 18) break;
+        }
+
+        // Mountains, forests and dunes are drawn as map symbols, not raw grid lines.
+        int features = floor >= 21 && floor <= 30 ? 17 : 22;
+        for (int i = 0; i < features; i++) {
+            int px = x + 15 + random.nextInt(Math.max(1, w - 30));
+            int py = y + 28 + random.nextInt(Math.max(1, h - 42));
+            if (floor <= 20 || (floor >= 61 && floor <= 70) || floor >= 81) {
+                drawMountain(graphics, px, py, random.nextInt(5) + 5, ink,
+                    floor >= 21 && floor <= 30);
+            } else if (floor >= 31 && floor <= 40 || floor >= 1 && floor <= 10) {
+                drawTree(graphics, px, py, ink);
+            } else if (floor >= 21 && floor <= 30) {
+                drawMountain(graphics, px, py, random.nextInt(5) + 5, 0xFF536B72, true);
+            } else {
+                drawRuinsSymbol(graphics, px, py, ink);
+            }
+        }
+
+        // Map border, compass and scale.
+        graphics.fill(x + 5, y + 5, x + w - 5, y + 6, 0x99533E27);
+        graphics.fill(x + 5, y + h - 6, x + w - 5, y + h - 5, 0x99533E27);
+        graphics.drawString(font, "N", x + w - 19, y + 10, ink, false);
+        graphics.fill(x + w - 18, y + 20, x + w - 16, y + 31, ink);
+        graphics.fill(x + w - 21, y + 23, x + w - 13, y + 25, ink);
+        graphics.drawString(font, "МАСШТАБ 1:8192", x + 9, y + h - 15, ink, false);
+    }
+
+    private void drawMountain(GuiGraphics graphics, int x, int y, int size, int color, boolean snow) {
+        for (int row = 0; row < size; row++) {
+            int half = row;
+            graphics.fill(x - half, y + row - size, x + half + 1, y + row - size + 1, color);
+        }
+        if (snow) {
+            graphics.fill(x - 2, y - size + 2, x + 3, y - size + 4, 0xFFE8E8D8);
+        } else {
+            graphics.fill(x - 1, y - size + 2, x + 2, y - size + 3, 0xFFD8C69A);
+        }
+    }
+
+    private void drawTree(GuiGraphics graphics, int x, int y, int color) {
+        graphics.fill(x - 1, y - 2, x + 2, y + 5, 0xFF65462B);
+        graphics.fill(x - 4, y - 5, x + 5, y, color);
+        graphics.fill(x - 3, y - 8, x + 4, y - 3, 0xFF3D5A36);
+    }
+
+    private void drawRuinsSymbol(GuiGraphics graphics, int x, int y, int color) {
+        graphics.fill(x - 4, y - 5, x - 1, y + 4, color);
+        graphics.fill(x + 2, y - 5, x + 5, y + 4, color);
+        graphics.fill(x - 4, y - 6, x + 5, y - 4, color);
+        graphics.fill(x - 5, y + 4, x + 6, y + 6, color);
+    }
+
+    private void drawMapLine(GuiGraphics graphics, int x1, int y1, int x2, int y2, int color) {
+        int dx = Math.abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
+        int dy = -Math.abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+        int error = dx + dy;
+        while (true) {
+            graphics.fill(x1, y1, x1 + 2, y1 + 2, color);
+            if (x1 == x2 && y1 == y2) break;
+            int twice = 2 * error;
+            if (twice >= dy) { error += dy; x1 += sx; }
+            if (twice <= dx) { error += dx; y1 += sy; }
+        }
     }
 
     private void drawMapMarkers(GuiGraphics graphics, int x, int y, int w, int h) {
