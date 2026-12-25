@@ -3,11 +3,10 @@ package com.worldsbeyond.client;
 import com.worldsbeyond.core.DivineCatalog;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -27,7 +26,7 @@ public final class DivineSelectionScreen extends Screen {
     private int pantheonPage;
     private int deityPage;
     private boolean compact;
-    private ArmorStand godPreview;
+    private RemotePlayer godPreview;
 
     public DivineSelectionScreen() {
         super(Component.literal("Выбор божественного покровителя"));
@@ -194,51 +193,46 @@ public final class DivineSelectionScreen extends Screen {
         renderGodModel(g, modelX, top + 205, 25, mouseX, mouseY);
     }
 
-    /** Creates a client-only 3D display entity; it is never added to the world. */
+    /**
+     * Builds a client-only player preview using the local player's GameProfile.
+     * This preserves the player's actual Minecraft skin for every selected deity.
+     */
     private void refreshGodPreview() {
-        var level = Minecraft.getInstance().level;
-        if (level == null) {
+        var minecraft = Minecraft.getInstance();
+        var level = minecraft.level;
+        var localPlayer = minecraft.player;
+        if (level == null || localPlayer == null) {
             godPreview = null;
             return;
         }
-        ArmorStand stand = EntityType.ARMOR_STAND.create(level);
-        if (stand == null) {
-            godPreview = null;
-            return;
-        }
-        stand.setNoBasePlate(true);
-        stand.setShowArms(true);
-        stand.setNoGravity(true);
-        stand.setYRot(180.0F);
-        stand.setYBodyRot(180.0F);
-        stand.setYHeadRot(180.0F);
+
+        RemotePlayer preview = new RemotePlayer(level, localPlayer.getGameProfile());
+        preview.setNoAi(true);
+        preview.setNoGravity(true);
+        preview.setYRot(180.0F);
+        preview.setYBodyRot(180.0F);
+        preview.setYHeadRot(180.0F);
 
         DeityLook look = DeityLook.forDeity(selectedDeity.id(), selectedPantheon);
-        ItemStack helmet = new ItemStack(look.headgear());
         ItemStack chest = new ItemStack(Items.LEATHER_CHESTPLATE);
         ItemStack legs = new ItemStack(Items.LEATHER_LEGGINGS);
         ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);
         ((DyeableLeatherItem) Items.LEATHER_CHESTPLATE).setColor(chest, look.primaryColor());
         ((DyeableLeatherItem) Items.LEATHER_LEGGINGS).setColor(legs, look.secondaryColor());
         ((DyeableLeatherItem) Items.LEATHER_BOOTS).setColor(boots, look.primaryColor());
-        stand.setItemSlot(EquipmentSlot.HEAD, helmet);
-        stand.setItemSlot(EquipmentSlot.CHEST, chest);
-        stand.setItemSlot(EquipmentSlot.LEGS, legs);
-        stand.setItemSlot(EquipmentSlot.FEET, boots);
-        stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(look.relic()));
-        stand.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(look.offhand()));
-        stand.setLeftArmPose(look.leftArmPose());
-        stand.setRightArmPose(look.rightArmPose());
-        stand.setHeadPose(look.headPose());
-        godPreview = stand;
+
+        preview.setItemSlot(EquipmentSlot.HEAD, new ItemStack(look.headgear()));
+        preview.setItemSlot(EquipmentSlot.CHEST, chest);
+        preview.setItemSlot(EquipmentSlot.LEGS, legs);
+        preview.setItemSlot(EquipmentSlot.FEET, boots);
+        preview.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(look.relic()));
+        preview.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(look.offhand()));
+        godPreview = preview;
     }
 
-    /** Per-deity silhouette, palette and held relic. All previews remain client-only. */
+    /** Pantheon palette and deity-specific equipment layered over the player's skin. */
     private record DeityLook(int primaryColor, int secondaryColor, Item headgear,
-                             Item relic, Item offhand,
-                             net.minecraft.core.Rotations leftArmPose,
-                             net.minecraft.core.Rotations rightArmPose,
-                             net.minecraft.core.Rotations headPose) {
+                             Item relic, Item offhand) {
         static DeityLook forDeity(String id, DivineCatalog.Pantheon pantheon) {
             int hash = id.hashCode();
             int[][] palettes = {
@@ -248,11 +242,9 @@ public final class DivineSelectionScreen extends Screen {
                 {0x4C6B9A,0xB68B50}, {0x277F88,0xB75A37}
             };
             int[] palette = palettes[pantheon.ordinal()];
-            int primary = palette[0];
-            int secondary = palette[1];
-            // Subtle deity-specific variation keeps members of one pantheon related, not identical.
             int shift = Math.floorMod(hash, 5) * 0x050303;
-            primary = tint(primary, shift);
+            int primary = tint(palette[0], shift);
+            int secondary = palette[1];
             Item head = switch (id) {
                 case "anubis" -> Items.WITHER_SKELETON_SKULL;
                 case "sobek", "dragon_king", "quetzalcoatl" -> Items.DRAGON_HEAD;
@@ -267,8 +259,7 @@ public final class DivineSelectionScreen extends Screen {
                 default -> Items.GOLDEN_HELMET;
             };
             Item relic = switch (id) {
-                case "zeus", "thor", "perun", "raijin" -> Items.TRIDENT;
-                case "poseidon", "tangaroa", "dragon_king" -> Items.TRIDENT;
+                case "zeus", "thor", "perun", "raijin", "poseidon", "tangaroa", "dragon_king" -> Items.TRIDENT;
                 case "athena", "tyr", "marduk", "lugh" -> Items.SHIELD;
                 case "odin", "thoth", "enki", "shiva" -> Items.BLAZE_ROD;
                 case "apollo", "amaterasu", "ra", "shamash" -> Items.GLOWSTONE;
@@ -290,11 +281,7 @@ public final class DivineSelectionScreen extends Screen {
                 case "freya", "isis", "mokosh", "hathor", "tane" -> Items.GLOW_BERRIES;
                 default -> Items.TOTEM_OF_UNDYING;
             };
-            float armAngle = (Math.floorMod(hash, 3) - 1) * 0.12F;
-            return new DeityLook(primary, secondary, head, relic, offhand,
-                new net.minecraft.core.Rotations(-10.0F, 0.0F, -8.0F + armAngle),
-                new net.minecraft.core.Rotations(-18.0F, 0.0F, 10.0F - armAngle),
-                new net.minecraft.core.Rotations(0.0F, 180.0F, 0.0F));
+            return new DeityLook(primary, secondary, head, relic, offhand);
         }
 
         private static int tint(int color, int amount) {
@@ -304,8 +291,6 @@ public final class DivineSelectionScreen extends Screen {
             return (r << 16) | (g << 8) | b;
         }
     }
-
-
 
     private void renderGodModel(GuiGraphics graphics, int centerX, int bottomY, int scale,
                                 int mouseX, int mouseY) {
