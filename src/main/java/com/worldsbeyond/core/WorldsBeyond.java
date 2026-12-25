@@ -14,6 +14,9 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -23,9 +26,20 @@ public final class WorldsBeyond {
     public static final String MOD_ID = "worldsbeyond";
 
     public WorldsBeyond() {
+        FloorSrtgChunkGenerator.register();
         WorldsBeyondItems.register(FMLJavaModLoadingContext.get().getModEventBus());
         WorldsBeyondNetwork.register();
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @SubscribeEvent
+    public void onServerAboutToStart(ServerAboutToStartEvent event) {
+        FloorSrtgContext.openForSave(event.getServer().getWorldPath(LevelResource.ROOT));
+    }
+
+    @SubscribeEvent
+    public void onServerStopped(ServerStoppedEvent event) {
+        FloorSrtgContext.closeAll();
     }
 
     @SubscribeEvent

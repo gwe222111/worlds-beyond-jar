@@ -1,45 +1,11 @@
 {
   "type": "terraintool:overworld",
   "generator": {
-    "type": "terraintool:continents",
+    "type": "worldsbeyond:floor_srtg",
+    "floor": 1,
     "biome_source": {
-      "type": "terraintool:continents"
-    },
-    "settings": {
-      "weights": {
-        "blue_ridge": 1,
-        "redwood_coast": 1,
-        "colchis": 1,
-        "kweilin_karst": 1,
-        "big_sur": 1,
-        "crimean_peninsula": 1,
-        "cape_formentor": 1,
-        "mediterranean_coast": 1,
-        "florida_keys": 0.7,
-        "lake_country": 0,
-        "highland_glens": 0,
-        "cherry_valleys": 0,
-        "dolomites": 0,
-        "bora_bora": 0,
-        "the_arctic": 0,
-        "muldrow_glacier": 0,
-        "death_valley": 0,
-        "bateke_plateaus": 0,
-        "dells_of_the_wisconsin": 0,
-        "abiod_valley": 0,
-        "ahaggar_mountains": 0,
-        "andes_apurimac": 0,
-        "apuseni_mountains": 0,
-        "ben_nevis": 0,
-        "everglades": 0,
-        "grand_tetons": 0,
-        "himalayas": 0,
-        "lakes_of_killarney": 0,
-        "lake_kivu": 0,
-        "lena_pillars": 0,
-        "las_marismas": 0,
-        "moorea": 0
-      }
+      "type": "worldsbeyond:floor_srtg",
+      "floor": 1
     }
   }
 }

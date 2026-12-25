@@ -20,6 +20,10 @@ public final class FloorOneDimension {
 
     /** Compatibility hook: never flatten or replace natural terrain. */
     public static void prepareSpawn(ServerLevel level) {
-        // Terrain and biome selection are handled by the dimension noise generator.
+        String path = level.dimension().location().getPath();
+        if (path.matches("floor_[0-9]+")) {
+            int floor = Integer.parseInt(path.substring("floor_".length()));
+            FloorSrtgChunkGenerator.prepareSpawn(level, floor);
+        }
     }
 }
