@@ -2,7 +2,15 @@ package com.worldsbeyond.client;
 
 import com.worldsbeyond.core.DivineCatalog;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -19,6 +27,7 @@ public final class DivineSelectionScreen extends Screen {
     private int pantheonPage;
     private int deityPage;
     private boolean compact;
+    private ArmorStand godPreview;
 
     public DivineSelectionScreen() {
         super(Component.literal("Выбор божественного покровителя"));
@@ -27,7 +36,8 @@ public final class DivineSelectionScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
-        compact = width < 820 || height < 390;
+        refreshGodPreview();
+        compact = width < 720 || height < 360;
         int panelW = Math.min(710, width - 16);
         int panelH = Math.min(290, height - 16);
         int left = (width - panelW) / 2;
@@ -84,10 +94,9 @@ public final class DivineSelectionScreen extends Screen {
         int dStart = deityPage * 4;
         for (int slot = 0; slot < 4 && dStart + slot < deities.size(); slot++) {
             DivineCatalog.Deity deity = deities.get(dStart + slot);
-            int x = left + 38 + (slot % 2) * (colW + gap);
-            int by = deityY + 18 + (slot / 2) * 17;
+            int by = deityY + 18 + slot * 17;
             addRenderableWidget(Button.builder(Component.literal(deity.name()),
-                b -> { selectedDeity = deity; init(); }).bounds(x, by, colW, 16).build());
+                b -> { selectedDeity = deity; init(); }).bounds(left + 38, by, colW, 16).build());
         }
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
@@ -152,25 +161,25 @@ public final class DivineSelectionScreen extends Screen {
         g.drawCenteredString(font, pantheonName(selectedPantheon) + " • " + theme.subtitle(),
             width / 2, top + 25, theme.text());
 
-        if (!compact) renderWideDetails(g, left, top);
-        else renderCompactDetails(g, left, top, panelW, panelH);
+        if (!compact) renderWideDetails(g, left, top, mouseX, mouseY);
+        else renderCompactDetails(g, left, top, panelW, panelH, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    private void renderWideDetails(GuiGraphics g, int left, int top) {
+    private void renderWideDetails(GuiGraphics g, int left, int top, int mouseX, int mouseY) {
         g.drawString(font, "ПАНТЕОНЫ", left + 12, top + 38, theme.accent());
         g.drawString(font, "БОЖЕСТВА", left + 166, top + 38, theme.accent());
-        g.drawString(font, "СВЯТИЛИЩЕ", left + 366, top + 38, theme.accent());
-        drawPantheonArchitecture(g, left + 365, top + 55);
-        g.drawCenteredString(font, selectedDeity.name(), left + 516, top + 132, theme.title());
-        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 516, top + 153, theme.accent());
-        g.drawString(font, "Благословение", left + 393, top + 190, theme.accent());
-        drawWrapped(g, selectedDeity.blessingSummary(), left + 393, top + 203, 246, theme.text());
-        g.drawString(font, "Божественный путь", left + 393, top + 238, theme.accent());
-        drawWrapped(g, theme.pathDescription(), left + 393, top + 251, 246, theme.text());
+        g.drawString(font, "3D-ПРЕДСТАВЛЕНИЕ", left + 366, top + 38, theme.accent());
+        renderGodModel(g, left + 480, top + 184, 48, mouseX, mouseY);
+        g.drawCenteredString(font, selectedDeity.name(), left + 585, top + 91, theme.title());
+        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 585, top + 108, theme.accent());
+        g.drawString(font, "Благословение", left + 535, top + 137, theme.accent());
+        drawWrapped(g, selectedDeity.blessingSummary(), left + 535, top + 150, 145, theme.text());
+        g.drawString(font, "Божественный путь", left + 535, top + 204, theme.accent());
+        drawWrapped(g, theme.pathDescription(), left + 535, top + 217, 145, theme.text());
     }
 
-    private void renderCompactDetails(GuiGraphics g, int left, int top, int panelW, int panelH) {
+    private void renderCompactDetails(GuiGraphics g, int left, int top, int panelW, int panelH, int mouseX, int mouseY) {
         int y = top + 38;
         g.drawString(font, "ПАНТЕОНЫ  •  " + (pantheonPage + 1) + "/2", left + 12, y, theme.accent());
         g.drawString(font, "БОЖЕСТВА  •  " + (deityPage + 1), left + 12, y + 61, theme.accent());
@@ -179,6 +188,71 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, selectedDeity.name(), left + 12, detailsY, theme.title());
         drawWrapped(g, selectedDeity.blessingSummary(), left + 12, detailsY + 11, panelW - 24, theme.text());
         g.drawString(font, theme.emblem() + "  " + theme.motif(), left + 12, detailsY + 24, theme.accent());
+        int modelX = left + 38 + Math.max(40, (panelW - 80) / 2) + 70;
+        renderGodModel(g, modelX, top + 205, 25, mouseX, mouseY);
+    }
+
+    /** Creates a client-only 3D display entity; it is never added to the world. */
+    private void refreshGodPreview() {
+        var level = Minecraft.getInstance().level;
+        if (level == null) {
+            godPreview = null;
+            return;
+        }
+        ArmorStand stand = EntityType.ARMOR_STAND.create(level);
+        if (stand == null) {
+            godPreview = null;
+            return;
+        }
+        stand.setNoBasePlate(true);
+        stand.setShowArms(true);
+        stand.setNoGravity(true);
+        stand.setYRot(180.0F);
+        stand.setYBodyRot(180.0F);
+        stand.setYHeadRot(180.0F);
+
+        int tier = switch (selectedPantheon) {
+            case GREEK, EGYPTIAN, CHINESE -> 2;
+            case NORSE, CELTIC, POLYNESIAN -> 1;
+            case JAPANESE, SLAVIC, MESOPOTAMIAN -> 3;
+            case HINDU, AZTEC -> 4;
+        };
+        tier = Math.min(5, tier + Math.floorMod(selectedDeity.id().hashCode(), 2));
+        Item[] helmets = {Items.LEATHER_HELMET, Items.CHAINMAIL_HELMET, Items.GOLDEN_HELMET,
+            Items.IRON_HELMET, Items.DIAMOND_HELMET, Items.NETHERITE_HELMET};
+        Item[] chestplates = {Items.LEATHER_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE, Items.GOLDEN_CHESTPLATE,
+            Items.IRON_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE};
+        Item[] leggings = {Items.LEATHER_LEGGINGS, Items.CHAINMAIL_LEGGINGS, Items.GOLDEN_LEGGINGS,
+            Items.IRON_LEGGINGS, Items.DIAMOND_LEGGINGS, Items.NETHERITE_LEGGINGS};
+        Item[] boots = {Items.LEATHER_BOOTS, Items.CHAINMAIL_BOOTS, Items.GOLDEN_BOOTS,
+            Items.IRON_BOOTS, Items.DIAMOND_BOOTS, Items.NETHERITE_BOOTS};
+        stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(helmets[tier]));
+        stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(chestplates[tier]));
+        stand.setItemSlot(EquipmentSlot.LEGS, new ItemStack(leggings[tier]));
+        stand.setItemSlot(EquipmentSlot.FEET, new ItemStack(boots[tier]));
+
+        Item[] relics = {Items.TRIDENT, Items.IRON_SWORD, Items.GOLDEN_SWORD, Items.DIAMOND_SWORD,
+            Items.IRON_AXE, Items.BOW, Items.CROSSBOW, Items.BLAZE_ROD, Items.SHIELD, Items.NETHERITE_SWORD};
+        int relicIndex = Math.floorMod(selectedDeity.id().hashCode()
+            + selectedPantheon.ordinal() * 7, relics.length);
+        stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(relics[relicIndex]));
+        if (selectedDeity.focus() == DivineCatalog.Focus.DEFENSE) {
+            stand.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        } else if (selectedDeity.focus() == DivineCatalog.Focus.MAGIC) {
+            stand.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.AMETHYST_SHARD));
+        }
+        godPreview = stand;
+    }
+
+    private void renderGodModel(GuiGraphics graphics, int centerX, int bottomY, int scale,
+                                int mouseX, int mouseY) {
+        if (godPreview == null || godPreview.level() != Minecraft.getInstance().level) {
+            refreshGodPreview();
+        }
+        if (godPreview != null) {
+            InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, centerX, bottomY, scale,
+                (float) mouseX, (float) mouseY, godPreview);
+        }
     }
 
     private void drawPantheonArchitecture(GuiGraphics g, int x, int y) {
