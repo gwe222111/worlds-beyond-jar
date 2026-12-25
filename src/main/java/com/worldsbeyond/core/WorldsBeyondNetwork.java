@@ -68,6 +68,9 @@ public final class WorldsBeyondNetwork {
         int mapCenterZ = player.serverLevel().dimension().location().equals(
             FloorOneDimension.keyForFloor(viewedFloor).location())
             ? (int) Math.floor(player.getZ()) : mapCenter.getZ();
+        AtlasTerrainMap.Snapshot terrain = atlasLevel == null
+            ? AtlasTerrainMap.empty() : AtlasTerrainMap.sample(player, atlasLevel, viewedFloor,
+                mapCenterX, mapCenterZ, atlasLevel == player.serverLevel());
         List<AdditionalStoryCatalog.Story> stories =
             AdditionalStoryCatalog.forFloor(viewedFloor);
         List<AdditionalStoryProgress.State> states = stories.stream()
@@ -75,7 +78,8 @@ public final class WorldsBeyondNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new AtlasData(markers, deity == null ? "" : deity.name(),
                 DivineProgress.getFavor(player), DivineProgress.getPoints(player),
-                viewedFloor, mapCenterX, mapCenterZ, highestUnlockedFloor, stories, states));
+                viewedFloor, mapCenterX, mapCenterZ, highestUnlockedFloor,
+                terrain.biomes(), terrain.heights(), stories, states));
     }
     public static void openDeitySelection(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenDeitySelection());
@@ -171,7 +175,8 @@ public final class WorldsBeyondNetwork {
 
     public record AtlasData(List<AtlasDiscovery.Marker> markers, String patronName,
                             int favor, int points, int floor, int playerX, int playerZ,
-                            int highestUnlockedFloor, List<AdditionalStoryCatalog.Story> stories,
+                            int highestUnlockedFloor, byte[] terrainBiomes, byte[] terrainHeights,
+                            List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         private static void encode(AtlasData message, FriendlyByteBuf buf) {
             buf.writeVarInt(message.markers().size());
@@ -185,6 +190,8 @@ public final class WorldsBeyondNetwork {
             buf.writeVarInt(message.floor());
             buf.writeInt(message.playerX()); buf.writeInt(message.playerZ());
             buf.writeVarInt(message.highestUnlockedFloor());
+            buf.writeByteArray(message.terrainBiomes());
+            buf.writeByteArray(message.terrainHeights());
             buf.writeVarInt(message.stories().size());
             for (int i = 0; i < message.stories().size(); i++) {
                 AdditionalStoryCatalog.Story story = message.stories().get(i);
@@ -209,6 +216,8 @@ public final class WorldsBeyondNetwork {
             int favor = buf.readVarInt(), points = buf.readVarInt(), floor = buf.readVarInt();
             int playerX = buf.readInt(), playerZ = buf.readInt();
             int highestUnlockedFloor = Math.max(1, Math.min(100, buf.readVarInt()));
+            byte[] terrainBiomes = buf.readByteArray(2048);
+            byte[] terrainHeights = buf.readByteArray(2048);
             int storyCount = Math.min(buf.readVarInt(), 5);
             List<AdditionalStoryCatalog.Story> stories = new ArrayList<>();
             List<AdditionalStoryProgress.State> states = new ArrayList<>();
@@ -224,7 +233,8 @@ public final class WorldsBeyondNetwork {
                 states.add(AdditionalStoryProgress.State.values()[state]);
             }
             return new AtlasData(List.copyOf(markers), patron, favor, points, floor, playerX, playerZ,
-                highestUnlockedFloor, List.copyOf(stories), List.copyOf(states));
+                highestUnlockedFloor, terrainBiomes, terrainHeights,
+                List.copyOf(stories), List.copyOf(states));
         }
 
         private static void handle(AtlasData message, Supplier<NetworkEvent.Context> supplier) {
@@ -233,6 +243,7 @@ public final class WorldsBeyondNetwork {
                 () -> () -> com.worldsbeyond.client.AtlasScreen.open(message.markers(),
                     message.patronName(), message.favor(), message.points(), message.floor(),
                     message.playerX(), message.playerZ(), message.highestUnlockedFloor(),
+                    message.terrainBiomes(), message.terrainHeights(),
                     message.stories(), message.storyStates())));
             context.setPacketHandled(true);
         }

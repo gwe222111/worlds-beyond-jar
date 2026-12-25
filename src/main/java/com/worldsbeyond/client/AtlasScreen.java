@@ -24,9 +24,12 @@ public final class AtlasScreen extends Screen {
     private final int points;
     private final int playerX;
     private final int playerZ;
+    private final byte[] terrainBiomes;
+    private final byte[] terrainHeights;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
                        int floor, int playerX, int playerZ, int highestUnlockedFloor,
+                       byte[] terrainBiomes, byte[] terrainHeights,
                        List<AdditionalStoryCatalog.Story> stories,
                        List<AdditionalStoryProgress.State> storyStates) {
         super(Component.literal("Атлас искателя"));
@@ -38,6 +41,8 @@ public final class AtlasScreen extends Screen {
         this.highestUnlockedFloor = Math.max(this.floor, Math.min(100, highestUnlockedFloor));
         this.playerX = playerX;
         this.playerZ = playerZ;
+        this.terrainBiomes = terrainBiomes == null ? new byte[1089] : terrainBiomes.clone();
+        this.terrainHeights = terrainHeights == null ? new byte[1089] : terrainHeights.clone();
         this.stories = List.copyOf(stories);
         this.storyStates = List.copyOf(storyStates);
     }
@@ -45,11 +50,12 @@ public final class AtlasScreen extends Screen {
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
                             int favor, int points, int floor, int playerX, int playerZ,
                             int highestUnlockedFloor,
+                            byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         net.minecraft.client.Minecraft.getInstance().setScreen(
             new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
-                highestUnlockedFloor, stories, storyStates));
+                highestUnlockedFloor, terrainBiomes, terrainHeights, stories, storyStates));
     }
 
     @Override
@@ -139,70 +145,61 @@ public final class AtlasScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
-    /** Draws a parchment-style illustrated map. Terrain motifs are deterministic per floor. */
+    /** Draws sampled Minecraft terrain. Unexplored cells remain hidden. */
     private void drawFloorMap(GuiGraphics graphics, int x, int y, int w, int h) {
-        int land = floor <= 10 ? 0xFFB6B07B : floor <= 20 ? 0xFFC9A66C
-            : floor <= 30 ? 0xFFB8C9C8 : floor <= 40 ? 0xFF91A66E
-            : floor <= 60 ? 0xFF9B8974 : floor <= 80 ? 0xFFB09A72
-            : floor <= 90 ? 0xFF9B8AAE : 0xFFC2AE82;
-        int ink = 0xFF55452F;
         graphics.fill(x, y, x + w, y + h, 0xFF382A1C);
         graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFFE0C994);
-        graphics.fill(x + 5, y + 5, x + w - 5, y + h - 5, land);
-        graphics.fill(x + 7, y + 7, x + w - 7, y + h - 7, 0x22745C36);
-
-        Random random = new Random(0x51A7L + floor * 7919L);
-        // Faint contour strokes give the page the look of a hand-drawn terrain chart.
-        for (int i = 0; i < 13; i++) {
-            int yy = y + 22 + random.nextInt(Math.max(1, h - 44));
-            int xx = x + 8 + random.nextInt(18);
-            int length = 30 + random.nextInt(Math.max(1, w - 55));
-            int previousY = yy;
-            for (int step = 0; step < length; step += 3) {
-                int nextY = previousY + random.nextInt(5) - 2;
-                drawMapLine(graphics, xx + step, previousY, xx + step + 3, nextY, 0x3353422B);
-                previousY = nextY;
+        int innerX = x + 7, innerY = y + 22;
+        int innerW = w - 14, innerH = h - 43;
+        graphics.fill(innerX, innerY, innerX + innerW, innerY + innerH, 0xFF8C7958);
+        int size = 33;
+        for (int row = 0; row < size; row++) {
+            int y0 = innerY + row * innerH / size;
+            int y1 = innerY + (row + 1) * innerH / size;
+            for (int column = 0; column < size; column++) {
+                int index = row * size + column;
+                int x0 = innerX + column * innerW / size;
+                int x1 = innerX + (column + 1) * innerW / size;
+                int type = index < terrainBiomes.length ? terrainBiomes[index] & 255 : 0;
+                if (type == 0) {
+                    graphics.fill(x0, y0, x1, y1, ((row + column) % 2 == 0)
+                        ? 0xFFBDAA7D : 0xFFC9B98F);
+                    if ((row * 3 + column * 5) % 7 == 0) {
+                        graphics.fill(x0 + 1, y0 + 1, Math.min(x1, x0 + 3),
+                            Math.min(y1, y0 + 2), 0x66866F4D);
+                    }
+                    continue;
+                }
+                int base = switch (type) {
+                    case 1 -> 0xFF426F86;
+                    case 2 -> 0xFF679EAA;
+                    case 3 -> 0xFF9EAD69;
+                    case 4 -> 0xFF547B45;
+                    case 5 -> 0xFFC7A05E;
+                    case 6 -> 0xFFD4E0DF;
+                    case 7 -> 0xFF77766E;
+                    case 8 -> 0xFF66806A;
+                    default -> 0xFF9A9879;
+                };
+                int height = index < terrainHeights.length ? terrainHeights[index] & 255 : 128;
+                int shade = (height - 96) / 9;
+                graphics.fill(x0, y0, x1, y1, shade(base, shade));
+                if (height > 175 && type != 1 && type != 2) {
+                    graphics.fill(x0, y0, x1, Math.min(y1, y0 + 1), 0x558C8170);
+                }
             }
         }
-
-        // A winding river or frozen ravine is a visual landmark on the floor chart.
-        int riverColor = floor >= 21 && floor <= 30 ? 0xFF7FAEBB : 0xFF638F9A;
-        int riverX = x + w / 3;
-        int riverY = y + 35;
-        for (int i = 0; i < 42; i++) {
-            int nextX = riverX + (i % 3 == 0 ? 2 : -1);
-            int nextY = riverY + 4;
-            drawMapLine(graphics, riverX, riverY, nextX, nextY, riverColor);
-            drawMapLine(graphics, riverX + 1, riverY, nextX + 1, nextY, 0x668FD0D5);
-            riverX = nextX;
-            riverY = nextY;
-            if (riverY > y + h - 18) break;
-        }
-
-        // Mountains, forests and dunes are drawn as map symbols, not raw grid lines.
-        int features = floor >= 21 && floor <= 30 ? 17 : 22;
-        for (int i = 0; i < features; i++) {
-            int px = x + 15 + random.nextInt(Math.max(1, w - 30));
-            int py = y + 28 + random.nextInt(Math.max(1, h - 42));
-            if (floor <= 20 || (floor >= 61 && floor <= 70) || floor >= 81) {
-                drawMountain(graphics, px, py, random.nextInt(5) + 5, ink,
-                    floor >= 21 && floor <= 30);
-            } else if (floor >= 31 && floor <= 40 || floor >= 1 && floor <= 10) {
-                drawTree(graphics, px, py, ink);
-            } else if (floor >= 21 && floor <= 30) {
-                drawMountain(graphics, px, py, random.nextInt(5) + 5, 0xFF536B72, true);
-            } else {
-                drawRuinsSymbol(graphics, px, py, ink);
-            }
-        }
-
-        // Map border, compass and scale.
         graphics.fill(x + 5, y + 5, x + w - 5, y + 6, 0x99533E27);
-        graphics.fill(x + 5, y + h - 6, x + w - 5, y + h - 5, 0x99533E27);
-        graphics.drawString(font, "N", x + w - 19, y + 10, ink, false);
-        graphics.fill(x + w - 18, y + 20, x + w - 16, y + 31, ink);
-        graphics.fill(x + w - 21, y + 23, x + w - 13, y + 25, ink);
-        graphics.drawString(font, "МАСШТАБ 1:8192", x + 9, y + h - 15, ink, false);
+        graphics.drawString(font, "РЕЛЬЕФ МЕСТНОСТИ", x + 9, y + 8, 0xFF49371F, false);
+        graphics.drawString(font, "128 блоков / сектор", x + 9, y + h - 15, 0xFF49371F, false);
+        graphics.drawString(font, "N", x + w - 19, y + 8, 0xFF49371F, false);
+    }
+
+    private int shade(int color, int amount) {
+        int red = Math.max(0, Math.min(255, ((color >> 16) & 255) + amount));
+        int green = Math.max(0, Math.min(255, ((color >> 8) & 255) + amount));
+        int blue = Math.max(0, Math.min(255, (color & 255) + amount));
+        return 0xFF000000 | red << 16 | green << 8 | blue;
     }
 
     private void drawMountain(GuiGraphics graphics, int x, int y, int size, int color, boolean snow) {
@@ -244,7 +241,7 @@ public final class AtlasScreen extends Screen {
     }
 
     private void drawMapMarkers(GuiGraphics graphics, int x, int y, int w, int h) {
-        final double radius = 4096.0D;
+        final double radius = 2048.0D;
         for (AtlasDiscovery.Marker marker : markers) {
             double dx = marker.x() - playerX;
             double dz = marker.z() - playerZ;
