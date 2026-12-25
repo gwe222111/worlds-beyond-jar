@@ -174,8 +174,10 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, "БОЖЕСТВА", left + 166, top + 38, theme.accent());
         g.drawString(font, "3D-ПРЕДСТАВЛЕНИЕ", left + 366, top + 38, theme.accent());
         drawPantheonArchitecture(g, left + 350, top + 47);
-        renderGodAura(g, left + 445, top + 148);
-        renderGodModel(g, left + 445, top + 222, 72, mouseX, mouseY);
+        // Center the deity inside the dedicated left half of the preview pane.
+        int deityCenterX = left + 438;
+        renderGodAura(g, deityCenterX, top + 148);
+        renderGodModel(g, deityCenterX, top + 222, 72, mouseX, mouseY);
         g.drawCenteredString(font, selectedDeity.name(), left + 585, top + 91, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 585, top + 108, theme.accent());
         g.drawString(font, "Благословение", left + 535, top + 137, theme.accent());
@@ -193,7 +195,7 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, selectedDeity.name(), left + 12, detailsY, theme.title());
         drawWrapped(g, selectedDeity.blessingSummary(), left + 12, detailsY + 11, panelW - 24, theme.text());
         g.drawString(font, theme.emblem() + "  " + theme.motif(), left + 12, detailsY + 24, theme.accent());
-        int modelX = left + 38 + Math.max(40, (panelW - 80) / 2) + 70;
+        int modelX = left + panelW / 2;
         renderGodAura(g, modelX, top + 176);
         renderGodModel(g, modelX, top + 205, 34, mouseX, mouseY);
     }
