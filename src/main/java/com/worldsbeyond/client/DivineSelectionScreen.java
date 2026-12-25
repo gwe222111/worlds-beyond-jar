@@ -171,7 +171,7 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, "БОЖЕСТВА", left + 166, top + 38, theme.accent());
         g.drawString(font, "3D-ПРЕДСТАВЛЕНИЕ", left + 366, top + 38, theme.accent());
         drawPantheonArchitecture(g, left + 350, top + 47);
-        renderGodModel(g, left + 480, top + 184, 48, mouseX, mouseY);
+        renderGodModel(g, left + 470, top + 190, 36, mouseX, mouseY);
         g.drawCenteredString(font, selectedDeity.name(), left + 585, top + 91, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 585, top + 108, theme.accent());
         g.drawString(font, "Благословение", left + 535, top + 137, theme.accent());
@@ -334,14 +334,14 @@ public final class DivineSelectionScreen extends Screen {
 
     private void drawPantheonArchitecture(GuiGraphics g, int x, int y) {
         int a = theme.border(), b = theme.glow(), hi = theme.accent();
-        g.fill(x + 35, y + 111, x + 267, y + 115, a);
-        g.fill(x + 48, y + 115, x + 254, y + 119, hi);
+        g.fill(x + 35, y + 199, x + 267, y + 203, a);
+        g.fill(x + 48, y + 203, x + 254, y + 207, hi);
         switch (selectedPantheon) {
-            case GREEK -> { g.fill(x+58,y+27,x+67,y+108,a); g.fill(x+235,y+27,x+244,y+108,a); g.drawCenteredString(font,"△ OLYMPUS △",x+151,y+7,hi); }
-            case NORSE -> { g.fill(x+48,y+31,x+52,y+104,a); g.fill(x+250,y+31,x+254,y+104,a); g.drawCenteredString(font,"ᚠ ᚢ ᚦ ᚨ ᚱ",x+151,y+8,hi); }
+            case GREEK -> { g.fill(x+58,y+27,x+67,y+196,a); g.fill(x+235,y+27,x+244,y+196,a); g.drawCenteredString(font,"△ OLYMPUS △",x+151,y+7,hi); }
+            case NORSE -> { g.fill(x+48,y+31,x+52,y+192,a); g.fill(x+250,y+31,x+254,y+192,a); g.drawCenteredString(font,"ᚠ ᚢ ᚦ ᚨ ᚱ",x+151,y+8,hi); }
             case EGYPTIAN -> { for(int i=0;i<5;i++) g.fill(x+65+i*13,y+28+i*7,x+86+i*13,y+32+i*7,a); g.drawCenteredString(font,"☼ 𓂀 ☼",x+151,y+8,hi); }
             case JAPANESE -> { g.fill(x+49,y+23,x+253,y+28,a); g.fill(x+39,y+18,x+263,y+22,hi); g.drawCenteredString(font,"鳥居 • 桜 • 神",x+151,y+8,hi); }
-            case SLAVIC -> { g.fill(x+147,y+18,x+155,y+108,a); g.drawCenteredString(font,"☀ ДРЕВО ЖИЗНИ ☀",x+151,y+8,hi); }
+            case SLAVIC -> { g.fill(x+147,y+18,x+155,y+196,a); g.drawCenteredString(font,"☀ ДРЕВО ЖИЗНИ ☀",x+151,y+8,hi); }
             case CELTIC -> { g.drawCenteredString(font,"✥ ✥ ✥ ✥ ✥",x+151,y+8,hi); for(int i=0;i<4;i++) g.fill(x+54+i*7,y+30+i*17,x+58+i*7,y+100,a); }
             case CHINESE -> { g.fill(x+49,y+25,x+253,y+30,hi); g.drawCenteredString(font,"龍 • 天宮 • 龍",x+151,y+8,hi); }
             case HINDU -> { g.drawCenteredString(font,"ॐ ◇ ॐ ◇ ॐ",x+151,y+8,hi); }
