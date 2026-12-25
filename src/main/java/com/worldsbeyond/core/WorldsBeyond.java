@@ -11,6 +11,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -40,6 +42,46 @@ public final class WorldsBeyond {
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
         serverTicksUntilTerrainPrune = 0;
+    }
+
+    /**
+     * New worlds start directly on floor 1. This runs once per player/world,
+     * so normal reconnects and returning from the Overworld do not reset travel.
+     */
+    @SubscribeEvent
+    public void onFirstWorldJoin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(player.level() instanceof ServerLevel currentLevel)
+            || !currentLevel.dimension().equals(Level.OVERWORLD)) return;
+
+        CompoundTag playerData = player.getPersistentData();
+        if (playerData.getBoolean("WorldsBeyondStartedOnFloorOne")) return;
+
+        int floor = FloorProgress.get(player);
+        ServerLevel targetFloor = player.getServer().getLevel(FloorOneDimension.keyForFloor(floor));
+        if (targetFloor == null) {
+            player.sendSystemMessage(Component.literal(
+                "Не удалось открыть первый этаж: измерение не загружено. Используй /worldsbeyond enter после проверки файлов измерений."));
+            return;
+        }
+
+        FloorTestPlatform.ensure(targetFloor);
+        FloorPerimeter.ensure(targetFloor);
+        BlockPos spawn = targetFloor.getSharedSpawnPos();
+        targetFloor.getWorldBorder().setCenter(spawn.getX() + 0.5D, spawn.getZ() + 0.5D);
+        targetFloor.getWorldBorder().setSize(FloorBounds.SIZE);
+
+        int surfaceY = targetFloor.getHeight(
+            net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+            spawn.getX(), spawn.getZ());
+        player.teleportTo(targetFloor, spawn.getX() + 0.5D, surfaceY + 1.0D,
+            spawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
+
+        AdditionalStorySite.ensureFloor(targetFloor, floor);
+        BossArenaSite.ensureFloor(targetFloor, floor);
+        playerData.putBoolean("WorldsBeyondStartedOnFloorOne", true);
+        player.sendSystemMessage(Component.literal(
+            "Добро пожаловать в Worlds Beyond! Ты начинаешь путешествие на этаже 1/100."));
     }
 
     @SubscribeEvent
