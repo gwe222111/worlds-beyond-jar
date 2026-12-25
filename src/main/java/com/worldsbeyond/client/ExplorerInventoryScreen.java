@@ -13,7 +13,6 @@ import net.minecraft.world.entity.player.Player;
 public final class ExplorerInventoryScreen extends InventoryScreen {
     public ExplorerInventoryScreen(Player player) {
         super(player);
-        this.title = Component.literal("Атлас искателя");
         this.imageWidth = 176;
         this.imageHeight = 166;
     }
