@@ -1,6 +1,10 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,8 +25,37 @@ public final class BossArenaSite {
         BossCatalog.Boss boss = BossCatalog.forFloor(floor).stream().findFirst().orElse(null);
         if (boss == null) return;
         BlockPos origin = locate(level, boss);
-        if (origin != null && !level.getBlockState(origin).is(marker(floor).getBlock())) {
+        if (origin == null) return;
+
+        if (!level.getBlockState(origin).is(marker(floor).getBlock())
+                && !level.getBlockState(origin).is(Blocks.BEACON)) {
             build(level, origin, floor);
+        }
+
+        // Floor 9's Ferrous Wroughtnaut is an actual optional integration.
+        // A beacon at the arena center records that its one-time spawn was attempted,
+        // preventing a defeated boss from respawning on every dimension visit.
+        if (floor == 9 && !level.getBlockState(origin).is(Blocks.BEACON)) {
+            spawnFerrousWroughtnaut(level, origin);
+        }
+    }
+
+    private static void spawnFerrousWroughtnaut(ServerLevel level, BlockPos arenaFloor) {
+        ResourceLocation id = new ResourceLocation("mowziesmobs", "ferrous_wroughtnaut");
+        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) {
+            level.getServer().getPlayerList().broadcastSystemMessage(
+                net.minecraft.network.chat.Component.literal(
+                    "Worlds Beyond: для босса 9-го этажа нужен Mowzie's Mobs."),
+                false);
+            return;
+        }
+        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
+        Entity boss = type.create(level);
+        if (boss == null) return;
+        boss.moveTo(arenaFloor.getX() + 0.5D, arenaFloor.getY() + 1.0D,
+            arenaFloor.getZ() + 0.5D, 0.0F, 0.0F);
+        if (level.addFreshEntity(boss)) {
+            level.setBlock(arenaFloor, Blocks.BEACON.defaultBlockState(), 3);
         }
     }
 
