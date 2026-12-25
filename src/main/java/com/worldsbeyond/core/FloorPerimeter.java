@@ -121,8 +121,9 @@ public final class FloorPerimeter {
     private static Block findModdedBrick(int floor, boolean alternate) {
         List<String> preferred = preferredNamespaces(floor);
         return BuiltInRegistries.BLOCK.entrySet().stream()
-            .filter(entry -> {
-                ResourceLocation id = BuiltInRegistries.BLOCK.getKey(entry.getValue());
+            .map(java.util.Map.Entry::getValue)
+            .filter(block -> {
+                ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
                 if (id == null || !MOD_NAMESPACES.contains(id.getNamespace())) return false;
                 String path = id.getPath().toLowerCase(Locale.ROOT);
                 if (!path.contains("brick")) return false;
@@ -131,12 +132,11 @@ public final class FloorPerimeter {
                     && !path.contains("pressure_plate");
             })
             .sorted(Comparator
-                .comparingInt((java.util.Map.Entry<ResourceLocation, Block> entry) -> {
-                    int index = preferred.indexOf(BuiltInRegistries.BLOCK.getKey(entry.getValue()).getNamespace());
+                .comparingInt((Block block) -> {
+                    int index = preferred.indexOf(BuiltInRegistries.BLOCK.getKey(block).getNamespace());
                     return index < 0 ? 100 : index;
                 })
-                .thenComparing(entry -> BuiltInRegistries.BLOCK.getKey(entry.getValue()).toString()))
-            .map(java.util.Map.Entry::getValue)
+                .thenComparing(block -> BuiltInRegistries.BLOCK.getKey(block).toString()))
             .filter(block -> !alternate || block != Blocks.AIR)
             .skip(alternate ? 1 : 0)
             .findFirst().orElse(null);
