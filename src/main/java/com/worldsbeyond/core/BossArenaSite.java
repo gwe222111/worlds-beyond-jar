@@ -50,7 +50,7 @@ public final class BossArenaSite {
             return;
         }
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
-        Entity boss = type.create(level);
+        Entity boss = type.create(level).orElse(null);
         if (boss == null) return;
         boss.moveTo(arenaFloor.getX() + 0.5D, arenaFloor.getY() + 1.0D,
             arenaFloor.getZ() + 0.5D, 0.0F, 0.0F);
