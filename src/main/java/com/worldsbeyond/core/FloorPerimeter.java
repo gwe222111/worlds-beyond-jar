@@ -13,13 +13,14 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Builds a themed brick perimeter around each 128x128 floor.
+ * Builds a themed brick perimeter around each 16x16 floor.
  * Optional blocks from supported content mods are resolved by registry ID,
  * so those mods remain optional dependencies.
  */
 public final class FloorPerimeter {
     private static final int WALL_HEIGHT = 16;
-    private static final int HALF = FloorBounds.HALF_SIZE;
+    private static final int MIN = FloorBounds.MIN_OFFSET;
+    private static final int MAX = FloorBounds.MAX_OFFSET;
     private static final Set<String> MOD_NAMESPACES = Set.of(
         "mowziesmobs", "eternaltales", "alexscaves", "eeeabsmobs",
         "block_factory_bosses", "blockfactorybosses", "cataclysm",
@@ -33,15 +34,12 @@ public final class FloorPerimeter {
     public static void ensure(ServerLevel level) {
         BlockPos center = level.getSharedSpawnPos();
         Palette palette = palette(floorNumber(level));
-        int min = -HALF;
-        int max = HALF;
-
-        for (int offset = min; offset <= max; offset++) {
-            buildSegment(level, center, center.getX() + offset, center.getZ() + min, palette);
-            buildSegment(level, center, center.getX() + offset, center.getZ() + max, palette);
-            if (offset > min && offset < max) {
-                buildSegment(level, center, center.getX() + min, center.getZ() + offset, palette);
-                buildSegment(level, center, center.getX() + max, center.getZ() + offset, palette);
+        for (int offset = MIN; offset <= MAX; offset++) {
+            buildSegment(level, center, center.getX() + offset, center.getZ() + MIN, palette);
+            buildSegment(level, center, center.getX() + offset, center.getZ() + MAX, palette);
+            if (offset > MIN && offset < MAX) {
+                buildSegment(level, center, center.getX() + MIN, center.getZ() + offset, palette);
+                buildSegment(level, center, center.getX() + MAX, center.getZ() + offset, palette);
             }
         }
     }
@@ -50,10 +48,12 @@ public final class FloorPerimeter {
         int ground = level.getHeight(
             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         int baseY = Math.max(level.getMinBuildHeight() + 1, ground - 2);
-        boolean corner = Math.abs(x - center.getX()) == HALF
-            && Math.abs(z - center.getZ()) == HALF;
-        boolean tower = corner || Math.floorMod(x + z, 16) == 0
-            && (Math.abs(x - center.getX()) == HALF || Math.abs(z - center.getZ()) == HALF);
+        int dx = x - center.getX();
+        int dz = z - center.getZ();
+        boolean edgeX = dx == MIN || dx == MAX;
+        boolean edgeZ = dz == MIN || dz == MAX;
+        boolean corner = edgeX && edgeZ;
+        boolean tower = corner || Math.floorMod(x + z, 8) == 0 && (edgeX || edgeZ);
 
         for (int y = baseY; y <= ground + WALL_HEIGHT; y++) {
             int relative = y - baseY;
