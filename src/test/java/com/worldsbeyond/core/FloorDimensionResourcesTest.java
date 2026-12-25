@@ -11,7 +11,7 @@ import java.nio.charset.StandardCharsets;
 
 class FloorDimensionResourcesTest {
     @Test
-    void allOneHundredFloorDimensionsArePackagedWithMatchingGeneratorAndBiomeIds() throws Exception {
+    void allOneHundredFloorDimensionsUseVanillaOverworldNoiseGeneration() throws Exception {
         ClassLoader loader = getClass().getClassLoader();
 
         for (int floor = 1; floor <= 100; floor++) {
@@ -21,20 +21,20 @@ class FloorDimensionResourcesTest {
                 JsonObject dimension = JsonParser.parseString(
                     new String(input.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
 
-                assertEquals("terraintool:overworld", dimension.get("type").getAsString(),
+                assertEquals("minecraft:overworld", dimension.get("type").getAsString(),
                     "wrong dimension type on floor " + floor);
 
                 JsonObject generator = dimension.getAsJsonObject("generator");
-                assertEquals("worldsbeyond:floor_srtg", generator.get("type").getAsString(),
+                assertEquals("minecraft:noise", generator.get("type").getAsString(),
                     "wrong chunk generator on floor " + floor);
-                assertEquals(floor, generator.get("floor").getAsInt(),
-                    "generator points to the wrong floor");
+                assertEquals("minecraft:overworld", generator.get("settings").getAsString(),
+                    "wrong noise settings on floor " + floor);
 
                 JsonObject biomeSource = generator.getAsJsonObject("biome_source");
-                assertEquals("worldsbeyond:floor_srtg", biomeSource.get("type").getAsString(),
+                assertEquals("minecraft:multi_noise", biomeSource.get("type").getAsString(),
                     "wrong biome source on floor " + floor);
-                assertEquals(floor, biomeSource.get("floor").getAsInt(),
-                    "biome source points to the wrong floor");
+                assertEquals("minecraft:overworld", biomeSource.get("preset").getAsString(),
+                    "wrong biome preset on floor " + floor);
             }
         }
 
