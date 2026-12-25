@@ -14,7 +14,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
@@ -31,7 +30,6 @@ public final class DivineSelectionScreen extends Screen {
     private int deityPage;
     private boolean compact;
     private RemotePlayer godPreview;
-    private UUID deityPreviewId;
 
     public DivineSelectionScreen() {
         super(Component.literal("Выбор божественного покровителя"));
@@ -203,7 +201,6 @@ public final class DivineSelectionScreen extends Screen {
      * This preserves the player's actual Minecraft skin for every selected deity.
      */
     private void refreshGodPreview() {
-        clearFemaleGenderPreview();
         var minecraft = Minecraft.getInstance();
         var level = minecraft.level;
         var localPlayer = minecraft.player;
@@ -212,10 +209,10 @@ public final class DivineSelectionScreen extends Screen {
             return;
         }
 
-        deityPreviewId = UUID.nameUUIDFromBytes(
+        UUID previewId = UUID.nameUUIDFromBytes(
             ("worldsbeyond:deity-preview:" + selectedDeity.id()).getBytes(StandardCharsets.UTF_8));
         com.mojang.authlib.GameProfile previewProfile =
-            new com.mojang.authlib.GameProfile(deityPreviewId, localPlayer.getGameProfile().getName());
+            new com.mojang.authlib.GameProfile(previewId, localPlayer.getGameProfile().getName());
         ResourceLocation deitySkin = new ResourceLocation("worldsbeyond",
             "textures/entity/deities/" + selectedDeity.id() + ".png");
         RemotePlayer preview = new DeityPreviewPlayer(level, previewProfile, deitySkin);
@@ -224,33 +221,13 @@ public final class DivineSelectionScreen extends Screen {
         preview.setYBodyRot(180.0F);
         preview.setYHeadRot(180.0F);
 
-        // Female Gender Mod supplies the actual 3D geometry. Without it, the
-        // deity preview remains a normal player model and the mod stays optional.
-        if (ModList.get().isLoaded("wildfire_gender")
-                && FemaleGenderPreviewCompat.isFemaleDeity(selectedDeity.id())) {
-            FemaleGenderPreviewCompat.attach(preview);
-        }
-
         DeityLook look = DeityLook.forDeity(selectedDeity.id(), selectedPantheon);
         preview.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(look.relic()));
         preview.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(look.offhand()));
         godPreview = preview;
     }
 
-    private void clearFemaleGenderPreview() {
-        if (deityPreviewId != null && ModList.get().isLoaded("wildfire_gender")) {
-            FemaleGenderPreviewCompat.detach(deityPreviewId);
-        }
-        deityPreviewId = null;
-    }
-
-    @Override
-    public void removed() {
-        clearFemaleGenderPreview();
-        super.removed();
-    }
-
-    /** Preview player uses an isolated UUID so optional appearance mods do not alter the local player's settings. */
+    /** Preview player uses an isolated UUID and the generated skin for the selected deity. */
     private static final class DeityPreviewPlayer extends RemotePlayer {
         private final ResourceLocation deitySkin;
 
