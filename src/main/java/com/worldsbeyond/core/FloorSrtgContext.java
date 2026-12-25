@@ -48,6 +48,7 @@ public final class FloorSrtgContext {
     private final Native nativeLib;
     private final long handle;
     private final AtomicReferenceArray<BlockState> states;
+    private final FloorSrtgFauna fauna;
     private final ThreadLocal<ByteBuffer[]> buffers = new ThreadLocal<>();
 
     private boolean closing;
@@ -70,6 +71,7 @@ public final class FloorSrtgContext {
                 + ": " + nativeLib.lastError());
         }
         this.states = new AtomicReferenceArray<>(nativeLib.stateCount());
+        this.fauna = new FloorSrtgFauna(this);
         LOGGER.info("Opened isolated SRTG context for floor {} (seed {}, Y {}..{})",
             floor, seed, minY, minY + height);
     }
@@ -294,6 +296,23 @@ public final class FloorSrtgContext {
             return minY + 64;
         }
         return wet ? Math.max(ground, water[0]) : ground;
+        } finally {
+            endUse();
+        }
+    }
+
+    /** The context's continent-specific animal spawn catalog. */
+    public FloorSrtgFauna fauna() {
+        return fauna;
+    }
+
+    /** Native SRTG fauna spawn list at a block column, encoded as JSON. */
+    public String fauna(int x, int z) {
+        if (!beginUse()) {
+            return get(worldSeed, floor, minY, height).fauna(x, z);
+        }
+        try {
+            return nativeLib.fauna(handle, x, z);
         } finally {
             endUse();
         }

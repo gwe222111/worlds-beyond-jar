@@ -20,18 +20,26 @@ import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -42,6 +50,9 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.GenerationStep;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.RandomSupport;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -253,11 +264,123 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
     }
 
     @Override
+    public MobSpawnSettings.WeightedRandomList<MobSpawnSettings.SpawnerData> getMobsAt(
+            Holder<Biome> biome, StructureManager structures, MobCategory category, BlockPos pos) {
+        FloorSrtgContext world = FloorSrtgContext.get(
+            structures.level().getSeed(), floor, structures.level().getMinBuildHeight(),
+            structures.level().getHeight());
+        return world.fauna().at(category, pos).orElseGet(
+            () -> super.getMobsAt(biome, structures, category, pos));
+    }
+
+    @Override
     public void spawnOriginalMobs(WorldGenRegion region) {
         ChunkPos pos = region.getCenter();
         FloorSrtgContext world = FloorSrtgContext.get(
             region.getSeed(), floor, region.getMinBuildHeight(), region.getHeight());
         spawnStructureEntities(region, world, pos);
+
+        BlockPos at = pos.getWorldPosition().atY(region.getMaxBuildHeight() - 1);
+        WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed()));
+        random.setDecorationSeed(region.getSeed(), pos.getMinBlockX(), pos.getMinBlockZ());
+        Optional<WeightedRandomList<MobSpawnSettings.SpawnerData>> fauna =
+            world.fauna().at(MobCategory.CREATURE, at);
+        if (fauna.isEmpty()) {
+            NaturalSpawner.spawnMobsForChunkGeneration(region, region.getBiome(at), pos, random);
+        } else if (!fauna.get().isEmpty()) {
+            spawnCreatures(region, fauna.get(), at, pos, random, world.fauna());
+        }
+    }
+
+    /** Vanilla's chunk-generation animal pass, supplied with the continent's own spawn list. */
+    private static void spawnCreatures(ServerLevelAccessor level,
+            WeightedRandomList<MobSpawnSettings.SpawnerData> list, BlockPos at, ChunkPos chunk,
+            RandomSource random, FloorSrtgFauna fauna) {
+        if (!level.getLevel().getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING)) {
+            return;
+        }
+        float chance = level.getBiome(at).value().getMobSettings().getCreatureProbability();
+        int x0 = chunk.getMinBlockX();
+        int z0 = chunk.getMinBlockZ();
+        while (random.nextFloat() < chance) {
+            Optional<MobSpawnSettings.SpawnerData> picked = list.getRandom(random);
+            if (picked.isEmpty()) {
+                continue;
+            }
+            MobSpawnSettings.SpawnerData data = picked.get();
+            EntityType<?> type = data.type;
+            int count = data.minCount + random.nextInt(1 + data.maxCount - data.minCount);
+            SpawnGroupData group = null;
+            int x = x0 + random.nextInt(16);
+            int z = z0 + random.nextInt(16);
+            int originX = x;
+            int originZ = z;
+            for (int i = 0; i < count; i++) {
+                boolean placed = false;
+                for (int tries = 0; !placed && tries < 4; tries++) {
+                    BlockPos position = topFreePos(level, type, x, z);
+                    boolean anywhere = fauna.anywhere(type, position);
+                    if (type.canSummon() && (anywhere
+                            ? firm(level, position)
+                            : NaturalSpawner.isSpawnPositionOk(
+                                SpawnPlacements.getPlacementType(type), level, position, type))) {
+                        float width = type.getWidth();
+                        double dx = Mth.clamp(x, x0 + width, x0 + 16.0 - width);
+                        double dz = Mth.clamp(z, z0 + width, z0 + 16.0 - width);
+                        BlockPos spawnPos = BlockPos.containing(dx, position.getY(), dz);
+                        if (level.noCollision(type.getAABB(dx, position.getY(), dz))
+                                && (anywhere || SpawnPlacements.checkSpawnRules(
+                                    type, level, MobSpawnType.CHUNK_GENERATION, spawnPos, level.getRandom()))) {
+                            Entity entity;
+                            try {
+                                entity = type.create(level.getLevel());
+                            } catch (Exception e) {
+                                LOGGER.warn("Could not create SRTG fauna entity {}", type, e);
+                                continue;
+                            }
+                            if (entity == null) {
+                                continue;
+                            }
+                            entity.moveTo(dx, position.getY(), dz, random.nextFloat() * 360.0F, 0.0F);
+                            if (entity instanceof Mob mob
+                                    && (anywhere || mob.checkSpawnRules(level, MobSpawnType.CHUNK_GENERATION))
+                                    && mob.checkSpawnObstruction(level)) {
+                                group = mob.finalizeSpawn(level,
+                                    level.getCurrentDifficultyAt(mob.blockPosition()),
+                                    MobSpawnType.CHUNK_GENERATION, group, null);
+                                level.addFreshEntityWithPassengers(mob);
+                                placed = true;
+                            }
+                        }
+                    }
+                    x += random.nextInt(5) - random.nextInt(5);
+                    z += random.nextInt(5) - random.nextInt(5);
+                    while (x < x0 || x >= x0 + 16 || z < z0 || z >= z0 + 16) {
+                        x = originX + random.nextInt(5) - random.nextInt(5);
+                        z = originZ + random.nextInt(5) - random.nextInt(5);
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean firm(LevelReader level, BlockPos pos) {
+        BlockState below = level.getBlockState(pos.below());
+        return !below.isAir() && below.getFluidState().isEmpty()
+            && !below.is(net.minecraft.tags.BlockTags.LEAVES)
+            && level.getBlockState(pos).getFluidState().isEmpty()
+            && level.getRawBrightness(pos, 0) > 8;
+    }
+
+    private static BlockPos topFreePos(LevelReader level, EntityType<?> type, int x, int z) {
+        int y = level.getHeight(SpawnPlacements.getHeightmapType(type), x, z);
+        BlockPos pos = new BlockPos(x, y, z);
+        if (SpawnPlacements.getPlacementType(type) == SpawnPlacements.Type.ON_GROUND
+                && level.getBlockState(pos.below()).isPathfindable(
+                    level, pos.below(), net.minecraft.world.level.pathfinder.PathComputationType.LAND)) {
+            return pos.below();
+        }
+        return pos;
     }
 
     /** Restore structure containers, signs and other block entities from SRTG's structure marks. */
