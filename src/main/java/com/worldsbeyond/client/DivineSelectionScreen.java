@@ -294,13 +294,11 @@ public final class DivineSelectionScreen extends Screen {
     private void renderGodModel(GuiGraphics graphics, int centerX, int bottomY, int scale,
                                 int mouseX, int mouseY) {
         // The deity's signature artifact replaces the player/skin preview and slowly spins in place.
-        net.minecraft.world.item.ItemStack artifact = switch (selectedDeity.id()) {
-            case "zeus" -> WorldsBeyondItems.ZEUS_RELIC.get().getDefaultInstance();
-            case "athena" -> WorldsBeyondItems.ATHENA_RELIC.get().getDefaultInstance();
-            case "ares" -> WorldsBeyondItems.ARES_RELIC.get().getDefaultInstance();
-            default -> new net.minecraft.world.item.ItemStack(
+        Item uniqueRelic = WorldsBeyondItems.deityRelic(selectedDeity.id());
+        net.minecraft.world.item.ItemStack artifact = uniqueRelic != null
+            ? uniqueRelic.getDefaultInstance()
+            : new net.minecraft.world.item.ItemStack(
                 DeityLook.forDeity(selectedDeity.id(), selectedPantheon).relic());
-        };
         float angle = (System.currentTimeMillis() % 6000L) * 0.06F;
         var pose = graphics.pose();
         pose.pushPose();
