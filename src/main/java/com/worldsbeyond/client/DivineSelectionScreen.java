@@ -243,7 +243,7 @@ public final class DivineSelectionScreen extends Screen {
                 : slot == EquipmentSlot.LEGS ? Items.GOLDEN_LEGGINGS : Items.GOLDEN_BOOTS;
             case HINDU, AZTEC -> slot == EquipmentSlot.CHEST ? Items.CHAINMAIL_CHESTPLATE
                 : slot == EquipmentSlot.LEGS ? Items.CHAINMAIL_LEGGINGS : Items.CHAINMAIL_BOOTS;
-            case POLYNESIAN -> slot == EquipmentSlot.CHEST ? Items.TURTLE_HELMET
+            case POLYNESIAN -> slot == EquipmentSlot.CHEST ? Items.LEATHER_CHESTPLATE
                 : slot == EquipmentSlot.LEGS ? Items.LEATHER_LEGGINGS : Items.LEATHER_BOOTS;
         };
         return new ItemStack(item);
