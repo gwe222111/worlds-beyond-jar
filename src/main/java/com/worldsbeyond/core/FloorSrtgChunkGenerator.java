@@ -70,6 +70,9 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.RegistryObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -156,13 +159,20 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
         this.floorBiomeSource = source;
     }
 
-    public static void register() {
-        net.minecraft.core.Registry.register(
-            net.minecraft.core.registries.BuiltInRegistries.CHUNK_GENERATOR,
-            new net.minecraft.resources.ResourceLocation(WorldsBeyond.MOD_ID, "floor_srtg"), CODEC);
-        net.minecraft.core.Registry.register(
-            net.minecraft.core.registries.BuiltInRegistries.BIOME_SOURCE,
-            new net.minecraft.resources.ResourceLocation(WorldsBeyond.MOD_ID, "floor_srtg"), FloorSrtgBiomeSource.CODEC);
+    private static final DeferredRegister<Codec<? extends ChunkGenerator>> CHUNK_GENERATORS =
+        DeferredRegister.create(Registries.CHUNK_GENERATOR, WorldsBeyond.MOD_ID);
+    private static final DeferredRegister<Codec<? extends BiomeSource>> BIOME_SOURCES =
+        DeferredRegister.create(Registries.BIOME_SOURCE, WorldsBeyond.MOD_ID);
+
+    private static final RegistryObject<Codec<? extends ChunkGenerator>> FLOOR_SRTG_GENERATOR =
+        CHUNK_GENERATORS.register("floor_srtg", () -> CODEC);
+    private static final RegistryObject<Codec<? extends BiomeSource>> FLOOR_SRTG_BIOME_SOURCE =
+        BIOME_SOURCES.register("floor_srtg", () -> FloorSrtgBiomeSource.CODEC);
+
+    /** Register custom worldgen codecs during Forge's registry lifecycle. */
+    public static void register(IEventBus modEventBus) {
+        CHUNK_GENERATORS.register(modEventBus);
+        BIOME_SOURCES.register(modEventBus);
     }
 
     private FloorSrtgContext context(RandomState random, LevelHeightAccessor level) {
