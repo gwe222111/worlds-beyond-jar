@@ -1,0 +1,31 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.explorer_atlas.open": {
+      "animation_length": 0.8,
+      "loop": false,
+      "bones": {
+        "front_cover": {
+          "rotation": {
+            "0.0": {"vector": [0, 0, 0], "easing": "easeInOutSine"},
+            "0.35": {"vector": [0, 0, -62], "easing": "easeOutBack"},
+            "0.8": {"vector": [0, 0, -78]}
+          },
+          "position": {
+            "0.0": [0, 0, 0],
+            "0.35": [0, 0, -0.15],
+            "0.8": [0, 0, 0]
+          }
+        },
+        "page_block": {
+          "rotation": {
+            "0.0": [0, 0, 0],
+            "0.35": [0, 0, 4],
+            "0.55": [0, 0, -3],
+            "0.8": [0, 0, 0]
+          }
+        }
+      }
+    }
+  }
+}
