@@ -320,12 +320,12 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
 
         int steps = GenerationStep.Decoration.values().length;
         int featureSteps = features.length;
-        int structureIndex = 0;
         var heights = chunk.getHeightAccessorForGeneration();
         BoundingBox box = new BoundingBox(
             pos.getMinBlockX(), heights.getMinBuildHeight() + 1, pos.getMinBlockZ(),
             pos.getMinBlockX() + 15, heights.getMaxBuildHeight() - 1, pos.getMinBlockZ() + 15);
         for (int step = 0; step < steps; step++) {
+            int structureIndex = 0;
             for (Structure structure : structuresByStep.getOrDefault(step, List.of())) {
                 random.setFeatureSeed(decorationSeed, structureIndex++, step);
                 level.setCurrentlyGenerating(() -> structureRegistry.getResourceKey(structure)
@@ -339,7 +339,6 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
                     decorationSeed, origin);
             }
         }
-        level.setCurrentlyGenerating(null);
         level.setCurrentlyGenerating(null);
     }
 
