@@ -1,16 +1,70 @@
 package com.worldsbeyond.core;
 
+import com.worldsbeyond.client.ExplorerAtlasItemRenderer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import software.bernie.geckolib.animatable.GeoItem;
+import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationController;
+import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
 
-/** Opens the live Explorer Atlas map from the held item. */
-public final class ExplorerAtlasItem extends Item {
+import java.util.function.Consumer;
+
+/** Animated 3D field atlas. Its use animation plays as the live map is opened. */
+public final class ExplorerAtlasItem extends Item implements GeoItem {
+    private static final RawAnimation OPEN_ANIMATION = RawAnimation.begin().thenPlay("animation.explorer_atlas.open");
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+
     public ExplorerAtlasItem(Properties properties) {
         super(properties);
+        SingletonGeoAnimatable.registerSyncedAnimatable(this);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            private ExplorerAtlasItemRenderer renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) renderer = new ExplorerAtlasItemRenderer();
+                return renderer;
+            }
+        });
+    }
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "AtlasOpen", 0, state ->
+            software.bernie.geckolib.core.object.PlayState.STOP)
+            .triggerableAnim("open", OPEN_ANIMATION));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return cache;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level instanceof ServerLevel serverLevel) {
+            triggerAnim(player, GeoItem.getOrAssignId(stack, serverLevel), "AtlasOpen", "open");
+        }
+        if (level.isClientSide) {
+            WorldsBeyondNetwork.requestAtlas();
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
@@ -21,14 +75,5 @@ public final class ExplorerAtlasItem extends Item {
             tooltip.add(net.minecraft.network.chat.Component.translatable(
                 "item.worldsbeyond.explorer_atlas.tooltip." + line));
         }
-    }
-
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            WorldsBeyondNetwork.requestAtlas();
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }
