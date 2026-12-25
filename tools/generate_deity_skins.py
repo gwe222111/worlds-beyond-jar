@@ -20,6 +20,43 @@ DEITIES = [
     "marduk","ishtar","enki","shamash",
     "maui","pele","tangaroa","tane",
 ]
+# Natural human skin tones; deity palettes below are reserved for garments and regalia.
+HUMAN_SKINS = [0xE8C6A4, 0xD6A27D, 0xB97852, 0x8B573E, 0xF0D8C0, 0xC58B68]
+DIVINE_STYLES = {
+    "zeus": ("crown_beard", "lightning"), "athena": ("crested_helm", "owl"),
+    "ares": ("war_helm", "spear"), "poseidon": ("sea_crown", "trident"),
+    "apollo": ("sun_crown", "sun"), "hephaestus": ("smith_band", "hammer"),
+    "hermes": ("winged_cap", "wing"), "hades": ("underworld_crown", "skull"),
+    "hecate": ("moon_hood", "moon"), "odin": ("one_eye_beard", "rune"),
+    "thor": ("braided_beard", "hammer"), "freya": ("golden_hair", "falcon"),
+    "tyr": ("war_helm", "rune"), "heimdall": ("horned_helm", "rainbow"),
+    "loki": ("horned_helm", "serpent"), "baldr": ("sun_crown", "sun"),
+    "hel": ("split_hood", "underworld"), "ra": ("sun_disc", "sun"),
+    "anubis": ("jackal_mask", "ankh"), "isis": ("vulture_crown", "ankh"),
+    "set": ("desert_crown", "storm"), "horus": ("falcon_crown", "eye"),
+    "thoth": ("moon_hood", "papyrus"), "hathor": ("cow_horns", "sun"),
+    "sobek": ("crocodile_crest", "river"), "amaterasu": ("sun_disc", "sun"),
+    "susanoo": ("samurai_helm", "storm"), "tsukuyomi": ("moon_hood", "moon"),
+    "izanagi": ("ceremonial_crown", "sun"), "izanami": ("ceremonial_hood", "underworld"),
+    "inari": ("fox_ears", "fox"), "raijin": ("storm_crest", "drum"),
+    "fuujin": ("wind_hood", "wind"), "perun": ("braided_beard", "thunder"),
+    "veles": ("horned_helm", "serpent"), "mokosh": ("woven_hood", "spindle"),
+    "svarog": ("smith_band", "sun"), "dazhbog": ("sun_crown", "sun"),
+    "stribog": ("wind_hood", "wind"), "mara": ("winter_hood", "moon"),
+    "yarilo": ("flower_crown", "sun"), "dagda": ("celtic_crown", "club"),
+    "morrigan": ("raven_hood", "raven"), "lugh": ("sun_crown", "spear"),
+    "cernunnos": ("antlers", "stag"), "jade_emperor": ("imperial_crown", "jade"),
+    "nezha": ("flame_topknot", "flame"), "dragon_king": ("dragon_crown", "dragon"),
+    "sun_wukong": ("golden_circlet", "cloud"), "shiva": ("topknot", "third_eye"),
+    "vishnu": ("royal_crown", "chakra"), "durga": ("royal_crown", "lion"),
+    "ganesha": ("elephant_crown", "lotus"), "quetzalcoatl": ("feather_crown", "feather"),
+    "huitzilopochtli": ("war_helm", "sun"), "tezcatlipoca": ("obsidian_mask", "smoke"),
+    "tlaloc": ("rain_mask", "rain"), "marduk": ("horned_helm", "dragon"),
+    "ishtar": ("star_crown", "star"), "enki": ("river_crown", "water"),
+    "shamash": ("sun_disc", "sun"), "maui": ("island_crown", "hook"),
+    "pele": ("flame_topknot", "flame"), "tangaroa": ("sea_crown", "wave"),
+    "tane": ("leaf_crown", "leaf"),
+}
 PALETTES = [
     (0xD6B66C,0x263B68,0xF5E3B0),(0xB8B8C0,0x344D78,0xE7D7A5),(0xA83B32,0x4A2026,0xE9A64C),
     (0x267E9B,0x173B63,0xB5E5E8),(0xE6C45B,0xF4E7B5,0xB65A35),(0x59616B,0x8B3F25,0xE8A34A),
@@ -61,7 +98,9 @@ def png(path, pixels):
     path.write_bytes(data)
 
 def make_skin(index, colors):
-    skin, cloth, accent = colors
+    skin, cloth, accent = HUMAN_SKINS[index % len(HUMAN_SKINS)], colors[1], colors[2]
+    deity = DEITIES[index]
+    head_style, emblem = DIVINE_STYLES[deity]
 
     def shade(color, amount):
         channels = [max(0, min(255, ((color >> shift) & 255) + amount))
@@ -152,6 +191,62 @@ def make_skin(index, colors):
     rect(20, 61, 4, 2, accent)
     rect(4, 32, 4, 4, shadow)
     rect(20, 48, 4, 4, shadow)
+
+    # Myth-specific silhouettes on the outer head layer.
+    dark = shade(cloth, -65)
+    bright = gold_light
+    if head_style in ("crown_beard", "sun_crown", "imperial_crown", "royal_crown",
+                      "golden_circlet", "celtic_crown", "flower_crown", "star_crown", "sun_disc"):
+        rect(40, 0, 8, 2, bright)
+        rect(41, 2, 2, 2, bright); rect(45, 2, 2, 2, bright)
+        rect(43, 1, 2, 4, accent)
+    elif head_style in ("war_helm", "crested_helm", "samurai_helm", "horned_helm",
+                        "dragon_crown", "falcon_crown", "feather_crown"):
+        rect(40, 0, 8, 3, dark); rect(40, 0, 8, 1, bright)
+        rect(42, 1, 4, 2, accent)
+        if head_style in ("horned_helm", "dragon_crown"):
+            rect(39, 0, 2, 4, bright); rect(47, 0, 2, 4, bright)
+        if head_style in ("feather_crown", "falcon_crown"):
+            rect(41, 0, 1, 5, bright); rect(44, 0, 1, 5, bright)
+    elif head_style in ("jackal_mask", "obsidian_mask", "rain_mask"):
+        rect(40, 0, 8, 8, dark); rect(41, 2, 2, 2, bright)
+        rect(45, 2, 2, 2, bright); rect(42, 5, 4, 1, accent)
+        if head_style == "jackal_mask":
+            rect(40, 0, 2, 5, dark); rect(46, 0, 2, 5, dark)
+    elif head_style in ("moon_hood", "split_hood", "winter_hood", "raven_hood",
+                        "wind_hood", "woven_hood", "ceremonial_hood"):
+        rect(40, 0, 8, 8, dark); rect(40, 0, 8, 2, accent)
+        rect(41, 3, 1, 4, cloth); rect(46, 3, 1, 4, cloth)
+    elif head_style in ("fox_ears", "antlers", "cow_horns", "crocodile_crest"):
+        rect(40, 0, 2, 5, bright); rect(46, 0, 2, 5, bright)
+        rect(42, 1, 4, 2, accent)
+    elif head_style in ("topknot", "flame_topknot", "golden_hair"):
+        rect(42, 0, 4, 4, accent); rect(43, 0, 2, 2, bright)
+        rect(40, 3, 2, 5, hair); rect(46, 3, 2, 5, hair)
+    else:
+        rect(40, 0, 8, 2, accent)
+
+    if "beard" in head_style:
+        rect(40, 5, 8, 3, hair)
+        rect(42, 4, 4, 2, shade(hair, 18))
+    if head_style == "one_eye_beard":
+        rect(10, 12, 1, 1, accent)
+    if head_style in ("golden_hair", "split_hood", "raven_hood"):
+        rect(32, 8, 2, 8, accent); rect(38, 8, 2, 8, accent)
+
+    # Distinct divine chest emblems.
+    if emblem in ("lightning", "storm", "thunder"):
+        rect(23, 21, 2, 2, bright); rect(22, 23, 2, 2, bright); rect(23, 25, 2, 2, bright)
+    elif emblem in ("sun", "star", "eye", "third_eye"):
+        rect(22, 22, 4, 1, bright); rect(23, 21, 2, 4, bright); pixel(24, 23, accent)
+    elif emblem in ("trident", "spear", "hammer", "club", "hook"):
+        rect(23, 21, 2, 7, bright); rect(21, 21, 6, 1, bright)
+        if emblem in ("hammer", "club"):
+            rect(21, 21, 6, 2, accent)
+    elif emblem in ("ankh", "rune", "chakra", "lotus", "jade"):
+        rect(22, 21, 4, 1, bright); rect(23, 22, 2, 5, bright); rect(22, 26, 4, 1, accent)
+    else:
+        rect(21, 22, 2, 3, bright); rect(25, 22, 2, 3, bright); rect(23, 24, 2, 3, accent)
 
     # Fine, restrained motifs unique to each deity.
     motif = index % 5
