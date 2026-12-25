@@ -35,6 +35,10 @@ public final class WorldsBeyond {
         if (!player.level().dimension().location().getNamespace().equals(MOD_ID)) return;
         String path = player.level().dimension().location().getPath();
         if (!path.matches("floor_[0-9]+")) return;
+        if (player.tickCount % 20 == 0) {
+            BossArenaSite.discoverNearby(player);
+            AdditionalStorySite.discoverNearby(player);
+        }
         ServerLevel level = player.serverLevel();
         BlockPos center = level.getSharedSpawnPos();
         double minX = center.getX() - FloorBounds.HALF_SIZE + 1;

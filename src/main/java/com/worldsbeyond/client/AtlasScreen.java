@@ -116,15 +116,20 @@ public final class AtlasScreen extends Screen {
         }
         graphics.drawString(font, "Твоя позиция: " + playerX + ", " + playerZ,
             mapX + 8, mapY + mapH - 17, 0xFF49371F, false);
+        graphics.drawString(font, "◆ Арена босса", mapX + 8, mapY + mapH + 3, 0xFFFF5148, false);
+        graphics.drawString(font, "✚ Начало сюжета", mapX + 116, mapY + mapH + 3, 0xFF62B7FF, false);
+        graphics.drawString(font, "Метки открываются при приближении к месту",
+            mapX + 8, mapY + mapH + 15, 0xFFBBBBBB, false);
 
         int panelX = left + 272;
         graphics.drawString(font, "Этажи Атласа", panelX, top + 65, 0xFFE7D8A5, false);
+        graphics.drawString(font, "Найденные места: " + markers.size(), panelX, top + 265, 0xFFE7D8A5, false);
         graphics.drawString(font, "Открыто: " + highestUnlockedFloor + "/100",
             panelX + 142, top + 65, 0xFFB8C7B8, false);
-        graphics.drawString(font, "◆ — выбранный этаж; серые — ещё закрыты",
-            panelX, top + 265, 0xFFBBBBBB, false);
+        graphics.drawString(font, "◆ — выбранный; серые — закрыты",
+            panelX, top + 277, 0xFFBBBBBB, false);
 
-        graphics.drawString(font, "Истории этого этажа", panelX, top + 283, 0xFFE7D8A5, false);
+        graphics.drawString(font, "Истории этого этажа", panelX, top + 290, 0xFFE7D8A5, false);
         int shown = Math.min(3, stories.size());
         for (int i = 0; i < shown; i++) {
             AdditionalStoryCatalog.Story story = stories.get(i);
@@ -136,11 +141,11 @@ public final class AtlasScreen extends Screen {
                 case VERY_HARD -> 0xFFCE66FF;
             };
             graphics.drawString(font, story.title() + " — " + difficultyName(story.difficulty())
-                + " • " + stateName(state), panelX, top + 297 + i * 12, color, false);
+                + " • " + stateName(state), panelX, top + 304 + i * 10, color, false);
         }
         if (stories.size() > shown) {
             graphics.drawString(font, "И ещё " + (stories.size() - shown) + " историй в журнале.",
-                panelX, top + 333, 0xFFBBBBBB, false);
+                panelX, top + 334, 0xFFBBBBBB, false);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
@@ -191,7 +196,7 @@ public final class AtlasScreen extends Screen {
         }
         graphics.fill(x + 5, y + 5, x + w - 5, y + 6, 0x99533E27);
         graphics.drawString(font, "РЕЛЬЕФ МЕСТНОСТИ", x + 9, y + 8, 0xFF49371F, false);
-        graphics.drawString(font, "128 блоков / сектор", x + 9, y + h - 15, 0xFF49371F, false);
+        graphics.drawString(font, "128 × 128 блоков", x + 9, y + h - 15, 0xFF49371F, false);
         graphics.drawString(font, "N", x + w - 19, y + 8, 0xFF49371F, false);
     }
 
@@ -241,16 +246,29 @@ public final class AtlasScreen extends Screen {
     }
 
     private void drawMapMarkers(GuiGraphics graphics, int x, int y, int w, int h) {
-        final double radius = 2048.0D;
+        final double radius = 64.0D;
         for (AtlasDiscovery.Marker marker : markers) {
             double dx = marker.x() - playerX;
             double dz = marker.z() - playerZ;
             if (Math.abs(dx) > radius || Math.abs(dz) > radius) continue;
             int px = x + w / 2 + (int) Math.round((dx / radius) * (w / 2 - 5));
             int pz = y + h / 2 + (int) Math.round((dz / radius) * (h / 2 - 5));
-            int color = marker.kind().equals("MAIN_STORY") ? 0xFF9A2D25
-                : marker.kind().equals("STORY_SITE") ? 0xFF285B9A : 0xFF59442B;
-            graphics.fill(px - 3, pz - 3, px + 4, pz + 4, color);
+            String kind = marker.kind();
+            if (kind.equals("BOSS_ARENA")) {
+                // Red diamond: discovered boss arena.
+                graphics.fill(px - 1, pz - 4, px + 2, pz - 1, 0xFFFF5148);
+                graphics.fill(px - 4, pz - 1, px + 5, pz + 2, 0xFFFF5148);
+                graphics.fill(px - 1, pz + 2, px + 2, pz + 5, 0xFFFF5148);
+                graphics.fill(px - 1, pz - 1, px + 2, pz + 2, 0xFF7A1717);
+            } else if (kind.equals("STORY_SITE")) {
+                // Blue cross: discovered story entrance.
+                graphics.fill(px - 2, pz - 4, px + 3, pz + 5, 0xFF62B7FF);
+                graphics.fill(px - 4, pz - 2, px + 5, pz + 3, 0xFF62B7FF);
+                graphics.fill(px - 1, pz - 1, px + 2, pz + 2, 0xFF173B75);
+            } else {
+                graphics.fill(px - 3, pz - 3, px + 4, pz + 4,
+                    kind.equals("MAIN_STORY") ? 0xFFFFD34F : 0xFF59442B);
+            }
         }
         int cx = x + w / 2;
         int cz = y + h / 2;

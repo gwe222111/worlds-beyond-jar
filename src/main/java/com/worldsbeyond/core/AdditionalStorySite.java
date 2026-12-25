@@ -171,6 +171,27 @@ public final class AdditionalStorySite {
             Blocks.END_ROD.defaultBlockState(), Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState());
     }
 
+    /** Reveal story entrances on each player's map when they explore nearby. */
+    public static void discoverNearby(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        int floor = FloorProgress.get(player);
+        BlockPos playerPos = player.blockPosition();
+        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(floor)) {
+            BlockPos base = findSeededPosition(level, story);
+            if (base == null) continue;
+            BlockPos entrance = base.above();
+            if (entrance.distSqr(playerPos) > 32.0D * 32.0D) continue;
+            boolean added = AtlasDiscovery.discover(player, new AtlasDiscovery.Marker(
+                story.id() + "_site", "Начало истории: " + story.title(), story.floor(),
+                level.dimension().location().toString(), entrance.getX(), entrance.getY(),
+                entrance.getZ(), "STORY_SITE"));
+            if (added) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Атлас обнаружил начало истории «" + story.title() + "». Место отмечено на карте."));
+            }
+        }
+    }
+
     public static boolean visit(ServerPlayer player, BlockPos clicked) {
         int floor = FloorProgress.get(player);
         ServerLevel level = player.serverLevel();

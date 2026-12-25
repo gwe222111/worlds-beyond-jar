@@ -26,6 +26,23 @@ public final class BossArenaSite {
         }
     }
 
+    /** Reveal the boss arena when the player gets close enough to recognize it. */
+    public static void discoverNearby(ServerPlayer player) {
+        int floor = FloorProgress.get(player);
+        BossCatalog.Boss boss = BossCatalog.forFloor(floor).stream().findFirst().orElse(null);
+        if (boss == null) return;
+        BlockPos origin = locate(player.serverLevel(), boss);
+        if (origin == null || origin.distSqr(player.blockPosition()) > 36.0D * 36.0D) return;
+        boolean added = AtlasDiscovery.discover(player, new AtlasDiscovery.Marker(
+            "boss_arena_" + floor, "Арена: " + boss.name(), floor,
+            player.serverLevel().dimension().location().toString(),
+            origin.getX(), origin.getY(), origin.getZ(), "BOSS_ARENA"));
+        if (added) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Атлас обнаружил арену босса: " + boss.name() + ". Она отмечена на карте."));
+        }
+    }
+
     public static boolean visit(ServerPlayer player, BlockPos clicked) {
         int floor = FloorProgress.get(player);
         BossCatalog.Boss boss = BossCatalog.forFloor(floor).stream().findFirst().orElse(null);
