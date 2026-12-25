@@ -217,9 +217,9 @@ public final class DivineSelectionScreen extends Screen {
         ItemStack chest = new ItemStack(Items.LEATHER_CHESTPLATE);
         ItemStack legs = new ItemStack(Items.LEATHER_LEGGINGS);
         ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);
-        DyeableLeatherItem.setColor(chest, look.primaryColor());
-        DyeableLeatherItem.setColor(legs, look.secondaryColor());
-        DyeableLeatherItem.setColor(boots, look.primaryColor());
+        ((DyeableLeatherItem) Items.LEATHER_CHESTPLATE).setColor(chest, look.primaryColor());
+        ((DyeableLeatherItem) Items.LEATHER_LEGGINGS).setColor(legs, look.secondaryColor());
+        ((DyeableLeatherItem) Items.LEATHER_BOOTS).setColor(boots, look.primaryColor());
         stand.setItemSlot(EquipmentSlot.HEAD, helmet);
         stand.setItemSlot(EquipmentSlot.CHEST, chest);
         stand.setItemSlot(EquipmentSlot.LEGS, legs);
@@ -235,7 +235,7 @@ public final class DivineSelectionScreen extends Screen {
     /** Per-deity silhouette, palette and held relic. All previews remain client-only. */
     private record DeityLook(int primaryColor, int secondaryColor, Item headgear,
                              Item relic, Item offhand,
-                             net.minecraft.world.entity.decoration.ArmorStand.Rotations leftArmPose,
+                             net.minecraft.core.Rotations leftArmPose,
                              net.minecraft.world.entity.decoration.ArmorStand.Rotations rightArmPose,
                              net.minecraft.world.entity.decoration.ArmorStand.Rotations headPose) {
         static DeityLook forDeity(String id, DivineCatalog.Pantheon pantheon) {
