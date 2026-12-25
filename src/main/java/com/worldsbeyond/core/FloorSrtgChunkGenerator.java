@@ -130,7 +130,16 @@ public class FloorSrtgChunkGenerator extends ChunkGenerator {
     private final Set<PlacedFeature> failedModFeatures = ConcurrentHashMap.newKeySet();
 
     private static final Set<GenerationStep.Decoration> MOD_FEATURE_STEPS =
-        EnumSet.of(GenerationStep.Decoration.UNDERGROUND_ORES);
+        EnumSet.of(
+            GenerationStep.Decoration.LAKES,
+            GenerationStep.Decoration.LOCAL_MODIFICATIONS,
+            GenerationStep.Decoration.UNDERGROUND_STRUCTURES,
+            GenerationStep.Decoration.SURFACE_STRUCTURES,
+            GenerationStep.Decoration.UNDERGROUND_ORES,
+            GenerationStep.Decoration.UNDERGROUND_DECORATION,
+            GenerationStep.Decoration.FLUID_SPRINGS,
+            GenerationStep.Decoration.VEGETAL_DECORATION
+        );
     private static final Set<String> NON_MOD_FEATURE_NAMESPACES =
         Set.of("minecraft", "terraintool", WorldsBeyond.MOD_ID);
 
