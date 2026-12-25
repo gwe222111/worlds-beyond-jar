@@ -1,33 +1,36 @@
-# SRTG multi-dimension integration notes
+# SRTG integration for 100 Worlds Beyond floors
 
-## Verified behavior in SRTG 1.0.2 (Forge 1.20.1)
+## Why the stock Java wrapper is not used
 
-The current SRTG implementation is not dimension-isolated:
+SRTG 1.0.2's Java-side `TerrainWorld` keeps one static `current` world and one save-wide `terraintool/world.json`. Its cache key is based on seed and dimension height, not on the dimension key, and the settings argument is not part of that cache key. Its biome source also consults the global current world.
 
-- `TerrainWorld` has one static `current` instance.
-- `TerrainWorld.get(seed, minY, height, settings)` reuses that instance when seed and height match; the `settings` argument is not part of its cache key.
-- The world definition is persisted at one save-wide path: `<save>/terraintool/world.json`.
-- Once that file exists, `TerrainWorld.definition(...)` reads it and does not apply the dimension's `ContinentsSettings`.
-- `ContinentsBiomeSource` also asks the global `TerrainWorld.current()` for biome lookups.
+That wrapper is unsuitable for 100 dimensions with independent profiles. Worlds Beyond therefore uses SRTG's public native-handle API directly instead of routing the campaign dimensions through `TerrainWorld.current()`.
 
-With 100 dimensions using the same world seed and height, copying the first dimension JSON 100 times is therefore unsafe. It can reuse a previous floor's profile or reopen the one save-wide profile for every floor.
+## Current implementation
 
-## Required upstream/fork changes
+- `FloorSrtgContext` opens one native SRTG handle for each floor, world seed and dimension height. Each floor seed is derived deterministically from the save seed.
+- A floor's complete SRTG definition is saved independently at `<save>/worldsbeyond/terrain/floor_N.json`. Existing definitions are reused, so a later mod update does not silently rewrite a floor that has already generated.
+- `FloorSrtgChunkGenerator` and `FloorSrtgBiomeSource` carry the same floor number and use the matching context for chunk terrain, 3D biomes, height queries, spawn position and structure marks.
+- Native structure data is restored for block entities (including container/sign data) and safe non-hostile entities. Unsafe entity and block-entity types are rejected.
+- `FloorSrtgFauna` reads each continent's native fauna table and supplies the corresponding animal spawn lists. Vanilla hostile mob spawning remains available.
+- The generator runs registered third-party features only in the underground-ore decoration step. SRTG's own terrain, vegetation and structures already arrive in the native chunk data, so its ordinary feature pass is not duplicated.
+- Native contexts are cached while in use. An idle handle may be closed after five minutes without active native calls; the saved JSON is reopened on the next visit. Active calls prevent eviction. Closing a context also drops its per-thread direct buffers and fauna caches.
+- Floor 1 has a checked-in dimension definition. The Gradle `generateFloorDimensions` task adds matching definitions for floors 2–100 during resource processing. Each generated definition contains its own floor id.
 
-A safe implementation needs all of the following, not just a larger cache:
+## Terrain parameters
 
-1. Give each SRTG generator/biome source a stable dimension profile key (the dimension resource location).
-2. Keep independent native terrain handles keyed by that profile key, with safe lifecycle and concurrency handling.
-3. Persist definitions separately, e.g. `<save>/terraintool/dimensions/<namespace>/<path>.json`.
-4. Route chunk generation, biome lookup, spawn lookup, and structure lookup through the matching dimension context. Do not rely on a single global `current()`.
-5. Add regression tests that generate chunks in alternating dimensions and verify that each profile remains stable after switching between dimensions and restarting the server.
+SRTG's 1.20.1 overworld dimension type uses minimum Y -64 and height 1088. Worlds Beyond reuses that dimension type for its campaign floors. Region weights are selected by floor zone and receive deterministic per-floor variation. The seed and profile for the same floor remain stable in the same save.
 
-## Campaign profile data
+## Verification status
 
-`FloorTerrainProfiles` defines the intended continent-region weights for all ten floor zones. Floors in a zone share its landform family, but each floor receives a deterministic regional weight variation so neighboring floors do not have identical continent mixes. The floor seed and weights are reproducible for the same save and floor. These profiles are preparatory data only and are intentionally not connected to the dimension JSONs until the SRTG isolation work is implemented and tested.
+GitHub Actions has successfully compiled and packaged:
+- the isolated per-floor native generator and separate floor dimension definitions;
+- idle-context cleanup and the per-floor save files;
+- the SRTG fauna integration;
+- the third-party underground-ore placement pass.
 
-SRTG's current 1.20.1 source was inspected at:
-- `dev.terraintool.world.TerrainWorld`
-- `dev.terraintool.world.ContinentsChunkGenerator`
-- `dev.terraintool.world.ContinentsBiomeSource`
-- `dev.terraintool.world.KeptDefinition`
+These checks verify compilation, resource processing and JAR packaging. They do **not** substitute for launching Minecraft and generating a real test world. Runtime smoke testing is still required for dimension loading, chunk generation, alternating between floors, fauna, block-entity contents, and saved-profile reopening after a restart.
+
+## Known integration boundary
+
+At present, the custom generator intentionally omits vanilla decoration and the automatic structure-set placement pass. SRTG's own native vegetation and structures are included; foreign underground-ore features are restored separately. Other third-party decoration categories and modded structure sets need their own compatibility pass before claiming full compatibility with every installed world-generation mod.
