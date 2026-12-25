@@ -9,12 +9,16 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.terraintool.world.SeededRandomState;
+import dev.terraintool.mixin.ChunkGeneratorAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +46,7 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.biome.FeatureSorter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -57,15 +62,18 @@ import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -115,6 +123,13 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
     private final int floor;
     private final FloorSrtgBiomeSource floorBiomeSource;
     private volatile FloorSrtgContext activeContext;
+    private volatile BitSet[] modFeatures;
+    private final Set<PlacedFeature> failedModFeatures = ConcurrentHashMap.newKeySet();
+
+    private static final Set<GenerationStep.Decoration> MOD_FEATURE_STEPS =
+        EnumSet.of(GenerationStep.Decoration.UNDERGROUND_ORES);
+    private static final Set<String> NON_MOD_FEATURE_NAMESPACES =
+        Set.of("minecraft", "terraintool", WorldsBeyond.MOD_ID);
 
     public FloorSrtgChunkGenerator(BiomeSource biomeSource, int floor) {
         super(biomeSource);
@@ -263,8 +278,130 @@ public final class FloorSrtgChunkGenerator extends ChunkGenerator {
     public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState random, ChunkAccess chunk) {
     }
 
+    /**
+     * Place third-party underground ores using vanilla's per-feature seed order.
+     * SRTG already includes its own ores, trees, plants and structures in its
+     * native chunk output, so only foreign underground-ore features are run.
+     */
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structures) {
+        BitSet[] features = modFeatures(level);
+        boolean any = false;
+        for (BitSet step : features) {
+            if (!step.isEmpty()) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) {
+            return;
+        }
+
+        ChunkPos pos = chunk.getPos();
+        SectionPos section = SectionPos.of(pos, level.getMinSection());
+        BlockPos origin = section.origin();
+        Set<Holder<Biome>> biomes = biomesAround(level, section);
+        WorldgenRandom random = new WorldgenRandom(
+            new XoroshiroRandomSource(RandomSupport.generateUniqueSeed()));
+        long decorationSeed = random.setDecorationSeed(
+            level.getSeed(), origin.getX(), origin.getZ());
+
+        for (int step = 0; step < features.length; step++) {
+            if (!features[step].isEmpty()) {
+                placeModFeatures(level, step, features[step], biomes, random,
+                    decorationSeed, origin);
+            }
+        }
+        level.setCurrentlyGenerating(null);
+    }
+
+    private BitSet[] modFeatures(WorldGenLevel level) {
+        BitSet[] current = modFeatures;
+        if (current == null) {
+            synchronized (this) {
+                current = modFeatures;
+                if (current == null) {
+                    current = findModFeatures(level);
+                    modFeatures = current;
+                }
+            }
+        }
+        return current;
+    }
+
+    /** Find only registered foreign features in the underground-ore decoration step. */
+    private BitSet[] findModFeatures(WorldGenLevel level) {
+        Registry<PlacedFeature> registry =
+            level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
+        List<FeatureSorter.StepFeatureData> steps =
+            ((ChunkGeneratorAccess) this).terraintool$featuresPerStep().get();
+        GenerationStep.Decoration[] decorations = GenerationStep.Decoration.values();
+        BitSet[] result = new BitSet[Math.min(steps.size(), decorations.length)];
+        for (int step = 0; step < result.length; step++) {
+            result[step] = new BitSet();
+            if (!MOD_FEATURE_STEPS.contains(decorations[step])) {
+                continue;
+            }
+            List<PlacedFeature> ordered = steps.get(step).features();
+            for (int index = 0; index < ordered.size(); index++) {
+                ResourceLocation id = registry.getKey(ordered.get(index));
+                if (id != null && !NON_MOD_FEATURE_NAMESPACES.contains(id.getNamespace())) {
+                    result[step].set(index);
+                }
+            }
+        }
+        return result;
+    }
+
+    private Set<Holder<Biome>> biomesAround(WorldGenLevel level, SectionPos section) {
+        Set<Holder<Biome>> found = new HashSet<>();
+        ChunkPos.rangeClosed(section.chunk(), 1).forEach(pos -> {
+            for (LevelChunkSection chunkSection : level.getChunk(pos.x, pos.z).getSections()) {
+                chunkSection.getBiomes().getAll(found::add);
+            }
+        });
+        found.retainAll(biomeSource.possibleBiomes());
+        return found;
+    }
+
+    private void placeModFeatures(WorldGenLevel level, int step, BitSet candidates,
+            Set<Holder<Biome>> biomes, WorldgenRandom random, long decorationSeed,
+            BlockPos origin) {
+        FeatureSorter.StepFeatureData data =
+            ((ChunkGeneratorAccess) this).terraintool$featuresPerStep().get().get(step);
+        BitSet applicable = new BitSet();
+        for (Holder<Biome> biome : biomes) {
+            List<HolderSet<PlacedFeature>> placed = biome.value().getGenerationSettings().features();
+            if (step < placed.size()) {
+                for (Holder<PlacedFeature> holder : placed.get(step)) {
+                    int index = data.indexMapping().applyAsInt(holder.value());
+                    if (index >= 0 && candidates.get(index)) {
+                        applicable.set(index);
+                    }
+                }
+            }
+        }
+
+        Registry<PlacedFeature> registry =
+            level.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
+        for (int index = applicable.nextSetBit(0); index >= 0;
+                index = applicable.nextSetBit(index + 1)) {
+            PlacedFeature feature = data.features().get(index);
+            if (failedModFeatures.contains(feature)) {
+                continue;
+            }
+            random.setFeatureSeed(decorationSeed, index, step);
+            level.setCurrentlyGenerating(() -> registry.getResourceKey(feature)
+                .map(Object::toString).orElseGet(feature::toString));
+            try {
+                feature.placeWithBiomeCheck(level, this, random, origin);
+            } catch (RuntimeException e) {
+                if (failedModFeatures.add(feature)) {
+                    LOGGER.warn("Third-party underground feature {} failed on floor {} and will be skipped",
+                        registry.getKey(feature), floor, e);
+                }
+            }
+        }
     }
 
     @Override
