@@ -72,5 +72,8 @@
   "item.worldsbeyond.explorer_atlas.tooltip.3": "Используй Атлас, чтобы следить за исследованием и прогрессом.",
   "item.worldsbeyond.round_table_talent_book.tooltip.1": "Книга боевой школы Рыцарей Круглого стола.",
   "item.worldsbeyond.round_table_talent_book.tooltip.2": "Открывает специализацию владения длинным мечом и боя со щитом.",
-  "item.worldsbeyond.round_table_talent_book.tooltip.3": "Требование: завершить соответствующую историю и иметь ранг заданий D."
+  "item.worldsbeyond.round_table_talent_book.tooltip.3": "Требование: завершить соответствующую историю и иметь ранг заданий D.",
+  "item.worldsbeyond.zeus_relic": "Знак небесного грома",
+  "item.worldsbeyond.athena_relic": "Эгида мудрости",
+  "item.worldsbeyond.ares_relic": "Печать войны"
 }
