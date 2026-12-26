@@ -1013,10 +1013,13 @@ public final class AtlasScreen extends Screen {
         for (AtlasDiscovery.Marker marker : markers) {
             int px = centerX + (int) Math.round((marker.x() - playerX) * pixelsPerBlockX);
             int py = centerY + (int) Math.round((marker.z() - playerZ) * pixelsPerBlockZ);
+            // The Antique Atlas tile grid is anchored at inner + 116 px, not
+            // at the viewport midpoint. Use the same pivot as its rendered map
+            // and markerAt() so pins remain glued to their underlying map tiles.
             double screenX = antiqueAtlas
-                ? mapCenterX + (px - mapCenterX + antiqueMapPanX) * antiqueMapZoom : px;
+                ? centerX + (px - centerX + antiqueMapPanX) * antiqueMapZoom : px;
             double screenY = antiqueAtlas
-                ? mapCenterY + (py - mapCenterY + antiqueMapPanY) * antiqueMapZoom : py;
+                ? centerY + (py - centerY + antiqueMapPanY) * antiqueMapZoom : py;
             if (screenX < innerX || screenX >= innerX + innerW
                 || screenY < innerY || screenY >= innerY + innerH) continue;
             boolean selected = marker.id().equals(selectedMarkerId);
