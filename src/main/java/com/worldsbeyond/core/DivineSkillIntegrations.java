@@ -63,7 +63,7 @@ public final class DivineSkillIntegrations {
             if (!(entity instanceof ServerPlayer player)
                 || !DivineSkillTree.hasNode(player, "arcane_resonance")) return;
             long last = player.getPersistentData().getLong(ARS_RESONANCE_KEY);
-            if (player.tickCount - last < 200) return;
+            if (last != 0L && player.tickCount - last < 200) return;
             player.getPersistentData().putLong(ARS_RESONANCE_KEY, player.tickCount);
             // A successful Ars Nouveau cast feeds the patron's arcane ward.
             boolean mastery = DivineSkillTree.hasNode(player, "arcane_mastery");
