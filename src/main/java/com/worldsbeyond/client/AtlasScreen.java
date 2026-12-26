@@ -73,22 +73,20 @@ public final class AtlasScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("›"),
             button -> WorldsBeyondNetwork.requestAtlasFloor(Math.min(highestUnlockedFloor, floor + 1)))
             .bounds(left + 36, top + 8, 24, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Бож. путь"),
-            button -> DivineClientScreens.openSelection())
-            .bounds(left + 265, top + 8, 70, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Книги"),
-            button -> TalentBookScreen.open())
-            .bounds(left + 337, top + 8, 54, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Журнал"),
-            button -> StoryJournalScreen.open(floor, stories, storyStates))
-            .bounds(left + 393, top + 8, 58, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Инв."),
+        // Physical index ribbons along the outer page edge. Each bookmark opens its own section.
+        addBookmark("КАРТА", left + 505, top + 48, 0xFF477A65,
+            button -> { /* The map is the current page. */ });
+        addBookmark("БОГ", left + 505, top + 91, 0xFF7652A0,
+            button -> DivineClientScreens.openSelection());
+        addBookmark("КНИГИ", left + 505, top + 134, 0xFF9A713B,
+            button -> TalentBookScreen.open());
+        addBookmark("ИСТ.", left + 505, top + 177, 0xFF9A4E48,
+            button -> StoryJournalScreen.open(floor, stories, storyStates));
+        addBookmark("ИНВ.", left + 505, top + 220, 0xFF477D91,
             button -> {
-                if (minecraft != null && minecraft.player != null) {
+                if (minecraft != null && minecraft.player != null)
                     AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
-                }
-            })
-            .bounds(left + 453, top + 8, 55, 20).build());
+            });
 
         // Ten-by-ten floor index. Locked floors are visible as silhouettes but cannot be opened.
         int panelX = left + 272;
@@ -104,6 +102,13 @@ public final class AtlasScreen extends Screen {
             button.active = number <= highestUnlockedFloor;
             addRenderableWidget(button);
         }
+    }
+
+    private void addBookmark(String label, int x, int y, int color,
+                             java.util.function.Consumer<Button> action) {
+        Button bookmark = Button.builder(Component.literal(label), action)
+            .bounds(x, y, 48, 24).build();
+        addRenderableWidget(bookmark);
     }
 
     @Override
@@ -122,6 +127,7 @@ public final class AtlasScreen extends Screen {
         graphics.fill(left + 254, top + 7, left + 266, top + 333, 0xFF8C633B);
         graphics.fill(left + 257, top + 7, left + 263, top + 333, 0xFF6D482B);
         graphics.fill(left + 258, top + 10, left + 262, top + 330, 0xFFB58B55);
+        drawPageWear(graphics, left, top);
         // Page ruling and engraved corner ornaments make both halves read as paper pages.
         for (int line = 0; line < 5; line++) {
             int yy = top + 42 + line * 5;
@@ -137,6 +143,15 @@ public final class AtlasScreen extends Screen {
         graphics.fill(left + 498, top + 326, left + 508, top + 328, 0xFF9B7748);
         graphics.fill(left + 506, top + 318, left + 508, top + 328, 0xFF9B7748);
         graphics.fill(left + 14, top + 33, left + 506, top + 34, 0xFF9A7546);
+        // Cloth ribbons emerge from the fore-edge; the raised colored ends sit beneath their controls.
+        int[] bookmarkColors = {0xFF477A65, 0xFF7652A0, 0xFF9A713B, 0xFF9A4E48, 0xFF477D91};
+        for (int i = 0; i < bookmarkColors.length; i++) {
+            int by = top + 51 + i * 43;
+            graphics.fill(left + 512, by + 3, left + 536, by + 23, 0xFF4A3424);
+            graphics.fill(left + 511, by + 1, left + 534, by + 21, bookmarkColors[i]);
+            graphics.fill(left + 511, by + 1, left + 515, by + 21, 0x66FFFFFF);
+            graphics.fill(left + 531, by + 17, left + 534, by + 21, 0xFF302016);
+        }
         graphics.drawCenteredString(font, title, width / 2, top + 13, 0xFF51371F);
         // Render the actual GeckoLib-backed Explorer Atlas item in the GUI header.
         if (minecraft != null && minecraft.player != null) {
@@ -211,6 +226,49 @@ public final class AtlasScreen extends Screen {
                 panelX, top + 334, 0xFFBBBBBB, false);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    /**
+     * Ages the paper progressively with the floor number. The wear is deterministic,
+     * so stains, foxing and torn edges do not flicker between frames.
+     */
+    private void drawPageWear(GuiGraphics graphics, int left, int top) {
+        int age = Math.max(0, Math.min(100, floor - 1));
+        if (age == 0) return;
+        Random wear = new Random(0x41A71A5L + age * 7919L);
+        int marks = 3 + age / 2;
+        int stainAlpha = Math.min(92, 12 + age * 3 / 4);
+        int stain = (stainAlpha << 24) | 0x76512B;
+        for (int i = 0; i < marks; i++) {
+            boolean rightPage = wear.nextBoolean();
+            int pageLeft = rightPage ? left + 266 : left + 10;
+            int x = pageLeft + 8 + wear.nextInt(228);
+            int y = top + 18 + wear.nextInt(296);
+            int radius = 2 + wear.nextInt(3 + age / 18);
+            graphics.fill(x, y, Math.min(pageLeft + 238, x + radius * 2),
+                Math.min(top + 330, y + radius), stain);
+            if (age > 24 && i % 3 == 0) {
+                graphics.fill(x + 2, y + radius, Math.min(pageLeft + 238, x + radius * 2),
+                    Math.min(top + 330, y + radius + 2), 0x3370442A);
+            }
+        }
+        // Increasingly softened and chipped outer paper edges.
+        int chips = age / 5;
+        for (int i = 0; i < chips; i++) {
+            int y = top + 18 + wear.nextInt(294);
+            int width = 1 + wear.nextInt(1 + age / 22);
+            graphics.fill(left + 7, y, left + 7 + width, y + 1 + wear.nextInt(2), 0xFFB88A4E);
+            graphics.fill(left + 513 - width, y, left + 513, y + 1 + wear.nextInt(2), 0xFFB88A4E);
+        }
+        if (age > 15) {
+            int fold = Math.min(9, 1 + age / 12);
+            graphics.fill(left + 10, top + 10, left + 10 + fold, top + 11, 0x55714B2D);
+            graphics.fill(left + 510 - fold, top + 329, left + 510, top + 330, 0x66714B2D);
+        }
+        if (age > 45) {
+            graphics.fill(left + 8, top + 7, left + 28, top + 9, 0x66714B2D);
+            graphics.fill(left + 492, top + 331, left + 512, top + 333, 0x66714B2D);
+        }
     }
 
     /** Draws sampled Minecraft terrain. Unexplored cells remain hidden. */
