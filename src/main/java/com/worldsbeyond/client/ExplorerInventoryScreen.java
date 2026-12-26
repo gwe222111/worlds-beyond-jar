@@ -36,28 +36,63 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         int x = leftPos;
         int y = topPos;
 
-        // A compact, open atlas page sized to the vanilla inventory menu.
-        g.fill(x - 5, y - 5, x + BOOK_WIDTH + 5, y + BOOK_HEIGHT + 5, 0xFF21140D);
-        g.fill(x - 3, y - 3, x + BOOK_WIDTH + 3, y + BOOK_HEIGHT + 3, 0xFFB88A4E);
-        g.fill(x, y, x + BOOK_WIDTH, y + BOOK_HEIGHT, 0xFFE7D6AD);
-        g.fill(x + 2, y + 2, x + BOOK_WIDTH - 2, y + BOOK_HEIGHT - 2, 0xFFF0E2BE);
+        // Two aged parchment leaves inside a dark leather binding.
+        g.fill(x - 9, y - 8, x + BOOK_WIDTH + 9, y + BOOK_HEIGHT + 8, 0xFF160E09);
+        g.fill(x - 7, y - 6, x + BOOK_WIDTH + 7, y + BOOK_HEIGHT + 6, 0xFF49301C);
+        g.fill(x - 4, y - 4, x + BOOK_WIDTH + 4, y + BOOK_HEIGHT + 4, 0xFFB88A4E);
+        g.fill(x, y, x + BOOK_WIDTH, y + BOOK_HEIGHT, 0xFFE6D2A7);
+        g.fill(x + 3, y + 3, x + 86, y + BOOK_HEIGHT - 3, 0xFFF0E2C2);
+        g.fill(x + 90, y + 3, x + BOOK_WIDTH - 3, y + BOOK_HEIGHT - 3, 0xFFF0E2C2);
 
-        // Aged paper texture, thin engraved frame and corner ornaments.
+        // Gutter, stitched edge and page layers.
+        g.fill(x + 85, y + 2, x + 91, y + BOOK_HEIGHT - 2, 0xFF8A6038);
+        g.fill(x + 87, y + 3, x + 89, y + BOOK_HEIGHT - 3, 0xFF5B3A22);
+        for (int i = 0; i < 4; i++) {
+            g.fill(x + 2, y + 18 + i * 3, x + 4, y + 19 + i * 3, 0x887B5A35);
+            g.fill(x + BOOK_WIDTH - 4, y + 18 + i * 3,
+                x + BOOK_WIDTH - 2, y + 19 + i * 3, 0x887B5A35);
+        }
+
+        // Fine double-line frame and restrained corner filigree.
         g.fill(x + 5, y + 5, x + BOOK_WIDTH - 5, y + 6, 0xFF9A7546);
         g.fill(x + 5, y + BOOK_HEIGHT - 6, x + BOOK_WIDTH - 5, y + BOOK_HEIGHT - 5, 0xFF9A7546);
         g.fill(x + 5, y + 5, x + 6, y + BOOK_HEIGHT - 5, 0xFF9A7546);
         g.fill(x + BOOK_WIDTH - 6, y + 5, x + BOOK_WIDTH - 5, y + BOOK_HEIGHT - 5, 0xFF9A7546);
+        g.fill(x + 8, y + 9, x + 20, y + 10, 0xFFB08A50);
+        g.fill(x + 8, y + 9, x + 9, y + 21, 0xFFB08A50);
+        g.fill(x + BOOK_WIDTH - 20, y + 9, x + BOOK_WIDTH - 8, y + 10, 0xFFB08A50);
+        g.fill(x + BOOK_WIDTH - 9, y + 9, x + BOOK_WIDTH - 8, y + 21, 0xFFB08A50);
 
-        // Subtle section panels behind the unchanged vanilla slot layout.
-        panel(g, x + 7, y + 7, x + 88, y + 80);
-        panel(g, x + 91, y + 7, x + 169, y + 80);
-        panel(g, x + 7, y + 82, x + 169, y + 161);
+        // Recessed wells follow the vanilla InventoryMenu slot coordinates exactly.
+        // Equipment and offhand on the left leaf.
+        slotWell(g, x + 7, y + 7);
+        slotWell(g, x + 7, y + 25);
+        slotWell(g, x + 7, y + 43);
+        slotWell(g, x + 7, y + 61);
+        slotWell(g, x + 76, y + 61);
 
-        // Brass corner studs.
+        // Crafting grid and result on the right leaf.
+        slotWell(g, x + 97, y + 17);
+        slotWell(g, x + 115, y + 17);
+        slotWell(g, x + 97, y + 35);
+        slotWell(g, x + 115, y + 35);
+        slotWell(g, x + 153, y + 26);
+
+        // Main inventory and hotbar, with the original slot hitboxes untouched.
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                slotWell(g, x + 7 + col * 18, y + 83 + row * 18);
+            }
+            slotWell(g, x + 7 + col * 18, y + 141);
+        }
+
+        // Brass rivets and a tiny page-number cartouche.
         rivet(g, x + 2, y + 2);
         rivet(g, x + BOOK_WIDTH - 6, y + 2);
         rivet(g, x + 2, y + BOOK_HEIGHT - 6);
         rivet(g, x + BOOK_WIDTH - 6, y + BOOK_HEIGHT - 6);
+        g.fill(x + 69, y + 155, x + 107, y + 162, 0xFF9A7546);
+        g.fill(x + 70, y + 156, x + 106, y + 161, 0xFFEAD9B4);
 
         if (minecraft != null && minecraft.player != null) {
             InventoryScreen.renderEntityInInventoryFollowsMouse(
@@ -69,17 +104,20 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         }
     }
 
-    @Override
-    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, "АТЛАС ИСКАТЕЛЯ", 8, 3, 0xFF51371F, false);
-        g.drawString(font, "СНАРЯЖЕНИЕ", 8, 72, 0xFF6A4A2A, false);
-        g.drawString(font, "СОБРАННОЕ", 96, 72, 0xFF51371F, false);
+    private static void slotWell(GuiGraphics g, int x, int y) {
+        g.fill(x, y, x + 18, y + 18, 0xFF8A633C);
+        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFFB89560);
+        g.fill(x + 2, y + 2, x + 16, y + 16, 0xFFE2CFA5);
+        g.fill(x + 2, y + 2, x + 16, y + 3, 0x66FFFFFF);
+        g.fill(x + 2, y + 2, x + 3, y + 16, 0x66FFFFFF);
     }
 
-    private static void panel(GuiGraphics g, int x1, int y1, int x2, int y2) {
-        g.fill(x1, y1, x2, y2, 0xFF9A7546);
-        g.fill(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0xFFCFB783);
-        g.fill(x1 + 2, y1 + 2, x2 - 2, y2 - 2, 0xFFE4D1A5);
+    @Override
+    protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
+        g.drawString(font, "СНАРЯЖЕНИЕ", 8, 72, 0xFF6A4A2A, false);
+        g.drawString(font, "РЕМЕСЛО", 98, 7, 0xFF6A4A2A, false);
+        g.drawString(font, "РЮКЗАК", 8, 74, 0xFF51371F, false);
+        g.drawString(font, "100 FLOORS • АТЛАС", 43, 155, 0xFF6A4A2A, false);
     }
 
     private static void rivet(GuiGraphics g, int x, int y) {
