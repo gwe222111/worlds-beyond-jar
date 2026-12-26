@@ -276,6 +276,28 @@ public final class AtlasScreen extends Screen {
      * instead draws a large open book and animates the cover/page around the spine.
      * The atlas contents are revealed after the transition completes.
      */
+    private ItemStack getHeldAtlasStack() {
+        if (minecraft == null || minecraft.player == null) return ItemStack.EMPTY;
+        ItemStack main = minecraft.player.getMainHandItem();
+        if (main.getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem) return main;
+        ItemStack off = minecraft.player.getOffhandItem();
+        return off.getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem ? off : ItemStack.EMPTY;
+    }
+
+    /** Render the real GeckoLib atlas item at book scale instead of a flat placeholder. */
+    private void renderAtlasModel(GuiGraphics graphics, int centerX, int centerY,
+                                  float scale, float rotation, float yOffset) {
+        ItemStack atlas = getHeldAtlasStack();
+        if (atlas.isEmpty()) return;
+        graphics.pose().pushPose();
+        graphics.pose().translate(centerX, centerY + yOffset, 220.0F);
+        graphics.pose().mulPose(Axis.ZP.rotationDegrees(rotation));
+        graphics.pose().scale(scale, scale, scale);
+        graphics.pose().translate(-8.0F, -8.0F, 0.0F);
+        graphics.renderItem(atlas, 0, 0);
+        graphics.pose().popPose();
+    }
+
     private boolean renderBookTransition(GuiGraphics graphics) {
         if (minecraft == null || minecraft.player == null || transitionAnimation == null) return false;
         if (closing) return renderBookClosing(graphics);
@@ -301,16 +323,7 @@ public final class AtlasScreen extends Screen {
             graphics.pose().scale(scale, scale, 1.0F);
             graphics.pose().translate(-cx, -cy, 0.0F);
 
-            int bookLeft = cx - 82;
-            int bookRight = cx + 82;
-            int bookTop = cy - 54;
-            int bookBottom = cy + 54;
-            graphics.fill(bookLeft - 7, bookTop - 7, bookRight + 7, bookBottom + 8, 0xFF21150F);
-            graphics.fill(bookLeft - 4, bookTop - 4, bookRight + 4, bookBottom + 5, 0xFF704426);
-            graphics.fill(bookLeft, bookTop, bookRight, bookBottom, 0xFF80502D);
-            graphics.fill(bookLeft + 6, bookTop + 6, bookRight - 6, bookBottom - 6, 0xFF9B6A3C);
-            graphics.fill(cx - 2, bookTop + 3, cx + 3, bookBottom - 3, 0xFF4C2E1C);
-            graphics.fill(bookLeft + 12, cy - 2, bookRight - 12, cy + 2, 0xFFD8B66D);
+            renderAtlasModel(graphics, cx, cy, 6.8F * scale, 10.0F * (1.0F - lift), 0.0F);
 
             // A simplified first-person sleeve and hand wrap around the lower fore-edge.
             int handAlpha = Math.round(lift * 255.0F);
@@ -938,21 +951,9 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx + 75, handY + 1, cx + 94, handY + 10, skin);
             graphics.pose().popPose();
         } else {
-            float scale = 0.90F - lower * 0.48F;
-            float bookY = cy + 8.0F + lower * 185.0F;
-            float tilt = -3.0F - lower * 9.0F;
-            graphics.pose().pushPose();
-            graphics.pose().translate(cx, bookY, 180.0F);
-            graphics.pose().mulPose(Axis.ZP.rotationDegrees(tilt));
-            graphics.pose().scale(scale, scale, 1.0F);
-            graphics.pose().translate(-cx, -cy, 0.0F);
-            int left = cx - 82, right = cx + 82, top = cy - 54, bottom = cy + 54;
-            graphics.fill(left - 8, top - 8, right + 8, bottom + 9, 0xFF21150F);
-            graphics.fill(left - 5, top - 5, right + 5, bottom + 6, 0xFF704426);
-            graphics.fill(left, top, right, bottom, 0xFF80502D);
-            graphics.fill(left + 6, top + 6, right - 6, bottom - 6, 0xFF9B6A3C);
-            graphics.fill(cx - 3, top + 3, cx + 4, bottom - 3, 0xFF4C2E1C);
-            graphics.fill(left + 12, cy - 2, right - 12, cy + 2, 0xFFD8B66D);
+            float scale = 6.2F - lower * 2.8F;
+            float bookY = lower * 185.0F;
+            renderAtlasModel(graphics, cx, cy, scale, -3.0F - lower * 9.0F, bookY);
             int alpha = Math.round((1.0F - lower) * 255.0F);
             int skin = (alpha << 24) | 0x00C58A62;
             int sleeve = (alpha << 24) | 0x003D5360;
