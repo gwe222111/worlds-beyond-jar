@@ -868,7 +868,7 @@ public final class AtlasScreen extends Screen {
      */
     private boolean renderBookClosing(GuiGraphics graphics) {
         long elapsed = Util.getMillis() - transitionStartedAt;
-        float progress = Math.min(1.0F, Math.max(0.0F, elapsed / 920.0F));
+        float progress = Math.min(1.0F, Math.max(0.0F, elapsed / 1180.0F));
         if (progress >= 1.0F) {
             closing = false;
             if (minecraft != null) minecraft.setScreen(null);
@@ -877,57 +877,102 @@ public final class AtlasScreen extends Screen {
 
         int cx = width / 2;
         int cy = height / 2;
-        graphics.fill(0, 0, width, height, 0x66090000);
-        float closePhase = Math.min(1.0F, progress / 0.58F);
-        float lowerPhase = Math.max(0.0F, (progress - 0.58F) / 0.42F);
-        float closeEase = closePhase * closePhase * (3.0F - 2.0F * closePhase);
-        float lowerEase = lowerPhase * lowerPhase * (3.0F - 2.0F * lowerPhase);
+        float settle = smoothStep(0.0F, 0.18F, progress);
+        float cover = smoothStep(0.16F, 0.66F, progress);
+        float pickup = smoothStep(0.57F, 0.78F, progress);
+        float lower = smoothStep(0.76F, 1.0F, progress);
+        float pageFlutter = (float)Math.sin(progress * Math.PI * 11.0F) * (1.0F - cover) * 5.0F;
 
-        if (progress < 0.58F) {
-            float halfWidth = 178.0F * (1.0F - closeEase * 0.48F);
-            float halfHeight = 116.0F;
-            graphics.fill(Math.round(cx - halfWidth - 8), Math.round(cy - halfHeight - 8),
-                Math.round(cx + halfWidth + 8), Math.round(cy + halfHeight + 8), 0xFF21150F);
-            graphics.fill(Math.round(cx - halfWidth), Math.round(cy - halfHeight),
-                Math.round(cx + halfWidth), Math.round(cy + halfHeight), 0xFFB88A4E);
-            int pageAlpha = Math.round((1.0F - closeEase) * 255.0F);
-            int page = (pageAlpha << 24) | 0x00F0E2C3;
-            graphics.fill(Math.round(cx - halfWidth + 5), cy - 108,
-                cx - 3, cy + 108, page);
-            graphics.fill(cx + 3, cy - 108, Math.round(cx + halfWidth - 5),
-                cy + 108, page);
-            graphics.fill(cx - 3, cy - 112, cx + 4, cy + 112, 0xFF593A24);
-            graphics.fill(cx - 4, cy - 112, cx + 5, cy + 112, 0xFF68472B);
-            graphics.fill(cx - 12, cy - 2, cx + 12, cy + 2, 0xFFD8B66D);
+        graphics.fill(0, 0, width, height, 0x66090000);
+        if (progress < 0.78F) {
+            float scale = 1.0F - pickup * 0.10F;
+            float lift = -settle * 5.0F - pickup * 8.0F;
+            graphics.pose().pushPose();
+            graphics.pose().translate(cx, cy + lift, 180.0F);
+            graphics.pose().mulPose(Axis.ZP.rotationDegrees((float)Math.sin(progress * Math.PI) * 1.4F));
+            graphics.pose().scale(scale, scale, 1.0F);
+            graphics.pose().translate(-cx, -cy, 0.0F);
+
+            int halfW = 178;
+            int halfH = 116;
+            int top = cy - halfH;
+            int bottom = cy + halfH;
+            graphics.fill(cx - halfW - 10, top - 9, cx + halfW + 10, bottom + 10, 0xAA120C08);
+            graphics.fill(cx - halfW - 6, top - 6, cx + halfW + 6, bottom + 7, 0xFF49301D);
+            graphics.fill(cx - halfW, top, cx + halfW, bottom, 0xFFB88A4E);
+
+            // The paper stack compresses toward the spine; staggered edges suggest several leaves.
+            for (int leaf = 0; leaf < 5; leaf++) {
+                int inset = 5 + leaf * 2;
+                int edge = Math.round((1.0F - cover) * (halfW - 12) + cover * 7.0F);
+                int yOffset = Math.round(pageFlutter * (leaf + 1) / 5.0F);
+                int paper = leaf % 2 == 0 ? 0xFFF0E3C5 : 0xFFE5D4B2;
+                graphics.fill(cx - edge, top + inset + yOffset, cx - 4, bottom - inset + yOffset, paper);
+                graphics.fill(cx + 4, top + inset - yOffset, cx + edge, bottom - inset - yOffset, paper);
+                graphics.fill(cx - edge, top + inset, cx - edge + 2, bottom - inset, 0x66916F48);
+                graphics.fill(cx + edge - 2, top + inset, cx + edge, bottom - inset, 0x66916F48);
+            }
+
+            // Leather front cover closes around the fixed spine, with a narrowing projected face.
+            float openWidth = 170.0F * (1.0F - cover) + 7.0F;
+            int coverLeft = Math.round(cx - openWidth);
+            int coverRight = cx;
+            graphics.fill(coverLeft - 4, top - 5, coverRight + 3, bottom + 5, 0xFF302016);
+            graphics.fill(coverLeft, top, coverRight, bottom, 0xFF704426);
+            graphics.fill(coverLeft + 4, top + 4, coverRight - 2, bottom - 4, 0xFF93643A);
+            graphics.fill(coverLeft + 7, top + 7, coverLeft + 9, bottom - 7, 0xFFB88A4E);
+            graphics.fill(coverRight - 3, top - 2, coverRight + 2, bottom + 2, 0xFF4A2E1C);
+            graphics.fill(cx - 3, top - 7, cx + 4, bottom + 7, 0xFF3B2517);
+            graphics.fill(cx - 1, top - 7, cx + 1, bottom + 7, 0xFFC49A5C);
+            graphics.fill(coverLeft + 20, cy - 2, coverLeft + 44, cy + 2, 0xFFD8B66D);
+
+            // Hand reaches under the fore-edge and takes the book's weight before lowering it.
+            int handAlpha = Math.round(Math.min(1.0F, pickup * (1.0F - lower)) * 255.0F);
+            int skin = (handAlpha << 24) | 0x00C58A62;
+            int sleeve = (handAlpha << 24) | 0x003D5360;
+            int handY = bottom + 7 - Math.round(pickup * 5.0F);
+            graphics.fill(cx + 45, handY + 13, cx + 91, handY + 39, sleeve);
+            graphics.fill(cx + 52, handY + 3, cx + 87, handY + 22, skin);
+            graphics.fill(cx + 40, handY - 5, cx + 66, handY + 12, skin);
+            graphics.fill(cx + 60, handY - 7, cx + 88, handY + 9, skin);
+            graphics.fill(cx + 75, handY + 1, cx + 94, handY + 10, skin);
+            graphics.pose().popPose();
         } else {
-            float scale = 0.92F - lowerEase * 0.42F;
-            float bookY = cy + lowerEase * 170.0F;
+            float scale = 0.90F - lower * 0.48F;
+            float bookY = cy + 8.0F + lower * 185.0F;
+            float tilt = -3.0F - lower * 9.0F;
             graphics.pose().pushPose();
             graphics.pose().translate(cx, bookY, 180.0F);
-            graphics.pose().mulPose(Axis.ZP.rotationDegrees(-4.0F * lowerEase));
+            graphics.pose().mulPose(Axis.ZP.rotationDegrees(tilt));
             graphics.pose().scale(scale, scale, 1.0F);
             graphics.pose().translate(-cx, -cy, 0.0F);
             int left = cx - 82, right = cx + 82, top = cy - 54, bottom = cy + 54;
-            graphics.fill(left - 7, top - 7, right + 7, bottom + 8, 0xFF21150F);
-            graphics.fill(left - 4, top - 4, right + 4, bottom + 5, 0xFF704426);
+            graphics.fill(left - 8, top - 8, right + 8, bottom + 9, 0xFF21150F);
+            graphics.fill(left - 5, top - 5, right + 5, bottom + 6, 0xFF704426);
             graphics.fill(left, top, right, bottom, 0xFF80502D);
             graphics.fill(left + 6, top + 6, right - 6, bottom - 6, 0xFF9B6A3C);
-            graphics.fill(cx - 2, top + 3, cx + 3, bottom - 3, 0xFF4C2E1C);
+            graphics.fill(cx - 3, top + 3, cx + 4, bottom - 3, 0xFF4C2E1C);
             graphics.fill(left + 12, cy - 2, right - 12, cy + 2, 0xFFD8B66D);
-            int alpha = Math.round((1.0F - lowerEase) * 255.0F);
+            int alpha = Math.round((1.0F - lower) * 255.0F);
             int skin = (alpha << 24) | 0x00C58A62;
             int sleeve = (alpha << 24) | 0x003D5360;
-            graphics.fill(cx + 48, bottom + 12, cx + 88, bottom + 34, sleeve);
-            graphics.fill(cx + 54, bottom + 2, cx + 84, bottom + 20, skin);
-            graphics.fill(cx + 43, bottom - 5, cx + 70, bottom + 10, skin);
-            graphics.fill(cx + 36, bottom - 2, cx + 57, bottom + 8, skin);
-            graphics.fill(cx + 64, bottom - 1, cx + 86, bottom + 8, skin);
+            graphics.fill(cx + 44, bottom + 10, cx + 91, bottom + 38, sleeve);
+            graphics.fill(cx + 51, bottom + 1, cx + 88, bottom + 23, skin);
+            graphics.fill(cx + 39, bottom - 7, cx + 67, bottom + 12, skin);
+            graphics.fill(cx + 62, bottom - 8, cx + 91, bottom + 10, skin);
             graphics.pose().popPose();
         }
-        graphics.drawCenteredString(font, "Убираете атлас…", cx, cy + 150, 0xFFFFE7B5);
+        float textAlpha = 1.0F - lower;
+        int textColor = (Math.round(textAlpha * 255.0F) << 24) | 0x00FFE7B5;
+        graphics.drawCenteredString(font, progress < 0.57F ? "Закрываете страницы…" : "Убираете атлас…",
+            cx, cy + 151, textColor);
         return true;
     }
 
+    private static float smoothStep(float edge0, float edge1, float value) {
+        float t = Math.max(0.0F, Math.min(1.0F, (value - edge0) / (edge1 - edge0)));
+        return t * t * (3.0F - 2.0F * t);
+    }
     @Override
     public void onClose() {
         if (closing) return;
