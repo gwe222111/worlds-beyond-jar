@@ -951,6 +951,12 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx + 40, handY - 5, cx + 66, handY + 12, skin);
             graphics.fill(cx + 60, handY - 7, cx + 88, handY + 9, skin);
             graphics.fill(cx + 75, handY + 1, cx + 94, handY + 10, skin);
+            // Separate curled fingertips and a small highlight make the grip read as a hand,
+            // rather than a single flat palm silhouette.
+            graphics.fill(cx + 83, handY - 5, cx + 101, handY + 2, skin);
+            graphics.fill(cx + 88, handY + 3, cx + 103, handY + 10, skin);
+            graphics.fill(cx + 58, handY + 4, cx + 83, handY + 7, 0x44F4C39A);
+            graphics.fill(cx + 94, handY + 4, cx + 99, handY + 6, 0x66F4D6B8);
             graphics.pose().popPose();
         } else {
             float scale = 6.2F - lower * 2.8F;
@@ -964,6 +970,9 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx + 51, bottom + 1, cx + 88, bottom + 23, skin);
             graphics.fill(cx + 39, bottom - 7, cx + 67, bottom + 12, skin);
             graphics.fill(cx + 62, bottom - 8, cx + 91, bottom + 10, skin);
+            graphics.fill(cx + 82, bottom - 13, cx + 101, bottom - 5, skin);
+            graphics.fill(cx + 88, bottom - 5, cx + 103, bottom + 2, skin);
+            graphics.fill(cx + 56, bottom - 2, cx + 81, bottom + 1, 0x44F4C39A);
         }
         float textAlpha = 1.0F - lower;
         int textColor = (Math.round(textAlpha * 255.0F) << 24) | 0x00FFE7B5;
