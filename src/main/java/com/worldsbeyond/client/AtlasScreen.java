@@ -341,17 +341,35 @@ public final class AtlasScreen extends Screen {
                 graphics.fill(cx + 12, yy, cx + halfW - 13, yy + 1, lineColor);
             }
 
-            // At the start the board covers the entire right page; it narrows to
-            // the hinge as it opens. The spine itself stays fixed throughout.
-            int visibleCoverWidth = Math.max(0, Math.round(halfW * (1.0F - eased)));
-            if (visibleCoverWidth > 1) {
-                graphics.fill(cx, top - 3, cx + visibleCoverWidth, bottom + 3, 0xFF3B2418);
-                graphics.fill(cx + 3, top, cx + visibleCoverWidth - 2, bottom, 0xFF80502D);
-                graphics.fill(cx + 8, top + 8, Math.max(cx + 9, cx + visibleCoverWidth - 8),
-                    bottom - 8, 0xFF9B6A3C);
-                graphics.fill(cx + 14, cy - 2, Math.max(cx + 15, cx + visibleCoverWidth - 14),
-                    cy + 2, 0xFFD8B66D);
+            // Project the rigid leather board around the spine in narrow strips.
+            // This gives the cover a perspective swing instead of a shrinking rectangle.
+            float coverAngle = eased * ((float)Math.PI * 0.5F);
+            float coverFacing = (float)Math.cos(coverAngle);
+            float coverDepth = (float)Math.sin(coverAngle);
+            int strips = 24;
+            for (int strip = 0; strip < strips; strip++) {
+                float u0 = strip / (float) strips;
+                float u1 = (strip + 1) / (float) strips;
+                int x0 = cx + Math.round(u0 * halfW * coverFacing);
+                int x1 = cx + Math.round(u1 * halfW * coverFacing);
+                int stripLeft = Math.min(x0, x1);
+                int stripRight = Math.max(stripLeft + 1, Math.max(x0, x1));
+                float middle = (u0 + u1) * 0.5F;
+                int light = Math.round(22.0F * coverDepth * (1.0F - middle));
+                int leather = shade(0xFF80502D, light);
+                int edge = shade(0xFF3B2418, light / 2);
+                // The outer edge lifts slightly, while the hinge remains anchored.
+                int lift = Math.round((float)Math.sin(middle * Math.PI) * coverDepth * 5.0F);
+                graphics.fill(stripLeft, top - 3 - lift, stripRight, bottom + 3 - lift, edge);
+                graphics.fill(stripLeft + 1, top - lift, stripRight, bottom - lift, leather);
+                if (strip == 0 || strip == strips - 1) {
+                    graphics.fill(stripLeft, top - lift, stripLeft + 1, bottom - lift, 0xFFD8B66D);
+                }
             }
+            // Warm contact shadow under the swinging cover and a fixed raised hinge.
+            int shadowWidth = Math.max(1, Math.round(halfW * coverFacing * 0.18F));
+            graphics.fill(cx, bottom + 2, cx + shadowWidth, bottom + 5, 0x55301D12);
+            graphics.fill(cx - 3, top + 3, cx + 4, bottom - 3, 0xFF68472B);
         } else {
             // A subdivided paper mesh: each narrow cell is projected separately,
             // producing a bowed sheet with a moving fold line instead of a flat card.
