@@ -55,7 +55,7 @@ public final class StoryJournalScreen extends Screen {
             if (state == AdditionalStoryProgress.State.NOT_STARTED) {
                 addRenderableWidget(Button.builder(Component.literal("Начать"),
                     button -> WorldsBeyondNetwork.startAdditionalStory(stories.get(index).id()))
-                    .bounds(left + 270, top + 57 + i * 58, 68, 20).build());
+                    .bounds(left + 270, top + 70 + i * 58, 68, 20).build());
             }
         }
     }
@@ -64,7 +64,7 @@ public final class StoryJournalScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         int left = width / 2 - 180;
-        int top = height / 2 - 125;
+        int top = height / 2 - 170;
         graphics.fill(left, top, left + 360, top + 340, 0xF01B211F);
         graphics.fill(left + 2, top + 2, left + 358, top + 31, 0xFF344C3A);
         graphics.drawCenteredString(font, "Журнал историй • Этаж " + floor, width / 2, top + 11, 0xFFFFFFFF);
