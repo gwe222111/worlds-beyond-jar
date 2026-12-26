@@ -69,10 +69,19 @@ public final class AtlasScreen extends Screen {
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
+        boolean existingSession = AtlasSession.hasAtlas();
         boolean returningToOpenAtlas = AtlasSession.isAtlasVisible();
         AtlasScreen screen = new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
             highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates,
             returningToOpenAtlas ? "page_turn" : "open");
+
+        // A server refresh (for example after starting a side story) must not
+        // replace the journal, inventory or another bookmarked section on screen.
+        if (existingSession && !returningToOpenAtlas) {
+            AtlasSession.refreshAtlas(screen);
+            return;
+        }
+
         AtlasSession.remember(screen);
         net.minecraft.client.Minecraft.getInstance().setScreen(screen);
     }
@@ -1078,6 +1087,7 @@ public final class AtlasScreen extends Screen {
         float progress = Math.min(1.0F, Math.max(0.0F, elapsed / 1180.0F));
         if (progress >= 1.0F) {
             closing = false;
+            AtlasSession.clear();
             if (minecraft != null) minecraft.setScreen(null);
             return true;
         }
