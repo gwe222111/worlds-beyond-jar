@@ -119,7 +119,13 @@ public final class AtlasScreen extends Screen {
                 ? minecraft.player.getMainHandItem()
                 : (minecraft.player.getOffhandItem().getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem
                     ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
-            if (!atlasStack.isEmpty()) graphics.renderItem(atlasStack, left + 244, top + 8);
+            if (!atlasStack.isEmpty()) {
+                graphics.pose().pushPose();
+                graphics.pose().translate(left + 486, top + 37, 0);
+                graphics.pose().scale(1.4F, 1.4F, 1.4F);
+                graphics.renderItem(atlasStack, 0, 0);
+                graphics.pose().popPose();
+            }
         }
 
         graphics.drawString(font, "Этаж " + floor + "/100", left + 70, top + 13, 0xFFFFD56A, false);
