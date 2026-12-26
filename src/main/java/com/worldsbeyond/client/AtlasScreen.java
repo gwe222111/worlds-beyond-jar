@@ -34,6 +34,8 @@ public final class AtlasScreen extends Screen {
     private final byte[] terrainHeights;
     private final String transitionAnimation;
     private final long transitionStartedAt;
+    private String selectedMarkerId = "";
+    private boolean lastAntiqueAtlasRendered;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
                        int floor, int playerX, int playerZ, int highestUnlockedFloor, int explorationPercent,
@@ -196,7 +198,8 @@ public final class AtlasScreen extends Screen {
         if (!antiqueAtlasRendered) {
             drawFloorMap(graphics, mapX, mapY, mapW, mapH);
         }
-        drawMapMarkers(graphics, mapX + 10, mapY + 27, mapW - 20, mapH - 39);
+        lastAntiqueAtlasRendered = antiqueAtlasRendered;
+        drawMapMarkers(graphics, mapX, mapY, mapW, mapH, antiqueAtlasRendered, mouseX, mouseY);
         if (markers.isEmpty()) {
             graphics.drawCenteredString(font, "Пока нет открытых отметок",
                 mapX + mapW / 2, mapY + mapH / 2, 0xFF5C4A31);
@@ -221,23 +224,33 @@ public final class AtlasScreen extends Screen {
         graphics.drawString(font, "◆ — выбранный; серые — закрыты",
             panelX, top + 277, 0xFFBBBBBB, false);
 
-        graphics.drawString(font, "Истории этого этажа", panelX, top + 290, 0xFFE7D8A5, false);
-        int shown = Math.min(3, stories.size());
-        for (int i = 0; i < shown; i++) {
-            AdditionalStoryCatalog.Story story = stories.get(i);
-            AdditionalStoryProgress.State state = storyStates.get(i);
-            int color = switch (story.difficulty()) {
-                case EASY -> 0xFF83D58B;
-                case MEDIUM -> 0xFFFFD166;
-                case HARD -> 0xFFFF7777;
-                case VERY_HARD -> 0xFFCE66FF;
-            };
-            graphics.drawString(font, story.title() + " — " + difficultyName(story.difficulty())
-                + " • " + stateName(state), panelX, top + 304 + i * 10, color, false);
-        }
-        if (stories.size() > shown) {
-            graphics.drawString(font, "И ещё " + (stories.size() - shown) + " историй в журнале.",
-                panelX, top + 334, 0xFFBBBBBB, false);
+        AtlasDiscovery.Marker selectedMarker = selectedMarker();
+        if (selectedMarker != null) {
+            graphics.drawString(font, "ВЫБРАННАЯ ОТМЕТКА", panelX, top + 290, 0xFFFFD98A, false);
+            graphics.drawString(font, selectedMarker.name(), panelX, top + 304, 0xFFFFFFFF, false);
+            graphics.drawString(font, "X: " + selectedMarker.x() + "  Y: " + selectedMarker.y()
+                + "  Z: " + selectedMarker.z(), panelX, top + 317, 0xFFE7D8A5, false);
+            graphics.drawString(font, markerKindName(selectedMarker.kind()) + " • ПКМ: копировать координаты",
+                panelX, top + 330, 0xFFB8C7B8, false);
+        } else {
+            graphics.drawString(font, "Истории этого этажа", panelX, top + 290, 0xFFE7D8A5, false);
+            int shown = Math.min(3, stories.size());
+            for (int i = 0; i < shown; i++) {
+                AdditionalStoryCatalog.Story story = stories.get(i);
+                AdditionalStoryProgress.State state = storyStates.get(i);
+                int color = switch (story.difficulty()) {
+                    case EASY -> 0xFF83D58B;
+                    case MEDIUM -> 0xFFFFD166;
+                    case HARD -> 0xFFFF7777;
+                    case VERY_HARD -> 0xFFCE66FF;
+                };
+                graphics.drawString(font, story.title() + " — " + difficultyName(story.difficulty())
+                    + " • " + stateName(state), panelX, top + 304 + i * 10, color, false);
+            }
+            if (stories.size() > shown) {
+                graphics.drawString(font, "И ещё " + (stories.size() - shown) + " историй в журнале.",
+                    panelX, top + 334, 0xFFBBBBBB, false);
+            }
         }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
@@ -550,38 +563,116 @@ public final class AtlasScreen extends Screen {
         }
     }
 
-    private void drawMapMarkers(GuiGraphics graphics, int x, int y, int w, int h) {
-        final double radius = 1024.0D;
+    /** Draw markers in the same world-to-pixel coordinate space as the visible map tiles. */
+    private void drawMapMarkers(GuiGraphics graphics, int mapX, int mapY, int mapW, int mapH,
+                                boolean antiqueAtlas, int mouseX, int mouseY) {
+        int innerX = antiqueAtlas ? mapX + 5 : mapX + 9;
+        int innerY = antiqueAtlas ? mapY + 22 : mapY + 23;
+        int innerW = antiqueAtlas ? mapW - 10 : mapW - 18;
+        int innerH = antiqueAtlas ? mapH - 45 : mapH - 46;
+        double pixelsPerBlockX = antiqueAtlas ? 0.5D : innerW / (double) (33 * 62);
+        double pixelsPerBlockZ = antiqueAtlas ? 0.5D : innerH / (double) (33 * 62);
+        int centerX = antiqueAtlas ? innerX + 116 : innerX + innerW / 2;
+        int centerY = antiqueAtlas ? innerY + 116 : innerY + innerH / 2;
+        graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
+        AtlasDiscovery.Marker hovered = null;
         for (AtlasDiscovery.Marker marker : markers) {
-            double dx = marker.x() - playerX;
-            double dz = marker.z() - playerZ;
-            if (Math.abs(dx) > radius || Math.abs(dz) > radius) continue;
-            int px = x + w / 2 + (int) Math.round((dx / radius) * (w / 2 - 5));
-            int pz = y + h / 2 + (int) Math.round((dz / radius) * (h / 2 - 5));
-            String kind = marker.kind();
-            if (kind.equals("BOSS_ARENA")) {
-                // Red diamond: discovered boss arena.
-                graphics.fill(px - 1, pz - 4, px + 2, pz - 1, 0xFFFF5148);
-                graphics.fill(px - 4, pz - 1, px + 5, pz + 2, 0xFFFF5148);
-                graphics.fill(px - 1, pz + 2, px + 2, pz + 5, 0xFFFF5148);
-                graphics.fill(px - 1, pz - 1, px + 2, pz + 2, 0xFF7A1717);
-            } else if (kind.equals("STORY_SITE")) {
-                // Blue cross: discovered story entrance.
-                graphics.fill(px - 2, pz - 4, px + 3, pz + 5, 0xFF62B7FF);
-                graphics.fill(px - 4, pz - 2, px + 5, pz + 3, 0xFF62B7FF);
-                graphics.fill(px - 1, pz - 1, px + 2, pz + 2, 0xFF173B75);
-            } else {
-                graphics.fill(px - 3, pz - 3, px + 4, pz + 4,
-                    kind.equals("MAIN_STORY") ? 0xFFFFD34F : 0xFF59442B);
+            int px = centerX + (int) Math.round((marker.x() - playerX) * pixelsPerBlockX);
+            int py = centerY + (int) Math.round((marker.z() - playerZ) * pixelsPerBlockZ);
+            if (px < innerX || px >= innerX + innerW || py < innerY || py >= innerY + innerH) continue;
+            boolean selected = marker.id().equals(selectedMarkerId);
+            boolean over = Math.abs(mouseX - px) <= 7 && Math.abs(mouseY - py) <= 7;
+            if (over) hovered = marker;
+            int color = markerColor(marker.kind());
+            // Small cartographer's pin: shadow, pale outer ring, coloured head and pointed tail.
+            graphics.fill(px - 3, py - 1, px + 4, py + 5, 0x88301F16);
+            if (selected) graphics.fill(px - 7, py - 7, px + 8, py + 8, 0x88FFF0A0);
+            graphics.fill(px - 3, py - 4, px + 4, py + 3, 0xFFF3E7C8);
+            graphics.fill(px - 2, py - 3, px + 3, py + 2, color);
+            graphics.fill(px - 1, py + 2, px + 2, py + 6, color);
+            graphics.fill(px - 1, py - 2, px + 1, py, 0x99FFFFFF);
+        }
+        // The player marker is deliberately distinct from discovered locations.
+        graphics.fill(centerX - 4, centerY - 4, centerX + 5, centerY + 5, 0xFF3B3024);
+        graphics.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFFFFD34F);
+        graphics.fill(centerX - 1, centerY - 7, centerX + 2, centerY - 4, 0xFFFFD34F);
+        graphics.disableScissor();
+        if (hovered != null) {
+            graphics.renderTooltip(font, Component.literal(hovered.name() + "\\n"
+                + markerKindName(hovered.kind()) + "\\nX: " + hovered.x() + " Y: " + hovered.y()
+                + " Z: " + hovered.z()), mouseX, mouseY);
+        }
+    }
+
+    private AtlasDiscovery.Marker markerAt(double mouseX, double mouseY) {
+        int mapX = width / 2 - 260 + 12;
+        int mapY = height / 2 - 170 + 62;
+        int mapW = 238, mapH = 242;
+        int innerX = lastAntiqueAtlasRendered ? mapX + 5 : mapX + 9;
+        int innerY = lastAntiqueAtlasRendered ? mapY + 22 : mapY + 23;
+        int innerW = lastAntiqueAtlasRendered ? mapW - 10 : mapW - 18;
+        int innerH = lastAntiqueAtlasRendered ? mapH - 45 : mapH - 46;
+        if (mouseX < innerX || mouseX >= innerX + innerW || mouseY < innerY || mouseY >= innerY + innerH)
+            return null;
+        double scaleX = lastAntiqueAtlasRendered ? 0.5D : innerW / (double) (33 * 62);
+        double scaleZ = lastAntiqueAtlasRendered ? 0.5D : innerH / (double) (33 * 62);
+        int centerX = lastAntiqueAtlasRendered ? innerX + 116 : innerX + innerW / 2;
+        int centerY = lastAntiqueAtlasRendered ? innerY + 116 : innerY + innerH / 2;
+        AtlasDiscovery.Marker nearest = null;
+        double nearestDistance = 8.0D * 8.0D;
+        for (AtlasDiscovery.Marker marker : markers) {
+            double px = centerX + (marker.x() - playerX) * scaleX;
+            double py = centerY + (marker.z() - playerZ) * scaleZ;
+            double dx = mouseX - px, dy = mouseY - py;
+            double distance = dx * dx + dy * dy;
+            if (distance <= nearestDistance) {
+                nearest = marker;
+                nearestDistance = distance;
             }
         }
-        int cx = x + w / 2;
-        int cz = y + h / 2;
-        graphics.fill(cx - 4, cz - 4, cx + 5, cz + 5, 0xFFFFD34F);
-        graphics.fill(cx - 1, cz - 7, cx + 2, cz - 4, 0xFFFFD34F);
-        graphics.fill(cx - 1, cz + 5, cx + 2, cz + 8, 0xFFFFD34F);
-        graphics.fill(cx - 7, cz - 1, cx - 4, cz + 2, 0xFFFFD34F);
-        graphics.fill(cx + 5, cz - 1, cx + 8, cz + 2, 0xFFFFD34F);
+        return nearest;
+    }
+
+    private AtlasDiscovery.Marker selectedMarker() {
+        for (AtlasDiscovery.Marker marker : markers) {
+            if (marker.id().equals(selectedMarkerId)) return marker;
+        }
+        return null;
+    }
+
+    private int markerColor(String kind) {
+        if (kind != null && kind.contains("BOSS")) return 0xFFB94336;
+        if (kind != null && kind.contains("SECRET")) return 0xFFB58A36;
+        if (kind != null && kind.contains("STORY")) return 0xFF477FA6;
+        return 0xFF557A50;
+    }
+
+    private String markerKindName(String kind) {
+        if (kind == null) return "Место";
+        if (kind.contains("BOSS")) return "Арена босса";
+        if (kind.contains("SECRET")) return "Тайное место";
+        if (kind.contains("STORY")) return "Сюжетное место";
+        return "Открытое место";
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        AtlasDiscovery.Marker marker = markerAt(mouseX, mouseY);
+        if (marker != null) {
+            selectedMarkerId = marker.id();
+            if (button == 1 && minecraft != null) {
+                minecraft.keyboardHandler.setClipboard("X: " + marker.x() + " Y: " + marker.y()
+                    + " Z: " + marker.z());
+            }
+            return true;
+        }
+        int mapX = width / 2 - 260 + 12;
+        int mapY = height / 2 - 170 + 62;
+        if (mouseX >= mapX && mouseX <= mapX + 238 && mouseY >= mapY && mouseY <= mapY + 242) {
+            selectedMarkerId = "";
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private static String difficultyName(AdditionalStoryCatalog.Difficulty difficulty) {
