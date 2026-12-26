@@ -72,7 +72,6 @@ public final class AtlasScreen extends Screen {
             returningToOpenAtlas ? "page_turn" : "open");
         AtlasSession.remember(screen);
         net.minecraft.client.Minecraft.getInstance().setScreen(screen);
-        screen.triggerTransitionAnimation();
     }
 
     @Override
@@ -302,20 +301,30 @@ public final class AtlasScreen extends Screen {
         graphics.pose().scale(bookScale, bookScale, 1.0F);
         graphics.pose().translate(-cx, -cy, 0.0F);
 
-        // Leather boards and page block with layered fore-edges.
-        graphics.fill(cx - halfW - 8, top - 8, cx + halfW + 8, bottom + 8, 0xFF21150F);
-        graphics.fill(cx - halfW - 5, top - 5, cx + halfW + 5, bottom + 5, 0xFF704426);
-        graphics.fill(cx - halfW, top, cx + halfW, bottom, 0xFFB88A4E);
-        graphics.fill(cx - halfW + 5, top + 5, cx - 3, bottom - 5, 0xFFF0E2C3);
-        graphics.fill(cx + 3, top + 5, cx + halfW - 5, bottom - 5, 0xFFF0E2C3);
-        graphics.fill(cx - 2, top + 3, cx + 2, bottom - 3, 0xFF593A24);
-        graphics.fill(cx - halfW + 8, bottom - 2, cx + halfW - 8, bottom + 2, 0xFFCEB77F);
-
-        // Paper ruling and subtle page-edge layers give the open spread depth.
-        for (int i = 0; i < 7; i++) {
-            int yy = top + 23 + i * 12;
-            graphics.fill(cx - halfW + 13, yy, cx - 12, yy + 1, 0x33765A37);
-            graphics.fill(cx + 12, yy, cx + halfW - 13, yy + 1, 0x33765A37);
+        // During the initial opening, keep the book physically closed.
+        // The open spread is drawn only for page turns, never underneath the cover-opening animation.
+        if (opening) {
+            int closedLeft = cx - halfW / 2;
+            int closedRight = cx + halfW / 2;
+            graphics.fill(closedLeft - 7, top - 8, closedRight + 7, bottom + 8, 0xFF21150F);
+            graphics.fill(closedLeft - 4, top - 5, closedRight + 4, bottom + 5, 0xFF704426);
+            graphics.fill(closedLeft, top, closedRight, bottom, 0xFF80502D);
+            graphics.fill(closedLeft + 6, top + 6, closedRight - 6, bottom - 6, 0xFF9B6A3C);
+            graphics.fill(closedLeft + 12, cy - 2, closedRight - 12, cy + 2, 0xFFD8B66D);
+        } else {
+            // The book is already open: render the spread as a stable base for a page turn.
+            graphics.fill(cx - halfW - 8, top - 8, cx + halfW + 8, bottom + 8, 0xFF21150F);
+            graphics.fill(cx - halfW - 5, top - 5, cx + halfW + 5, bottom + 5, 0xFF704426);
+            graphics.fill(cx - halfW, top, cx + halfW, bottom, 0xFFB88A4E);
+            graphics.fill(cx - halfW + 5, top + 5, cx - 3, bottom - 5, 0xFFF0E2C3);
+            graphics.fill(cx + 3, top + 5, cx + halfW - 5, bottom - 5, 0xFFF0E2C3);
+            graphics.fill(cx - 2, top + 3, cx + 2, bottom - 3, 0xFF593A24);
+            graphics.fill(cx - halfW + 8, bottom - 2, cx + halfW - 8, bottom + 2, 0xFFCEB77F);
+            for (int i = 0; i < 7; i++) {
+                int yy = top + 23 + i * 12;
+                graphics.fill(cx - halfW + 13, yy, cx - 12, yy + 1, 0x33765A37);
+                graphics.fill(cx + 12, yy, cx + halfW - 13, yy + 1, 0x33765A37);
+            }
         }
 
         if (opening) {
