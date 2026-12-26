@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import com.worldsbeyond.core.WorldsBeyond;
 
 public final class AtlasScreen extends Screen {
-    private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
+    private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.jpg");
     private final List<AtlasDiscovery.Marker> markers;
     private final List<AdditionalStoryCatalog.Story> stories;
     private final List<AdditionalStoryProgress.State> storyStates;
@@ -130,26 +130,40 @@ public final class AtlasScreen extends Screen {
         for (int number = 1; number <= 100; number++) {
             int column = (number - 1) % 10;
             int row = (number - 1) / 10;
-            int x = panelX + column * 22;
+            int x = panelX + column * 16;
             int y = gridY + row * 16;
             boolean unlocked = number <= highestUnlockedFloor;
             boolean selected = number == floor;
-            boolean hovered = mouseX >= x && mouseX < x + 21 && mouseY >= y && mouseY < y + 15;
+            boolean hovered = mouseX >= x && mouseX < x + 15 && mouseY >= y && mouseY < y + 15;
             int fill = selected ? 0xFF8A642F : unlocked ? 0xFF30271E : 0xFF51463A;
             int border = selected ? 0xFFFFD477 : hovered && unlocked ? 0xFFFFE6A3 : 0xFF9A774B;
             int text = selected ? 0xFFFFF1C8 : unlocked ? 0xFFE7D8BE : 0xFF9B9182;
-            graphics.fill(x + 1, y + 2, x + 22, y + 16, 0x66301D10);
-            graphics.fill(x, y, x + 21, y + 15, border);
-            graphics.fill(x + 1, y + 1, x + 20, y + 14, fill);
-            graphics.fill(x + 2, y + 2, x + 19, y + 3, 0x334F3A22);
-            String label = selected ? "◆" + number : Integer.toString(number);
-            graphics.drawCenteredString(font, label, x + 10, y + 3, text);
+            graphics.fill(x + 1, y + 2, x + 16, y + 16, 0x66301D10);
+            graphics.fill(x, y, x + 15, y + 15, border);
+            graphics.fill(x + 1, y + 1, x + 14, y + 14, fill);
+            graphics.fill(x + 2, y + 2, x + 13, y + 3, 0x334F3A22);
+            String label = Integer.toString(number);
+            graphics.drawCenteredString(font, label, x + 7, y + 3, text);
             if (hovered && unlocked) {
-                graphics.fill(x + 1, y + 1, x + 20, y + 2, 0x66FFFFFF);
+                graphics.fill(x + 1, y + 1, x + 14, y + 2, 0x66FFFFFF);
             }
         }
     }
 
+    /** Return the floor plaque under the pointer, or -1 when the pointer is outside the index. */
+    private int floorAt(double mouseX, double mouseY) {
+        int indexLeft = width / 2 - 260 + 272;
+        int indexTop = height / 2 - 170 + 57;
+        if (mouseX < indexLeft || mouseX >= indexLeft + 160
+            || mouseY < indexTop || mouseY >= indexTop + 160) return -1;
+        int column = (int) ((mouseX - indexLeft) / 16.0D);
+        int row = (int) ((mouseY - indexTop) / 16.0D);
+        int cellX = (int) (mouseX - indexLeft) % 16;
+        int cellY = (int) (mouseY - indexTop) % 16;
+        if (column < 0 || column >= 10 || row < 0 || row >= 10 || cellX >= 15 || cellY >= 15)
+            return -1;
+        return row * 10 + column + 1;
+    }
     private void requestFloorWithAnimation(int targetFloor) {
         int boundedFloor = Math.max(1, Math.min(highestUnlockedFloor, targetFloor));
         if (boundedFloor == floor || closing) return;
@@ -182,28 +196,28 @@ public final class AtlasScreen extends Screen {
         int top = height / 2 - 170;
         // High-resolution generated antique-book spread; dynamic map, floor buttons,
         // stories and tabs are drawn above it so the artwork never replaces game data.
-        graphics.blit(BOOK_TEXTURE, left, top, 0, 0, 520, 340, 1040, 680);
+        graphics.blit(BOOK_TEXTURE, left, top, 0, 0, 520, 340, 1344, 768);
         // Cloth ribbons emerge from the fore-edge as folded, pointed fabric tabs.
         // Hover only brightens the cloth; these are never vanilla button widgets.
         int[] bookmarkColors = {0xFF477A65, 0xFF7652A0, 0xFF9A713B, 0xFF9A4E48, 0xFF477D91, 0xFFB18A42};
         String[] bookmarkGlyphs = {"⌂", "✧", "✦", "☷", "▣", "✥"};
         for (int i = 0; i < bookmarkColors.length; i++) {
-            int by = top + 51 + i * 43;
-            boolean hovered = mouseX >= left + 507 && mouseX <= left + 541
+            int by = top + 46 + i * 36;
+            boolean hovered = mouseX >= left + 439 && mouseX <= left + 475
                 && mouseY >= by - 2 && mouseY <= by + 27;
             int cloth = hovered ? brightenBookmark(bookmarkColors[i]) : bookmarkColors[i];
-            graphics.fill(left + 509, by + 4, left + 539, by + 24, 0x66301D10);
-            graphics.fill(left + 512, by + 2, left + 535, by + 21, 0xFF302016);
-            graphics.fill(left + 510, by, left + 533, by + 19, cloth);
-            graphics.fill(left + 510, by, left + 514, by + 19, 0x77FFFFFF);
-            graphics.fill(left + 514, by + 19, left + 523, by + 23, cloth);
-            graphics.fill(left + 523, by + 19, left + 532, by + 23, cloth);
-            graphics.fill(left + 514, by + 23, left + 523, by + 27, 0xFF302016);
-            graphics.fill(left + 523, by + 23, left + 532, by + 27, 0xFF302016);
-            graphics.drawCenteredString(font, bookmarkGlyphs[i], left + 522, by + 4,
+            graphics.fill(left + 441, by + 4, left + 471, by + 24, 0x66301D10);
+            graphics.fill(left + 444, by + 2, left + 467, by + 21, 0xFF302016);
+            graphics.fill(left + 442, by, left + 465, by + 19, cloth);
+            graphics.fill(left + 442, by, left + 446, by + 19, 0x77FFFFFF);
+            graphics.fill(left + 446, by + 19, left + 455, by + 23, cloth);
+            graphics.fill(left + 455, by + 19, left + 464, by + 23, cloth);
+            graphics.fill(left + 446, by + 23, left + 455, by + 27, 0xFF302016);
+            graphics.fill(left + 455, by + 23, left + 464, by + 27, 0xFF302016);
+            graphics.drawCenteredString(font, bookmarkGlyphs[i], left + 453, by + 4,
                 hovered ? 0xFFFFFFFF : 0xFFEAD9B4);
             if (hovered) {
-                graphics.fill(left + 506, by - 2, left + 508, by + 25, 0x88F6D58A);
+                graphics.fill(left + 438, by - 2, left + 440, by + 25, 0x88F6D58A);
             }
         }
         // Render the actual GeckoLib-backed Explorer Atlas item in the GUI header.
@@ -225,7 +239,7 @@ public final class AtlasScreen extends Screen {
         graphics.drawString(font, font.plainSubstrByWidth(floorHeading, 230), left + 16, top + 13,
             0xFF68472A, false);
         graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 49, 0xFF76502D, false);
-        graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 49, 0xFF76502D, false);
+        graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 20, 0xFF76502D, false);
         if (!patronName.isBlank()) {
             int divineLevel = Math.min(40, 1 + Math.max(0, favor) / 250);
             String divineProgress = divineLevel >= 40 ? "MAX"
@@ -237,12 +251,13 @@ public final class AtlasScreen extends Screen {
             graphics.drawString(font, "Покровитель не выбран", left + 12, top + 30, 0xFF8A967F, false);
         }
 
-        int mapX = left + 12, mapY = top + 62, mapW = 238, mapH = 242;
+        int mapX = left + 83, mapY = top + 84, mapW = 164, mapH = 165;
         boolean antiqueAtlasRendered = drawAntiqueAtlasMap(graphics, mapX, mapY, mapW, mapH);
         if (!antiqueAtlasRendered) {
             drawFloorMap(graphics, mapX, mapY, mapW, mapH);
         }
         lastAntiqueAtlasRendered = antiqueAtlasRendered;
+        drawCompassRose(graphics, mapX + 20, mapY + 30);
         drawMapMarkers(graphics, mapX, mapY, mapW, mapH, antiqueAtlasRendered, mouseX, mouseY);
         if (markers.isEmpty()) {
             graphics.drawCenteredString(font, "Пока нет открытых отметок",
@@ -251,53 +266,73 @@ public final class AtlasScreen extends Screen {
         graphics.drawString(font, "Твоя позиция: " + playerX + ", " + playerZ,
             mapX + 8, mapY + mapH - 17, 0xFF49371F, false);
         graphics.drawString(font, "◆ Арена босса", mapX + 8, mapY + mapH + 3, 0xFFFF5148, false);
-        graphics.drawString(font, "✚ Начало сюжета", mapX + 116, mapY + mapH + 3, 0xFF62B7FF, false);
-        graphics.drawString(font, "Метки открываются при приближении к месту",
-            mapX + 8, mapY + mapH + 15, 0xFFBBBBBB, false);
+        graphics.drawString(font, "✚ Начало сюжета", mapX + 8, mapY + mapH + 14, 0xFF62B7FF, false);
+        graphics.drawString(font, "Метки открываются рядом с местом",
+            mapX + 8, mapY + mapH + 25, 0xFF7C705E, false);
 
         int panelX = left + 272;
-        drawFloorIndex(graphics, panelX, top + 76, mouseX, mouseY);
-        graphics.drawString(font, "Этажи Атласа", panelX, top + 65, 0xFF76502D, false);
-        graphics.drawString(font, "Исследовано: " + explorationPercent + "%", panelX, top + 245, 0xFFE7D8A5, false);
-        graphics.fill(panelX, top + 258, panelX + 214, top + 264, 0xFF493B2A);
-        graphics.fill(panelX, top + 258,
-            panelX + Math.max(0, Math.min(214, 214 * explorationPercent / 100)), top + 264,
+        drawFloorIndex(graphics, panelX, top + 57, mouseX, mouseY);
+        graphics.drawString(font, "Этажи Атласа", panelX, top + 42, 0xFF76502D, false);
+        graphics.fill(panelX, top + 214, panelX + 42, top + 228, 0xFFE5D0A8);
+        graphics.drawString(font, "Исследовано: " + explorationPercent + "%", panelX, top + 222, 0xFF76502D, false);
+        graphics.fill(panelX, top + 234, panelX + 164, top + 239, 0xFF493B2A);
+        graphics.fill(panelX, top + 234,
+            panelX + Math.max(0, Math.min(164, 164 * explorationPercent / 100)), top + 239,
             0xFF78A85B);
-        graphics.drawString(font, "Найденные места: " + markers.size(), panelX, top + 270, 0xFFE7D8A5, false);
+        graphics.drawString(font, "Найденные места: " + markers.size(), panelX, top + 244, 0xFF76502D, false);
         graphics.drawString(font, "Открыто: " + highestUnlockedFloor + "/100",
-            panelX + 142, top + 65, 0xFFB8C7B8, false);
-        graphics.drawString(font, "◆ — выбранный; серые — закрыты",
-            panelX, top + 277, 0xFFBBBBBB, false);
+            panelX + 88, top + 42, 0xFFB8C7B8, false);
+        graphics.drawString(font, "Золотой — выбранный • серый — закрыт",
+            panelX, top + 251, 0xFF7C705E, false);
 
         AtlasDiscovery.Marker selectedMarker = selectedMarker();
         if (selectedMarker != null) {
-            graphics.drawString(font, "ВЫБРАННАЯ ОТМЕТКА", panelX, top + 290, 0xFFFFD98A, false);
-            graphics.drawString(font, selectedMarker.name(), panelX, top + 304, 0xFFFFFFFF, false);
-            graphics.drawString(font, "X: " + selectedMarker.x() + "  Y: " + selectedMarker.y()
-                + "  Z: " + selectedMarker.z(), panelX, top + 317, 0xFFE7D8A5, false);
-            graphics.drawString(font, markerKindName(selectedMarker.kind()) + " • ПКМ: копировать координаты",
-                panelX, top + 330, 0xFFB8C7B8, false);
+            graphics.drawString(font, "ВЫБРАННАЯ ОТМЕТКА", panelX, top + 264, 0xFF76502D, false);
+            graphics.drawString(font, font.plainSubstrByWidth(selectedMarker.name(), 214),
+                panelX, top + 278, 0xFF49371F, false);
+            String coordinates = "X: " + selectedMarker.x() + "  Y: " + selectedMarker.y()
+                + "  Z: " + selectedMarker.z();
+            graphics.drawString(font, font.plainSubstrByWidth(coordinates, 214),
+                panelX, top + 291, 0xFF76502D, false);
+            graphics.drawString(font, font.plainSubstrByWidth(
+                markerKindName(selectedMarker.kind()) + " • ПКМ: копировать координаты", 214),
+                panelX, top + 304, 0xFF7C705E, false);
         } else {
-            graphics.drawString(font, "Истории этого этажа", panelX, top + 290, 0xFFE7D8A5, false);
+            graphics.drawString(font, "Последние истории", panelX, top + 264, 0xFF76502D, false);
             int shown = Math.min(3, stories.size());
             for (int i = 0; i < shown; i++) {
                 AdditionalStoryCatalog.Story story = stories.get(i);
-                AdditionalStoryProgress.State state = storyStates.get(i);
+                AdditionalStoryProgress.State state = i < storyStates.size()
+                    ? storyStates.get(i) : AdditionalStoryProgress.State.NOT_STARTED;
                 int color = switch (story.difficulty()) {
                     case EASY -> 0xFF83D58B;
                     case MEDIUM -> 0xFFFFD166;
                     case HARD -> 0xFFFF7777;
                     case VERY_HARD -> 0xFFCE66FF;
                 };
-                String storyLine = story.title() + " — " + difficultyName(story.difficulty())
-                    + " • " + stateName(state);
-                graphics.drawString(font, font.plainSubstrByWidth(storyLine, 214),
-                    panelX, top + 304 + i * 10, color, false);
+                int rowY = top + 278 + i * 12;
+                graphics.fill(panelX, rowY + 2, panelX + 5, rowY + 7, color);
+                String title = font.plainSubstrByWidth(story.title(), 142);
+                graphics.drawString(font, title, panelX + 9, rowY, 0xFF49371F, false);
+                String stateLabel = stateName(state);
+                int stateColor = state == AdditionalStoryProgress.State.COMPLETED ? 0xFF4F8B50
+                    : state == AdditionalStoryProgress.State.ACTIVE ? 0xFFB56B28 : 0xFF7C705E;
+                graphics.drawString(font, font.plainSubstrByWidth(stateLabel, 62),
+                    panelX + 151, rowY, stateColor, false);
             }
-            if (stories.size() > shown) {
+            if (stories.isEmpty()) {
+                graphics.drawString(font, "Новых историй пока нет.", panelX, top + 280, 0xFF7C705E, false);
+            } else if (stories.size() > shown) {
                 graphics.drawString(font, "И ещё " + (stories.size() - shown) + " историй в журнале.",
-                    panelX, top + 334, 0xFFBBBBBB, false);
+                    panelX, top + 314, 0xFF7C705E, false);
             }
+        }
+        int hoveredFloor = floorAt(mouseX, mouseY);
+        if (hoveredFloor > 0) {
+            String hint = hoveredFloor > highestUnlockedFloor ? "Этаж " + hoveredFloor + " • Закрыт"
+                : hoveredFloor == floor ? "Этаж " + hoveredFloor + " • Сейчас открыт"
+                    : "Этаж " + hoveredFloor + " • Нажмите, чтобы перейти";
+            graphics.renderTooltip(font, Component.literal(hint), mouseX, mouseY);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
@@ -836,8 +871,7 @@ public final class AtlasScreen extends Screen {
             graphics.pose().popPose();
             graphics.disableScissor();
             graphics.drawString(font, "МАСШТАБ " + Math.round(antiqueMapZoom * 100.0D) + "% • ПЕРЕТАСКИВАЙТЕ КАРТУ", x + 9, y + h - 15, 0xFF49371F, false);
-            drawCompassRose(graphics, x + w - 22, y + 34);
-            return true;
+                return true;
         } catch (RuntimeException exception) {
             return false;
         }
@@ -1150,12 +1184,12 @@ public final class AtlasScreen extends Screen {
         // Click the narrow cloth tabs themselves; they are not rectangular GUI buttons.
         // Keep the clickable region aligned with the full visible cloth ribbon,
         // including its folded pointed tip (rendered from +0 through +27 pixels).
-        int bookmarkLeft = width / 2 - 260 + 510;
-        int bookmarkTop = height / 2 - 170 + 51;
-        if (button == 0 && mouseX >= bookmarkLeft && mouseX <= bookmarkLeft + 25) {
-            int index = (int) ((mouseY - bookmarkTop) / 43.0D);
+        int bookmarkLeft = width / 2 - 260 + 439;
+        int bookmarkTop = height / 2 - 170 + 46;
+        if (button == 0 && mouseX >= bookmarkLeft && mouseX <= bookmarkLeft + 36) {
+            int index = (int) ((mouseY - bookmarkTop) / 36.0D);
             if (index >= 0 && index < 6) {
-                int localY = (int) (mouseY - bookmarkTop) - index * 43;
+                int localY = (int) (mouseY - bookmarkTop) - index * 36;
                 if (localY >= 0 && localY <= 27) {
                     switch (index) {
                         case 0 -> { /* Map is already the active atlas section. */ }
@@ -1172,20 +1206,11 @@ public final class AtlasScreen extends Screen {
                 }
             }
         }
-        // Hit-test the engraved 10x10 floor index. Locked plaques remain visible but inert.
-        int indexLeft = width / 2 - 260 + 272;
-        int indexTop = height / 2 - 170 + 76;
-        if (button == 0 && mouseX >= indexLeft && mouseX < indexLeft + 220
-            && mouseY >= indexTop && mouseY < indexTop + 160) {
-            int column = (int) ((mouseX - indexLeft) / 22.0D);
-            int row = (int) ((mouseY - indexTop) / 16.0D);
-            int cellX = (int) (mouseX - indexLeft) % 22;
-            int cellY = (int) (mouseY - indexTop) % 16;
-            if (column < 10 && row < 10 && cellX < 21 && cellY < 15) {
-                int targetFloor = row * 10 + column + 1;
-                if (targetFloor <= highestUnlockedFloor) requestFloorWithAnimation(targetFloor);
-                return true;
-            }
+        // Hit-test the engraved 10x10 floor index using the same geometry as hover hints.
+        int targetFloor = floorAt(mouseX, mouseY);
+        if (button == 0 && targetFloor > 0) {
+            if (targetFloor <= highestUnlockedFloor) requestFloorWithAnimation(targetFloor);
+            return true;
         }
         AtlasDiscovery.Marker marker = markerAt(mouseX, mouseY);
         if (marker != null) {
