@@ -85,7 +85,7 @@ public final class AtlasScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Инв."),
             button -> {
                 if (minecraft != null && minecraft.player != null) {
-                    minecraft.setScreen(new ExplorerInventoryScreen(minecraft.player));
+                    AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
                 }
             })
             .bounds(left + 453, top + 8, 55, 20).build());
