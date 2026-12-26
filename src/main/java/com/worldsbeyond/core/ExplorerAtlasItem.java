@@ -1,6 +1,7 @@
 package com.worldsbeyond.core;
 
 import com.worldsbeyond.client.ExplorerAtlasItemRenderer;
+import com.worldsbeyond.core.WorldsBeyondNetwork;
 import hunternif.mc.impl.atlas.item.AtlasItem;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.server.level.ServerLevel;
@@ -82,11 +83,13 @@ public final class ExplorerAtlasItem extends AtlasItem implements GeoItem {
             }
             triggerAnim(player, GeoItem.getOrAssignId(stack, serverLevel), "AtlasActions", "open");
         }
-        // The parent AtlasItem opens Antique Atlas' book interface on the client.
+        // Open Worlds Beyond' own atlas screen. Antique Atlas remains the map-data
+        // backend; its default GUI is intentionally not used so our tabs and 3D book
+        // presentation stay available.
         if (level.isClientSide) {
-            return super.use(level, player, hand);
+            WorldsBeyondNetwork.requestAtlas();
         }
-        return InteractionResultHolder.sidedSuccess(stack, false);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
     @Override
