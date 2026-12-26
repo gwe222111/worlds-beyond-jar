@@ -150,6 +150,20 @@ public final class AtlasScreen extends Screen {
         }
     }
 
+    /** Return the floor plaque under the pointer, or -1 when the pointer is outside the index. */
+    private int floorAt(double mouseX, double mouseY) {
+        int indexLeft = width / 2 - 260 + 272;
+        int indexTop = height / 2 - 170 + 76;
+        if (mouseX < indexLeft || mouseX >= indexLeft + 220
+            || mouseY < indexTop || mouseY >= indexTop + 160) return -1;
+        int column = (int) ((mouseX - indexLeft) / 22.0D);
+        int row = (int) ((mouseY - indexTop) / 16.0D);
+        int cellX = (int) (mouseX - indexLeft) % 22;
+        int cellY = (int) (mouseY - indexTop) % 16;
+        if (column < 0 || column >= 10 || row < 0 || row >= 10 || cellX >= 21 || cellY >= 15)
+            return -1;
+        return row * 10 + column + 1;
+    }
     private void requestFloorWithAnimation(int targetFloor) {
         int boundedFloor = Math.max(1, Math.min(highestUnlockedFloor, targetFloor));
         if (boundedFloor == floor || closing) return;
@@ -272,32 +286,51 @@ public final class AtlasScreen extends Screen {
         AtlasDiscovery.Marker selectedMarker = selectedMarker();
         if (selectedMarker != null) {
             graphics.drawString(font, "ВЫБРАННАЯ ОТМЕТКА", panelX, top + 290, 0xFFFFD98A, false);
-            graphics.drawString(font, selectedMarker.name(), panelX, top + 304, 0xFFFFFFFF, false);
-            graphics.drawString(font, "X: " + selectedMarker.x() + "  Y: " + selectedMarker.y()
-                + "  Z: " + selectedMarker.z(), panelX, top + 317, 0xFFE7D8A5, false);
-            graphics.drawString(font, markerKindName(selectedMarker.kind()) + " • ПКМ: копировать координаты",
+            graphics.drawString(font, font.plainSubstrByWidth(selectedMarker.name(), 214),
+                panelX, top + 304, 0xFFFFFFFF, false);
+            String coordinates = "X: " + selectedMarker.x() + "  Y: " + selectedMarker.y()
+                + "  Z: " + selectedMarker.z();
+            graphics.drawString(font, font.plainSubstrByWidth(coordinates, 214),
+                panelX, top + 317, 0xFFE7D8A5, false);
+            graphics.drawString(font, font.plainSubstrByWidth(
+                markerKindName(selectedMarker.kind()) + " • ПКМ: копировать координаты", 214),
                 panelX, top + 330, 0xFFB8C7B8, false);
         } else {
             graphics.drawString(font, "Истории этого этажа", panelX, top + 290, 0xFFE7D8A5, false);
             int shown = Math.min(3, stories.size());
             for (int i = 0; i < shown; i++) {
                 AdditionalStoryCatalog.Story story = stories.get(i);
-                AdditionalStoryProgress.State state = storyStates.get(i);
+                AdditionalStoryProgress.State state = i < storyStates.size()
+                    ? storyStates.get(i) : AdditionalStoryProgress.State.NOT_STARTED;
                 int color = switch (story.difficulty()) {
                     case EASY -> 0xFF83D58B;
                     case MEDIUM -> 0xFFFFD166;
                     case HARD -> 0xFFFF7777;
                     case VERY_HARD -> 0xFFCE66FF;
                 };
-                String storyLine = story.title() + " — " + difficultyName(story.difficulty())
-                    + " • " + stateName(state);
-                graphics.drawString(font, font.plainSubstrByWidth(storyLine, 214),
-                    panelX, top + 304 + i * 10, color, false);
+                int rowY = top + 304 + i * 12;
+                graphics.fill(panelX, rowY + 2, panelX + 5, rowY + 7, color);
+                String title = font.plainSubstrByWidth(story.title(), 142);
+                graphics.drawString(font, title, panelX + 9, rowY, 0xFF49371F, false);
+                String stateLabel = stateName(state);
+                int stateColor = state == AdditionalStoryProgress.State.COMPLETED ? 0xFF4F8B50
+                    : state == AdditionalStoryProgress.State.ACTIVE ? 0xFFB56B28 : 0xFF7C705E;
+                graphics.drawString(font, font.plainSubstrByWidth(stateLabel, 62),
+                    panelX + 151, rowY, stateColor, false);
             }
-            if (stories.size() > shown) {
+            if (stories.isEmpty()) {
+                graphics.drawString(font, "Новых историй пока нет.", panelX, top + 306, 0xFF7C705E, false);
+            } else if (stories.size() > shown) {
                 graphics.drawString(font, "И ещё " + (stories.size() - shown) + " историй в журнале.",
-                    panelX, top + 334, 0xFFBBBBBB, false);
+                    panelX, top + 340, 0xFF7C705E, false);
             }
+        }
+        int hoveredFloor = floorAt(mouseX, mouseY);
+        if (hoveredFloor > 0) {
+            String hint = hoveredFloor > highestUnlockedFloor ? "Этаж " + hoveredFloor + " • Закрыт"
+                : hoveredFloor == floor ? "Этаж " + hoveredFloor + " • Сейчас открыт"
+                    : "Этаж " + hoveredFloor + " • Нажмите, чтобы перейти";
+            graphics.renderTooltip(font, Component.literal(hint), mouseX, mouseY);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
