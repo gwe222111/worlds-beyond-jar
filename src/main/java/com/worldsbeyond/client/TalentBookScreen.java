@@ -9,7 +9,8 @@ import net.minecraft.network.chat.Component;
 /** Paged catalogue with a distinct cover design for each milestone talent book. */
 public final class TalentBookScreen extends Screen {
     private static final int PAGE_SIZE = 4;
-    private static int rememberedPage;\n    private int page = rememberedPage;
+    private static int rememberedPage;
+    private int page = rememberedPage;
 
     public TalentBookScreen() {
         super(Component.literal("Книги талантов"));
@@ -41,12 +42,14 @@ public final class TalentBookScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Назад"), button -> AtlasSession.returnToAtlas())
             .bounds(left + 92, top + 198, 70, 18).build());
         addRenderableWidget(Button.builder(Component.literal("Назад"), button -> {
-            page = Math.max(0, page - 1);\n            rememberedPage = page;
+            page = Math.max(0, page - 1);
+            rememberedPage = page;
             clearWidgets();
             init();
         }).bounds(left + 12, top + 198, 70, 18).build());
         addRenderableWidget(Button.builder(Component.literal("Далее"), button -> {
-            page = Math.min(pages - 1, page + 1);\n            rememberedPage = page;
+            page = Math.min(pages - 1, page + 1);
+            rememberedPage = page;
             clearWidgets();
             init();
         }).bounds(left + 218, top + 198, 70, 18).build());
