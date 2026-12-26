@@ -30,6 +30,11 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     @Override
+    public void onClose() {
+        AtlasSession.returnToAtlas();
+    }
+
+    @Override
     protected void init() {
         clearWidgets();
         compact = width < 720 || height < 360;
