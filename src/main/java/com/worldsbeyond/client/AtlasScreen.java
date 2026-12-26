@@ -386,12 +386,8 @@ public final class AtlasScreen extends Screen {
                 }
             }
 
-            // Fixed leaf stack remains visible beneath the moving sheet.
-            graphics.fill(cx + 2, top + 7, cx + halfW - 7, bottom - 7, 0xFFEADBBE);
-            for (int edge = 0; edge < 5; edge++) {
-                int ex = cx + halfW - 8 + edge;
-                graphics.fill(ex, top + 12, ex + 1, bottom - 12, 0x33FFFFFF);
-            }
+            // The stationary page block is already drawn underneath this moving sheet.
+            // Keep the spine on top so the turning leaf appears hinged to the binding.
             graphics.fill(cx - 2, top + 4, cx + 3, bottom - 4, 0xFF68472B);
         }
         graphics.pose().popPose();
