@@ -74,17 +74,20 @@ public final class AtlasScreen extends Screen {
             .bounds(left + 36, top + 8, 24, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Бож. путь"),
             button -> DivineClientScreens.openSelection())
-            .bounds(left + 270, top + 8, 76, 20).build());
+            .bounds(left + 265, top + 8, 70, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Книги"),
             button -> TalentBookScreen.open())
-            .bounds(left + 350, top + 8, 64, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("Инвентарь"),
+            .bounds(left + 337, top + 8, 54, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Журнал"),
+            button -> StoryJournalScreen.open(floor, stories, storyStates))
+            .bounds(left + 393, top + 8, 58, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Инв."),
             button -> {
                 if (minecraft != null && minecraft.player != null) {
                     minecraft.setScreen(new ExplorerInventoryScreen(minecraft.player));
                 }
             })
-            .bounds(left + 418, top + 8, 92, 20).build());
+            .bounds(left + 453, top + 8, 55, 20).build());
 
         // Ten-by-ten floor index. Locked floors are visible as silhouettes but cannot be opened.
         int panelX = left + 272;
