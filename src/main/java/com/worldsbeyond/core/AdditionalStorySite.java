@@ -186,6 +186,10 @@ public final class AdditionalStorySite {
                 level.dimension().location().toString(), entrance.getX(), entrance.getY(),
                 entrance.getZ(), "STORY_SITE"));
             if (added) {
+                AntiqueAtlasBridge.addDiscovered(player, new AtlasDiscovery.Marker(
+                    story.id() + "_site", "Начало истории: " + story.title(), story.floor(),
+                    level.dimension().location().toString(), entrance.getX(), entrance.getY(),
+                    entrance.getZ(), "STORY_SITE"));
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "Атлас обнаружил начало истории «" + story.title() + "». Место отмечено на карте."));
             }
@@ -208,10 +212,13 @@ public final class AdditionalStorySite {
             if (state == AdditionalStoryProgress.State.NOT_STARTED) {
                 AdditionalStoryProgress.start(player, story.id());
             }
-            AtlasDiscovery.discover(player, new AtlasDiscovery.Marker(
+            AtlasDiscovery.Marker marker = new AtlasDiscovery.Marker(
                 story.id() + "_site", "Начало истории: " + story.title(), story.floor(),
                 level.dimension().location().toString(), clicked.getX(), clicked.getY(),
-                clicked.getZ(), "STORY_SITE"));
+                clicked.getZ(), "STORY_SITE");
+            if (AtlasDiscovery.discover(player, marker)) {
+                AntiqueAtlasBridge.addDiscovered(player, marker);
+            }
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Началась дополнительная история: " + story.title() + ". " + story.objective()));
             return true;
