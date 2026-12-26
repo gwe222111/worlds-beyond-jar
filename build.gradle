@@ -41,6 +41,7 @@ minecraft {
 repositories {
     mavenCentral()
     maven { url = 'https://cursemaven.com' }
+    maven { url = 'https://modmaven.dev/' }
 }
 
 dependencies {
@@ -49,9 +50,12 @@ dependencies {
     implementation fg.deobf('curse.maven:curios-309927:6418456')
     // GeckoLib 4.8.6: animated 3D atlas/book models and GUI item rendering (Forge 1.20.1).
     implementation fg.deobf('curse.maven:geckolib-388172:9842853')
-    // Optional Ryu's Atlas Map integration target (Forge 1.20.1, 0.19.0).
-    // Kept runtime-only so Worlds Beyond remains loadable without the companion mod.
-    runtimeOnly fg.deobf('curse.maven:ryus-atlas-map-1816264:10156970')
+    // Antique Atlas 8.0.1 for Forge 1.20.1. The Explorer Atlas extends its AtlasItem API.
+    compileOnly fg.deobf('curse.maven:antique-atlas-227795:6849138')
+    runtimeOnly fg.deobf('curse.maven:antique-atlas-227795:6849138')
+    // Antique Atlas requires UnionLib 12.0.18 on Forge 1.20.1.
+    compileOnly fg.deobf('com.stereowalker.unionlib:UnionLib:1.20.1-12.0.18-Forge')
+    runtimeOnly fg.deobf('com.stereowalker.unionlib:UnionLib:1.20.1-12.0.18-Forge')
     // MCA Reborn 7.7.7 for Minecraft 1.20.1 (Forge/Fabric universal); family systems are provided by MCA.
     runtimeOnly fg.deobf('curse.maven:minecraft-comes-alive-reborn-535291:10561635')
     // Optional world-generation add-ons for the Forge 1.20.1 development runtime.
