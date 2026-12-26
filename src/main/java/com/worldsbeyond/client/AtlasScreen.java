@@ -9,6 +9,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.Minecraft;
 
 import java.util.List;
 import java.util.Random;
@@ -70,9 +72,19 @@ public final class AtlasScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("›"),
             button -> WorldsBeyondNetwork.requestAtlasFloor(Math.min(highestUnlockedFloor, floor + 1)))
             .bounds(left + 36, top + 8, 24, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Бож. путь"),
+            button -> DivineClientScreens.openSelection())
+            .bounds(left + 270, top + 8, 76, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Книги"),
             button -> TalentBookScreen.open())
-            .bounds(left + 438, top + 8, 72, 20).build());
+            .bounds(left + 350, top + 8, 64, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Инвентарь"),
+            button -> {
+                if (minecraft != null && minecraft.player != null) {
+                    minecraft.setScreen(new ExplorerInventoryScreen(minecraft.player));
+                }
+            })
+            .bounds(left + 418, top + 8, 92, 20).build());
 
         // Ten-by-ten floor index. Locked floors are visible as silhouettes but cannot be opened.
         int panelX = left + 272;
@@ -98,6 +110,14 @@ public final class AtlasScreen extends Screen {
         graphics.fill(left, top, left + 520, top + 340, 0xE8202924);
         graphics.fill(left + 4, top + 4, left + 516, top + 32, 0xFF344C3A);
         graphics.drawCenteredString(font, title, width / 2, top + 13, 0xFFFFFF);
+        // Render the actual GeckoLib-backed Explorer Atlas item in the GUI header.
+        if (minecraft != null && minecraft.player != null) {
+            ItemStack atlasStack = minecraft.player.getMainHandItem().getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem
+                ? minecraft.player.getMainHandItem()
+                : (minecraft.player.getOffhandItem().getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem
+                    ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
+            if (!atlasStack.isEmpty()) graphics.renderItem(atlasStack, left + 244, top + 8);
+        }
 
         graphics.drawString(font, "Этаж " + floor + "/100", left + 70, top + 13, 0xFFFFD56A, false);
         graphics.drawString(font, FloorCatalog.getZone(floor).title(), left + 135, top + 13,
