@@ -88,6 +88,7 @@ public final class ExplorerAtlasItem extends AtlasItem implements GeoItem {
         // backend; its default GUI is intentionally not used so our tabs and 3D book
         // presentation stay available.
         if (level.isClientSide) {
+            WorldsBeyondNetwork.requestAtlasOpenAnimation();
             WorldsBeyondNetwork.requestAtlas();
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
