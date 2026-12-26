@@ -52,6 +52,9 @@ public final class WorldsBeyondNetwork {
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
+    public static void requestAtlasOpenAnimation() {
+        CHANNEL.sendToServer(new AtlasAnimation(2));
+    }
     public static void requestAtlasFloor(int floor) {
         requestAtlasPageTurnAnimation();
         CHANNEL.sendToServer(new RequestAtlas(Math.max(1, Math.min(100, floor))));
@@ -199,8 +202,12 @@ public final class WorldsBeyondNetwork {
                 if (!(stack.getItem() instanceof ExplorerAtlasItem)) stack = player.getOffhandItem();
                 if (stack.getItem() instanceof ExplorerAtlasItem atlas) {
                     long instanceId = GeoItem.getOrAssignId(stack, player.serverLevel());
-                    atlas.triggerAnim(player, instanceId, "AtlasActions",
-                        message.action() == 1 ? "page_turn" : "close");
+                    String animation = switch (message.action()) {
+                        case 1 -> "page_turn";
+                        case 2 -> "open";
+                        default -> "close";
+                    };
+                    atlas.triggerAnim(player, instanceId, "AtlasActions", animation);
                 }
             }
             context.setPacketHandled(true);
