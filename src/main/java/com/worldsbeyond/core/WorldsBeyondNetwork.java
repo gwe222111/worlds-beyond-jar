@@ -16,15 +16,19 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
     );
     private static int packetId = 0;
+    private static final Map<UUID, Long> LAST_TERRAIN_REFRESH = new HashMap<>();
 
     private WorldsBeyondNetwork() {}
 
@@ -36,6 +40,13 @@ public final class WorldsBeyondNetwork {
         CHANNEL.messageBuilder(AtlasData.class, packetId++)
             .encoder(AtlasData::encode).decoder(AtlasData::decode)
             .consumerMainThread(AtlasData::handle).add();
+        CHANNEL.messageBuilder(RequestAtlasTerrain.class, packetId++)
+            .encoder((msg, buf) -> buf.writeVarInt(msg.floor()))
+            .decoder(buf -> new RequestAtlasTerrain(buf.readVarInt()))
+            .consumerMainThread(RequestAtlasTerrain::handle).add();
+        CHANNEL.messageBuilder(AtlasTerrainData.class, packetId++)
+            .encoder(AtlasTerrainData::encode).decoder(AtlasTerrainData::decode)
+            .consumerMainThread(AtlasTerrainData::handle).add();
         CHANNEL.messageBuilder(OpenDeitySelection.class, packetId++)
             .encoder((msg, buf) -> {}).decoder(buf -> new OpenDeitySelection())
             .consumerMainThread(OpenDeitySelection::handle).add();
@@ -55,6 +66,9 @@ public final class WorldsBeyondNetwork {
     public static void requestAtlasFloor(int floor) {
         requestAtlasPageTurnAnimation();
         CHANNEL.sendToServer(new RequestAtlas(Math.max(1, Math.min(100, floor))));
+    }
+    public static void requestAtlasTerrainRefresh(int floor) {
+        CHANNEL.sendToServer(new RequestAtlasTerrain(Math.max(1, Math.min(100, floor))));
     }
     public static void requestAtlasCloseAnimation() {
         CHANNEL.sendToServer(new AtlasAnimation(0));
@@ -81,9 +95,12 @@ public final class WorldsBeyondNetwork {
         int mapCenterZ = player.serverLevel().dimension().location().equals(
             FloorOneDimension.keyForFloor(viewedFloor).location())
             ? (int) Math.floor(player.getZ()) : mapCenter.getZ();
+        // Always request a small map preview around the viewed floor's center.
+        // AtlasTerrainMap uses centerX/centerZ, so this also works when viewing
+        // another floor while the player remains in their current dimension.
         AtlasTerrainMap.Snapshot terrain = atlasLevel == null
             ? AtlasTerrainMap.empty() : AtlasTerrainMap.sample(player, atlasLevel, viewedFloor,
-                mapCenterX, mapCenterZ, atlasLevel == player.serverLevel());
+                mapCenterX, mapCenterZ, true);
         int explorationPercent = atlasLevel == null ? 0
             : AtlasTerrainMap.exploredPercent(player, atlasLevel, viewedFloor);
         List<AdditionalStoryCatalog.Story> stories =
@@ -96,12 +113,45 @@ public final class WorldsBeyondNetwork {
                 viewedFloor, mapCenterX, mapCenterZ, highestUnlockedFloor, explorationPercent,
                 terrain.biomes(), terrain.heights(), stories, states));
     }
+    private static void sendAtlasTerrain(ServerPlayer player, int requestedFloor) {
+        int floor = Math.max(1, Math.min(100, requestedFloor));
+        if (floor > FloorProgress.getHighestUnlocked(player)) return;
+        ServerLevel level = player.getServer().getLevel(FloorOneDimension.keyForFloor(floor));
+        if (level == null) return;
+        BlockPos spawn = level.getSharedSpawnPos();
+        boolean viewingCurrentDimension = player.serverLevel().dimension().location()
+            .equals(FloorOneDimension.keyForFloor(floor).location());
+        int centerX = viewingCurrentDimension ? (int) Math.floor(player.getX()) : spawn.getX();
+        int centerZ = viewingCurrentDimension ? (int) Math.floor(player.getZ()) : spawn.getZ();
+        AtlasTerrainMap.Snapshot terrain = AtlasTerrainMap.sample(player, level, floor,
+            centerX, centerZ, false);
+        int percent = AtlasTerrainMap.exploredPercent(player, level, floor);
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new AtlasTerrainData(floor, percent, terrain.biomes(), terrain.heights()));
+    }
+
     public static void openDeitySelection(ServerPlayer player) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenDeitySelection());
     }
     public static void chooseDeity(String id) { CHANNEL.sendToServer(new ChooseDeity(id)); }
     public static void startAdditionalStory(String id) {
         CHANNEL.sendToServer(new StartAdditionalStory(id));
+    }
+
+    private record RequestAtlasTerrain(int floor) {
+        private static void handle(RequestAtlasTerrain message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) {
+                long now = System.currentTimeMillis();
+                long previous = LAST_TERRAIN_REFRESH.getOrDefault(player.getUUID(), 0L);
+                if (now - previous >= 1500L) {
+                    LAST_TERRAIN_REFRESH.put(player.getUUID(), now);
+                    sendAtlasTerrain(player, message.floor());
+                }
+            }
+            context.setPacketHandled(true);
+        }
     }
 
     private record RequestAtlas(int floor) {
@@ -203,6 +253,29 @@ public final class WorldsBeyondNetwork {
                         message.action() == 1 ? "page_turn" : "close");
                 }
             }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record AtlasTerrainData(int floor, int explorationPercent,
+                                    byte[] terrainBiomes, byte[] terrainHeights) {
+        private static void encode(AtlasTerrainData message, FriendlyByteBuf buf) {
+            buf.writeVarInt(message.floor());
+            buf.writeVarInt(message.explorationPercent());
+            buf.writeByteArray(message.terrainBiomes());
+            buf.writeByteArray(message.terrainHeights());
+        }
+
+        private static AtlasTerrainData decode(FriendlyByteBuf buf) {
+            return new AtlasTerrainData(buf.readVarInt(), buf.readVarInt(),
+                buf.readByteArray(2048), buf.readByteArray(2048));
+        }
+
+        private static void handle(AtlasTerrainData message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.AtlasScreen.updateTerrain(message.floor(),
+                    message.explorationPercent(), message.terrainBiomes(), message.terrainHeights())));
             context.setPacketHandled(true);
         }
     }

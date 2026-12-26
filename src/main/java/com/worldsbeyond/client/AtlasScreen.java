@@ -28,14 +28,15 @@ public final class AtlasScreen extends Screen {
     private final List<AdditionalStoryProgress.State> storyStates;
     private final int floor;
     private final int highestUnlockedFloor;
-    private final int explorationPercent;
+    private int explorationPercent;
     private final String patronName;
     private final int favor;
     private final int points;
     private final int playerX;
     private final int playerZ;
-    private final byte[] terrainBiomes;
-    private final byte[] terrainHeights;
+    private byte[] terrainBiomes;
+    private byte[] terrainHeights;
+    private int terrainRefreshTicks;
     private String transitionAnimation;
     private long transitionStartedAt;
     private boolean closing;
@@ -107,6 +108,25 @@ public final class AtlasScreen extends Screen {
 
         AtlasSession.remember(screen);
         net.minecraft.client.Minecraft.getInstance().setScreen(screen);
+    }
+
+    /** Apply a lightweight terrain-only update without replacing the open book screen. */
+    public static void updateTerrain(int floor, int explorationPercent,
+                                    byte[] terrainBiomes, byte[] terrainHeights) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!(minecraft.screen instanceof AtlasScreen screen) || screen.floor != floor) return;
+        screen.explorationPercent = Math.max(0, Math.min(100, explorationPercent));
+        screen.terrainBiomes = terrainBiomes == null ? new byte[1089] : terrainBiomes.clone();
+        screen.terrainHeights = terrainHeights == null ? new byte[1089] : terrainHeights.clone();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (++terrainRefreshTicks >= 40 && !closing) {
+            terrainRefreshTicks = 0;
+            WorldsBeyondNetwork.requestAtlasTerrainRefresh(floor);
+        }
     }
 
     @Override
