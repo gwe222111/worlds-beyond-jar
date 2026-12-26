@@ -280,7 +280,7 @@ public final class AtlasScreen extends Screen {
             0xFF78A85B);
         graphics.drawString(font, "Найденные места: " + markers.size(), panelX, top + 244, 0xFF76502D, false);
         graphics.drawString(font, "Открыто: " + highestUnlockedFloor + "/100",
-            panelX + 142, top + 65, 0xFFB8C7B8, false);
+            panelX + 88, top + 65, 0xFFB8C7B8, false);
         graphics.drawString(font, "Золотой — выбранный • серый — закрыт",
             panelX, top + 251, 0xFF7C705E, false);
 
@@ -870,8 +870,7 @@ public final class AtlasScreen extends Screen {
             graphics.pose().popPose();
             graphics.disableScissor();
             graphics.drawString(font, "МАСШТАБ " + Math.round(antiqueMapZoom * 100.0D) + "% • ПЕРЕТАСКИВАЙТЕ КАРТУ", x + 9, y + h - 15, 0xFF49371F, false);
-            drawCompassRose(graphics, x + w - 22, y + 34);
-            return true;
+                return true;
         } catch (RuntimeException exception) {
             return false;
         }
