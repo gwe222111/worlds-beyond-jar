@@ -1,7 +1,9 @@
 package com.worldsbeyond.client;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;\nimport net.minecraft.client.gui.components.Button;\nimport net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -20,6 +22,13 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         super(player);
         this.imageWidth = BOOK_WIDTH;
         this.imageHeight = BOOK_HEIGHT;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        addRenderableWidget(Button.builder(Component.literal("Атлас"), b -> AtlasSession.returnToAtlas())
+            .bounds(leftPos + 54, topPos - 22, 68, 18).build());
     }
 
     @Override
