@@ -60,6 +60,14 @@ versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
+# Antique Atlas 8.0.1 requires UnionLib 12.0.18 or newer, but below 12.1.0.
+[[dependencies.worldsbeyond]]
+modId="unionlib"
+mandatory=true
+versionRange="[12.0.18,12.1.0)"
+ordering="AFTER"
+side="BOTH"
+
 # Optional world-generation integrations. Worlds Beyond remains playable without them.
 [[dependencies.worldsbeyond]]
 modId="terralith"
