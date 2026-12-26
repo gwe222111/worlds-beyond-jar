@@ -51,7 +51,7 @@ public final class StoryJournalScreen extends Screen {
 
         for (int i = 0; i < stories.size(); i++) {
             final int index = i;
-            AdditionalStoryProgress.State state = states.get(i);
+            AdditionalStoryProgress.State state = stateAt(i);
             if (state == AdditionalStoryProgress.State.NOT_STARTED) {
                 addRenderableWidget(Button.builder(Component.literal("Начать"),
                     button -> WorldsBeyondNetwork.startAdditionalStory(stories.get(index).id()))
@@ -75,7 +75,7 @@ public final class StoryJournalScreen extends Screen {
         }
         for (int i = 0; i < stories.size(); i++) {
             AdditionalStoryCatalog.Story story = stories.get(i);
-            AdditionalStoryProgress.State state = states.get(i);
+            AdditionalStoryProgress.State state = stateAt(i);
             int y = top + 42 + i * 58;
             int color = switch (story.difficulty()) {
                 case EASY -> 0xFF83D58B;
@@ -95,6 +95,11 @@ public final class StoryJournalScreen extends Screen {
             graphics.drawString(font, stateName(state), left + 270, y + 34, color, false);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    private AdditionalStoryProgress.State stateAt(int index) {
+        return index >= 0 && index < states.size()
+            ? states.get(index) : AdditionalStoryProgress.State.NOT_STARTED;
     }
 
     private static String stateName(AdditionalStoryProgress.State state) {
