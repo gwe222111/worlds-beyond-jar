@@ -273,6 +273,7 @@ public final class AtlasScreen extends Screen {
         int panelX = left + 272;
         drawFloorIndex(graphics, panelX, top + 57, mouseX, mouseY);
         graphics.drawString(font, "Этажи Атласа", panelX, top + 42, 0xFF76502D, false);
+        graphics.fill(panelX, top + 214, panelX + 42, top + 228, 0xFFE5D0A8);
         graphics.drawString(font, "Исследовано: " + explorationPercent + "%", panelX, top + 222, 0xFF76502D, false);
         graphics.fill(panelX, top + 234, panelX + 164, top + 239, 0xFF493B2A);
         graphics.fill(panelX, top + 234,
