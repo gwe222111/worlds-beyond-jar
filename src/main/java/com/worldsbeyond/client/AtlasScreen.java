@@ -81,10 +81,10 @@ public final class AtlasScreen extends Screen {
         int left = width / 2 - 260;
         int top = height / 2 - 170;
         addRenderableWidget(Button.builder(Component.literal("‹"),
-            button -> WorldsBeyondNetwork.requestAtlasFloor(floor - 1))
+            button -> requestFloorWithAnimation(floor - 1))
             .bounds(left + 8, top + 8, 24, 20).build());
         addRenderableWidget(Button.builder(Component.literal("›"),
-            button -> WorldsBeyondNetwork.requestAtlasFloor(Math.min(highestUnlockedFloor, floor + 1)))
+            button -> requestFloorWithAnimation(floor + 1))
             .bounds(left + 36, top + 8, 24, 20).build());
         // Physical index ribbons along the outer page edge. Each bookmark opens its own section.
         addBookmark("КАРТА", left + 505, top + 48, 0xFF477A65,
@@ -110,11 +110,17 @@ public final class AtlasScreen extends Screen {
             int row = (number - 1) / 10;
             String label = number == floor ? "◆" + number : Integer.toString(number);
             Button button = Button.builder(Component.literal(label),
-                click -> WorldsBeyondNetwork.requestAtlasFloor(targetFloor))
+                click -> requestFloorWithAnimation(targetFloor))
                 .bounds(panelX + column * 22, gridY + row * 16, 21, 15).build();
             button.active = number <= highestUnlockedFloor;
             addRenderableWidget(button);
         }
+    }
+
+    private void requestFloorWithAnimation(int targetFloor) {
+        int boundedFloor = Math.max(1, Math.min(highestUnlockedFloor, targetFloor));
+        if (boundedFloor == floor || closing) return;
+        WorldsBeyondNetwork.requestAtlasFloor(boundedFloor);
     }
 
     private void addBookmark(String label, int x, int y, int color,
@@ -355,7 +361,10 @@ public final class AtlasScreen extends Screen {
         // The GUI projection below remains the readable large-scale presentation, while
         // the held atlas model now receives the matching real item animation as well.
         if (!transitionAnimationTriggered) {
-            triggerTransitionAnimation();
+            // Opening is initiated locally when the item is first used. Page turns and
+            // closing are synchronized by WorldsBeyondNetwork on the server; do not
+            // trigger those a second time on the client.
+            if ("open".equals(transitionAnimation)) triggerTransitionAnimation();
             transitionAnimationTriggered = true;
         }
         if (closing) return renderBookClosing(graphics);
