@@ -88,6 +88,10 @@ public final class BossArenaSite {
             player.serverLevel().dimension().location().toString(),
             origin.getX(), origin.getY(), origin.getZ(), "BOSS_ARENA"));
         if (added) {
+            AntiqueAtlasBridge.addDiscovered(player, new AtlasDiscovery.Marker(
+                "boss_arena_" + floor, "Арена: " + boss.name(), floor,
+                player.serverLevel().dimension().location().toString(),
+                origin.getX(), origin.getY(), origin.getZ(), "BOSS_ARENA"));
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Атлас обнаружил арену босса: " + boss.name() + ". Она отмечена на карте."));
         }
@@ -104,6 +108,10 @@ public final class BossArenaSite {
             player.serverLevel().dimension().location().toString(),
             origin.getX(), origin.getY(), origin.getZ(), "BOSS_ARENA"));
         if (discovered) {
+            AntiqueAtlasBridge.addDiscovered(player, new AtlasDiscovery.Marker(
+                "boss_arena_" + floor, "Арена: " + boss.name(), floor,
+                player.serverLevel().dimension().location().toString(),
+                origin.getX(), origin.getY(), origin.getZ(), "BOSS_ARENA"));
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Атлас обнаружил арену босса этажа " + floor + ": " + boss.name()
                     + ". Арена отмечена на карте."));
