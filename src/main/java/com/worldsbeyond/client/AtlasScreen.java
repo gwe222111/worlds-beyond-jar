@@ -741,6 +741,22 @@ public final class AtlasScreen extends Screen {
      */
     private boolean drawAntiqueAtlasMap(GuiGraphics graphics, int x, int y, int w, int h) {
         if (minecraft == null || minecraft.level == null || minecraft.player == null) return false;
+
+        // Antique Atlas tile data is scoped to the ClientLevel supplied to getTiles().
+        // The journal can display any unlocked floor, while the client only has the
+        // currently joined dimension loaded. Never render the current dimension's
+        // tiles as if they belonged to a different selected floor; use the server-
+        // sampled terrain snapshot in drawFloorMap() for remote floors instead.
+        net.minecraft.resources.ResourceLocation selectedFloorDimension =
+            new net.minecraft.resources.ResourceLocation(com.worldsbeyond.core.WorldsBeyond.MOD_ID,
+                "floor_" + floor);
+        if (!selectedFloorDimension.equals(minecraft.level.dimension().location())) {
+            cachedAntiqueAtlasTiles = List.of();
+            cachedAtlasLevel = null;
+            cachedAtlasTileTime = Long.MIN_VALUE;
+            return false;
+        }
+
         ItemStack stack = minecraft.player.getMainHandItem().getItem()
             instanceof com.worldsbeyond.core.ExplorerAtlasItem
                 ? minecraft.player.getMainHandItem()
