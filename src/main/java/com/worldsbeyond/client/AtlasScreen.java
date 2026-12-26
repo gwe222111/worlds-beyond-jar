@@ -181,7 +181,10 @@ public final class AtlasScreen extends Screen {
         }
 
         int mapX = left + 12, mapY = top + 62, mapW = 238, mapH = 242;
-        drawFloorMap(graphics, mapX, mapY, mapW, mapH);
+        boolean antiqueAtlasRendered = drawAntiqueAtlasMap(graphics, mapX, mapY, mapW, mapH);
+        if (!antiqueAtlasRendered) {
+            drawFloorMap(graphics, mapX, mapY, mapW, mapH);
+        }
         drawMapMarkers(graphics, mapX + 10, mapY + 27, mapW - 20, mapH - 39);
         if (markers.isEmpty()) {
             graphics.drawCenteredString(font, "Пока нет открытых отметок",
@@ -271,7 +274,75 @@ public final class AtlasScreen extends Screen {
         }
     }
 
-    /** Draws sampled Minecraft terrain. Unexplored cells remain hidden. */
+    /**
+     * Draws the real saved Antique Atlas tiles directly on the left page.
+     * Antique Atlas remains the map-data and biome-texture backend; this screen
+     * only supplies a clipped viewport inside the Worlds Beyond book.
+     */
+    private boolean drawAntiqueAtlasMap(GuiGraphics graphics, int x, int y, int w, int h) {
+        if (minecraft == null || minecraft.level == null || minecraft.player == null) return false;
+        ItemStack stack = minecraft.player.getMainHandItem().getItem()
+            instanceof com.worldsbeyond.core.ExplorerAtlasItem
+                ? minecraft.player.getMainHandItem()
+                : (minecraft.player.getOffhandItem().getItem()
+                    instanceof com.worldsbeyond.core.ExplorerAtlasItem
+                    ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
+        if (stack.isEmpty()) return false;
+
+        try {
+            int atlasId = hunternif.mc.impl.atlas.item.AtlasItem.getAtlasID(stack);
+            int centerChunkX = Math.floorDiv(playerX, 16);
+            int centerChunkZ = Math.floorDiv(playerZ, 16);
+            int chunksAcross = 28;
+            int minChunkX = centerChunkX - chunksAcross / 2;
+            int minChunkZ = centerChunkZ - chunksAcross / 2;
+            hunternif.mc.impl.atlas.util.Rect scope = new hunternif.mc.impl.atlas.util.Rect(
+                minChunkX, minChunkZ, minChunkX + chunksAcross - 1, minChunkZ + chunksAcross - 1);
+
+            graphics.fill(x, y, x + w, y + h, 0xFF49331F);
+            graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFFE8D6A8);
+            graphics.drawString(font, "КАРТА ПУТЕШЕСТВЕННИКА", x + 9, y + 8, 0xFF49371F, false);
+
+            int innerX = x + 5;
+            int innerY = y + 22;
+            int innerW = w - 10;
+            int innerH = h - 45;
+            graphics.fill(innerX, innerY, innerX + innerW, innerY + innerH, 0xFFD5C294);
+            graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
+
+            hunternif.mc.api.client.AtlasClientAPI.getTileAPI()
+                .getTiles(minecraft.level, atlasId, scope, 1)
+                .forEach(quartet -> {
+                    for (hunternif.mc.impl.atlas.client.SubTile subtile : quartet) {
+                        if (subtile.tile == null) continue;
+                        int drawX = innerX + (subtile.x + 1) * 4;
+                        int drawY = innerY + (subtile.y + 1) * 4;
+                        if (drawX + 4 < innerX || drawY + 4 < innerY
+                            || drawX >= innerX + innerW || drawY >= innerY + innerH) continue;
+                        hunternif.mc.impl.atlas.client.texture.ITexture texture =
+                            hunternif.mc.impl.atlas.client.TileTextureMap.instance().getTexture(subtile);
+                        if (texture != null) {
+                            texture.draw(graphics, drawX, drawY, 4, 4,
+                                subtile.getTextureU() * 8, subtile.getTextureV() * 8, 8, 8);
+                        }
+                    }
+                });
+            graphics.disableScissor();
+
+            int playerMapX = innerX + (centerChunkX - minChunkX) * 8 + 4;
+            int playerMapY = innerY + (centerChunkZ - minChunkZ) * 8 + 4;
+            graphics.fill(playerMapX - 4, playerMapY - 4, playerMapX + 5, playerMapY + 5, 0xFFFFD34F);
+            graphics.fill(playerMapX - 1, playerMapY - 7, playerMapX + 2, playerMapY - 4, 0xFFFFD34F);
+            graphics.fill(playerMapX - 1, playerMapY + 5, playerMapX + 2, playerMapY + 8, 0xFFFFD34F);
+            graphics.drawString(font, "МАСШТАБ • 28 × 28 ЧАНКОВ", x + 9, y + h - 15, 0xFF49371F, false);
+            drawCompassRose(graphics, x + w - 22, y + 34);
+            return true;
+        } catch (RuntimeException exception) {
+            return false;
+        }
+    }
+
+    /** Draws sampled Minecraft terrain as a safe fallback when no Antique Atlas data is available. */
     private void drawFloorMap(GuiGraphics graphics, int x, int y, int w, int h) {
         // A traveler's field map: worn leather edge, warm parchment and inked cartography.
         graphics.fill(x, y, x + w, y + h, 0xFF49331F);
