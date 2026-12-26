@@ -57,9 +57,10 @@ public final class AtlasScreen extends Screen {
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
-        net.minecraft.client.Minecraft.getInstance().setScreen(
-            new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
-                highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates));
+        AtlasScreen screen = new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
+            highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates);
+        AtlasSession.remember(screen);
+        net.minecraft.client.Minecraft.getInstance().setScreen(screen);
     }
 
     @Override
@@ -110,9 +111,33 @@ public final class AtlasScreen extends Screen {
         renderBackground(graphics);
         int left = width / 2 - 260;
         int top = height / 2 - 170;
-        graphics.fill(left, top, left + 520, top + 340, 0xE8202924);
-        graphics.fill(left + 4, top + 4, left + 516, top + 32, 0xFF344C3A);
-        graphics.drawCenteredString(font, title, width / 2, top + 13, 0xFFFFFF);
+        // Full two-page traveler's book: leather cover, gilt page edges and a visible central binding.
+        graphics.fill(left - 5, top - 4, left + 525, top + 344, 0xFF24160D);
+        graphics.fill(left - 2, top - 2, left + 522, top + 342, 0xFF8A6035);
+        graphics.fill(left, top, left + 520, top + 340, 0xFFB88A4E);
+        graphics.fill(left + 7, top + 7, left + 257, top + 333, 0xFFEAD9B4);
+        graphics.fill(left + 263, top + 7, left + 513, top + 333, 0xFFEAD9B4);
+        graphics.fill(left + 10, top + 10, left + 254, top + 330, 0xFFF0E3C5);
+        graphics.fill(left + 266, top + 10, left + 510, top + 330, 0xFFF0E3C5);
+        graphics.fill(left + 254, top + 7, left + 266, top + 333, 0xFF8C633B);
+        graphics.fill(left + 257, top + 7, left + 263, top + 333, 0xFF6D482B);
+        graphics.fill(left + 258, top + 10, left + 262, top + 330, 0xFFB58B55);
+        // Page ruling and engraved corner ornaments make both halves read as paper pages.
+        for (int line = 0; line < 5; line++) {
+            int yy = top + 42 + line * 5;
+            graphics.fill(left + 16, yy, left + 245, yy + 1, 0x1E765A37);
+            graphics.fill(left + 275, yy, left + 504, yy + 1, 0x1E765A37);
+        }
+        graphics.fill(left + 12, top + 12, left + 22, top + 14, 0xFF9B7748);
+        graphics.fill(left + 12, top + 12, left + 14, top + 22, 0xFF9B7748);
+        graphics.fill(left + 498, top + 12, left + 508, top + 14, 0xFF9B7748);
+        graphics.fill(left + 506, top + 12, left + 508, top + 22, 0xFF9B7748);
+        graphics.fill(left + 12, top + 326, left + 22, top + 328, 0xFF9B7748);
+        graphics.fill(left + 12, top + 318, left + 14, top + 328, 0xFF9B7748);
+        graphics.fill(left + 498, top + 326, left + 508, top + 328, 0xFF9B7748);
+        graphics.fill(left + 506, top + 318, left + 508, top + 328, 0xFF9B7748);
+        graphics.fill(left + 14, top + 33, left + 506, top + 34, 0xFF9A7546);
+        graphics.drawCenteredString(font, title, width / 2, top + 13, 0xFF51371F);
         // Render the actual GeckoLib-backed Explorer Atlas item in the GUI header.
         if (minecraft != null && minecraft.player != null) {
             ItemStack atlasStack = minecraft.player.getMainHandItem().getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem
@@ -128,9 +153,11 @@ public final class AtlasScreen extends Screen {
             }
         }
 
-        graphics.drawString(font, "Этаж " + floor + "/100", left + 70, top + 13, 0xFFFFD56A, false);
+        graphics.drawString(font, "ЭТАЖ " + floor + "/100", left + 70, top + 13, 0xFF8A5525, false);
         graphics.drawString(font, FloorCatalog.getZone(floor).title(), left + 135, top + 13,
-            0xFFE7D8A5, false);
+            0xFF68472A, false);
+        graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 45, 0xFF76502D, false);
+        graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 45, 0xFF76502D, false);
         if (!patronName.isBlank()) {
             graphics.drawString(font, "Покровитель: " + patronName + " • Благосклонность: "
                 + favor + " • Очки: " + points, left + 12, top + 40, 0xFFB8C7B8, false);
