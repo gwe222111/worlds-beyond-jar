@@ -332,31 +332,67 @@ public final class AtlasScreen extends Screen {
                     cy + 2, 0xFFD8B66D);
             }
         } else {
-            // A loose leaf sweeps over the spine. Its changing projected width,
-            // highlight and shadow imitate the front/back of a turning sheet.
-            float turn = (float)Math.sin(Math.PI * eased);
-            float pageAngle = 180.0F * eased;
-            int pageWidth = Math.max(2, Math.round(halfW * Math.abs((float)Math.cos(
-                Math.toRadians(pageAngle)))));
-            int pageLeft = pageAngle < 90.0F ? cx : cx - pageWidth;
-            int pageRight = pageAngle < 90.0F ? cx + pageWidth : cx;
-            int paper = eased < 0.5F ? 0xFFFFF0D2 : 0xFFE7D5B2;
-            graphics.fill(pageLeft, top + 7, pageRight, bottom - 7, 0x55301F14);
-            graphics.fill(pageLeft, top + 4, pageRight, bottom - 4, paper);
-            int highlightX = pageAngle < 90.0F ? pageLeft : Math.max(pageLeft, pageRight - 3);
-            graphics.fill(highlightX, top + 5, highlightX + 2, bottom - 5, 0x66FFFFFF);
-            int shadowX = pageAngle < 90.0F ? Math.max(pageLeft, pageRight - 3) : pageLeft;
-            graphics.fill(shadowX, top + 5, shadowX + 3, bottom - 5, 0x553A2416);
-            // A curved-looking fold is built from narrow bands with progressively
-            // changing width, rather than a single flat rotating rectangle.
-            for (int band = 0; band < 9; band++) {
-                float t = band / 8.0F;
-                int bandY = top + 12 + band * (halfH * 2 - 24) / 9;
-                int fold = Math.max(1, Math.round(2 + turn * 7 * (1.0F - Math.abs(0.5F - t) * 2)));
-                int foldX = pageAngle < 90.0F ? pageRight - fold : pageLeft;
-                graphics.fill(foldX, bandY, foldX + fold, bandY + 2,
-                    (band % 2 == 0) ? 0x667B5A35 : 0x33FFFFFF);
+            // A subdivided paper mesh: each narrow cell is projected separately,
+            // producing a bowed sheet with a moving fold line instead of a flat card.
+            float angle = (float)Math.PI * eased;
+            float facing = (float)Math.cos(angle);
+            float depth = (float)Math.sin(angle);
+            int rows = 28;
+            int columns = 18;
+            float sheetWidth = halfW - 8.0F;
+            float sheetHeight = halfH * 2.0F - 14.0F;
+            float startY = top + 7.0F;
+            for (int row = 0; row < rows; row++) {
+                float v0 = row / (float) rows;
+                float v1 = (row + 1) / (float) rows;
+                float midV = (v0 + v1) * 0.5F;
+                float rowWave = (float)Math.sin(Math.PI * midV);
+                float y0 = startY + v0 * sheetHeight;
+                float y1 = startY + v1 * sheetHeight;
+                for (int col = 0; col < columns; col++) {
+                    float u0 = col / (float) columns;
+                    float u1 = (col + 1) / (float) columns;
+                    float midU = (u0 + u1) * 0.5F;
+                    // The page bows outward most strongly at its centre and near the fold.
+                    float bow0 = (float)Math.sin(Math.PI * u0) * depth;
+                    float bow1 = (float)Math.sin(Math.PI * u1) * depth;
+                    float curl0 = (float)Math.sin(Math.PI * u0) * rowWave * depth;
+                    float curl1 = (float)Math.sin(Math.PI * u1) * rowWave * depth;
+                    float x0 = cx + u0 * sheetWidth * facing + bow0 * 20.0F;
+                    float x1 = cx + u1 * sheetWidth * facing + bow1 * 20.0F;
+                    float projectedY0 = y0 + curl0 * 7.0F;
+                    float projectedY1 = y1 + curl1 * 7.0F;
+                    int leftX = Math.round(Math.min(x0, x1));
+                    int rightX = Math.max(leftX + 1, Math.round(Math.max(x0, x1)));
+                    int cellTop = Math.round(Math.min(projectedY0, projectedY1));
+                    int cellBottom = Math.max(cellTop + 1, Math.round(Math.max(projectedY0, projectedY1)));
+
+                    // The reverse side becomes visible after the sheet passes the spine.
+                    int basePaper = facing >= 0.0F ? 0xFFFFF0D5 : 0xFFE6D2AA;
+                    int shade = Math.round((float)Math.sin(Math.PI * midU) * depth * 30.0F);
+                    int paper = shade(basePaper, -shade);
+                    graphics.fill(leftX, cellTop, rightX, cellBottom, paper);
+
+                    // A soft central fold and a narrow highlight sell the paper thickness.
+                    int foldShade = Math.round((float)Math.sin(Math.PI * midU) * depth * 52.0F);
+                    if (foldShade > 2) {
+                        graphics.fill(leftX, cellTop, Math.min(rightX, leftX + 2 + foldShade / 8),
+                            cellBottom, 0x33000000 | (foldShade << 16) | (foldShade << 8) | foldShade);
+                    }
+                    if (col == columns - 1 || col == 0) {
+                        int edgeX = facing >= 0.0F ? rightX - 1 : leftX;
+                        graphics.fill(edgeX, cellTop, edgeX + 1, cellBottom, 0x887B5A35);
+                    }
+                }
             }
+
+            // Fixed leaf stack remains visible beneath the moving sheet.
+            graphics.fill(cx + 2, top + 7, cx + halfW - 7, bottom - 7, 0xFFEADBBE);
+            for (int edge = 0; edge < 5; edge++) {
+                int ex = cx + halfW - 8 + edge;
+                graphics.fill(ex, top + 12, ex + 1, bottom - 12, 0x33FFFFFF);
+            }
+            graphics.fill(cx - 2, top + 4, cx + 3, bottom - 4, 0xFF68472B);
         }
         graphics.pose().popPose();
 
