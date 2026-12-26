@@ -1,7 +1,7 @@
 package com.worldsbeyond.client;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;\nimport net.minecraft.client.gui.components.Button;\nimport net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 
 /**
