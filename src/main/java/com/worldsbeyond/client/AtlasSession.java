@@ -36,8 +36,10 @@ public final class AtlasSession {
         if (previous != null) {
             if (atlas != null) WorldsBeyondNetwork.requestAtlasPageTurnAnimation();
             Minecraft.getInstance().setScreen(previous);
+            if (previous instanceof AtlasScreen atlasScreen) atlasScreen.playReturnPageTurn();
         } else if (atlas != null) {
             Minecraft.getInstance().setScreen(atlas);
+            atlas.playReturnPageTurn();
         }
     }
 
