@@ -298,6 +298,56 @@ public final class AtlasScreen extends Screen {
         graphics.pose().popPose();
     }
 
+    /**
+     * Draws the player's actual skinned 3D right arm and sleeve over the atlas transition.
+     * The model parts and texture come from the active player renderer, so custom skins
+     * and the slim/wide arm variant are respected.
+     */
+    private void renderPlayerAtlasArm(GuiGraphics graphics, int anchorX, int anchorY,
+                                      float reach, float fade) {
+        if (minecraft == null || minecraft.player == null || fade <= 0.01F) return;
+        net.minecraft.client.renderer.entity.EntityRenderer<?> entityRenderer =
+            minecraft.getEntityRenderDispatcher().getRenderer(minecraft.player);
+        if (!(entityRenderer instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer playerRenderer))
+            return;
+
+        net.minecraft.client.model.PlayerModel<?> playerModel = playerRenderer.getModel();
+        net.minecraft.client.model.geom.ModelPart arm = playerModel.rightArm;
+        net.minecraft.client.model.geom.ModelPart sleeve = playerModel.rightSleeve;
+        float oldArmX = arm.xRot, oldArmY = arm.yRot, oldArmZ = arm.zRot;
+        float oldSleeveX = sleeve.xRot, oldSleeveY = sleeve.yRot, oldSleeveZ = sleeve.zRot;
+        arm.xRot = -1.05F + reach * 0.22F;
+        arm.yRot = -0.12F;
+        arm.zRot = 0.52F - reach * 0.12F;
+        sleeve.xRot = arm.xRot;
+        sleeve.yRot = arm.yRot;
+        sleeve.zRot = arm.zRot;
+
+        net.minecraft.client.renderer.RenderType renderType =
+            net.minecraft.client.renderer.RenderType.entityCutoutNoCull(minecraft.player.getSkinTextureLocation());
+        net.minecraft.client.renderer.MultiBufferSource.BufferSource buffers =
+            minecraft.renderBuffers().bufferSource();
+        com.mojang.blaze3d.vertex.VertexConsumer consumer = buffers.getBuffer(renderType);
+        graphics.pose().pushPose();
+        graphics.pose().translate(anchorX, anchorY, 230.0F);
+        graphics.pose().mulPose(Axis.ZP.rotationDegrees(18.0F - reach * 7.0F));
+        graphics.pose().scale(3.35F, 3.35F, 3.35F);
+        int alpha = Math.max(0, Math.min(255, Math.round(fade * 255.0F)));
+        arm.render(graphics.pose(), consumer, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+            net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, alpha / 255.0F);
+        sleeve.render(graphics.pose(), consumer, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+            net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, alpha / 255.0F);
+        graphics.pose().popPose();
+        buffers.endBatch(renderType);
+
+        arm.xRot = oldArmX;
+        arm.yRot = oldArmY;
+        arm.zRot = oldArmZ;
+        sleeve.xRot = oldSleeveX;
+        sleeve.yRot = oldSleeveY;
+        sleeve.zRot = oldSleeveZ;
+    }
+
     private boolean renderBookTransition(GuiGraphics graphics) {
         if (minecraft == null || minecraft.player == null || transitionAnimation == null) return false;
         if (closing) return renderBookClosing(graphics);
@@ -336,6 +386,8 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx + 36, bookBottom - 2, cx + 57, bookBottom + 8, skin);
             graphics.fill(cx + 64, bookBottom - 1, cx + 86, bookBottom + 8, skin);
             graphics.pose().popPose();
+            renderPlayerAtlasArm(graphics, cx + 58, cy + 6 + Math.round((1.0F - lift) * 22.0F),
+                lift, lift);
             graphics.drawCenteredString(font, "Вы достаёте атлас…", cx, cy + 150, 0xFFFFE7B5);
             return true;
         }
@@ -958,6 +1010,8 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx + 58, handY + 4, cx + 83, handY + 7, 0x44F4C39A);
             graphics.fill(cx + 94, handY + 4, cx + 99, handY + 6, 0x66F4D6B8);
             graphics.pose().popPose();
+            renderPlayerAtlasArm(graphics, cx + 58, cy + 8 + Math.round(pickup * 12.0F),
+                pickup, pickup * (1.0F - lower));
         } else {
             float scale = 6.2F - lower * 2.8F;
             float bookY = lower * 185.0F;
@@ -973,6 +1027,8 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx + 82, bottom - 13, cx + 101, bottom - 5, skin);
             graphics.fill(cx + 88, bottom - 5, cx + 103, bottom + 2, skin);
             graphics.fill(cx + 56, bottom - 2, cx + 81, bottom + 1, 0x44F4C39A);
+            renderPlayerAtlasArm(graphics, cx + 58, cy + 12 + Math.round(lower * 45.0F),
+                pickup, 1.0F - lower);
         }
         float textAlpha = 1.0F - lower;
         int textColor = (Math.round(textAlpha * 255.0F) << 24) | 0x00FFE7B5;
