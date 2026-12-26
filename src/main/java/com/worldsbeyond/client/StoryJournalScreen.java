@@ -27,7 +27,7 @@ public final class StoryJournalScreen extends Screen {
 
     public static void open(int floor, List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> states) {
-        Minecraft.getInstance().setScreen(new StoryJournalScreen(floor, stories, states));
+        AtlasSession.openSection(new StoryJournalScreen(floor, stories, states));
     }
 
     @Override
