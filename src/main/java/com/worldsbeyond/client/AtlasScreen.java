@@ -146,6 +146,16 @@ public final class AtlasScreen extends Screen {
         graphics.fill(left + 266, top, left + 520, top + 340, 0xFFEAD9B4);
         graphics.fill(left + 3, top + 3, left + 251, top + 337, 0xFFF0E3C5);
         graphics.fill(left + 269, top + 3, left + 517, top + 337, 0xFFF0E3C5);
+        // Individually visible page edges give the open book a layered, compressed paper block.
+        for (int layer = 0; layer < 7; layer++) {
+            int edgeY = top + 7 + layer * 3;
+            int edgeShade = 0xFFB99A69 - layer * 0x00030201;
+            graphics.fill(left + 5, edgeY, left + 250, edgeY + 1, edgeShade);
+            graphics.fill(left + 270, edgeY, left + 515, edgeY + 1, edgeShade);
+        }
+        // Slightly offset page leaves catch light independently instead of reading as one slab.
+        graphics.fill(left + 8, top + 331, left + 247, top + 334, 0x66866A43);
+        graphics.fill(left + 273, top + 331, left + 512, top + 334, 0x66866A43);
         graphics.fill(left + 254, top, left + 266, top + 340, 0xFF8C633B);
         graphics.fill(left + 257, top, left + 263, top + 340, 0xFF6D482B);
         graphics.fill(left + 258, top + 3, left + 262, top + 337, 0xFFB58B55);
@@ -376,7 +386,7 @@ public final class AtlasScreen extends Screen {
         }
         if (closing) return renderBookClosing(graphics);
         boolean opening = transitionAnimation.equals("open");
-        long duration = opening ? 1450L : 680L;
+        long duration = opening ? 1450L : 820L;
         float progress = Math.min(1.0F, Math.max(0.0F,
             (Util.getMillis() - transitionStartedAt) / (float) duration));
         if (progress >= 1.0F) {
@@ -511,8 +521,9 @@ public final class AtlasScreen extends Screen {
             float angle = (float)Math.PI * eased;
             float facing = (float)Math.cos(angle);
             float depth = (float)Math.sin(angle);
-            int rows = 28;
-            int columns = 18;
+            float flutter = (float)Math.sin(eased * Math.PI * 2.0F) * 1.8F;
+            int rows = 36;
+            int columns = 24;
             float sheetWidth = halfW - 8.0F;
             float sheetHeight = halfH * 2.0F - 14.0F;
             float startY = top + 7.0F;
@@ -528,14 +539,16 @@ public final class AtlasScreen extends Screen {
                     float u1 = (col + 1) / (float) columns;
                     float midU = (u0 + u1) * 0.5F;
                     // The page bows outward most strongly at its centre and near the fold.
+                    float edgeCurl0 = (float)Math.pow(u0, 3.0) * rowWave;
+                    float edgeCurl1 = (float)Math.pow(u1, 3.0) * rowWave;
                     float bow0 = (float)Math.sin(Math.PI * u0) * depth;
                     float bow1 = (float)Math.sin(Math.PI * u1) * depth;
                     float curl0 = (float)Math.sin(Math.PI * u0) * rowWave * depth;
                     float curl1 = (float)Math.sin(Math.PI * u1) * rowWave * depth;
-                    float x0 = cx + u0 * sheetWidth * facing + bow0 * 20.0F;
-                    float x1 = cx + u1 * sheetWidth * facing + bow1 * 20.0F;
-                    float projectedY0 = y0 + curl0 * 7.0F;
-                    float projectedY1 = y1 + curl1 * 7.0F;
+                    float x0 = cx + u0 * sheetWidth * facing + bow0 * 24.0F;
+                    float x1 = cx + u1 * sheetWidth * facing + bow1 * 24.0F;
+                    float projectedY0 = y0 + curl0 * 9.0F + edgeCurl0 * flutter;
+                    float projectedY1 = y1 + curl1 * 9.0F + edgeCurl1 * flutter;
                     int leftX = Math.round(Math.min(x0, x1));
                     int rightX = Math.max(leftX + 1, Math.round(Math.max(x0, x1)));
                     int cellTop = Math.round(Math.min(projectedY0, projectedY1));
@@ -543,8 +556,13 @@ public final class AtlasScreen extends Screen {
 
                     // The reverse side becomes visible after the sheet passes the spine.
                     int basePaper = facing >= 0.0F ? 0xFFFFF0D5 : 0xFFE6D2AA;
-                    int shade = Math.round((float)Math.sin(Math.PI * midU) * depth * 30.0F);
-                    int paper = shade(basePaper, -shade);
+                    int shade = Math.round((float)Math.sin(Math.PI * midU) * depth * 38.0F);
+                    int edgeDarkening = Math.round((float)Math.pow(midU, 5.0) * 24.0F);
+                    int paper = shade(basePaper, -shade - edgeDarkening);
+                    // A tiny offset shadow beneath each projected strip suggests real paper thickness.
+                    if (depth > 0.02F) {
+                        graphics.fill(leftX + 1, cellTop + 1, rightX + 1, cellBottom + 1, 0x332D1D12);
+                    }
                     graphics.fill(leftX, cellTop, rightX, cellBottom, paper);
 
                     // A soft central fold and a narrow highlight sell the paper thickness.
@@ -555,7 +573,10 @@ public final class AtlasScreen extends Screen {
                     }
                     if (col == columns - 1 || col == 0) {
                         int edgeX = facing >= 0.0F ? rightX - 1 : leftX;
-                        graphics.fill(edgeX, cellTop, edgeX + 1, cellBottom, 0x887B5A35);
+                        graphics.fill(edgeX, cellTop, edgeX + 1, cellBottom, 0xAA7B5A35);
+                        if (col == columns - 1 && depth > 0.15F) {
+                            graphics.fill(edgeX - 1, cellTop, edgeX, cellBottom, 0x66FFF0D5);
+                        }
                     }
                 }
             }
