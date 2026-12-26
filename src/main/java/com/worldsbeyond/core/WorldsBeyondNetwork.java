@@ -124,7 +124,7 @@ public final class WorldsBeyondNetwork {
         int centerX = viewingCurrentDimension ? (int) Math.floor(player.getX()) : spawn.getX();
         int centerZ = viewingCurrentDimension ? (int) Math.floor(player.getZ()) : spawn.getZ();
         AtlasTerrainMap.Snapshot terrain = AtlasTerrainMap.sample(player, level, floor,
-            centerX, centerZ, true);
+            centerX, centerZ, false);
         int percent = AtlasTerrainMap.exploredPercent(player, level, floor);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new AtlasTerrainData(floor, percent, terrain.biomes(), terrain.heights()));
