@@ -33,16 +33,21 @@ public final class AtlasTerrainMap {
         CompoundTag floorExplored = explored.getCompound(floorKey);
 
         if (revealNearby) {
-            int cellX = Math.floorDiv((int) Math.floor(player.getX()), BLOCKS_PER_CELL);
-            int cellZ = Math.floorDiv((int) Math.floor(player.getZ()), BLOCKS_PER_CELL);
+            // The selected floor may be remote from the player's current dimension.
+            // Reveal around the map's actual center (the remote floor spawn), not the
+            // player's coordinates in another dimension.
+            int cellX = Math.floorDiv(centerX, BLOCKS_PER_CELL);
+            int cellZ = Math.floorDiv(centerZ, BLOCKS_PER_CELL);
             for (int dz = -1; dz <= 1; dz++) {
                 for (int dx = -1; dx <= 1; dx++) {
                     int worldX = (cellX + dx) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
                     int worldZ = (cellZ + dz) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
                     BlockPos probe = new BlockPos(worldX, level.getMinBuildHeight(), worldZ);
-                    if (level.hasChunkAt(probe)) {
-                        floorExplored.putBoolean(cellKey(cellX + dx, cellZ + dz), true);
-                    }
+                    // Load only the nine cells around the selected floor's map center.
+                    // This gives a newly opened floor a small real terrain preview without
+                    // generating the entire 33x33 atlas area.
+                    level.getChunkAt(probe);
+                    floorExplored.putBoolean(cellKey(cellX + dx, cellZ + dz), true);
                 }
             }
             explored.put(floorKey, floorExplored);
