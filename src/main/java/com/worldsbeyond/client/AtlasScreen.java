@@ -1185,10 +1185,10 @@ public final class AtlasScreen extends Screen {
         // including its folded pointed tip (rendered from +0 through +27 pixels).
         int bookmarkLeft = width / 2 - 260 + 439;
         int bookmarkTop = height / 2 - 170 + 46;
-        if (button == 0 && mouseX >= bookmarkLeft && mouseX <= bookmarkLeft + 25) {
+        if (button == 0 && mouseX >= bookmarkLeft && mouseX <= bookmarkLeft + 36) {
             int index = (int) ((mouseY - bookmarkTop) / 36.0D);
             if (index >= 0 && index < 6) {
-                int localY = (int) (mouseY - bookmarkTop) - index * 43;
+                int localY = (int) (mouseY - bookmarkTop) - index * 36;
                 if (localY >= 0 && localY <= 27) {
                     switch (index) {
                         case 0 -> { /* Map is already the active atlas section. */ }
