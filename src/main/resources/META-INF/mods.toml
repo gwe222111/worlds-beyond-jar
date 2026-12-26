@@ -52,11 +52,11 @@ versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
-# Optional Ryu's Atlas Map companion integration for Forge 1.20.1.
+# Antique Atlas provides the physical atlas-book map interface.
 [[dependencies.worldsbeyond]]
-modId="ryus_atlas"
-mandatory=false
-versionRange="[0.19.0,)"
+modId="antiqueatlas"
+mandatory=true
+versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
