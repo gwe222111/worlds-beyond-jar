@@ -997,28 +997,32 @@ public final class AtlasScreen extends Screen {
         int innerH = antiqueAtlas ? mapH - 45 : mapH - 46;
         double pixelsPerBlockX = antiqueAtlas ? 0.5D : innerW / (double) (33 * 62);
         double pixelsPerBlockZ = antiqueAtlas ? 0.5D : innerH / (double) (33 * 62);
-        int centerX = antiqueAtlas ? innerX + 116 : innerX + innerW / 2;
-        int centerY = antiqueAtlas ? innerY + 116 : innerY + innerH / 2;
+        int centerX = innerX + innerW / 2;
+        int centerY = innerY + innerH / 2;
         graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
         if (antiqueAtlas) {
-            double mapCenterX = innerX + innerW / 2.0D;
-            double mapCenterY = innerY + innerH / 2.0D;
             graphics.pose().pushPose();
-            graphics.pose().translate(mapCenterX, mapCenterY, 0.0D);
+            graphics.pose().translate(centerX, centerY, 0.0D);
             graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
-            graphics.pose().translate(-mapCenterX + antiqueMapPanX,
-                -mapCenterY + antiqueMapPanY, 0.0D);
+            graphics.pose().translate(-centerX + antiqueMapPanX,
+                -centerY + antiqueMapPanY, 0.0D);
         }
         AtlasDiscovery.Marker hovered = null;
+        double mapCenterX = innerX + innerW / 2.0D;
+        double mapCenterY = innerY + innerH / 2.0D;
         for (AtlasDiscovery.Marker marker : markers) {
             int px = centerX + (int) Math.round((marker.x() - playerX) * pixelsPerBlockX);
             int py = centerY + (int) Math.round((marker.z() - playerZ) * pixelsPerBlockZ);
-            if (px < innerX || px >= innerX + innerW || py < innerY || py >= innerY + innerH) continue;
+            double screenX = antiqueAtlas
+                ? mapCenterX + (px - mapCenterX + antiqueMapPanX) * antiqueMapZoom : px;
+            double screenY = antiqueAtlas
+                ? mapCenterY + (py - mapCenterY + antiqueMapPanY) * antiqueMapZoom : py;
+            if (screenX < innerX || screenX >= innerX + innerW
+                || screenY < innerY || screenY >= innerY + innerH) continue;
             boolean selected = marker.id().equals(selectedMarkerId);
-            boolean over = Math.abs(mouseX - px) <= 7 && Math.abs(mouseY - py) <= 7;
+            boolean over = Math.abs(mouseX - screenX) <= 7 && Math.abs(mouseY - screenY) <= 7;
             if (over) hovered = marker;
             int color = markerColor(marker.kind());
-            // Small cartographer's pin: shadow, pale outer ring, coloured head and pointed tail.
             graphics.fill(px - 3, py - 1, px + 4, py + 5, 0x88301F16);
             if (selected) graphics.fill(px - 7, py - 7, px + 8, py + 8, 0x88FFF0A0);
             graphics.fill(px - 3, py - 4, px + 4, py + 3, 0xFFF3E7C8);
@@ -1026,7 +1030,6 @@ public final class AtlasScreen extends Screen {
             graphics.fill(px - 1, py + 2, px + 2, py + 6, color);
             graphics.fill(px - 1, py - 2, px + 1, py, 0x99FFFFFF);
         }
-        // The player marker is deliberately distinct from discovered locations.
         graphics.fill(centerX - 4, centerY - 4, centerX + 5, centerY + 5, 0xFF3B3024);
         graphics.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFFFFD34F);
         graphics.fill(centerX - 1, centerY - 7, centerX + 2, centerY - 4, 0xFFFFD34F);
@@ -1051,8 +1054,8 @@ public final class AtlasScreen extends Screen {
             return null;
         double scaleX = lastAntiqueAtlasRendered ? 0.5D : innerW / (double) (33 * 62);
         double scaleZ = lastAntiqueAtlasRendered ? 0.5D : innerH / (double) (33 * 62);
-        int centerX = lastAntiqueAtlasRendered ? innerX + 116 : innerX + innerW / 2;
-        int centerY = lastAntiqueAtlasRendered ? innerY + 116 : innerY + innerH / 2;
+        int centerX = innerX + innerW / 2;
+        int centerY = innerY + innerH / 2;
         if (lastAntiqueAtlasRendered) {
             mouseX = centerX + (mouseX - centerX) / antiqueMapZoom - antiqueMapPanX;
             mouseY = centerY + (mouseY - centerY) / antiqueMapZoom - antiqueMapPanY;
@@ -1121,7 +1124,8 @@ public final class AtlasScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
-        if (mouseX >= antiqueMapViewportX && mouseX < antiqueMapViewportX + antiqueMapViewportW
+        if (lastAntiqueAtlasRendered && scrollDelta != 0.0D
+            && mouseX >= antiqueMapViewportX && mouseX < antiqueMapViewportX + antiqueMapViewportW
             && mouseY >= antiqueMapViewportY && mouseY < antiqueMapViewportY + antiqueMapViewportH) {
             double nextZoom = Math.max(0.75D, Math.min(2.5D,
                 antiqueMapZoom + (scrollDelta > 0.0D ? 0.15D : -0.15D)));
@@ -1176,7 +1180,8 @@ public final class AtlasScreen extends Screen {
         }
         int mapX = width / 2 - 260 + 12;
         int mapY = height / 2 - 170 + 62;
-        if (mouseX >= antiqueMapViewportX && mouseX < antiqueMapViewportX + antiqueMapViewportW
+        if (lastAntiqueAtlasRendered && mouseX >= antiqueMapViewportX
+            && mouseX < antiqueMapViewportX + antiqueMapViewportW
             && mouseY >= antiqueMapViewportY && mouseY < antiqueMapViewportY + antiqueMapViewportH
             && button == 0) {
             antiqueMapDragging = true;
@@ -1323,6 +1328,12 @@ public final class AtlasScreen extends Screen {
         float t = Math.max(0.0F, Math.min(1.0F, (value - edge0) / (edge1 - edge0)));
         return t * t * (3.0F - 2.0F * t);
     }
+    @Override
+    public void removed() {
+        antiqueMapDragging = false;
+        super.removed();
+    }
+
     @Override
     public void onClose() {
         if (closing) return;
