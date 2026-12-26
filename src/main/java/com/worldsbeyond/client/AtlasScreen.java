@@ -277,15 +277,55 @@ public final class AtlasScreen extends Screen {
      */
     private boolean renderBookTransition(GuiGraphics graphics) {
         if (minecraft == null || minecraft.player == null || transitionAnimation == null) return false;
-        long duration = transitionAnimation.equals("page_turn") ? 680L : 1050L;
+        boolean opening = transitionAnimation.equals("open");
+        long duration = opening ? 1450L : 680L;
         float progress = Math.min(1.0F, Math.max(0.0F,
             (Util.getMillis() - transitionStartedAt) / (float) duration));
         if (progress >= 1.0F) return false;
 
         int cx = width / 2;
         int cy = height / 2;
-        float eased = progress * progress * (3.0F - 2.0F * progress);
-        boolean opening = transitionAnimation.equals("open");
+        // First show the closed atlas being lifted from the player's lower field of view.
+        // Only after the pickup settles does the leather cover begin to open.
+        if (opening && progress < 0.28F) {
+            float pickup = progress / 0.28F;
+            float lift = pickup * pickup * (3.0F - 2.0F * pickup);
+            graphics.fill(0, 0, width, height, 0x44090000);
+            float scale = 0.58F + lift * 0.30F;
+            float bookY = cy + 112.0F - lift * 112.0F;
+            graphics.pose().pushPose();
+            graphics.pose().translate(cx, bookY, 180.0F);
+            graphics.pose().mulPose(Axis.ZP.rotationDegrees(10.0F * (1.0F - lift)));
+            graphics.pose().scale(scale, scale, 1.0F);
+            graphics.pose().translate(-cx, -cy, 0.0F);
+
+            int bookLeft = cx - 82;
+            int bookRight = cx + 82;
+            int bookTop = cy - 54;
+            int bookBottom = cy + 54;
+            graphics.fill(bookLeft - 7, bookTop - 7, bookRight + 7, bookBottom + 8, 0xFF21150F);
+            graphics.fill(bookLeft - 4, bookTop - 4, bookRight + 4, bookBottom + 5, 0xFF704426);
+            graphics.fill(bookLeft, bookTop, bookRight, bookBottom, 0xFF80502D);
+            graphics.fill(bookLeft + 6, bookTop + 6, bookRight - 6, bookBottom - 6, 0xFF9B6A3C);
+            graphics.fill(cx - 2, bookTop + 3, cx + 3, bookBottom - 3, 0xFF4C2E1C);
+            graphics.fill(bookLeft + 12, cy - 2, bookRight - 12, cy + 2, 0xFFD8B66D);
+
+            // A simplified first-person sleeve and hand wrap around the lower fore-edge.
+            int handAlpha = Math.round(lift * 255.0F);
+            int skin = (handAlpha << 24) | 0x00C58A62;
+            int sleeve = (handAlpha << 24) | 0x003D5360;
+            graphics.fill(cx + 48, bookBottom + 12, cx + 88, bookBottom + 34, sleeve);
+            graphics.fill(cx + 54, bookBottom + 2, cx + 84, bookBottom + 20, skin);
+            graphics.fill(cx + 43, bookBottom - 5, cx + 70, bookBottom + 10, skin);
+            graphics.fill(cx + 36, bookBottom - 2, cx + 57, bookBottom + 8, skin);
+            graphics.fill(cx + 64, bookBottom - 1, cx + 86, bookBottom + 8, skin);
+            graphics.pose().popPose();
+            graphics.drawCenteredString(font, "Вы достаёте атлас…", cx, cy + 150, 0xFFFFE7B5);
+            return true;
+        }
+
+        float openingProgress = opening ? (progress - 0.28F) / 0.72F : progress;
+        float eased = openingProgress * openingProgress * (3.0F - 2.0F * openingProgress);
         float bookScale = Math.min(1.0F, 0.72F + eased * 0.28F);
         int halfW = Math.round(178 * bookScale);
         int halfH = Math.round(116 * bookScale);
