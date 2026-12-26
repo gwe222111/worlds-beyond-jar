@@ -7,6 +7,10 @@ import net.minecraft.client.gui.screens.Screen;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
 
 /**
  * Keeps the open atlas and the section navigation stack alive on the client.
@@ -15,12 +19,15 @@ import java.util.Deque;
 public final class AtlasSession {
     private static AtlasScreen atlas;
     private static final Deque<Screen> history = new ArrayDeque<>();
-    // Map view is client-session state: it survives closing/reopening the book,
-    // but is reset when the player changes worlds.
-    private static ClientLevel mapViewLevel;
+    // The map view is persisted in the client's config directory so it survives
+    // closing the game as well as closing/reopening the atlas.
+    private static String mapViewDimension = "";
     private static double mapZoom = 1.0D;
     private static double mapPanX;
     private static double mapPanY;
+    private static boolean mapViewLoaded;
+    private static final Path MAP_VIEW_FILE = net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get()
+        .resolve("worldsbeyond-atlas-view.properties");
 
     private AtlasSession() {}
 
@@ -80,15 +87,71 @@ public final class AtlasSession {
         mapZoom = Math.max(0.75D, Math.min(2.5D, zoom));
         mapPanX = Math.max(-1000.0D, Math.min(1000.0D, panX));
         mapPanY = Math.max(-1000.0D, Math.min(1000.0D, panY));
+        persistMapView();
     }
 
     private static void ensureMapViewWorld(ClientLevel level) {
-        if (mapViewLevel != level) {
-            mapViewLevel = level;
+        if (level == null) return;
+        String dimension = level.dimension().location().toString();
+        if (!mapViewLoaded) {
+            mapViewLoaded = true;
+            loadMapView();
+        }
+        // Keep the saved view when the same dimension is recreated after a game
+        // restart. A different dimension starts with a clean map view.
+        if (!dimension.equals(mapViewDimension)) {
+            mapViewDimension = dimension;
+            mapZoom = 1.0D;
+            mapPanX = 0.0D;
+            mapPanY = 0.0D;
+            persistMapView();
+        }
+    }
+
+    private static void loadMapView() {
+        if (!Files.isRegularFile(MAP_VIEW_FILE)) return;
+        Properties properties = new Properties();
+        try (java.io.Reader reader = Files.newBufferedReader(MAP_VIEW_FILE)) {
+            properties.load(reader);
+            mapViewDimension = properties.getProperty("dimension", "");
+            mapZoom = clamp(parseDouble(properties.getProperty("zoom"), 1.0D), 0.75D, 2.5D);
+            mapPanX = clamp(parseDouble(properties.getProperty("panX"), 0.0D), -1000.0D, 1000.0D);
+            mapPanY = clamp(parseDouble(properties.getProperty("panY"), 0.0D), -1000.0D, 1000.0D);
+        } catch (IOException | RuntimeException exception) {
+            mapViewDimension = "";
             mapZoom = 1.0D;
             mapPanX = 0.0D;
             mapPanY = 0.0D;
         }
+    }
+
+    private static void persistMapView() {
+        Properties properties = new Properties();
+        properties.setProperty("dimension", mapViewDimension);
+        properties.setProperty("zoom", Double.toString(mapZoom));
+        properties.setProperty("panX", Double.toString(mapPanX));
+        properties.setProperty("panY", Double.toString(mapPanY));
+        try {
+            Files.createDirectories(MAP_VIEW_FILE.getParent());
+            try (java.io.Writer writer = Files.newBufferedWriter(MAP_VIEW_FILE)) {
+                properties.store(writer, "Worlds Beyond Explorer Atlas map view");
+            }
+        } catch (IOException exception) {
+            // A read-only config directory should not prevent the atlas from opening.
+        }
+    }
+
+    private static double parseDouble(String value, double fallback) {
+        if (value == null) return fallback;
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException exception) {
+            return fallback;
+        }
+    }
+
+    private static double clamp(double value, double min, double max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     public static boolean hasAtlas() {
