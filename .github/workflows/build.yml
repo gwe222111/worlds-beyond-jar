@@ -1,7 +1,9 @@
-name: Build Worlds Beyond
+name: Build Worlds Beyond and Atlas UI
 
 on:
   push:
+    branches: [ "main", "atlas-antique-book-ui" ]
+  pull_request:
     branches: [ "main" ]
   workflow_dispatch:
 

@@ -122,19 +122,31 @@ public final class AtlasScreen extends Screen {
         // Bookmark ribbons are rendered as cloth tabs and handled by mouseClicked;
         // deliberately do not register vanilla Button widgets for them.
 
-        // Ten-by-ten floor index. Locked floors are visible as silhouettes but cannot be opened.
-        int panelX = left + 272;
-        int gridY = top + 76;
+        // The 10x10 index is drawn as engraved book cells and hit-tested in mouseClicked.
+    }
+
+    /** Render the floor index as small engraved plaques matching the antique atlas reference. */
+    private void drawFloorIndex(GuiGraphics graphics, int panelX, int gridY, int mouseX, int mouseY) {
         for (int number = 1; number <= 100; number++) {
-            final int targetFloor = number;
             int column = (number - 1) % 10;
             int row = (number - 1) / 10;
-            String label = number == floor ? "◆" + number : Integer.toString(number);
-            Button button = Button.builder(Component.literal(label),
-                click -> requestFloorWithAnimation(targetFloor))
-                .bounds(panelX + column * 22, gridY + row * 16, 21, 15).build();
-            button.active = number <= highestUnlockedFloor;
-            addRenderableWidget(button);
+            int x = panelX + column * 22;
+            int y = gridY + row * 16;
+            boolean unlocked = number <= highestUnlockedFloor;
+            boolean selected = number == floor;
+            boolean hovered = mouseX >= x && mouseX < x + 21 && mouseY >= y && mouseY < y + 15;
+            int fill = selected ? 0xFF8A642F : unlocked ? 0xFF30271E : 0xFF51463A;
+            int border = selected ? 0xFFFFD477 : hovered && unlocked ? 0xFFFFE6A3 : 0xFF9A774B;
+            int text = selected ? 0xFFFFF1C8 : unlocked ? 0xFFE7D8BE : 0xFF9B9182;
+            graphics.fill(x + 1, y + 2, x + 22, y + 16, 0x66301D10);
+            graphics.fill(x, y, x + 21, y + 15, border);
+            graphics.fill(x + 1, y + 1, x + 20, y + 14, fill);
+            graphics.fill(x + 2, y + 2, x + 19, y + 3, 0x334F3A22);
+            String label = selected ? "◆" + number : Integer.toString(number);
+            graphics.drawCenteredString(font, label, x + 10, y + 3, text);
+            if (hovered && unlocked) {
+                graphics.fill(x + 1, y + 1, x + 20, y + 2, 0x66FFFFFF);
+            }
         }
     }
 
@@ -244,7 +256,8 @@ public final class AtlasScreen extends Screen {
             mapX + 8, mapY + mapH + 15, 0xFFBBBBBB, false);
 
         int panelX = left + 272;
-        graphics.drawString(font, "Этажи Атласа", panelX, top + 65, 0xFFE7D8A5, false);
+        drawFloorIndex(graphics, panelX, top + 76, mouseX, mouseY);
+        graphics.drawString(font, "Этажи Атласа", panelX, top + 65, 0xFF76502D, false);
         graphics.drawString(font, "Исследовано: " + explorationPercent + "%", panelX, top + 245, 0xFFE7D8A5, false);
         graphics.fill(panelX, top + 258, panelX + 214, top + 264, 0xFF493B2A);
         graphics.fill(panelX, top + 258,
@@ -1157,6 +1170,21 @@ public final class AtlasScreen extends Screen {
                     }
                     return true;
                 }
+            }
+        }
+        // Hit-test the engraved 10x10 floor index. Locked plaques remain visible but inert.
+        int indexLeft = width / 2 - 260 + 272;
+        int indexTop = height / 2 - 170 + 76;
+        if (button == 0 && mouseX >= indexLeft && mouseX < indexLeft + 220
+            && mouseY >= indexTop && mouseY < indexTop + 160) {
+            int column = (int) ((mouseX - indexLeft) / 22.0D);
+            int row = (int) ((mouseY - indexTop) / 16.0D);
+            int cellX = (int) (mouseX - indexLeft) % 22;
+            int cellY = (int) (mouseY - indexTop) % 16;
+            if (column < 10 && row < 10 && cellX < 21 && cellY < 15) {
+                int targetFloor = row * 10 + column + 1;
+                if (targetFloor <= highestUnlockedFloor) requestFloorWithAnimation(targetFloor);
+                return true;
             }
         }
         AtlasDiscovery.Marker marker = markerAt(mouseX, mouseY);
