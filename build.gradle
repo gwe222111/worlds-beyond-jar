@@ -202,6 +202,65 @@ test {
     useJUnitPlatform()
 }
 
+/**
+ * Validate the GeckoLib atlas rig and animation data during the normal Gradle check.
+ * This catches misspelled bone names and keyframes that outlive their animation clip
+ * before an invalid model is shipped to players.
+ */
+def atlasGeometryFile = file('src/main/resources/assets/worldsbeyond/geo/explorer_atlas.geo.json')
+def atlasAnimationFile = file('src/main/resources/assets/worldsbeyond/animations/explorer_atlas.animation.json')
+
+tasks.register('validateAtlasAnimations') {
+    inputs.files(atlasGeometryFile, atlasAnimationFile)
+    doLast {
+        def geometry = new groovy.json.JsonSlurper().parse(atlasGeometryFile)
+        def animationData = new groovy.json.JsonSlurper().parse(atlasAnimationFile)
+        def geometryBones = geometry['minecraft:geometry']?.getAt(0)?.bones
+        if (!geometryBones) {
+            throw new GradleException('Explorer Atlas geometry has no bones.')
+        }
+        def boneNames = geometryBones.collect { it.name } as Set
+        if (boneNames.size() != geometryBones.size()) {
+            throw new GradleException('Explorer Atlas geometry contains duplicate bone names.')
+        }
+        geometryBones.each { bone ->
+            if (bone.parent && !boneNames.contains(bone.parent)) {
+                throw new GradleException("Explorer Atlas bone '${bone.name}' has missing parent '${bone.parent}'.")
+            }
+        }
+        if (!animationData.animations) {
+            throw new GradleException('Explorer Atlas has no GeckoLib animations.')
+        }
+        animationData.animations.each { animationName, clip ->
+            if (!(clip.animation_length instanceof Number) || clip.animation_length <= 0) {
+                throw new GradleException("Animation '${animationName}' has an invalid duration.")
+            }
+            (clip.bones ?: [:]).each { boneName, channels ->
+                if (!boneNames.contains(boneName)) {
+                    throw new GradleException("Animation '${animationName}' targets missing bone '${boneName}'.")
+                }
+                channels.each { channelName, keyframes ->
+                    keyframes.each { timestamp, value ->
+                        double time = timestamp.toString().toDouble()
+                        if (time < 0 || time > clip.animation_length + 0.0001D) {
+                            throw new GradleException("Animation '${animationName}' has keyframe ${time}s outside its duration.")
+                        }
+                        def vector = value instanceof Map ? value.vector : value
+                        if (!(vector instanceof List) || vector.size() != 3) {
+                            throw new GradleException("Animation '${animationName}' has an invalid ${channelName} vector on '${boneName}'.")
+                        }
+                    }
+                }
+            }
+        }
+        println "Validated ${boneNames.size()} atlas bones and ${animationData.animations.size()} GeckoLib animation clips."
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('validateAtlasAnimations')
+}
+
 
 // Generate all 100 floors as real, biome-themed Overworld noise dimensions.
 // Terralith expands the vanilla Overworld preset used on floors 1-10 when installed.
