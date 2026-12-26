@@ -112,7 +112,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 graphics.renderTooltip(font, Component.literal(skill.name() + "\\n"
                     + skill.detail() + "\\nВетка: " + skill.branch()
                     + "\\nТребуется: " + (skill.prerequisite().isBlank() ? "нет" : skill.prerequisite())
-                    + "\\nЦена: " + skill.cost() + " оч. • Уровень пути: " + skill.level()),
+                    + "\\nБазовая цена: " + skill.cost() + " оч. • Надбавка: +1 за каждые 10 уровней пути • Требуемый уровень: " + skill.level()),
                     mouseX, mouseY);
             }
         }
