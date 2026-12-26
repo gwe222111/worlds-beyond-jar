@@ -585,6 +585,47 @@ public final class AtlasScreen extends Screen {
             graphics.fill(left + 8, top + 7, left + 28, top + 9, 0x66714B2D);
             graphics.fill(left + 492, top + 331, left + 512, top + 333, 0x66714B2D);
         }
+
+        // Floor-by-floor physical damage: softened corners, darkened page edges,
+        // tiny tears and creases. The seeded pattern stays stable while browsing.
+        int edgeShade = Math.min(118, 22 + age);
+        int edgeColor = (edgeShade << 24) | 0x56391F;
+        graphics.fill(left + 7, top + 18, left + 10, top + 322, edgeColor);
+        graphics.fill(left + 510, top + 18, left + 513, top + 322, edgeColor);
+        if (age >= 10) {
+            int cornerWear = Math.min(18, 3 + age / 5);
+            graphics.fill(left + 7, top + 7, left + 7 + cornerWear, top + 10, 0x66805A35);
+            graphics.fill(left + 513 - cornerWear, top + 330, left + 513, top + 333, 0x66805A35);
+            graphics.fill(left + 7, top + 7, left + 10, top + 7 + cornerWear, 0x55714B2D);
+            graphics.fill(left + 510, top + 333 - cornerWear, left + 513, top + 333, 0x55714B2D);
+        }
+        if (age >= 20) {
+            int creaseCount = 1 + age / 20;
+            for (int i = 0; i < creaseCount; i++) {
+                int x = left + 22 + wear.nextInt(220);
+                int y = top + 24 + wear.nextInt(278);
+                graphics.fill(x, y, x + 1 + age / 35, y + 8 + wear.nextInt(12), 0x26724D2E);
+                graphics.fill(x + 2, y + 2, x + 3 + age / 35, y + 7, 0x22FFFFFF);
+            }
+        }
+        if (age >= 35) {
+            // Small irregular tears on the fore-edge, becoming more frequent on later floors.
+            int tears = 1 + age / 12;
+            for (int i = 0; i < tears; i++) {
+                int y = top + 30 + wear.nextInt(270);
+                int depth = 1 + wear.nextInt(1 + age / 24);
+                graphics.fill(left + 510, y, left + 513 - depth, y + 1, 0xFFB88A4E);
+                graphics.fill(left + 510, y + 1, left + 512, y + 2, 0x66714B2D);
+            }
+        }
+        if (age >= 60) {
+            // Old parchment develops a warmer, uneven outer patina.
+            for (int i = 0; i < 7; i++) {
+                int x = left + 14 + wear.nextInt(492);
+                int y = top + 14 + wear.nextInt(310);
+                graphics.fill(x, y, x + 2 + age / 30, y + 1, 0x1E754A26);
+            }
+        }
     }
 
     /**
