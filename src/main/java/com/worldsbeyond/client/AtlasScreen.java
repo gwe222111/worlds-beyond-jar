@@ -70,6 +70,7 @@ public final class AtlasScreen extends Screen {
             returningToOpenAtlas ? "page_turn" : "open");
         AtlasSession.remember(screen);
         net.minecraft.client.Minecraft.getInstance().setScreen(screen);
+        screen.triggerTransitionAnimation();
     }
 
     @Override
@@ -241,6 +242,17 @@ public final class AtlasScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
+    private void triggerTransitionAnimation() {
+        if (minecraft == null || minecraft.player == null || transitionAnimation == null) return;
+        ItemStack stack = minecraft.player.getMainHandItem().getItem()
+            instanceof com.worldsbeyond.core.ExplorerAtlasItem ? minecraft.player.getMainHandItem()
+            : (minecraft.player.getOffhandItem().getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem
+                ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
+        if (stack.getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem atlas) {
+            atlas.triggerAnim(minecraft.player, GeoItem.getId(stack), "AtlasActions", transitionAnimation);
+        }
+    }
+
     /**
      * Plays the actual GeckoLib book model as a 3D transition before revealing the atlas spread.
      * The opening and page-turn animations are rendered in GUI display context, not only in hand.
@@ -259,10 +271,6 @@ public final class AtlasScreen extends Screen {
                     instanceof com.worldsbeyond.core.ExplorerAtlasItem
                     ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
         if (atlasStack.isEmpty()) return false;
-
-        if (atlasStack.getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem atlas) {
-            atlas.triggerAnim(minecraft.player, GeoItem.getId(atlasStack), "AtlasActions", transitionAnimation);
-        }
 
         int centerX = width / 2;
         int centerY = height / 2;
