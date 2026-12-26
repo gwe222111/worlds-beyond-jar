@@ -1037,7 +1037,7 @@ public final class AtlasScreen extends Screen {
         graphics.disableScissor();
         if (hovered != null) {
             graphics.renderTooltip(font, Component.literal(hovered.name() + "\n"
-                + markerKindName(hovered.kind()) + "\nX: + hovered.x() + " Y: " + hovered.y()
+                + markerKindName(hovered.kind()) + "\nX: " + hovered.x() + " Y: " + hovered.y()
                 + " Z: " + hovered.z()), mouseX, mouseY);
         }
     }
