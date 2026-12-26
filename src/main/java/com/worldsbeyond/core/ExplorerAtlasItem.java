@@ -1,18 +1,16 @@
 package com.worldsbeyond.core;
 
 import com.worldsbeyond.client.ExplorerAtlasItemRenderer;
+import hunternif.mc.impl.atlas.item.AtlasItem;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.extensions.common.IClientItemExtensions;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.fml.ModList;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.animatable.SingletonGeoAnimatable;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -23,8 +21,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.function.Consumer;
 
-/** Animated 3D field atlas. With Ryu installed, using it forwards the open action to Ryu's map key. */
-public final class ExplorerAtlasItem extends Item implements GeoItem {
+/**
+ * Worlds Beyond's animated 3D atlas item. Extending Antique Atlas' AtlasItem
+ * lets the same physical item open and update the Antique Atlas map.
+ */
+public final class ExplorerAtlasItem extends AtlasItem implements GeoItem {
     private static final RawAnimation OPEN_ANIMATION = RawAnimation.begin().thenPlayAndHold("animation.explorer_atlas.open");
     private static final RawAnimation CLOSE_ANIMATION = RawAnimation.begin().thenPlay("animation.explorer_atlas.close");
     private static final RawAnimation PAGE_TURN_ANIMATION = RawAnimation.begin().thenPlay("animation.explorer_atlas.page_turn");
@@ -36,8 +37,8 @@ public final class ExplorerAtlasItem extends Item implements GeoItem {
     }
 
     @Override
-    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(new IClientItemExtensions() {
+    public void initializeClient(Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
+        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
             private ExplorerAtlasItemRenderer renderer;
 
             @Override
@@ -63,20 +64,29 @@ public final class ExplorerAtlasItem extends Item implements GeoItem {
     }
 
     @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (!level.isClientSide && entity instanceof ServerPlayer player) {
+            AntiqueAtlasBridge.ensureAtlasId(stack, player);
+        }
+        // Antique Atlas scans and persists map tiles from its normal item tick.
+        super.inventoryTick(stack, level, entity, slot, selected);
+    }
+
+    @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level instanceof ServerLevel serverLevel) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                AntiqueAtlasBridge.ensureAtlasId(stack, serverPlayer);
+                AntiqueAtlasBridge.syncDiscovered(serverPlayer);
+            }
             triggerAnim(player, GeoItem.getOrAssignId(stack, serverLevel), "AtlasActions", "open");
         }
+        // The parent AtlasItem opens Antique Atlas' book interface on the client.
         if (level.isClientSide) {
-            if (ModList.get().isLoaded("ryus_atlas")) {
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                    () -> () -> com.worldsbeyond.client.RyuAtlasClientBridge.openMap());
-            } else {
-                WorldsBeyondNetwork.requestAtlas();
-            }
+            return super.use(level, player, hand);
         }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        return InteractionResultHolder.sidedSuccess(stack, false);
     }
 
     @Override
