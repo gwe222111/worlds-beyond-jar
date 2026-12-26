@@ -81,7 +81,8 @@ public final class ExplorerAtlasItem extends AtlasItem implements GeoItem {
                 AntiqueAtlasBridge.ensureAtlasId(stack, serverPlayer);
                 AntiqueAtlasBridge.syncDiscovered(serverPlayer);
             }
-            triggerAnim(player, GeoItem.getOrAssignId(stack, serverLevel), "AtlasActions", "open");
+            // The GUI owns the opening transition. Do not start a second held-item
+            // animation here, otherwise the cover appears to open twice.
         }
         // Open Worlds Beyond' own atlas screen. Antique Atlas remains the map-data
         // backend; its default GUI is intentionally not used so our tabs and 3D book
