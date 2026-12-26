@@ -16,7 +16,7 @@ public final class TalentBookScreen extends Screen {
     }
 
     public static void open() {
-        net.minecraft.client.Minecraft.getInstance().setScreen(new TalentBookScreen());
+        AtlasSession.openSection(new TalentBookScreen());
     }
 
     @Override
@@ -35,11 +35,10 @@ public final class TalentBookScreen extends Screen {
             final TalentBookCatalog.TalentBook book = TalentBookCatalog.all().get(index);
             int y = top + 34 + (index - visibleStart) * 39;
             addRenderableWidget(Button.builder(Component.literal("i"),
-                button -> net.minecraft.client.Minecraft.getInstance().setScreen(
-                    new TalentBookDetailScreen(book)))
+                button -> AtlasSession.openSection(new TalentBookDetailScreen(book)))
                 .bounds(left + 260, y + 7, 26, 18).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("Атлас"), button -> AtlasSession.returnToAtlas())
+        addRenderableWidget(Button.builder(Component.literal("Назад"), button -> AtlasSession.returnToAtlas())
             .bounds(left + 92, top + 198, 70, 18).build());
         addRenderableWidget(Button.builder(Component.literal("Назад"), button -> {
             page = Math.max(0, page - 1);
