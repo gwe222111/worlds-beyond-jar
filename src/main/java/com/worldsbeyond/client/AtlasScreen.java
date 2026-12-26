@@ -992,13 +992,15 @@ public final class AtlasScreen extends Screen {
         int centerX = antiqueAtlas ? innerX + 116 : innerX + innerW / 2;
         int centerY = antiqueAtlas ? innerY + 116 : innerY + innerH / 2;
         graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
-        double mapCenterX = innerX + innerW / 2.0D;
-        double mapCenterY = innerY + innerH / 2.0D;
-        graphics.pose().pushPose();
-        graphics.pose().translate(mapCenterX, mapCenterY, 0.0D);
-        graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
-        graphics.pose().translate(-mapCenterX + antiqueMapPanX,
-            -mapCenterY + antiqueMapPanY, 0.0D);
+        if (antiqueAtlas) {
+            double mapCenterX = innerX + innerW / 2.0D;
+            double mapCenterY = innerY + innerH / 2.0D;
+            graphics.pose().pushPose();
+            graphics.pose().translate(mapCenterX, mapCenterY, 0.0D);
+            graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
+            graphics.pose().translate(-mapCenterX + antiqueMapPanX,
+                -mapCenterY + antiqueMapPanY, 0.0D);
+        }
         AtlasDiscovery.Marker hovered = null;
         for (AtlasDiscovery.Marker marker : markers) {
             int px = centerX + (int) Math.round((marker.x() - playerX) * pixelsPerBlockX);
@@ -1020,7 +1022,7 @@ public final class AtlasScreen extends Screen {
         graphics.fill(centerX - 4, centerY - 4, centerX + 5, centerY + 5, 0xFF3B3024);
         graphics.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFFFFD34F);
         graphics.fill(centerX - 1, centerY - 7, centerX + 2, centerY - 4, 0xFFFFD34F);
-        graphics.pose().popPose();
+        if (antiqueAtlas) graphics.pose().popPose();
         graphics.disableScissor();
         if (hovered != null) {
             graphics.renderTooltip(font, Component.literal(hovered.name() + "\\n"
