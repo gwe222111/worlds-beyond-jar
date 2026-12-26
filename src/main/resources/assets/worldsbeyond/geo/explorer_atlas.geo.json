@@ -635,6 +635,135 @@
           ]
         },
         {
+          "name": "cover_title_plaque",
+          "parent": "front_cover",
+          "pivot": [
+            0,
+            1.02,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -3.5,
+                1.02,
+                -2.7
+              ],
+              "size": [
+                7,
+                0.16,
+                5.4
+              ],
+              "uv": [
+                20,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "name": "cover_compass_medallion",
+          "parent": "cover_title_plaque",
+          "pivot": [
+            0,
+            1.2,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -1.25,
+                1.19,
+                -1.25
+              ],
+              "size": [
+                2.5,
+                0.18,
+                2.5
+              ],
+              "uv": [
+                20,
+                16
+              ]
+            },
+            {
+              "origin": [
+                -0.18,
+                1.36,
+                -0.95
+              ],
+              "size": [
+                0.36,
+                0.08,
+                1.9
+              ],
+              "uv": [
+                24,
+                12
+              ]
+            },
+            {
+              "origin": [
+                -0.95,
+                1.36,
+                -0.18
+              ],
+              "size": [
+                1.9,
+                0.08,
+                0.36
+              ],
+              "uv": [
+                24,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "name": "cover_title_bands",
+          "parent": "cover_title_plaque",
+          "pivot": [
+            0,
+            1.2,
+            0
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -2.85,
+                1.19,
+                -2.25
+              ],
+              "size": [
+                5.7,
+                0.08,
+                0.18
+              ],
+              "uv": [
+                20,
+                12
+              ]
+            },
+            {
+              "origin": [
+                -2.85,
+                1.19,
+                2.07
+              ],
+              "size": [
+                5.7,
+                0.08,
+                0.18
+              ],
+              "uv": [
+                20,
+                12
+              ]
+            }
+          ]
+        },
+        {
           "name": "bookmark_teal",
           "parent": "book_root",
           "pivot": [
