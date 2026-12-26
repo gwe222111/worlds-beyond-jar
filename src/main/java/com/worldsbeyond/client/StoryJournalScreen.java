@@ -33,7 +33,7 @@ public final class StoryJournalScreen extends Screen {
     @Override
     protected void init() {
         int left = width / 2 - 180;
-        int top = height / 2 - 125;
+        int top = height / 2 - 170;
         addRenderableWidget(Button.builder(Component.literal("← Атлас"),
             button -> WorldsBeyondNetwork.requestAtlasFloor(floor))
             .bounds(left + 8, top + 8, 72, 20).build());
@@ -65,7 +65,7 @@ public final class StoryJournalScreen extends Screen {
         renderBackground(graphics);
         int left = width / 2 - 180;
         int top = height / 2 - 125;
-        graphics.fill(left, top, left + 360, top + 250, 0xF01B211F);
+        graphics.fill(left, top, left + 360, top + 340, 0xF01B211F);
         graphics.fill(left + 2, top + 2, left + 358, top + 31, 0xFF344C3A);
         graphics.drawCenteredString(font, "Журнал историй • Этаж " + floor, width / 2, top + 11, 0xFFFFFFFF);
 
