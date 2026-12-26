@@ -1,22 +1,39 @@
 package com.worldsbeyond.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 /**
- * Keeps the current atlas page alive while the player visits another book section.
- * The server remains authoritative for floor, patron and story progress updates.
+ * Keeps the open atlas and the section navigation stack alive on the client.
+ * Floor, patron and story progress remain server-authoritative.
  */
 public final class AtlasSession {
     private static AtlasScreen atlas;
+    private static final Deque<Screen> history = new ArrayDeque<>();
 
     private AtlasSession() {}
 
     public static void remember(AtlasScreen screen) {
         atlas = screen;
+        history.clear();
+    }
+
+    public static void openSection(Screen screen) {
+        Screen current = Minecraft.getInstance().screen;
+        if (current != null && current != screen) {
+            history.push(current);
+        }
+        Minecraft.getInstance().setScreen(screen);
     }
 
     public static void returnToAtlas() {
-        if (atlas != null) {
+        Screen previous = history.poll();
+        if (previous != null) {
+            Minecraft.getInstance().setScreen(previous);
+        } else if (atlas != null) {
             Minecraft.getInstance().setScreen(atlas);
         }
     }
