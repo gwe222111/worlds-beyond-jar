@@ -328,11 +328,23 @@ public final class AtlasScreen extends Screen {
         }
 
         if (opening) {
-            // A rigid front board swings away from the right page around the spine.
-            float coverAngle = 178.0F * (1.0F - eased);
-            int visibleCoverWidth = Math.max(3, Math.round(halfW * Math.abs(
-                (float)Math.cos(Math.toRadians(coverAngle)))));
-            if (progress < 0.96F) {
+            // Reveal the open spread while the single front board swings away.
+            int pageAlpha = Math.round(eased * 255.0F);
+            int pageColor = (pageAlpha << 24) | 0x00F0E2C3;
+            graphics.fill(cx - halfW + 5, top + 5, cx - 3, bottom - 5, pageColor);
+            graphics.fill(cx + 3, top + 5, cx + halfW - 5, bottom - 5, pageColor);
+            for (int i = 0; i < 7; i++) {
+                int yy = top + 23 + i * 12;
+                int lineAlpha = Math.round(eased * 0x33);
+                int lineColor = (lineAlpha << 24) | 0x00765A37;
+                graphics.fill(cx - halfW + 13, yy, cx - 12, yy + 1, lineColor);
+                graphics.fill(cx + 12, yy, cx + halfW - 13, yy + 1, lineColor);
+            }
+
+            // At the start the board covers the entire right page; it narrows to
+            // the hinge as it opens. The spine itself stays fixed throughout.
+            int visibleCoverWidth = Math.max(0, Math.round(halfW * (1.0F - eased)));
+            if (visibleCoverWidth > 1) {
                 graphics.fill(cx, top - 3, cx + visibleCoverWidth, bottom + 3, 0xFF3B2418);
                 graphics.fill(cx + 3, top, cx + visibleCoverWidth - 2, bottom, 0xFF80502D);
                 graphics.fill(cx + 8, top + 8, Math.max(cx + 9, cx + visibleCoverWidth - 8),
