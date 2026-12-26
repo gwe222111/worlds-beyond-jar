@@ -1202,32 +1202,5 @@ public final class AtlasScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            int left = width / 2 - 260;
-            int top = height / 2 - 170;
-            if (mouseX >= left + 507 && mouseX <= left + 541) {
-                for (int index = 0; index < 5; index++) {
-                    int ribbonTop = top + 51 + index * 43 - 2;
-                    if (mouseY < ribbonTop || mouseY > ribbonTop + 29) continue;
-                    switch (index) {
-                        case 0 -> { return true; } // Map is the open atlas' home page.
-                        case 1 -> beginBookmarkTurn(DivineClientScreens::openSelection);
-                        case 2 -> beginBookmarkTurn(TalentBookScreen::open);
-                        case 3 -> beginBookmarkTurn(() ->
-                            StoryJournalScreen.open(floor, stories, storyStates));
-                        case 4 -> beginBookmarkTurn(() -> {
-                            if (minecraft != null && minecraft.player != null)
-                                AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
-                        });
-                    }
-                    return true;
-                }
-            }
-        }
-        return super.mouseClicked(mouseX, mouseY, button);
-    }
-
-    @Override
     public boolean isPauseScreen() { return false; }
 }
