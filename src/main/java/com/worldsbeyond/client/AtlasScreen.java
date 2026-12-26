@@ -830,6 +830,7 @@ public final class AtlasScreen extends Screen {
             antiqueMapViewportY = innerY;
             antiqueMapViewportW = innerW;
             antiqueMapViewportH = innerH;
+            clampAntiqueMapPan();
             // Antique Atlas' chunk grid is anchored at the player tile (+116 px),
             // so zoom and pan must use the same origin as the player and map markers.
             double mapCenterX = innerX + 116.0D;
@@ -1206,6 +1207,8 @@ public final class AtlasScreen extends Screen {
                 }
             }
         }
+        // Let the recenter button receive clicks before map dragging/hit-testing.
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
         // Hit-test the engraved 10x10 floor index. Locked plaques remain visible but inert.
         int indexLeft = width / 2 - 260 + 272;
         int indexTop = height / 2 - 170 + 76;
