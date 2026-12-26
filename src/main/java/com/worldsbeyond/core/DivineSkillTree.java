@@ -1,0 +1,77 @@
+package com.worldsbeyond.core;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Passive-Skill-Tree-style patron tree. The server owns every point and unlock.
+ * Nodes are connected by prerequisites and gated by Divine Path level.
+ */
+public final class DivineSkillTree {
+    private static final String ROOT = "WorldsBeyondPatronSkillTree";
+    private static final String UNLOCKED = "Unlocked";
+    private static final List<Node> BASE_NODES = List.of(
+        new Node("combat_edge", "Клинок покровителя", "Урон в бою Epic Fight +8%", Branch.COMBAT, 1, 2, ""),
+        new Node("combat_flow", "Поток битвы", "Урон в бою Epic Fight ещё +7%", Branch.COMBAT, 1, 7, "combat_edge"),
+        new Node("divine_guard", "Божественный заслон", "Получаемый урон −8%", Branch.DEFENSE, 1, 2, ""),
+        new Node("unyielding_soul", "Несгибаемая душа", "Получаемый урон ещё −7%", Branch.DEFENSE, 2, 8, "divine_guard"),
+        new Node("swift_step", "Шаг избранного", "Периодическое ускорение", Branch.MOBILITY, 1, 3, ""),
+        new Node("wind_dancer", "Танец ветра", "Усиленное ускорение и прыжок", Branch.MOBILITY, 2, 9, "swift_step"),
+        new Node("arcane_resonance", "Магический резонанс", "Синергия с Ars Nouveau после сотворения заклинаний", Branch.MAGIC, 1, 2, ""),
+        new Node("arcane_mastery", "Мастерство глифов", "Усиленный резонанс Ars Nouveau", Branch.MAGIC, 2, 9, "arcane_resonance"),
+        new Node("vital_spark", "Искра жизни", "Периодическое восстановление", Branch.RECOVERY, 1, 4, ""),
+        new Node("patron_awakening", "Пробуждение покровителя", "Открывает активную способность выбранного бога", Branch.DIVINE, 2, 10, "combat_edge")
+    );
+
+    public enum Branch { COMBAT, DEFENSE, MOBILITY, MAGIC, RECOVERY, DIVINE }
+    public record Node(String id, String name, String description, Branch branch,
+                       int cost, int requiredLevel, String prerequisite) {}
+
+    private DivineSkillTree() {}
+
+    private static CompoundTag data(ServerPlayer player) {
+        CompoundTag root = player.getPersistentData();
+        if (!root.contains(ROOT, CompoundTag.TAG_COMPOUND)) root.put(ROOT, new CompoundTag());
+        return root.getCompound(ROOT);
+    }
+
+    private static CompoundTag unlocked(ServerPlayer player) {
+        CompoundTag tag = data(player);
+        if (!tag.contains(UNLOCKED, CompoundTag.TAG_COMPOUND)) tag.put(UNLOCKED, new CompoundTag());
+        return tag.getCompound(UNLOCKED);
+    }
+
+    public static List<Node> nodes() { return BASE_NODES; }
+    public static boolean hasNode(ServerPlayer player, String id) {
+        return unlocked(player).getBoolean(id);
+    }
+
+    public static boolean canUnlock(ServerPlayer player, String id) {
+        Node node = BASE_NODES.stream().filter(n -> n.id().equals(id)).findFirst().orElse(null);
+        if (node == null || !DivineProgress.hasPatron(player) || hasNode(player, id)) return false;
+        if (DivineProgress.getPathLevel(player) < node.requiredLevel()
+            || DivineProgress.getPoints(player) < node.cost()) return false;
+        return node.prerequisite().isBlank() || hasNode(player, node.prerequisite());
+    }
+
+    public static boolean unlock(ServerPlayer player, String id) {
+        if (!canUnlock(player, id)) return false;
+        Node node = BASE_NODES.stream().filter(n -> n.id().equals(id)).findFirst().orElseThrow();
+        if (!DivineProgress.spendPoints(player, node.cost())) return false;
+        unlocked(player).putBoolean(id, true);
+        return true;
+    }
+
+    public static int unlockedCount(ServerPlayer player) {
+        int count = 0;
+        for (Node node : BASE_NODES) if (hasNode(player, node.id())) count++;
+        return count;
+    }
+
+    public static boolean hasActivePatronAbility(ServerPlayer player) {
+        return hasNode(player, "patron_awakening");
+    }
+}

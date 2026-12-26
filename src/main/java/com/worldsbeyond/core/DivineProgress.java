@@ -78,4 +78,11 @@ public final class DivineProgress {
         if (amount > 0) data(player).putInt(POINTS_KEY,
             Math.min(10000, getPoints(player) + amount));
     }
+
+    /** Spend skill points only after the server validates a node and its prerequisites. */
+    public static boolean spendPoints(ServerPlayer player, int amount) {
+        if (amount <= 0 || getPoints(player) < amount) return false;
+        data(player).putInt(POINTS_KEY, getPoints(player) - amount);
+        return true;
+    }
 }

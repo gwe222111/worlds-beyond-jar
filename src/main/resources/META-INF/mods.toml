@@ -103,3 +103,19 @@ mandatory=true
 versionRange="[4.8.6,)"
 ordering="AFTER"
 side="BOTH"
+
+
+# Optional gameplay integrations. Worlds Beyond remains playable without either mod.
+[[dependencies.worldsbeyond]]
+modId="epicfight"
+mandatory=false
+versionRange="[20.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.worldsbeyond]]
+modId="ars_nouveau"
+mandatory=false
+versionRange="[4.0,)"
+ordering="AFTER"
+side="BOTH"
