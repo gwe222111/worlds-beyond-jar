@@ -100,11 +100,10 @@ public final class DivineSkillTreeScreen extends Screen {
                 left + 235, y + 5, 0xFF665239, false);
             if (mouseX >= left + 10 && mouseX <= left + PAGE_W - 10
                 && mouseY >= y && mouseY <= y + 22) {
-                graphics.renderTooltip(font, List.of(Component.literal(skill.name()),
-                    Component.literal(skill.detail()),
-                    Component.literal("Ветка: " + skill.branch()),
-                    Component.literal("Требуется: " + (skill.prerequisite().isBlank() ? "нет" : skill.prerequisite())),
-                    Component.literal("Цена: " + skill.cost() + " оч. • Уровень пути: " + skill.level())),
+                graphics.renderTooltip(font, Component.literal(skill.name() + "\n"
+                    + skill.detail() + "\nВетка: " + skill.branch()
+                    + "\nТребуется: " + (skill.prerequisite().isBlank() ? "нет" : skill.prerequisite())
+                    + "\nЦена: " + skill.cost() + " оч. • Уровень пути: " + skill.level()),
                     mouseX, mouseY);
             }
         }
