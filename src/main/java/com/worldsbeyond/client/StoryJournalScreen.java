@@ -35,7 +35,7 @@ public final class StoryJournalScreen extends Screen {
         int left = width / 2 - 180;
         int top = height / 2 - 170;
         addRenderableWidget(Button.builder(Component.literal("← Атлас"),
-            button -> WorldsBeyondNetwork.requestAtlasFloor(floor))
+            button -> AtlasSession.returnToAtlas())
             .bounds(left + 8, top + 8, 72, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Бож. путь"),
             button -> DivineClientScreens.openSelection())
