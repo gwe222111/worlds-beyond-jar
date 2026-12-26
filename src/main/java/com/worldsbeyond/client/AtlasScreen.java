@@ -393,15 +393,6 @@ public final class AtlasScreen extends Screen {
 
             renderAtlasModel(graphics, cx, cy, 6.8F * scale, 10.0F * (1.0F - lift), 0.0F);
 
-            // A simplified first-person sleeve and hand wrap around the lower fore-edge.
-            int handAlpha = Math.round(lift * 255.0F);
-            int skin = (handAlpha << 24) | 0x00C58A62;
-            int sleeve = (handAlpha << 24) | 0x003D5360;
-            graphics.fill(cx + 48, bookBottom + 12, cx + 88, bookBottom + 34, sleeve);
-            graphics.fill(cx + 54, bookBottom + 2, cx + 84, bookBottom + 20, skin);
-            graphics.fill(cx + 43, bookBottom - 5, cx + 70, bookBottom + 10, skin);
-            graphics.fill(cx + 36, bookBottom - 2, cx + 57, bookBottom + 8, skin);
-            graphics.fill(cx + 64, bookBottom - 1, cx + 86, bookBottom + 8, skin);
             graphics.pose().popPose();
             renderPlayerAtlasArm(graphics, cx + 58, cy + 6 + Math.round((1.0F - lift) * 22.0F),
                 lift, lift);
@@ -429,13 +420,15 @@ public final class AtlasScreen extends Screen {
         // During the initial opening, keep the book physically closed.
         // The open spread is drawn only for page turns, never underneath the cover-opening animation.
         if (opening) {
-            int closedLeft = cx - halfW / 2;
-            int closedRight = cx + halfW / 2;
-            graphics.fill(closedLeft - 7, top - 8, closedRight + 7, bottom + 8, 0xFF21150F);
-            graphics.fill(closedLeft - 4, top - 5, closedRight + 4, bottom + 5, 0xFF704426);
-            graphics.fill(closedLeft, top, closedRight, bottom, 0xFF80502D);
-            graphics.fill(closedLeft + 6, top + 6, closedRight - 6, bottom - 6, 0xFF9B6A3C);
-            graphics.fill(closedLeft + 12, cy - 2, closedRight - 12, cy + 2, 0xFFD8B66D);
+            // The rigid leather backing frames the complete open spread and extends
+            // slightly beyond the paper on every side.
+            int closedLeft = cx - halfW - 8;
+            int closedRight = cx + halfW + 8;
+            graphics.fill(closedLeft - 2, top - 8, closedRight + 2, bottom + 8, 0xFF21150F);
+            graphics.fill(closedLeft + 1, top - 5, closedRight - 1, bottom + 5, 0xFF704426);
+            graphics.fill(closedLeft + 5, top, closedRight - 5, bottom, 0xFF80502D);
+            graphics.fill(closedLeft + 11, top + 6, closedRight - 11, bottom - 6, 0xFF9B6A3C);
+            graphics.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xFFD8B66D);
         } else {
             // The book is already open: render the spread as a stable base for a page turn.
             graphics.fill(cx - halfW - 8, top - 8, cx + halfW + 8, bottom + 8, 0xFF21150F);
