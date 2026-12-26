@@ -36,6 +36,7 @@ public final class AtlasScreen extends Screen {
     private long transitionStartedAt;
     private boolean closing;
     private boolean transitionAnimationTriggered;
+    private Runnable pendingBookmarkAction;
     private String selectedMarkerId = "";
     private boolean lastAntiqueAtlasRendered;
 
@@ -90,16 +91,16 @@ public final class AtlasScreen extends Screen {
         addBookmark("КАРТА", left + 505, top + 48, 0xFF477A65,
             button -> { /* The map is the current page. */ });
         addBookmark("БОГ", left + 505, top + 91, 0xFF7652A0,
-            button -> DivineClientScreens.openSelection());
+            button -> beginBookmarkTurn(() -> DivineClientScreens.openSelection()));
         addBookmark("КНИГИ", left + 505, top + 134, 0xFF9A713B,
-            button -> TalentBookScreen.open());
+            button -> beginBookmarkTurn(TalentBookScreen::open));
         addBookmark("ИСТ.", left + 505, top + 177, 0xFF9A4E48,
-            button -> StoryJournalScreen.open(floor, stories, storyStates));
+            button -> beginBookmarkTurn(() -> StoryJournalScreen.open(floor, stories, storyStates)));
         addBookmark("ИНВ.", left + 505, top + 220, 0xFF477D91,
-            button -> {
+            button -> beginBookmarkTurn(() -> {
                 if (minecraft != null && minecraft.player != null)
                     AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
-            });
+            }));
 
         // Ten-by-ten floor index. Locked floors are visible as silhouettes but cannot be opened.
         int panelX = left + 272;
@@ -121,6 +122,28 @@ public final class AtlasScreen extends Screen {
         int boundedFloor = Math.max(1, Math.min(highestUnlockedFloor, targetFloor));
         if (boundedFloor == floor || closing) return;
         WorldsBeyondNetwork.requestAtlasFloor(boundedFloor);
+    }
+
+    /** Start a visible page turn before switching to the section selected by a ribbon bookmark. */
+    private void beginBookmarkTurn(Runnable action) {
+        if (closing || transitionAnimation != null || pendingBookmarkAction != null) return;
+        pendingBookmarkAction = action;
+        transitionAnimation = "page_turn";
+        transitionStartedAt = Util.getMillis();
+        transitionAnimationTriggered = true;
+        if (minecraft != null && minecraft.player != null) {
+            ItemStack stack = getHeldAtlasStack();
+            if (stack.getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem atlas) {
+                atlas.triggerAnim(minecraft.player, GeoItem.getId(stack), "AtlasActions", "page_turn");
+            }
+        }
+    }
+
+    /** Play a matching leaf turn when returning from a bookmarked section. */
+    public void playReturnPageTurn() {
+        transitionAnimation = "page_turn";
+        transitionStartedAt = Util.getMillis();
+        transitionAnimationTriggered = true;
     }
 
     private void addBookmark(String label, int x, int y, int color,
@@ -361,7 +384,17 @@ public final class AtlasScreen extends Screen {
         long duration = opening ? 1450L : 680L;
         float progress = Math.min(1.0F, Math.max(0.0F,
             (Util.getMillis() - transitionStartedAt) / (float) duration));
-        if (progress >= 1.0F) return false;
+        if (progress >= 1.0F) {
+            transitionAnimation = null;
+            transitionAnimationTriggered = false;
+            if (pendingBookmarkAction != null) {
+                Runnable action = pendingBookmarkAction;
+                pendingBookmarkAction = null;
+                action.run();
+                return true;
+            }
+            return false;
+        }
 
         int cx = width / 2;
         int cy = height / 2;
