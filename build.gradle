@@ -228,6 +228,20 @@ tasks.register('validateAtlasAnimations') {
                 throw new GradleException("Explorer Atlas bone '${bone.name}' has missing parent '${bone.parent}'.")
             }
         }
+        def geometryDescription = geometry['minecraft:geometry'][0].description
+        def textureWidth = geometryDescription.texture_width as double
+        def textureHeight = geometryDescription.texture_height as double
+        geometryBones.each { bone ->
+            (bone.cubes ?: []).each { cube ->
+                if (cube.uv instanceof List && cube.size instanceof List) {
+                    double maxU = cube.uv[0] + 2.0D * (cube.size[0] + cube.size[2])
+                    double maxV = cube.uv[1] + 2.0D * (cube.size[1] + cube.size[2])
+                    if (cube.uv[0] < 0 || cube.uv[1] < 0 || maxU > textureWidth || maxV > textureHeight) {
+                        throw new GradleException("Explorer Atlas UV bounds exceed the texture on bone '${bone.name}'.")
+                    }
+                }
+            }
+        }
         if (!animationData.animations) {
             throw new GradleException('Explorer Atlas has no GeckoLib animations.')
         }
