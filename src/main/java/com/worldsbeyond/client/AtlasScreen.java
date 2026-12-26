@@ -11,6 +11,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
+import net.minecraft.Util;
+import com.mojang.math.Axis;
+import software.bernie.geckolib.animatable.GeoItem;
 
 import java.util.List;
 import java.util.Random;
@@ -29,12 +32,14 @@ public final class AtlasScreen extends Screen {
     private final int playerZ;
     private final byte[] terrainBiomes;
     private final byte[] terrainHeights;
+    private final String transitionAnimation;
+    private final long transitionStartedAt;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
                        int floor, int playerX, int playerZ, int highestUnlockedFloor, int explorationPercent,
                        byte[] terrainBiomes, byte[] terrainHeights,
                        List<AdditionalStoryCatalog.Story> stories,
-                       List<AdditionalStoryProgress.State> storyStates) {
+                       List<AdditionalStoryProgress.State> storyStates, String transitionAnimation) {
         super(Component.literal("Атлас искателя"));
         this.markers = List.copyOf(markers);
         this.patronName = patronName;
@@ -49,6 +54,8 @@ public final class AtlasScreen extends Screen {
         this.terrainHeights = terrainHeights == null ? new byte[1089] : terrainHeights.clone();
         this.stories = List.copyOf(stories);
         this.storyStates = List.copyOf(storyStates);
+        this.transitionAnimation = transitionAnimation;
+        this.transitionStartedAt = Util.getMillis();
     }
 
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
@@ -57,8 +64,10 @@ public final class AtlasScreen extends Screen {
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
+        boolean returningToOpenAtlas = AtlasSession.isAtlasVisible();
         AtlasScreen screen = new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
-            highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates);
+            highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates,
+            returningToOpenAtlas ? "page_turn" : "open");
         AtlasSession.remember(screen);
         net.minecraft.client.Minecraft.getInstance().setScreen(screen);
     }
@@ -114,6 +123,7 @@ public final class AtlasScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
+        if (renderBookTransition(graphics)) return;
         int left = width / 2 - 260;
         int top = height / 2 - 170;
         // Full two-page traveler's book: leather cover, gilt page edges and a visible central binding.
@@ -229,6 +239,52 @@ public final class AtlasScreen extends Screen {
                 panelX, top + 334, 0xFFBBBBBB, false);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    /**
+     * Plays the actual GeckoLib book model as a 3D transition before revealing the atlas spread.
+     * The opening and page-turn animations are rendered in GUI display context, not only in hand.
+     */
+    private boolean renderBookTransition(GuiGraphics graphics) {
+        if (minecraft == null || minecraft.player == null || transitionAnimation == null) return false;
+        long duration = transitionAnimation.equals("page_turn") ? 620L : 900L;
+        float progress = Math.min(1.0F, Math.max(0.0F,
+            (Util.getMillis() - transitionStartedAt) / (float) duration));
+        if (progress >= 1.0F) return false;
+
+        ItemStack atlasStack = minecraft.player.getMainHandItem().getItem()
+            instanceof com.worldsbeyond.core.ExplorerAtlasItem
+                ? minecraft.player.getMainHandItem()
+                : (minecraft.player.getOffhandItem().getItem()
+                    instanceof com.worldsbeyond.core.ExplorerAtlasItem
+                    ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
+        if (atlasStack.isEmpty()) return false;
+
+        if (atlasStack.getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem atlas) {
+            atlas.triggerAnim(minecraft.player, GeoItem.getId(atlasStack), "AtlasActions", transitionAnimation);
+        }
+
+        int centerX = width / 2;
+        int centerY = height / 2;
+        float eased = progress * progress * (3.0F - 2.0F * progress);
+        float scale = transitionAnimation.equals("page_turn")
+            ? 10.0F - eased * 1.5F : 11.5F - eased * 2.0F;
+        float yaw = transitionAnimation.equals("page_turn")
+            ? 28.0F * (1.0F - eased) : 52.0F * (1.0F - eased);
+
+        // A soft leather-coloured stage keeps the 3D model readable during the transition.
+        graphics.fill(0, 0, width, height, 0xE51A120D);
+        graphics.fill(centerX - 150, centerY + 92, centerX + 150, centerY + 100, 0x663B2414);
+        graphics.pose().pushPose();
+        graphics.pose().translate(centerX, centerY, 180.0F);
+        graphics.pose().mulPose(Axis.YP.rotationDegrees(yaw));
+        graphics.pose().mulPose(Axis.XP.rotationDegrees(-12.0F));
+        graphics.pose().scale(scale, scale, scale);
+        graphics.renderItem(atlasStack, -8, -8);
+        graphics.pose().popPose();
+        graphics.drawCenteredString(font, transitionAnimation.equals("page_turn")
+            ? "Перелистываем страницы…" : "Открываем атлас…", centerX, centerY + 116, 0xFFEAD9B4);
+        return true;
     }
 
     /**
