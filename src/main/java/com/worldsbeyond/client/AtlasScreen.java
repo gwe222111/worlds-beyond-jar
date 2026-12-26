@@ -219,9 +219,9 @@ public final class AtlasScreen extends Screen {
             int divineLevel = Math.min(40, 1 + Math.max(0, favor) / 250);
             String divineProgress = divineLevel >= 40 ? "MAX"
                 : (Math.max(0, favor) % 250) + "/250";
-            graphics.drawString(font, "Покровитель: " + patronName + " • Путь: ур. "
-                + divineLevel + " (" + divineProgress + ") • Благосклонность: "
-                + favor + " • Очки: " + points, left + 12, top + 40, 0xFFB8C7B8, false);
+            graphics.drawString(font, patronName + " • Путь " + divineLevel
+                + " (" + divineProgress + ") • " + favor + " благ. • " + points + " оч.",
+                left + 12, top + 40, 0xFFB8C7B8, false);
         } else {
             graphics.drawString(font, "Покровитель не выбран", left + 12, top + 40, 0xFFDDDDDD, false);
         }
