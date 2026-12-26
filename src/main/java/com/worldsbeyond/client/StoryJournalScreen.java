@@ -51,7 +51,7 @@ public final class StoryJournalScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Инвентарь"),
             button -> {
                 if (minecraft != null && minecraft.player != null)
-                    minecraft.setScreen(new ExplorerInventoryScreen(minecraft.player));
+                    AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
             }).bounds(left + 226, top + 8, 86, 20).build());
 
         for (int i = 0; i < stories.size(); i++) {
