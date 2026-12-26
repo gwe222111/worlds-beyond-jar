@@ -87,20 +87,8 @@ public final class AtlasScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("›"),
             button -> requestFloorWithAnimation(floor + 1))
             .bounds(left + 36, top + 8, 24, 20).build());
-        // Physical index ribbons along the outer page edge. Each bookmark opens its own section.
-        addBookmark("КАРТА", left + 505, top + 48, 0xFF477A65,
-            button -> { /* The map is the current page. */ });
-        addBookmark("БОГ", left + 505, top + 91, 0xFF7652A0,
-            button -> beginBookmarkTurn(() -> DivineClientScreens.openSelection()));
-        addBookmark("КНИГИ", left + 505, top + 134, 0xFF9A713B,
-            button -> beginBookmarkTurn(TalentBookScreen::open));
-        addBookmark("ИСТ.", left + 505, top + 177, 0xFF9A4E48,
-            button -> beginBookmarkTurn(() -> StoryJournalScreen.open(floor, stories, storyStates)));
-        addBookmark("ИНВ.", left + 505, top + 220, 0xFF477D91,
-            button -> beginBookmarkTurn(() -> {
-                if (minecraft != null && minecraft.player != null)
-                    AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
-            }));
+        // Bookmark ribbons are rendered as cloth tabs and handled by mouseClicked;
+        // deliberately do not register vanilla Button widgets for them.
 
         // Ten-by-ten floor index. Locked floors are visible as silhouettes but cannot be opened.
         int panelX = left + 272;
@@ -144,13 +132,6 @@ public final class AtlasScreen extends Screen {
         transitionAnimation = "page_turn";
         transitionStartedAt = Util.getMillis();
         transitionAnimationTriggered = true;
-    }
-
-    private void addBookmark(String label, int x, int y, int color,
-                             java.util.function.Consumer<Button> action) {
-        Button bookmark = Button.builder(Component.literal(label), button -> action.accept(button))
-            .bounds(x, y, 48, 24).build();
-        addRenderableWidget(bookmark);
     }
 
     @Override
@@ -966,6 +947,28 @@ public final class AtlasScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // Click the narrow cloth tabs themselves; they are not rectangular GUI buttons.
+        int bookmarkLeft = width / 2 - 260 + 511;
+        int bookmarkTop = height / 2 - 170 + 52;
+        if (button == 0 && mouseX >= bookmarkLeft && mouseX <= bookmarkLeft + 25) {
+            int index = (int) ((mouseY - bookmarkTop) / 43.0D);
+            if (index >= 0 && index < 5) {
+                int localY = (int) (mouseY - bookmarkTop) - index * 43;
+                if (localY >= 0 && localY <= 21) {
+                    switch (index) {
+                        case 0 -> { /* Map is already the active atlas section. */ }
+                        case 1 -> beginBookmarkTurn(() -> DivineClientScreens.openSelection());
+                        case 2 -> beginBookmarkTurn(TalentBookScreen::open);
+                        case 3 -> beginBookmarkTurn(() -> StoryJournalScreen.open(floor, stories, storyStates));
+                        case 4 -> beginBookmarkTurn(() -> {
+                            if (minecraft != null && minecraft.player != null)
+                                AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
+                        });
+                    }
+                    return true;
+                }
+            }
+        }
         AtlasDiscovery.Marker marker = markerAt(mouseX, mouseY);
         if (marker != null) {
             selectedMarkerId = marker.id();
