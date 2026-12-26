@@ -65,6 +65,33 @@ public final class DivineBlessingEvents {
                 give(player, MobEffects.DAMAGE_RESISTANCE, 120, amplifier);
             case "cernunnos", "quetzalcoatl" ->
                 give(player, MobEffects.SLOW_FALLING, 120, 0);
+
+            // Deities that previously fell through the default branch now
+            // receive a distinct signature blessing in addition to their focus.
+            case "ares", "morrigan", "marduk" ->
+                give(player, MobEffects.DAMAGE_RESISTANCE, 120, amplifier);
+            case "hades", "tsukuyomi", "tezcatlipoca" ->
+                give(player, MobEffects.INVISIBILITY, 120, 0);
+            case "tyr", "durga" ->
+                give(player, MobEffects.ABSORPTION, 120, amplifier);
+            case "hel", "izanagi", "hathor" ->
+                give(player, MobEffects.ABSORPTION, 120, 0);
+            case "set", "mara" ->
+                give(player, MobEffects.FIRE_RESISTANCE, 120, 0);
+            case "horus", "izanami" ->
+                give(player, MobEffects.NIGHT_VISION, 120, 0);
+            case "susanoo", "yarilo" ->
+                give(player, MobEffects.MOVEMENT_SPEED, 120, amplifier);
+            case "inari", "veles", "ganesha" ->
+                give(player, MobEffects.LUCK, 120, amplifier);
+            case "lugh" ->
+                give(player, MobEffects.DIG_SPEED, 120, amplifier);
+            case "nezha" ->
+                give(player, MobEffects.JUMP, 120, amplifier);
+            case "ishtar" ->
+                give(player, MobEffects.REGENERATION, 120, 0);
+            case "maui" ->
+                give(player, MobEffects.DOLPHINS_GRACE, 120, 0);
             default -> { }
         }
     }
