@@ -32,8 +32,9 @@ public final class AtlasScreen extends Screen {
     private final int playerZ;
     private final byte[] terrainBiomes;
     private final byte[] terrainHeights;
-    private final String transitionAnimation;
-    private final long transitionStartedAt;
+    private String transitionAnimation;
+    private long transitionStartedAt;
+    private boolean closing;
     private String selectedMarkerId = "";
     private boolean lastAntiqueAtlasRendered;
 
@@ -277,6 +278,7 @@ public final class AtlasScreen extends Screen {
      */
     private boolean renderBookTransition(GuiGraphics graphics) {
         if (minecraft == null || minecraft.player == null || transitionAnimation == null) return false;
+        if (closing) return renderBookClosing(graphics);
         boolean opening = transitionAnimation.equals("open");
         long duration = opening ? 1450L : 680L;
         float progress = Math.min(1.0F, Math.max(0.0F,
@@ -860,10 +862,79 @@ public final class AtlasScreen extends Screen {
         };
     }
 
+    /**
+     * Reverse the pickup/open sequence when the player closes the atlas:
+     * pages settle, the cover shuts, then the book is lowered out of view.
+     */
+    private boolean renderBookClosing(GuiGraphics graphics) {
+        long elapsed = Util.getMillis() - transitionStartedAt;
+        float progress = Math.min(1.0F, Math.max(0.0F, elapsed / 920.0F));
+        if (progress >= 1.0F) {
+            closing = false;
+            if (minecraft != null) minecraft.setScreen(null);
+            return true;
+        }
+
+        int cx = width / 2;
+        int cy = height / 2;
+        graphics.fill(0, 0, width, height, 0x66090000);
+        float closePhase = Math.min(1.0F, progress / 0.58F);
+        float lowerPhase = Math.max(0.0F, (progress - 0.58F) / 0.42F);
+        float closeEase = closePhase * closePhase * (3.0F - 2.0F * closePhase);
+        float lowerEase = lowerPhase * lowerPhase * (3.0F - 2.0F * lowerPhase);
+
+        if (progress < 0.58F) {
+            float halfWidth = 178.0F * (1.0F - closeEase * 0.48F);
+            float halfHeight = 116.0F;
+            graphics.fill(Math.round(cx - halfWidth - 8), Math.round(cy - halfHeight - 8),
+                Math.round(cx + halfWidth + 8), Math.round(cy + halfHeight + 8), 0xFF21150F);
+            graphics.fill(Math.round(cx - halfWidth), Math.round(cy - halfHeight),
+                Math.round(cx + halfWidth), Math.round(cy + halfHeight), 0xFFB88A4E);
+            int pageAlpha = Math.round((1.0F - closeEase) * 255.0F);
+            int page = (pageAlpha << 24) | 0x00F0E2C3;
+            graphics.fill(Math.round(cx - halfWidth + 5), cy - 108,
+                cx - 3, cy + 108, page);
+            graphics.fill(cx + 3, cy - 108, Math.round(cx + halfWidth - 5),
+                cy + 108, page);
+            graphics.fill(cx - 3, cy - 112, cx + 4, cy + 112, 0xFF593A24);
+            graphics.fill(cx - 4, cy - 112, cx + 5, cy + 112, 0xFF68472B);
+            graphics.fill(cx - 12, cy - 2, cx + 12, cy + 2, 0xFFD8B66D);
+        } else {
+            float scale = 0.92F - lowerEase * 0.42F;
+            float bookY = cy + lowerEase * 170.0F;
+            graphics.pose().pushPose();
+            graphics.pose().translate(cx, bookY, 180.0F);
+            graphics.pose().mulPose(Axis.ZP.rotationDegrees(-4.0F * lowerEase));
+            graphics.pose().scale(scale, scale, 1.0F);
+            graphics.pose().translate(-cx, -cy, 0.0F);
+            int left = cx - 82, right = cx + 82, top = cy - 54, bottom = cy + 54;
+            graphics.fill(left - 7, top - 7, right + 7, bottom + 8, 0xFF21150F);
+            graphics.fill(left - 4, top - 4, right + 4, bottom + 5, 0xFF704426);
+            graphics.fill(left, top, right, bottom, 0xFF80502D);
+            graphics.fill(left + 6, top + 6, right - 6, bottom - 6, 0xFF9B6A3C);
+            graphics.fill(cx - 2, top + 3, cx + 3, bottom - 3, 0xFF4C2E1C);
+            graphics.fill(left + 12, cy - 2, right - 12, cy + 2, 0xFFD8B66D);
+            int alpha = Math.round((1.0F - lowerEase) * 255.0F);
+            int skin = (alpha << 24) | 0x00C58A62;
+            int sleeve = (alpha << 24) | 0x003D5360;
+            graphics.fill(cx + 48, bottom + 12, cx + 88, bottom + 34, sleeve);
+            graphics.fill(cx + 54, bottom + 2, cx + 84, bottom + 20, skin);
+            graphics.fill(cx + 43, bottom - 5, cx + 70, bottom + 10, skin);
+            graphics.fill(cx + 36, bottom - 2, cx + 57, bottom + 8, skin);
+            graphics.fill(cx + 64, bottom - 1, cx + 86, bottom + 8, skin);
+            graphics.pose().popPose();
+        }
+        graphics.drawCenteredString(font, "Убираете атлас…", cx, cy + 150, 0xFFFFE7B5);
+        return true;
+    }
+
     @Override
     public void onClose() {
+        if (closing) return;
+        closing = true;
+        transitionAnimation = "close";
+        transitionStartedAt = Util.getMillis();
         WorldsBeyondNetwork.requestAtlasCloseAnimation();
-        super.onClose();
     }
 
     @Override
