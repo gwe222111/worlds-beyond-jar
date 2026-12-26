@@ -953,6 +953,7 @@ public final class AtlasScreen extends Screen {
         } else {
             float scale = 6.2F - lower * 2.8F;
             float bookY = lower * 185.0F;
+            int bottom = cy + 54;
             renderAtlasModel(graphics, cx, cy, scale, -3.0F - lower * 9.0F, bookY);
             int alpha = Math.round((1.0F - lower) * 255.0F);
             int skin = (alpha << 24) | 0x00C58A62;
@@ -961,7 +962,6 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx + 51, bottom + 1, cx + 88, bottom + 23, skin);
             graphics.fill(cx + 39, bottom - 7, cx + 67, bottom + 12, skin);
             graphics.fill(cx + 62, bottom - 8, cx + 91, bottom + 10, skin);
-            graphics.pose().popPose();
         }
         float textAlpha = 1.0F - lower;
         int textColor = (Math.round(textAlpha * 255.0F) << 24) | 0x00FFE7B5;
