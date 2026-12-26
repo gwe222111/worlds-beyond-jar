@@ -25,6 +25,13 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
     }
 
     @Override
+    public void onClose() {
+        // Escape and other vanilla close paths should return to the atlas,
+        // just like the explicit Back ribbon/button navigation.
+        AtlasSession.returnToAtlas();
+    }
+
+    @Override
     protected void init() {
         super.init();
         addRenderableWidget(Button.builder(Component.literal("Назад"), b -> AtlasSession.returnToAtlas())
