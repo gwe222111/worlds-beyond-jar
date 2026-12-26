@@ -31,6 +31,11 @@ public final class StoryJournalScreen extends Screen {
     }
 
     @Override
+    public void onClose() {
+        AtlasSession.returnToAtlas();
+    }
+
+    @Override
     protected void init() {
         int left = width / 2 - 180;
         int top = height / 2 - 170;
