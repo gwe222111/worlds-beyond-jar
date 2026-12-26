@@ -44,4 +44,9 @@ public final class AtlasSession {
     public static boolean hasAtlas() {
         return atlas != null;
     }
+
+    /** True only while the atlas screen itself is visible; used to distinguish opening from page turns. */
+    public static boolean isAtlasVisible() {
+        return atlas != null && Minecraft.getInstance().screen instanceof AtlasScreen;
+    }
 }
