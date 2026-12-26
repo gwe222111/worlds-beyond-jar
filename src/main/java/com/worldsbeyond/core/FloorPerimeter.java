@@ -18,7 +18,8 @@ import java.util.Set;
  * so those mods remain optional dependencies.
  */
 public final class FloorPerimeter {
-    private static final int WALL_HEIGHT = 6;
+    // 35 blocks total: relative Y runs from 0 through 34.
+    private static final int WALL_HEIGHT = 34;
     private static final int MIN = FloorBounds.MIN_OFFSET;
     private static final int MAX = FloorBounds.MAX_OFFSET;
     private static final Set<String> MOD_NAMESPACES = Set.of(
