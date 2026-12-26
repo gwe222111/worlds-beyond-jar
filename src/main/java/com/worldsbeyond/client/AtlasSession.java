@@ -1,6 +1,7 @@
 package com.worldsbeyond.client;
 
 import net.minecraft.client.Minecraft;
+import com.worldsbeyond.core.WorldsBeyondNetwork;
 import net.minecraft.client.gui.screens.Screen;
 
 import java.util.ArrayDeque;
@@ -26,12 +27,14 @@ public final class AtlasSession {
         if (current != null && current != screen) {
             history.push(current);
         }
+        if (atlas != null) WorldsBeyondNetwork.requestAtlasPageTurnAnimation();
         Minecraft.getInstance().setScreen(screen);
     }
 
     public static void returnToAtlas() {
         Screen previous = history.poll();
         if (previous != null) {
+            if (atlas != null) WorldsBeyondNetwork.requestAtlasPageTurnAnimation();
             Minecraft.getInstance().setScreen(previous);
         } else if (atlas != null) {
             Minecraft.getInstance().setScreen(atlas);
