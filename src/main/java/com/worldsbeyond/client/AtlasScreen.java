@@ -156,14 +156,28 @@ public final class AtlasScreen extends Screen {
             graphics.fill(left + 16, yy, left + 245, yy + 1, 0x1E765A37);
             graphics.fill(left + 275, yy, left + 504, yy + 1, 0x1E765A37);
         }
-        // Cloth ribbons emerge from the fore-edge; the raised colored ends sit beneath their controls.
+        // Cloth ribbons emerge from the fore-edge as folded, pointed fabric tabs.
+        // Hover only brightens the cloth; these are never vanilla button widgets.
         int[] bookmarkColors = {0xFF477A65, 0xFF7652A0, 0xFF9A713B, 0xFF9A4E48, 0xFF477D91};
+        String[] bookmarkGlyphs = {"⌂", "✧", "✦", "☷", "▣"};
         for (int i = 0; i < bookmarkColors.length; i++) {
             int by = top + 51 + i * 43;
-            graphics.fill(left + 512, by + 3, left + 536, by + 23, 0xFF4A3424);
-            graphics.fill(left + 511, by + 1, left + 534, by + 21, bookmarkColors[i]);
-            graphics.fill(left + 511, by + 1, left + 515, by + 21, 0x66FFFFFF);
-            graphics.fill(left + 531, by + 17, left + 534, by + 21, 0xFF302016);
+            boolean hovered = mouseX >= left + 507 && mouseX <= left + 541
+                && mouseY >= by - 2 && mouseY <= by + 27;
+            int cloth = hovered ? brightenBookmark(bookmarkColors[i]) : bookmarkColors[i];
+            graphics.fill(left + 509, by + 4, left + 539, by + 24, 0x66301D10);
+            graphics.fill(left + 512, by + 2, left + 535, by + 21, 0xFF302016);
+            graphics.fill(left + 510, by, left + 533, by + 19, cloth);
+            graphics.fill(left + 510, by, left + 514, by + 19, 0x77FFFFFF);
+            graphics.fill(left + 514, by + 19, left + 523, by + 23, cloth);
+            graphics.fill(left + 523, by + 19, left + 532, by + 23, cloth);
+            graphics.fill(left + 514, by + 23, left + 523, by + 27, 0xFF302016);
+            graphics.fill(left + 523, by + 23, left + 532, by + 27, 0xFF302016);
+            graphics.drawCenteredString(font, bookmarkGlyphs[i], left + 522, by + 4,
+                hovered ? 0xFFFFFFFF : 0xFFEAD9B4);
+            if (hovered) {
+                graphics.fill(left + 506, by - 2, left + 508, by + 25, 0x88F6D58A);
+            }
         }
         graphics.drawCenteredString(font, title, width / 2, top + 13, 0xFF51371F);
         // Render the actual GeckoLib-backed Explorer Atlas item in the GUI header.
@@ -1125,6 +1139,40 @@ public final class AtlasScreen extends Screen {
         transitionAnimationTriggered = false;
         transitionStartedAt = Util.getMillis();
         WorldsBeyondNetwork.requestAtlasCloseAnimation();
+    }
+
+    private static int brightenBookmark(int color) {
+        int red = Math.min(255, ((color >> 16) & 255) + 35);
+        int green = Math.min(255, ((color >> 8) & 255) + 35);
+        int blue = Math.min(255, (color & 255) + 35);
+        return (color & 0xFF000000) | (red << 16) | (green << 8) | blue;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            int left = width / 2 - 260;
+            int top = height / 2 - 170;
+            if (mouseX >= left + 507 && mouseX <= left + 541) {
+                for (int index = 0; index < 5; index++) {
+                    int ribbonTop = top + 51 + index * 43 - 2;
+                    if (mouseY < ribbonTop || mouseY > ribbonTop + 29) continue;
+                    switch (index) {
+                        case 0 -> { return true; } // Map is the open atlas' home page.
+                        case 1 -> beginBookmarkTurn(DivineClientScreens::openSelection);
+                        case 2 -> beginBookmarkTurn(TalentBookScreen::open);
+                        case 3 -> beginBookmarkTurn(() ->
+                            StoryJournalScreen.open(floor, stories, storyStates));
+                        case 4 -> beginBookmarkTurn(() -> {
+                            if (minecraft != null && minecraft.player != null)
+                                AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
+                        });
+                    }
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
