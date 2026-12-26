@@ -39,7 +39,9 @@ public final class TalentBookScreen extends Screen {
                     new TalentBookDetailScreen(book)))
                 .bounds(left + 260, y + 7, 26, 18).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("Атлас"), button -> AtlasSession.returnToAtlas())\n            .bounds(left + 92, top + 198, 70, 18).build());\n        addRenderableWidget(Button.builder(Component.literal("Назад"), button -> {
+        addRenderableWidget(Button.builder(Component.literal("Атлас"), button -> AtlasSession.returnToAtlas())
+            .bounds(left + 92, top + 198, 70, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("Назад"), button -> {
             page = Math.max(0, page - 1);
             clearWidgets();
             init();
