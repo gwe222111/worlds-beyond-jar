@@ -108,7 +108,7 @@ tasks.register('generateDeitySkins', Exec) {
 // Generate original pixel-art item textures during every build. Keeping the
 // source as code makes the PNG assets reproducible and avoids missing binaries.
 def worldsBeyondItemIds = [
-    'bronze_coin', 'silver_coin', 'gold_coin', 'round_table_talent_book',
+    'bronze_coin', 'silver_coin', 'gold_coin', 'explorer_atlas', 'round_table_talent_book',
     'forest_essence', 'desert_essence', 'ice_essence', 'jungle_essence',
     'executioner_essence', 'deep_essence', 'ash_essence', 'rift_essence',
     'archon_essence', 'architect_essence',
@@ -154,8 +154,10 @@ tasks.register('generateItemTextures') {
         root.mkdirs()
         worldsBeyondItemIds.each { itemId ->
             def palette = worldsBeyondTexturePalettes[itemId]
-            def image = new java.awt.image.BufferedImage(32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            int textureSize = itemId == 'explorer_atlas' ? 64 : 32
+            def image = new java.awt.image.BufferedImage(textureSize, textureSize, java.awt.image.BufferedImage.TYPE_INT_ARGB)
             def g = image.createGraphics()
+            if (itemId == 'explorer_atlas') g.scale(2.0, 2.0)
             g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
             def dark = new java.awt.Color(palette[2])
             def base = new java.awt.Color(palette[0])
