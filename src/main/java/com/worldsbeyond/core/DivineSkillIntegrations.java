@@ -30,30 +30,45 @@ public final class DivineSkillIntegrations {
         if (bootstrapped) return;
         bootstrapped = true;
         if (ModList.get().isLoaded("ars_nouveau")) registerArsSpellListener();
+        if (ModList.get().isLoaded("epicfight")) registerEpicFightListeners();
     }
 
     private static void registerArsSpellListener() {
         try {
-            Class<?> eventType = Class.forName("com.hollingsworth.arsnouveau.api.event.SpellCastEvent");
+            // Post fires after the spell's effects have been resolved successfully.
+            Class<?> eventType = Class.forName("com.hollingsworth.arsnouveau.api.event.SpellResolveEvent$Post");
             Method addListener = MinecraftForge.EVENT_BUS.getClass().getMethod(
                 "addListener", EventPriority.class, boolean.class, Class.class, Consumer.class);
-            Consumer<Object> listener = DivineSkillIntegrations::onArsSpellCast;
+            Consumer<Object> listener = DivineSkillIntegrations::onArsSpellResolved;
             addListener.invoke(MinecraftForge.EVENT_BUS, EventPriority.NORMAL, false, eventType, listener);
+            WorldsBeyond.LOGGER.info("Ars Nouveau divine resonance bridge registered.");
         } catch (ReflectiveOperationException | LinkageError exception) {
-            WorldsBeyond.LOGGER.warn("Ars Nouveau spell event bridge could not be registered; magic skill nodes remain safely disabled.", exception);
+            WorldsBeyond.LOGGER.warn("Ars Nouveau spell-resolve bridge could not be registered; magic skill nodes remain inactive.", exception);
         }
     }
 
-    private static void onArsSpellCast(Object event) {
+    private static void registerEpicFightListeners() {
         try {
-            Object entity = event.getClass().getMethod("getEntity").invoke(event);
+            Class<?> compat = Class.forName("com.worldsbeyond.core.EpicFightCompat");
+            compat.getMethod("bootstrap").invoke(null);
+            WorldsBeyond.LOGGER.info("Epic Fight divine combat bridge registered.");
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            WorldsBeyond.LOGGER.warn("Epic Fight bridge could not be registered; Epic Fight bonuses remain inactive.", exception);
+        }
+    }
+
+    private static void onArsSpellResolved(Object event) {
+        try {
+            Object entity = event.getClass().getField("shooter").get(event);
             if (!(entity instanceof ServerPlayer player)
                 || !DivineSkillTree.hasNode(player, "arcane_resonance")) return;
             long last = player.getPersistentData().getLong(ARS_RESONANCE_KEY);
             if (player.tickCount - last < 200) return;
             player.getPersistentData().putLong(ARS_RESONANCE_KEY, player.tickCount);
             // A successful Ars Nouveau cast feeds the patron's arcane ward.
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 0, true, false, true));
+            boolean mastery = DivineSkillTree.hasNode(player, "arcane_mastery");
+            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, mastery ? 160 : 100,
+                mastery ? 1 : 0, true, false, true));
             DivineProgress.addFavor(player, 1);
         } catch (ReflectiveOperationException exception) {
             WorldsBeyond.LOGGER.debug("Unable to read Ars Nouveau spell-cast event.", exception);
@@ -62,14 +77,10 @@ public final class DivineSkillIntegrations {
 
     @SubscribeEvent
     public static void onCombatDamage(LivingHurtEvent event) {
-        if (event.getSource().getEntity() instanceof ServerPlayer attacker
-            && ModList.get().isLoaded("epicfight")) {
-            float multiplier = 1.0F;
-            if (DivineSkillTree.hasNode(attacker, "combat_edge")) multiplier += 0.08F;
-            if (DivineSkillTree.hasNode(attacker, "combat_flow")) multiplier += 0.07F;
-            if (multiplier > 1.0F) event.setAmount(event.getAmount() * multiplier);
-        }
-        if (event.getEntity() instanceof ServerPlayer defender) {
+        // Epic Fight uses its own damage pipeline and is handled by EpicFightCompat.
+        // Keep these defensive nodes for vanilla damage only to prevent double application.
+        if (event.getEntity() instanceof ServerPlayer defender
+            && !event.getSource().getClass().getName().equals("yesman.epicfight.world.damagesource.EpicFightDamageSource")) {
             float multiplier = 1.0F;
             if (DivineSkillTree.hasNode(defender, "divine_guard")) multiplier -= 0.08F;
             if (DivineSkillTree.hasNode(defender, "unyielding_soul")) multiplier -= 0.07F;
