@@ -108,7 +108,7 @@ tasks.register('generateDeitySkins', Exec) {
 // Generate original pixel-art item textures during every build. Keeping the
 // source as code makes the PNG assets reproducible and avoids missing binaries.
 def worldsBeyondItemIds = [
-    'bronze_coin', 'silver_coin', 'gold_coin', 'explorer_atlas', 'round_table_talent_book',
+    'bronze_coin', 'silver_coin', 'gold_coin', 'round_table_talent_book',
     'forest_essence', 'desert_essence', 'ice_essence', 'jungle_essence',
     'executioner_essence', 'deep_essence', 'ash_essence', 'rift_essence',
     'archon_essence', 'architect_essence',
