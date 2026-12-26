@@ -92,7 +92,7 @@ public final class AtlasScreen extends Screen {
 
         // Ten-by-ten floor index. Locked floors are visible as silhouettes but cannot be opened.
         int panelX = left + 272;
-        int gridY = top + 82;
+        int gridY = top + 76;
         for (int number = 1; number <= 100; number++) {
             final int targetFloor = number;
             int column = (number - 1) % 10;
@@ -100,7 +100,7 @@ public final class AtlasScreen extends Screen {
             String label = number == floor ? "◆" + number : Integer.toString(number);
             Button button = Button.builder(Component.literal(label),
                 click -> WorldsBeyondNetwork.requestAtlasFloor(targetFloor))
-                .bounds(panelX + column * 22, gridY + row * 18, 21, 17).build();
+                .bounds(panelX + column * 22, gridY + row * 16, 21, 15).build();
             button.active = number <= highestUnlockedFloor;
             addRenderableWidget(button);
         }
@@ -165,7 +165,7 @@ public final class AtlasScreen extends Screen {
             graphics.drawString(font, "Покровитель не выбран", left + 12, top + 40, 0xFFDDDDDD, false);
         }
 
-        int mapX = left + 12, mapY = top + 62, mapW = 245, mapH = 242;
+        int mapX = left + 12, mapY = top + 62, mapW = 238, mapH = 242;
         drawFloorMap(graphics, mapX, mapY, mapW, mapH);
         drawMapMarkers(graphics, mapX + 10, mapY + 27, mapW - 20, mapH - 39);
         if (markers.isEmpty()) {
