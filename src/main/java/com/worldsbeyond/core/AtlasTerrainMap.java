@@ -14,6 +14,7 @@ public final class AtlasTerrainMap {
     public static final int BLOCKS_PER_CELL = 62;
     private static final String ROOT = "WorldsBeyondAtlas";
     private static final String EXPLORED = "ExploredTerrain";
+    private static final String TERRAIN = "TerrainCells";
 
     public record Snapshot(byte[] biomes, byte[] heights) {}
 
@@ -23,35 +24,30 @@ public final class AtlasTerrainMap {
         return new Snapshot(new byte[CELLS], new byte[CELLS]);
     }
 
+    /** Called periodically while a player explores a floor; never forces chunk generation. */
+    public static void discoverAroundPlayer(ServerPlayer player, ServerLevel level, int floor) {
+        CompoundTag atlas = getAtlasData(player);
+        CompoundTag explored = atlas.getCompound(EXPLORED);
+        CompoundTag terrain = atlas.getCompound(TERRAIN);
+        CompoundTag floorExplored = explored.getCompound("floor_" + floor);
+        revealLoadedCells(level, (int) Math.floor(player.getX()),
+            (int) Math.floor(player.getZ()), floorExplored, terrain);
+        explored.put("floor_" + floor, floorExplored);
+        atlas.put(EXPLORED, explored);
+        atlas.put(TERRAIN, terrain);
+        player.getPersistentData().put(ROOT, atlas);
+    }
+
     public static Snapshot sample(ServerPlayer player, ServerLevel level, int floor,
                                   int centerX, int centerZ, boolean revealNearby) {
-        CompoundTag data = player.getPersistentData();
-        if (!data.contains(ROOT, 10)) data.put(ROOT, new CompoundTag());
-        CompoundTag atlas = data.getCompound(ROOT);
+        CompoundTag atlas = getAtlasData(player);
         CompoundTag explored = atlas.getCompound(EXPLORED);
+        CompoundTag terrain = atlas.getCompound(TERRAIN);
         String floorKey = "floor_" + floor;
         CompoundTag floorExplored = explored.getCompound(floorKey);
 
         if (revealNearby) {
-            // The selected floor may be remote from the player's current dimension.
-            // Reveal around the map's actual center (the remote floor spawn), not the
-            // player's coordinates in another dimension.
-            int cellX = Math.floorDiv(centerX, BLOCKS_PER_CELL);
-            int cellZ = Math.floorDiv(centerZ, BLOCKS_PER_CELL);
-            for (int dz = -1; dz <= 1; dz++) {
-                for (int dx = -1; dx <= 1; dx++) {
-                    int worldX = (cellX + dx) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
-                    int worldZ = (cellZ + dz) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
-                    BlockPos probe = new BlockPos(worldX, level.getMinBuildHeight(), worldZ);
-                    // Load only the nine cells around the selected floor's map center.
-                    // This gives a newly opened floor a small real terrain preview without
-                    // generating the entire 33x33 atlas area.
-                    level.getChunkAt(probe);
-                    floorExplored.putBoolean(cellKey(cellX + dx, cellZ + dz), true);
-                }
-            }
-            explored.put(floorKey, floorExplored);
-            atlas.put(EXPLORED, explored);
+            revealLoadedCells(level, centerX, centerZ, floorExplored, terrain);
         }
 
         byte[] biomes = new byte[CELLS];
@@ -60,26 +56,65 @@ public final class AtlasTerrainMap {
             for (int column = 0; column < SIZE; column++) {
                 int worldX = centerX + (column - SIZE / 2) * BLOCKS_PER_CELL;
                 int worldZ = centerZ + (row - SIZE / 2) * BLOCKS_PER_CELL;
-                int cellX = Math.floorDiv(worldX, BLOCKS_PER_CELL);
-                int cellZ = Math.floorDiv(worldZ, BLOCKS_PER_CELL);
-                if (!floorExplored.getBoolean(cellKey(cellX, cellZ))) continue;
+                String key = cellKey(Math.floorDiv(worldX, BLOCKS_PER_CELL),
+                    Math.floorDiv(worldZ, BLOCKS_PER_CELL));
+                if (!floorExplored.getBoolean(key)) continue;
 
-                BlockPos probe = new BlockPos(worldX, level.getMinBuildHeight(), worldZ);
-                if (!level.hasChunkAt(probe)) continue;
-                int surfaceY = level.getHeight(
-                    net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, worldX, worldZ);
-                BlockPos surface = new BlockPos(worldX, surfaceY - 1, worldZ);
-                var holder = level.getBiome(surface);
-                Biome biome = holder.value();
-                biomes[row * SIZE + column] = (byte) classify(holder, biome);
-                int range = Math.max(1, level.getMaxBuildHeight() - level.getMinBuildHeight());
-                int normalized = (int) (((long) (surfaceY - level.getMinBuildHeight()) * 255L) / range);
-                heights[row * SIZE + column] =
-                    (byte) Math.max(0, Math.min(255, normalized));
+                CompoundTag cell = terrain.getCompound(key);
+                if (!terrain.contains(key, 10)) {
+                    BlockPos probe = new BlockPos(worldX, level.getMinBuildHeight(), worldZ);
+                    if (!level.hasChunkAt(probe)) continue;
+                    cell = sampleCell(level, worldX, worldZ);
+                    terrain.put(key, cell);
+                }
+                biomes[row * SIZE + column] = (byte) cell.getInt("Biome");
+                heights[row * SIZE + column] = (byte) cell.getInt("Height");
             }
         }
+
+        explored.put(floorKey, floorExplored);
+        atlas.put(EXPLORED, explored);
+        atlas.put(TERRAIN, terrain);
         player.getPersistentData().put(ROOT, atlas);
         return new Snapshot(biomes, heights);
+    }
+
+    private static CompoundTag getAtlasData(ServerPlayer player) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(ROOT, 10)) data.put(ROOT, new CompoundTag());
+        return data.getCompound(ROOT);
+    }
+
+    private static void revealLoadedCells(ServerLevel level, int centerX, int centerZ,
+                                          CompoundTag floorExplored, CompoundTag terrain) {
+        int cellX = Math.floorDiv(centerX, BLOCKS_PER_CELL);
+        int cellZ = Math.floorDiv(centerZ, BLOCKS_PER_CELL);
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int x = (cellX + dx) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
+                int z = (cellZ + dz) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
+                BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
+                // Only reveal chunks that are already loaded by normal player exploration.
+                if (!level.hasChunkAt(probe)) continue;
+                String key = cellKey(cellX + dx, cellZ + dz);
+                floorExplored.putBoolean(key, true);
+                if (!terrain.contains(key, 10)) terrain.put(key, sampleCell(level, x, z));
+            }
+        }
+    }
+
+    private static CompoundTag sampleCell(ServerLevel level, int x, int z) {
+        int surfaceY = level.getHeight(
+            net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z);
+        BlockPos surface = new BlockPos(x, surfaceY - 1, z);
+        var holder = level.getBiome(surface);
+        Biome biome = holder.value();
+        int range = Math.max(1, level.getMaxBuildHeight() - level.getMinBuildHeight());
+        int normalized = (int) (((long) (surfaceY - level.getMinBuildHeight()) * 255L) / range);
+        CompoundTag cell = new CompoundTag();
+        cell.putInt("Biome", classify(holder, biome));
+        cell.putInt("Height", Math.max(0, Math.min(255, normalized)));
+        return cell;
     }
 
     /** Percentage of the floor's 33x33 atlas cells that this player has explored. */
