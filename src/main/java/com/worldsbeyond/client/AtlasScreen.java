@@ -48,6 +48,16 @@ public final class AtlasScreen extends Screen {
     private int cachedAtlasChunkX = Integer.MIN_VALUE;
     private int cachedAtlasChunkZ = Integer.MIN_VALUE;
     private long cachedAtlasTileTime = Long.MIN_VALUE;
+    private double antiqueMapPanX;
+    private double antiqueMapPanY;
+    private double antiqueMapZoom = 1.0D;
+    private boolean antiqueMapDragging;
+    private double antiqueMapLastMouseX;
+    private double antiqueMapLastMouseY;
+    private int antiqueMapViewportX;
+    private int antiqueMapViewportY;
+    private int antiqueMapViewportW;
+    private int antiqueMapViewportH;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
                        int floor, int playerX, int playerZ, int highestUnlockedFloor, int explorationPercent,
@@ -787,6 +797,17 @@ public final class AtlasScreen extends Screen {
                 cachedAtlasTileTime = gameTime;
             }
 
+            antiqueMapViewportX = innerX;
+            antiqueMapViewportY = innerY;
+            antiqueMapViewportW = innerW;
+            antiqueMapViewportH = innerH;
+            double mapCenterX = innerX + innerW / 2.0D;
+            double mapCenterY = innerY + innerH / 2.0D;
+            graphics.pose().pushPose();
+            graphics.pose().translate(mapCenterX, mapCenterY, 0.0D);
+            graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
+            graphics.pose().translate(-mapCenterX + antiqueMapPanX,
+                -mapCenterY + antiqueMapPanY, 0.0D);
             for (hunternif.mc.impl.atlas.client.SubTile subtile : cachedAntiqueAtlasTiles) {
                 int drawX = innerX + (subtile.x + 1) * 4;
                 int drawY = innerY + (subtile.y + 1) * 4;
@@ -799,14 +820,15 @@ public final class AtlasScreen extends Screen {
                         subtile.getTextureU() * 8, subtile.getTextureV() * 8, 8, 8);
                 }
             }
-            graphics.disableScissor();
 
             int playerMapX = innerX + (centerChunkX - minChunkX) * 8 + 4;
             int playerMapY = innerY + (centerChunkZ - minChunkZ) * 8 + 4;
             graphics.fill(playerMapX - 4, playerMapY - 4, playerMapX + 5, playerMapY + 5, 0xFFFFD34F);
             graphics.fill(playerMapX - 1, playerMapY - 7, playerMapX + 2, playerMapY - 4, 0xFFFFD34F);
             graphics.fill(playerMapX - 1, playerMapY + 5, playerMapX + 2, playerMapY + 8, 0xFFFFD34F);
-            graphics.drawString(font, "МАСШТАБ • 28 × 28 ЧАНКОВ", x + 9, y + h - 15, 0xFF49371F, false);
+            graphics.pose().popPose();
+            graphics.disableScissor();
+            graphics.drawString(font, "МАСШТАБ " + Math.round(antiqueMapZoom * 100.0D) + "% • ПЕРЕТАСКИВАЙТЕ КАРТУ", x + 9, y + h - 15, 0xFF49371F, false);
             drawCompassRose(graphics, x + w - 22, y + 34);
             return true;
         } catch (RuntimeException exception) {
@@ -1051,6 +1073,47 @@ public final class AtlasScreen extends Screen {
     }
 
     @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (antiqueMapDragging && button == 0) {
+            antiqueMapPanX = Math.max(-antiqueMapViewportW * 0.65D,
+                Math.min(antiqueMapViewportW * 0.65D, antiqueMapPanX + dragX));
+            antiqueMapPanY = Math.max(-antiqueMapViewportH * 0.65D,
+                Math.min(antiqueMapViewportH * 0.65D, antiqueMapPanY + dragY));
+            antiqueMapLastMouseX = mouseX;
+            antiqueMapLastMouseY = mouseY;
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && antiqueMapDragging) {
+            antiqueMapDragging = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX >= antiqueMapViewportX && mouseX < antiqueMapViewportX + antiqueMapViewportW
+            && mouseY >= antiqueMapViewportY && mouseY < antiqueMapViewportY + antiqueMapViewportH) {
+            double nextZoom = Math.max(0.75D, Math.min(2.5D,
+                antiqueMapZoom + (scrollY > 0.0D ? 0.15D : -0.15D)));
+            if (nextZoom != antiqueMapZoom) {
+                antiqueMapZoom = nextZoom;
+                antiqueMapPanX = Math.max(-antiqueMapViewportW * 0.65D,
+                    Math.min(antiqueMapViewportW * 0.65D, antiqueMapPanX));
+                antiqueMapPanY = Math.max(-antiqueMapViewportH * 0.65D,
+                    Math.min(antiqueMapViewportH * 0.65D, antiqueMapPanY));
+            }
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         // Click the narrow cloth tabs themselves; they are not rectangular GUI buttons.
         // Keep the clickable region aligned with the full visible cloth ribbon,
@@ -1087,6 +1150,15 @@ public final class AtlasScreen extends Screen {
         }
         int mapX = width / 2 - 260 + 12;
         int mapY = height / 2 - 170 + 62;
+        if (mouseX >= antiqueMapViewportX && mouseX < antiqueMapViewportX + antiqueMapViewportW
+            && mouseY >= antiqueMapViewportY && mouseY < antiqueMapViewportY + antiqueMapViewportH
+            && button == 0) {
+            antiqueMapDragging = true;
+            antiqueMapLastMouseX = mouseX;
+            antiqueMapLastMouseY = mouseY;
+            selectedMarkerId = "";
+            return true;
+        }
         if (mouseX >= mapX && mouseX <= mapX + 238 && mouseY >= mapY && mouseY <= mapY + 242) {
             selectedMarkerId = "";
             return true;
