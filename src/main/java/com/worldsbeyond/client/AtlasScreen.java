@@ -35,6 +35,7 @@ public final class AtlasScreen extends Screen {
     private String transitionAnimation;
     private long transitionStartedAt;
     private boolean closing;
+    private boolean transitionAnimationTriggered;
     private String selectedMarkerId = "";
     private boolean lastAntiqueAtlasRendered;
 
@@ -350,6 +351,13 @@ public final class AtlasScreen extends Screen {
 
     private boolean renderBookTransition(GuiGraphics graphics) {
         if (minecraft == null || minecraft.player == null || transitionAnimation == null) return false;
+        // Start the registered GeckoLib animation exactly once for this screen transition.
+        // The GUI projection below remains the readable large-scale presentation, while
+        // the held atlas model now receives the matching real item animation as well.
+        if (!transitionAnimationTriggered) {
+            triggerTransitionAnimation();
+            transitionAnimationTriggered = true;
+        }
         if (closing) return renderBookClosing(graphics);
         boolean opening = transitionAnimation.equals("open");
         long duration = opening ? 1450L : 680L;
@@ -1087,6 +1095,7 @@ public final class AtlasScreen extends Screen {
         if (closing) return;
         closing = true;
         transitionAnimation = "close";
+        transitionAnimationTriggered = false;
         transitionStartedAt = Util.getMillis();
         WorldsBeyondNetwork.requestAtlasCloseAnimation();
     }
