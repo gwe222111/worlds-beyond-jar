@@ -81,9 +81,12 @@ public final class WorldsBeyondNetwork {
         int mapCenterZ = player.serverLevel().dimension().location().equals(
             FloorOneDimension.keyForFloor(viewedFloor).location())
             ? (int) Math.floor(player.getZ()) : mapCenter.getZ();
+        // Always request a small map preview around the viewed floor's center.
+        // AtlasTerrainMap uses centerX/centerZ, so this also works when viewing
+        // another floor while the player remains in their current dimension.
         AtlasTerrainMap.Snapshot terrain = atlasLevel == null
             ? AtlasTerrainMap.empty() : AtlasTerrainMap.sample(player, atlasLevel, viewedFloor,
-                mapCenterX, mapCenterZ, atlasLevel == player.serverLevel());
+                mapCenterX, mapCenterZ, true);
         int explorationPercent = atlasLevel == null ? 0
             : AtlasTerrainMap.exploredPercent(player, atlasLevel, viewedFloor);
         List<AdditionalStoryCatalog.Story> stories =
