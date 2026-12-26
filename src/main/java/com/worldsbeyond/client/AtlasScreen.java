@@ -58,6 +58,7 @@ public final class AtlasScreen extends Screen {
     private int antiqueMapViewportY;
     private int antiqueMapViewportW;
     private int antiqueMapViewportH;
+    private boolean antiqueMapViewRestored;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
                        int floor, int playerX, int playerZ, int highestUnlockedFloor, int explorationPercent,
@@ -752,6 +753,13 @@ public final class AtlasScreen extends Screen {
         if (stack.isEmpty()) return false;
 
         try {
+            if (!antiqueMapViewRestored) {
+                double[] view = AtlasSession.getMapView(minecraft.level);
+                antiqueMapZoom = view[0];
+                antiqueMapPanX = view[1];
+                antiqueMapPanY = view[2];
+                antiqueMapViewRestored = true;
+            }
             int atlasId = hunternif.mc.impl.atlas.item.AtlasItem.getAtlasID(stack);
             int centerChunkX = Math.floorDiv(playerX, 16);
             int centerChunkZ = Math.floorDiv(playerZ, 16);
@@ -1095,6 +1103,8 @@ public final class AtlasScreen extends Screen {
                 Math.min(antiqueMapViewportH * 0.65D, antiqueMapPanY + dragY));
             antiqueMapLastMouseX = mouseX;
             antiqueMapLastMouseY = mouseY;
+            if (minecraft != null && minecraft.level != null)
+                AtlasSession.saveMapView(minecraft.level, antiqueMapZoom, antiqueMapPanX, antiqueMapPanY);
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
@@ -1121,6 +1131,8 @@ public final class AtlasScreen extends Screen {
                     Math.min(antiqueMapViewportW * 0.65D, antiqueMapPanX));
                 antiqueMapPanY = Math.max(-antiqueMapViewportH * 0.65D,
                     Math.min(antiqueMapViewportH * 0.65D, antiqueMapPanY));
+                if (minecraft != null && minecraft.level != null)
+                    AtlasSession.saveMapView(minecraft.level, antiqueMapZoom, antiqueMapPanX, antiqueMapPanY);
             }
             return true;
         }
