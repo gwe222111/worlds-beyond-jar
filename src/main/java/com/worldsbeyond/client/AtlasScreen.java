@@ -121,6 +121,13 @@ public final class AtlasScreen extends Screen {
             .bounds(left + 36, top + 8, 24, 20).build());
         // Bookmark ribbons are rendered as cloth tabs and handled by mouseClicked;
         // deliberately do not register vanilla Button widgets for them.
+        addRenderableWidget(Button.builder(Component.literal("К игроку"), button -> {
+            antiqueMapZoom = 1.0D;
+            antiqueMapPanX = 0.0D;
+            antiqueMapPanY = 0.0D;
+            if (minecraft != null && minecraft.level != null)
+                AtlasSession.saveMapView(minecraft.level, antiqueMapZoom, antiqueMapPanX, antiqueMapPanY);
+        }).bounds(left + 12 + 164, top + 62 + 3, 64, 16).build());
 
         // The 10x10 index is drawn as engraved book cells and hit-tested in mouseClicked.
     }
@@ -772,6 +779,7 @@ public final class AtlasScreen extends Screen {
                 antiqueMapPanX = view[1];
                 antiqueMapPanY = view[2];
                 antiqueMapViewRestored = true;
+                clampAntiqueMapPan();
             }
             int atlasId = hunternif.mc.impl.atlas.item.AtlasItem.getAtlasID(stack);
             int centerChunkX = Math.floorDiv(playerX, 16);
@@ -822,6 +830,7 @@ public final class AtlasScreen extends Screen {
             antiqueMapViewportY = innerY;
             antiqueMapViewportW = innerW;
             antiqueMapViewportH = innerH;
+            clampAntiqueMapPan();
             // Antique Atlas' chunk grid is anchored at the player tile (+116 px),
             // so zoom and pan must use the same origin as the player and map markers.
             double mapCenterX = innerX + 116.0D;
@@ -1115,13 +1124,26 @@ public final class AtlasScreen extends Screen {
         return "Открытое место";
     }
 
+    /**
+     * Keep the 28x28 chunk tile field covering the viewport while panning.
+     * At smaller zoom levels the map stays centered instead of exposing empty
+     * space beyond its edges.
+     */
+    private void clampAntiqueMapPan() {
+        double mapExtent = 28.0D * 8.0D * antiqueMapZoom;
+        double maxPanX = Math.max(0.0D, (mapExtent - antiqueMapViewportW) / 2.0D);
+        double maxPanY = Math.max(0.0D, (mapExtent - antiqueMapViewportH) / 2.0D);
+        antiqueMapPanX = Math.max(-maxPanX, Math.min(maxPanX, antiqueMapPanX));
+        antiqueMapPanY = Math.max(-maxPanY, Math.min(maxPanY, antiqueMapPanY));
+    }
+
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (antiqueMapDragging && button == 0) {
             antiqueMapPanX = Math.max(-antiqueMapViewportW * 0.65D,
                 Math.min(antiqueMapViewportW * 0.65D, antiqueMapPanX + dragX));
-            antiqueMapPanY = Math.max(-antiqueMapViewportH * 0.65D,
-                Math.min(antiqueMapViewportH * 0.65D, antiqueMapPanY + dragY));
+            antiqueMapPanY += dragY;
+            clampAntiqueMapPan();
             antiqueMapLastMouseX = mouseX;
             antiqueMapLastMouseY = mouseY;
             if (minecraft != null && minecraft.level != null)
@@ -1149,10 +1171,7 @@ public final class AtlasScreen extends Screen {
                 antiqueMapZoom + (scrollDelta > 0.0D ? 0.15D : -0.15D)));
             if (nextZoom != antiqueMapZoom) {
                 antiqueMapZoom = nextZoom;
-                antiqueMapPanX = Math.max(-antiqueMapViewportW * 0.65D,
-                    Math.min(antiqueMapViewportW * 0.65D, antiqueMapPanX));
-                antiqueMapPanY = Math.max(-antiqueMapViewportH * 0.65D,
-                    Math.min(antiqueMapViewportH * 0.65D, antiqueMapPanY));
+                clampAntiqueMapPan();
                 if (minecraft != null && minecraft.level != null)
                     AtlasSession.saveMapView(minecraft.level, antiqueMapZoom, antiqueMapPanX, antiqueMapPanY);
             }
@@ -1188,6 +1207,8 @@ public final class AtlasScreen extends Screen {
                 }
             }
         }
+        // Let the recenter button receive clicks before map dragging/hit-testing.
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
         // Hit-test the engraved 10x10 floor index. Locked plaques remain visible but inert.
         int indexLeft = width / 2 - 260 + 272;
         int indexTop = height / 2 - 170 + 76;
