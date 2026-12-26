@@ -997,8 +997,8 @@ public final class AtlasScreen extends Screen {
         int innerH = antiqueAtlas ? mapH - 45 : mapH - 46;
         double pixelsPerBlockX = antiqueAtlas ? 0.5D : innerW / (double) (33 * 62);
         double pixelsPerBlockZ = antiqueAtlas ? 0.5D : innerH / (double) (33 * 62);
-        int centerX = innerX + innerW / 2;
-        int centerY = innerY + innerH / 2;
+        int centerX = antiqueAtlas ? innerX + 116 : innerX + innerW / 2;
+        int centerY = antiqueAtlas ? innerY + 116 : innerY + innerH / 2;
         graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
         if (antiqueAtlas) {
             graphics.pose().pushPose();
@@ -1036,8 +1036,8 @@ public final class AtlasScreen extends Screen {
         if (antiqueAtlas) graphics.pose().popPose();
         graphics.disableScissor();
         if (hovered != null) {
-            graphics.renderTooltip(font, Component.literal(hovered.name() + "\\n"
-                + markerKindName(hovered.kind()) + "\\nX: " + hovered.x() + " Y: " + hovered.y()
+            graphics.renderTooltip(font, Component.literal(hovered.name() + "\n"
+                + markerKindName(hovered.kind()) + "\nX: + hovered.x() + " Y: " + hovered.y()
                 + " Z: " + hovered.z()), mouseX, mouseY);
         }
     }
@@ -1054,8 +1054,8 @@ public final class AtlasScreen extends Screen {
             return null;
         double scaleX = lastAntiqueAtlasRendered ? 0.5D : innerW / (double) (33 * 62);
         double scaleZ = lastAntiqueAtlasRendered ? 0.5D : innerH / (double) (33 * 62);
-        int centerX = innerX + innerW / 2;
-        int centerY = innerY + innerH / 2;
+        int centerX = lastAntiqueAtlasRendered ? innerX + 116 : innerX + innerW / 2;
+        int centerY = lastAntiqueAtlasRendered ? innerY + 116 : innerY + innerH / 2;
         if (lastAntiqueAtlasRendered) {
             mouseX = centerX + (mouseX - centerX) / antiqueMapZoom - antiqueMapPanX;
             mouseY = centerY + (mouseY - centerY) / antiqueMapZoom - antiqueMapPanY;
