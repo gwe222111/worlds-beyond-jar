@@ -188,11 +188,14 @@ public final class AtlasScreen extends Screen {
 
     /** Draws sampled Minecraft terrain. Unexplored cells remain hidden. */
     private void drawFloorMap(GuiGraphics graphics, int x, int y, int w, int h) {
-        graphics.fill(x, y, x + w, y + h, 0xFF382A1C);
-        graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFFE0C994);
-        int innerX = x + 7, innerY = y + 22;
-        int innerW = w - 14, innerH = h - 43;
-        graphics.fill(innerX, innerY, innerX + innerW, innerY + innerH, 0xFF8C7958);
+        // A traveler's field map: worn leather edge, warm parchment and inked cartography.
+        graphics.fill(x, y, x + w, y + h, 0xFF49331F);
+        graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFFD8C08A);
+        graphics.fill(x + 4, y + 4, x + w - 4, y + h - 4, 0xFFE8D6A8);
+        graphics.fill(x + 6, y + 6, x + w - 6, y + h - 6, 0xFFB69A68);
+        int innerX = x + 9, innerY = y + 23;
+        int innerW = w - 18, innerH = h - 46;
+        graphics.fill(innerX, innerY, innerX + innerW, innerY + innerH, 0xFFD5C294);
         int size = 33;
         for (int row = 0; row < size; row++) {
             int y0 = innerY + row * innerH / size;
@@ -230,10 +233,56 @@ public final class AtlasScreen extends Screen {
                 }
             }
         }
-        graphics.fill(x + 5, y + 5, x + w - 5, y + 6, 0x99533E27);
-        graphics.drawString(font, "РЕЛЬЕФ МЕСТНОСТИ", x + 9, y + 8, 0xFF49371F, false);
-        graphics.drawString(font, "128 × 128 чанков", x + 9, y + h - 15, 0xFF49371F, false);
-        graphics.drawString(font, "N", x + w - 19, y + 8, 0xFF49371F, false);
+        drawCartographerInk(graphics, innerX, innerY, innerW, innerH);
+        // Double-line engraved frame and corner registration marks.
+        graphics.fill(x + 5, y + 19, x + w - 5, y + 20, 0x99533E27);
+        graphics.fill(x + 5, y + h - 20, x + w - 5, y + h - 19, 0x99533E27);
+        graphics.drawString(font, "КАРТА ПУТЕШЕСТВЕННИКА", x + 9, y + 8, 0xFF49371F, false);
+        graphics.drawString(font, "МАСШТАБ • 128 × 128 ЧАНКОВ", x + 9, y + h - 15, 0xFF49371F, false);
+        drawCompassRose(graphics, x + w - 22, y + 34);
+        graphics.fill(x + 5, y + 21, x + 7, y + 23, 0xFF765333);
+        graphics.fill(x + w - 7, y + 21, x + w - 5, y + 23, 0xFF765333);
+        graphics.fill(x + 5, y + h - 23, x + 7, y + h - 21, 0xFF765333);
+        graphics.fill(x + w - 7, y + h - 23, x + w - 5, y + h - 21, 0xFF765333);
+    }
+
+    /** Adds subtle hand-inked relief lines and explorer's route marks over the sampled terrain. */
+    private void drawCartographerInk(GuiGraphics graphics, int x, int y, int w, int h) {
+        // Fine contour strokes imitate elevation lines on a printed hiking map.
+        for (int band = 0; band < 7; band++) {
+            int previousX = x;
+            int previousY = y + 10 + band * Math.max(8, h / 8);
+            for (int step = 1; step <= 36; step++) {
+                int nextX = x + step * w / 36;
+                double wave = Math.sin(step * 0.34 + band * 0.91) * 5.0
+                    + Math.sin(step * 0.13 + band * 1.7) * 3.0;
+                int nextY = y + 10 + band * Math.max(8, h / 8) + (int) wave;
+                if (nextY >= y + 2 && nextY < y + h - 2) {
+                    drawMapLine(graphics, previousX, previousY, nextX, nextY, 0x553F684A);
+                }
+                previousX = nextX;
+                previousY = nextY;
+            }
+        }
+        // Light inked trail dashes radiate from the explorer's current position.
+        int cx = x + w / 2;
+        int cy = y + h / 2;
+        for (int i = 0; i < 10; i++) {
+            int px = cx + (i - 5) * 3;
+            graphics.fill(px, cy + 14 + (i % 3), px + 2, cy + 16 + (i % 3), 0x886B5635);
+        }
+    }
+
+    /** Traditional eight-point compass rose, drawn directly onto the parchment. */
+    private void drawCompassRose(GuiGraphics graphics, int cx, int cy) {
+        graphics.drawCenteredString(font, "N", cx, cy - 21, 0xFF49371F);
+        graphics.fill(cx - 1, cy - 15, cx + 2, cy + 15, 0xFF6B4426);
+        graphics.fill(cx - 15, cy - 1, cx + 15, cy + 2, 0xFF6B4426);
+        graphics.fill(cx - 1, cy - 15, cx + 2, cy - 1, 0xFFB13F2E);
+        graphics.fill(cx - 1, cy + 2, cx + 2, cy + 15, 0xFFE8D6A8);
+        graphics.fill(cx - 15, cy - 1, cx - 1, cy + 2, 0xFFE8D6A8);
+        graphics.fill(cx + 2, cy - 1, cx + 15, cy + 2, 0xFFB13F2E);
+        graphics.fill(cx - 3, cy - 3, cx + 4, cy + 4, 0xFF49371F);
     }
 
     private int shade(int color, int amount) {
