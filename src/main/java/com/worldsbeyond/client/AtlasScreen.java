@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import com.worldsbeyond.core.WorldsBeyond;
 
 public final class AtlasScreen extends Screen {
-    private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
+    private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.jpg");
     private final List<AtlasDiscovery.Marker> markers;
     private final List<AdditionalStoryCatalog.Story> stories;
     private final List<AdditionalStoryProgress.State> storyStates;
@@ -196,7 +196,7 @@ public final class AtlasScreen extends Screen {
         int top = height / 2 - 170;
         // High-resolution generated antique-book spread; dynamic map, floor buttons,
         // stories and tabs are drawn above it so the artwork never replaces game data.
-        graphics.blit(BOOK_TEXTURE, left, top, 0, 0, 520, 340, 1040, 680);
+        graphics.blit(BOOK_TEXTURE, left, top, 0, 0, 520, 340, 1344, 768);
         // Cloth ribbons emerge from the fore-edge as folded, pointed fabric tabs.
         // Hover only brightens the cloth; these are never vanilla button widgets.
         int[] bookmarkColors = {0xFF477A65, 0xFF7652A0, 0xFF9A713B, 0xFF9A4E48, 0xFF477D91, 0xFFB18A42};
