@@ -944,8 +944,8 @@ public final class AtlasScreen extends Screen {
             int handAlpha = Math.round(Math.min(1.0F, pickup * (1.0F - lower)) * 255.0F);
             int skin = (handAlpha << 24) | 0x00C58A62;
             int sleeve = (handAlpha << 24) | 0x003D5360;
-            int bottom = cy + 54;
-            int handY = bottom + 7 - Math.round(pickup * 5.0F);
+            int handBaseY = cy + 54;
+            int handY = handBaseY + 7 - Math.round(pickup * 5.0F);
             graphics.fill(cx + 45, handY + 13, cx + 91, handY + 39, sleeve);
             graphics.fill(cx + 52, handY + 3, cx + 87, handY + 22, skin);
             graphics.fill(cx + 40, handY - 5, cx + 66, handY + 12, skin);
