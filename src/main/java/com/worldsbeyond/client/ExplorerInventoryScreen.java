@@ -83,6 +83,8 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
             for (int col = 0; col < 9; col++) {
                 slotWell(g, x + 7 + col * 18, y + 83 + row * 18);
             }
+        }
+        for (int col = 0; col < 9; col++) {
             slotWell(g, x + 7 + col * 18, y + 141);
         }
 
@@ -114,8 +116,8 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
-        g.drawString(font, "СНАРЯЖЕНИЕ", 8, 72, 0xFF6A4A2A, false);
-        g.drawString(font, "РЕМЕСЛО", 98, 7, 0xFF6A4A2A, false);
+        g.drawString(font, "ЭКИПИРОВКА", 8, -9, 0xFF6A4A2A, false);
+        g.drawString(font, "РЕМЕСЛО", 98, -9, 0xFF6A4A2A, false);
         g.drawString(font, "РЮКЗАК", 8, 74, 0xFF51371F, false);
         g.drawString(font, "100 FLOORS • АТЛАС", 43, 155, 0xFF6A4A2A, false);
     }
