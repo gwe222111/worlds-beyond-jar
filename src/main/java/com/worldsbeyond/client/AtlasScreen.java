@@ -214,7 +214,6 @@ public final class AtlasScreen extends Screen {
                 graphics.fill(left + 506, by - 2, left + 508, by + 25, 0x88F6D58A);
             }
         }
-        graphics.drawCenteredString(font, title, width / 2, top + 13, 0xFF51371F);
         // Render the actual GeckoLib-backed Explorer Atlas item in the GUI header.
         if (minecraft != null && minecraft.player != null) {
             ItemStack atlasStack = minecraft.player.getMainHandItem().getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem
@@ -230,20 +229,20 @@ public final class AtlasScreen extends Screen {
             }
         }
 
-        graphics.drawString(font, "ЭТАЖ " + floor + "/100", left + 70, top + 13, 0xFF8A5525, false);
-        graphics.drawString(font, FloorCatalog.getZone(floor).title(), left + 135, top + 13,
+        String floorHeading = "ЭТАЖ " + floor + "/100 • " + FloorCatalog.getZone(floor).title();
+        graphics.drawString(font, font.plainSubstrByWidth(floorHeading, 230), left + 16, top + 13,
             0xFF68472A, false);
-        graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 45, 0xFF76502D, false);
-        graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 45, 0xFF76502D, false);
+        graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 49, 0xFF76502D, false);
+        graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 49, 0xFF76502D, false);
         if (!patronName.isBlank()) {
             int divineLevel = Math.min(40, 1 + Math.max(0, favor) / 250);
             String divineProgress = divineLevel >= 40 ? "MAX"
                 : (Math.max(0, favor) % 250) + "/250";
             graphics.drawString(font, patronName + " • Путь " + divineLevel
                 + " (" + divineProgress + ") • " + favor + " благ. • " + points + " оч.",
-                left + 12, top + 40, 0xFFB8C7B8, false);
+                left + 12, top + 30, 0xFF8A967F, false);
         } else {
-            graphics.drawString(font, "Покровитель не выбран", left + 12, top + 40, 0xFFDDDDDD, false);
+            graphics.drawString(font, "Покровитель не выбран", left + 12, top + 30, 0xFF8A967F, false);
         }
 
         int mapX = left + 12, mapY = top + 62, mapW = 238, mapH = 242;
@@ -297,8 +296,10 @@ public final class AtlasScreen extends Screen {
                     case HARD -> 0xFFFF7777;
                     case VERY_HARD -> 0xFFCE66FF;
                 };
-                graphics.drawString(font, story.title() + " — " + difficultyName(story.difficulty())
-                    + " • " + stateName(state), panelX, top + 304 + i * 10, color, false);
+                String storyLine = story.title() + " — " + difficultyName(story.difficulty())
+                    + " • " + stateName(state);
+                graphics.drawString(font, font.plainSubstrByWidth(storyLine, 214),
+                    panelX, top + 304 + i * 10, color, false);
             }
             if (stories.size() > shown) {
                 graphics.drawString(font, "И ещё " + (stories.size() - shown) + " историй в журнале.",
