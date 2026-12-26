@@ -188,6 +188,8 @@ public final class AtlasScreen extends Screen {
         int[] bookmarkColors = {0xFF477A65, 0xFF7652A0, 0xFF9A713B, 0xFF9A4E48, 0xFF477D91, 0xFFB18A42};
         String[] bookmarkGlyphs = {"⌂", "✧", "✦", "☷", "▣", "✥"};
         for (int i = 0; i < bookmarkColors.length; i++) {
+            // The purple divine-selection ribbon is intentionally removed from the book edge.
+            if (i == 1) continue;
             int by = top + 51 + i * 43;
             boolean hovered = mouseX >= left + 507 && mouseX <= left + 541
                 && mouseY >= by - 2 && mouseY <= by + 27;
@@ -1170,7 +1172,7 @@ public final class AtlasScreen extends Screen {
         int bookmarkTop = height / 2 - 170 + 51;
         if (button == 0 && mouseX >= bookmarkLeft && mouseX <= bookmarkLeft + 25) {
             int index = (int) ((mouseY - bookmarkTop) / 43.0D);
-            if (index >= 0 && index < 6) {
+            if (index >= 0 && index < 6 && index != 1) {
                 int localY = (int) (mouseY - bookmarkTop) - index * 43;
                 if (localY >= 0 && localY <= 27) {
                     switch (index) {
