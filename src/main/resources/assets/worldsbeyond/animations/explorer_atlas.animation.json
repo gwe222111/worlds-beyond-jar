@@ -2,7 +2,7 @@
   "format_version": "1.8.0",
   "animations": {
     "animation.explorer_atlas.open": {
-      "animation_length": 0.9,
+      "animation_length": 1,
       "loop": false,
       "bones": {
         "front_cover": {
@@ -18,16 +18,16 @@
             "0.35": {
               "vector": [
                 0,
-                0,
-                -88
+                -88,
+                0
               ],
               "easing": "easeOutBack"
             },
             "0.9": {
               "vector": [
                 0,
-                0,
-                -166
+                -166,
+                0
               ]
             }
           }
@@ -41,13 +41,13 @@
             ],
             "0.45": [
               0,
-              0,
-              -4
+              -4,
+              0
             ],
             "0.9": [
               0,
-              0,
-              -7
+              -7,
+              0
             ]
           }
         },
@@ -60,34 +60,34 @@
             ],
             "0.55": [
               0,
-              0,
-              3
+              3,
+              0
             ],
             "0.9": [
               0,
-              0,
-              5
+              5,
+              0
             ]
           }
         }
       }
     },
     "animation.explorer_atlas.close": {
-      "animation_length": 0.72,
+      "animation_length": 0.82,
       "loop": false,
       "bones": {
         "front_cover": {
           "rotation": {
             "0.0": [
               0,
-              0,
-              -166
+              -166,
+              0
             ],
             "0.35": {
               "vector": [
                 0,
-                0,
-                -78
+                -78,
+                0
               ],
               "easing": "easeInOutSine"
             },
@@ -102,8 +102,8 @@
           "rotation": {
             "0.0": [
               0,
-              0,
-              -7
+              -7,
+              0
             ],
             "0.72": [
               0,
@@ -116,8 +116,8 @@
           "rotation": {
             "0.0": [
               0,
-              0,
-              5
+              5,
+              0
             ],
             "0.72": [
               0,
@@ -129,44 +129,44 @@
       }
     },
     "animation.explorer_atlas.page_turn": {
-      "animation_length": 0.62,
+      "animation_length": 0.72,
       "loop": false,
       "bones": {
         "page_leaf_1": {
           "rotation": {
             "0.0": [
               0,
-              0,
-              -7
+              -7,
+              0
             ],
             "0.18": {
               "vector": [
                 0,
-                0,
-                -48
+                -48,
+                0
               ],
               "easing": "easeInOutSine"
             },
             "0.34": {
               "vector": [
                 0,
-                0,
-                -178
+                -178,
+                0
               ],
               "easing": "easeOutCubic"
             },
             "0.48": {
               "vector": [
                 0,
-                0,
-                -205
+                -205,
+                0
               ],
               "easing": "easeInOutSine"
             },
             "0.62": [
               0,
-              0,
-              -7
+              -7,
+              0
             ]
           }
         },
@@ -174,13 +174,13 @@
           "rotation": {
             "0.0": [
               0,
-              0,
-              5
+              5,
+              0
             ],
             "0.3": [
               0,
-              0,
-              -3
+              -3,
+              0
             ],
             "0.62": [
               0,
@@ -198,8 +198,8 @@
             ],
             "0.31": [
               0,
-              0,
-              4
+              4,
+              0
             ],
             "0.62": [
               0,
@@ -212,13 +212,13 @@
           "rotation": {
             "0.0": [
               0,
-              0,
-              -166
+              -166,
+              0
             ],
             "0.62": [
               0,
-              0,
-              -166
+              -166,
+              0
             ]
           }
         }
