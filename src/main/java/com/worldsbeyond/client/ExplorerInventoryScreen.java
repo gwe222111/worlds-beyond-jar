@@ -27,7 +27,7 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.literal("Атлас"), b -> AtlasSession.returnToAtlas())
+        addRenderableWidget(Button.builder(Component.literal("Назад"), b -> AtlasSession.returnToAtlas())
             .bounds(leftPos + 54, topPos - 22, 68, 18).build());
     }
 
