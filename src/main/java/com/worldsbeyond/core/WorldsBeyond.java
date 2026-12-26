@@ -95,6 +95,10 @@ public final class WorldsBeyond {
             FloorBounds.ensureWorldBorder(player.serverLevel());
             BossArenaSite.discoverNearby(player);
             AdditionalStorySite.discoverNearby(player);
+            int floor = Integer.parseInt(path.substring("floor_".length()));
+            // Record the player's newly explored map cells once per second.
+            // AtlasTerrainMap samples only chunks already loaded around the player.
+            AtlasTerrainMap.discoverAroundPlayer(player, player.serverLevel(), floor);
         }
         ServerLevel level = player.serverLevel();
         BlockPos center = level.getSharedSpawnPos();
