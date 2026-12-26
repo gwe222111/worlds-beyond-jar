@@ -118,13 +118,9 @@ public final class AtlasScreen extends Screen {
         pendingBookmarkAction = action;
         transitionAnimation = "page_turn";
         transitionStartedAt = Util.getMillis();
+        // AtlasSession.openSection synchronizes the held-item page turn with the server
+        // after this GUI leaf-turn completes. Do not trigger the same item animation here.
         transitionAnimationTriggered = true;
-        if (minecraft != null && minecraft.player != null) {
-            ItemStack stack = getHeldAtlasStack();
-            if (stack.getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem atlas) {
-                atlas.triggerAnim(minecraft.player, GeoItem.getId(stack), "AtlasActions", "page_turn");
-            }
-        }
     }
 
     /** Play a matching leaf turn when returning from a bookmarked section. */
