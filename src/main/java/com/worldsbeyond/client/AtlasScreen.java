@@ -317,6 +317,7 @@ public final class AtlasScreen extends Screen {
             graphics.fill(0, 0, width, height, 0x44090000);
             float scale = 0.58F + lift * 0.30F;
             float bookY = cy + 112.0F - lift * 112.0F;
+            int bookBottom = cy + 54;
             graphics.pose().pushPose();
             graphics.pose().translate(cx, bookY, 180.0F);
             graphics.pose().mulPose(Axis.ZP.rotationDegrees(10.0F * (1.0F - lift)));
@@ -943,6 +944,7 @@ public final class AtlasScreen extends Screen {
             int handAlpha = Math.round(Math.min(1.0F, pickup * (1.0F - lower)) * 255.0F);
             int skin = (handAlpha << 24) | 0x00C58A62;
             int sleeve = (handAlpha << 24) | 0x003D5360;
+            int bottom = cy + 54;
             int handY = bottom + 7 - Math.round(pickup * 5.0F);
             graphics.fill(cx + 45, handY + 13, cx + 91, handY + 39, sleeve);
             graphics.fill(cx + 52, handY + 3, cx + 87, handY + 22, skin);
