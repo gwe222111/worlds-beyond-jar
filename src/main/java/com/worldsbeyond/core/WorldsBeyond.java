@@ -1,6 +1,8 @@
 package com.worldsbeyond.core;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.Commands;
@@ -26,6 +28,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 @Mod(WorldsBeyond.MOD_ID)
 public final class WorldsBeyond {
     public static final String MOD_ID = "worldsbeyond";
+    public static final Logger LOGGER = LogUtils.getLogger();
     private static int serverTicksUntilTerrainPrune;
 
     public WorldsBeyond() {
