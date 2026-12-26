@@ -1,4 +1,4 @@
-name: Build Worlds Beyond
+name: Build Worlds Beyond and Atlas UI
 
 on:
   push:
