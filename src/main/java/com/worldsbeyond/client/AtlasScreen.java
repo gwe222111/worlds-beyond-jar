@@ -18,8 +18,11 @@ import software.bernie.geckolib.animatable.GeoItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.resources.ResourceLocation;
+import com.worldsbeyond.core.WorldsBeyond;
 
 public final class AtlasScreen extends Screen {
+    private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
     private final List<AtlasDiscovery.Marker> markers;
     private final List<AdditionalStoryCatalog.Story> stories;
     private final List<AdditionalStoryProgress.State> storyStates;
@@ -165,32 +168,9 @@ public final class AtlasScreen extends Screen {
         if (renderBookTransition(graphics)) return;
         int left = width / 2 - 260;
         int top = height / 2 - 170;
-        // Open spread: show only the parchment pages and central leather binding.
-        // The large outer leather cover is intentionally hidden while the atlas is open.
-        graphics.fill(left, top, left + 254, top + 340, 0xFFEAD9B4);
-        graphics.fill(left + 266, top, left + 520, top + 340, 0xFFEAD9B4);
-        graphics.fill(left + 3, top + 3, left + 251, top + 337, 0xFFF0E3C5);
-        graphics.fill(left + 269, top + 3, left + 517, top + 337, 0xFFF0E3C5);
-        // Individually visible page edges give the open book a layered, compressed paper block.
-        for (int layer = 0; layer < 7; layer++) {
-            int edgeY = top + 7 + layer * 3;
-            int edgeShade = 0xFFB99A69 - layer * 0x00030201;
-            graphics.fill(left + 5, edgeY, left + 250, edgeY + 1, edgeShade);
-            graphics.fill(left + 270, edgeY, left + 515, edgeY + 1, edgeShade);
-        }
-        // Slightly offset page leaves catch light independently instead of reading as one slab.
-        graphics.fill(left + 8, top + 331, left + 247, top + 334, 0x66866A43);
-        graphics.fill(left + 273, top + 331, left + 512, top + 334, 0x66866A43);
-        graphics.fill(left + 254, top, left + 266, top + 340, 0xFF8C633B);
-        graphics.fill(left + 257, top, left + 263, top + 340, 0xFF6D482B);
-        graphics.fill(left + 258, top + 3, left + 262, top + 337, 0xFFB58B55);
-        drawPageWear(graphics, left, top);
-        // Page ruling and engraved corner ornaments make both halves read as paper pages.
-        for (int line = 0; line < 5; line++) {
-            int yy = top + 42 + line * 5;
-            graphics.fill(left + 16, yy, left + 245, yy + 1, 0x1E765A37);
-            graphics.fill(left + 275, yy, left + 504, yy + 1, 0x1E765A37);
-        }
+        // High-resolution generated antique-book spread; dynamic map, floor buttons,
+        // stories and tabs are drawn above it so the artwork never replaces game data.
+        graphics.blit(BOOK_TEXTURE, left, top, 0, 0, 520, 340, 1040, 680);
         // Cloth ribbons emerge from the fore-edge as folded, pointed fabric tabs.
         // Hover only brightens the cloth; these are never vanilla button widgets.
         int[] bookmarkColors = {0xFF477A65, 0xFF7652A0, 0xFF9A713B, 0xFF9A4E48, 0xFF477D91, 0xFFB18A42};
