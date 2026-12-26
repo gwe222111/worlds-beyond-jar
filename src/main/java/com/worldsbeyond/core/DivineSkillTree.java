@@ -53,14 +53,20 @@ public final class DivineSkillTree {
         Node node = BASE_NODES.stream().filter(n -> n.id().equals(id)).findFirst().orElse(null);
         if (node == null || !DivineProgress.hasPatron(player) || hasNode(player, id)) return false;
         if (DivineProgress.getPathLevel(player) < node.requiredLevel()
-            || DivineProgress.getPoints(player) < node.cost()) return false;
+            || DivineProgress.getPoints(player) < getUnlockCost(player, node)) return false;
         return node.prerequisite().isBlank() || hasNode(player, node.prerequisite());
+    }
+
+    /** Base node cost plus one point for each completed ten-level milestone. */
+    public static int getUnlockCost(ServerPlayer player, Node node) {
+        int milestoneSurcharge = DivineProgress.getPathLevel(player) / 10;
+        return node.cost() + milestoneSurcharge;
     }
 
     public static boolean unlock(ServerPlayer player, String id) {
         if (!canUnlock(player, id)) return false;
         Node node = BASE_NODES.stream().filter(n -> n.id().equals(id)).findFirst().orElseThrow();
-        if (!DivineProgress.spendPoints(player, node.cost())) return false;
+        if (!DivineProgress.spendPoints(player, getUnlockCost(player, node))) return false;
         unlocked(player).putBoolean(id, true);
         return true;
     }
