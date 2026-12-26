@@ -16,9 +16,14 @@ public final class TalentBookDetailScreen extends Screen {
     }
 
     @Override
+    public void onClose() {
+        AtlasSession.returnToAtlas();
+    }
+
+    @Override
     protected void init() {
         addRenderableWidget(Button.builder(Component.literal("Назад"), b ->
-            TalentBookScreen.open()).bounds(width / 2 - 45, height / 2 + 92, 90, 20).build());
+            AtlasSession.returnToAtlas()).bounds(width / 2 - 45, height / 2 + 92, 90, 20).build());
     }
 
     @Override
