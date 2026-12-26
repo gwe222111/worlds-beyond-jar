@@ -202,22 +202,22 @@ public final class AtlasScreen extends Screen {
         int[] bookmarkColors = {0xFF477A65, 0xFF7652A0, 0xFF9A713B, 0xFF9A4E48, 0xFF477D91, 0xFFB18A42};
         String[] bookmarkGlyphs = {"⌂", "✧", "✦", "☷", "▣", "✥"};
         for (int i = 0; i < bookmarkColors.length; i++) {
-            int by = top + 51 + i * 43;
-            boolean hovered = mouseX >= left + 507 && mouseX <= left + 541
+            int by = top + 46 + i * 36;
+            boolean hovered = mouseX >= left + 439 && mouseX <= left + 475
                 && mouseY >= by - 2 && mouseY <= by + 27;
             int cloth = hovered ? brightenBookmark(bookmarkColors[i]) : bookmarkColors[i];
-            graphics.fill(left + 509, by + 4, left + 539, by + 24, 0x66301D10);
-            graphics.fill(left + 512, by + 2, left + 535, by + 21, 0xFF302016);
-            graphics.fill(left + 510, by, left + 533, by + 19, cloth);
-            graphics.fill(left + 510, by, left + 514, by + 19, 0x77FFFFFF);
-            graphics.fill(left + 514, by + 19, left + 523, by + 23, cloth);
-            graphics.fill(left + 523, by + 19, left + 532, by + 23, cloth);
-            graphics.fill(left + 514, by + 23, left + 523, by + 27, 0xFF302016);
-            graphics.fill(left + 523, by + 23, left + 532, by + 27, 0xFF302016);
-            graphics.drawCenteredString(font, bookmarkGlyphs[i], left + 522, by + 4,
+            graphics.fill(left + 441, by + 4, left + 471, by + 24, 0x66301D10);
+            graphics.fill(left + 444, by + 2, left + 467, by + 21, 0xFF302016);
+            graphics.fill(left + 442, by, left + 465, by + 19, cloth);
+            graphics.fill(left + 442, by, left + 446, by + 19, 0x77FFFFFF);
+            graphics.fill(left + 446, by + 19, left + 455, by + 23, cloth);
+            graphics.fill(left + 455, by + 19, left + 464, by + 23, cloth);
+            graphics.fill(left + 446, by + 23, left + 455, by + 27, 0xFF302016);
+            graphics.fill(left + 455, by + 23, left + 464, by + 27, 0xFF302016);
+            graphics.drawCenteredString(font, bookmarkGlyphs[i], left + 453, by + 4,
                 hovered ? 0xFFFFFFFF : 0xFFEAD9B4);
             if (hovered) {
-                graphics.fill(left + 506, by - 2, left + 508, by + 25, 0x88F6D58A);
+                graphics.fill(left + 438, by - 2, left + 440, by + 25, 0x88F6D58A);
             }
         }
         // Render the actual GeckoLib-backed Explorer Atlas item in the GUI header.
@@ -1183,10 +1183,10 @@ public final class AtlasScreen extends Screen {
         // Click the narrow cloth tabs themselves; they are not rectangular GUI buttons.
         // Keep the clickable region aligned with the full visible cloth ribbon,
         // including its folded pointed tip (rendered from +0 through +27 pixels).
-        int bookmarkLeft = width / 2 - 260 + 510;
-        int bookmarkTop = height / 2 - 170 + 51;
+        int bookmarkLeft = width / 2 - 260 + 439;
+        int bookmarkTop = height / 2 - 170 + 46;
         if (button == 0 && mouseX >= bookmarkLeft && mouseX <= bookmarkLeft + 25) {
-            int index = (int) ((mouseY - bookmarkTop) / 43.0D);
+            int index = (int) ((mouseY - bookmarkTop) / 36.0D);
             if (index >= 0 && index < 6) {
                 int localY = (int) (mouseY - bookmarkTop) - index * 43;
                 if (localY >= 0 && localY <= 27) {
