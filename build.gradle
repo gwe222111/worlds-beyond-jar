@@ -384,11 +384,11 @@ tasks.register('generateAtlasBookTexture') {
         g.drawLine(115, 98, 115, 190); g.drawLine(69, 144, 161, 144)
         g.drawPolygon(rose); g.fillOval(110,139,10,10)
         // Faint index guides behind the interactive 100-floor buttons.
-        g.setColor(new java.awt.Color(0x6B4A2A, 42)); g.setStroke(new java.awt.BasicStroke(1))
+        g.setColor(new java.awt.Color(107, 74, 42, 42)); g.setStroke(new java.awt.BasicStroke(1))
         for (int row=0; row<=10; row++) g.drawLine(568, 160+row*34, 972, 160+row*34)
         for (int col=0; col<=10; col++) g.drawLine(568+col*40, 160, 568+col*40, 500)
         // Subtle lower-page landscape silhouette.
-        g.setColor(new java.awt.Color(0x9A805B, 42))
+        g.setColor(new java.awt.Color(154, 128, 91, 42))
         def ridge = new java.awt.Polygon([34,90,145,205,270,340,405,472] as int[],
                                          [635,606,628,590,626,600,632,618] as int[], 8)
         g.fillPolygon(ridge)
