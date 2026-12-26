@@ -1,6 +1,7 @@
 package com.worldsbeyond.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -14,6 +15,12 @@ import java.util.Deque;
 public final class AtlasSession {
     private static AtlasScreen atlas;
     private static final Deque<Screen> history = new ArrayDeque<>();
+    // Map view is client-session state: it survives closing/reopening the book,
+    // but is reset when the player changes worlds.
+    private static ClientLevel mapViewLevel;
+    private static double mapZoom = 1.0D;
+    private static double mapPanX;
+    private static double mapPanY;
 
     private AtlasSession() {}
 
@@ -60,6 +67,27 @@ public final class AtlasSession {
         } else if (atlas != null) {
             Minecraft.getInstance().setScreen(atlas);
             atlas.playReturnPageTurn();
+        }
+    }
+
+    public static double[] getMapView(ClientLevel level) {
+        ensureMapViewWorld(level);
+        return new double[] { mapZoom, mapPanX, mapPanY };
+    }
+
+    public static void saveMapView(ClientLevel level, double zoom, double panX, double panY) {
+        ensureMapViewWorld(level);
+        mapZoom = Math.max(0.75D, Math.min(2.5D, zoom));
+        mapPanX = Math.max(-1000.0D, Math.min(1000.0D, panX));
+        mapPanY = Math.max(-1000.0D, Math.min(1000.0D, panY));
+    }
+
+    private static void ensureMapViewWorld(ClientLevel level) {
+        if (mapViewLevel != level) {
+            mapViewLevel = level;
+            mapZoom = 1.0D;
+            mapPanX = 0.0D;
+            mapPanY = 0.0D;
         }
     }
 
