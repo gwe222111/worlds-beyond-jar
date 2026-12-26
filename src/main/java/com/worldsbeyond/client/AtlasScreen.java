@@ -516,18 +516,22 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx, bottom + 2, cx + shadowWidth, bottom + 5, 0x55301D12);
             graphics.fill(cx - 3, top + 3, cx + 4, bottom - 3, 0xFF68472B);
         } else {
-            // A subdivided paper mesh: each narrow cell is projected separately,
-            // producing a bowed sheet with a moving fold line instead of a flat card.
-            float angle = (float)Math.PI * eased;
-            float facing = (float)Math.cos(angle);
-            float depth = (float)Math.sin(angle);
-            float flutter = (float)Math.sin(eased * Math.PI * 2.0F) * 1.8F;
-            int rows = 36;
-            int columns = 24;
-            float sheetWidth = halfW - 8.0F;
-            float sheetHeight = halfH * 2.0F - 14.0F;
-            float startY = top + 7.0F;
-            for (int row = 0; row < rows; row++) {
+            // Three offset paper leaves turn in a short cascade. The rear leaves lag
+            // slightly behind the leading sheet, exposing separate edges and shadows.
+            for (int sheet = 2; sheet >= 0; sheet--) {
+                float delay = sheet * 0.055F;
+                float sheetProgress = Math.min(1.0F, Math.max(0.0F,
+                    (eased - delay) / (1.0F - delay)));
+                float angle = (float)Math.PI * sheetProgress;
+                float facing = (float)Math.cos(angle);
+                float depth = (float)Math.sin(angle);
+                float flutter = (float)Math.sin(sheetProgress * Math.PI * 2.0F + sheet * 0.35F) * 1.8F;
+                int rows = 36;
+                int columns = 24;
+                float sheetWidth = halfW - 8.0F - sheet * 2.0F;
+                float sheetHeight = halfH * 2.0F - 14.0F;
+                float startY = top + 7.0F + sheet * 1.15F;
+                for (int row = 0; row < rows; row++) {
                 float v0 = row / (float) rows;
                 float v1 = (row + 1) / (float) rows;
                 float midV = (v0 + v1) * 0.5F;
@@ -579,10 +583,11 @@ public final class AtlasScreen extends Screen {
                         }
                     }
                 }
+                }
             }
 
-            // The stationary page block is already drawn underneath this moving sheet.
-            // Keep the spine on top so the turning leaf appears hinged to the binding.
+            // The stationary page block is already drawn underneath the moving leaves.
+            // Keep the spine on top so all three sheets remain visually attached to the binding.
             graphics.fill(cx - 2, top + 4, cx + 3, bottom - 4, 0xFF68472B);
         }
         graphics.pose().popPose();
