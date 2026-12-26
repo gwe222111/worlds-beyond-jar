@@ -643,8 +643,35 @@ public final class AtlasScreen extends Screen {
         // tiny tears and creases. The seeded pattern stays stable while browsing.
         int edgeShade = Math.min(118, 22 + age);
         int edgeColor = (edgeShade << 24) | 0x56391F;
-        graphics.fill(left + 7, top + 18, left + 10, top + 322, edgeColor);
-        graphics.fill(left + 510, top + 18, left + 513, top + 322, edgeColor);
+        // Layered translucent strokes create a gradual foxed-paper gradient at both fore-edges.
+        for (int band = 0; band < 5; band++) {
+            int alpha = Math.max(8, edgeShade - band * 15);
+            int tint = (alpha << 24) | (band < 2 ? 0x00613D22 : 0x00916D3F);
+            graphics.fill(left + 7 + band, top + 18, left + 8 + band, top + 322, tint);
+            graphics.fill(left + 512 - band, top + 18, left + 513 - band, top + 322, tint);
+        }
+        // Fine foxing specks and tiny paper fibres become denser on deeper floors.
+        int specks = 8 + age * 2;
+        for (int i = 0; i < specks; i++) {
+            boolean rightPage = wear.nextBoolean();
+            int pageLeft = rightPage ? left + 266 : left + 10;
+            int x = pageLeft + 5 + wear.nextInt(240);
+            int y = top + 12 + wear.nextInt(316);
+            int size = age > 70 && i % 5 == 0 ? 2 : 1;
+            int color = i % 4 == 0 ? 0x3370442A : (i % 3 == 0 ? 0x22A77B45 : 0x1E654329);
+            graphics.fill(x, y, x + size, y + 1, color);
+        }
+        // Short fibres along the cut edge break the perfectly straight paper silhouette.
+        if (age >= 25) {
+            int fibres = 4 + age / 3;
+            for (int i = 0; i < fibres; i++) {
+                int y = top + 20 + wear.nextInt(300);
+                int offset = 1 + wear.nextInt(1 + age / 35);
+                int color = i % 2 == 0 ? 0x66D1B47B : 0x557A5835;
+                graphics.fill(left + 9, y, left + 9 + offset, y + 1, color);
+                graphics.fill(left + 511 - offset, y, left + 511, y + 1, color);
+            }
+        }
         if (age >= 10) {
             int cornerWear = Math.min(18, 3 + age / 5);
             graphics.fill(left + 7, top + 7, left + 7 + cornerWear, top + 10, 0x66805A35);
