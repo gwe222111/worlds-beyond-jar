@@ -239,7 +239,7 @@ public final class AtlasScreen extends Screen {
         graphics.drawString(font, font.plainSubstrByWidth(floorHeading, 230), left + 16, top + 13,
             0xFF68472A, false);
         graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 49, 0xFF76502D, false);
-        graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 49, 0xFF76502D, false);
+        graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 20, 0xFF76502D, false);
         if (!patronName.isBlank()) {
             int divineLevel = Math.min(40, 1 + Math.max(0, favor) / 250);
             String divineProgress = divineLevel >= 40 ? "MAX"
@@ -272,7 +272,7 @@ public final class AtlasScreen extends Screen {
 
         int panelX = left + 272;
         drawFloorIndex(graphics, panelX, top + 57, mouseX, mouseY);
-        graphics.drawString(font, "Этажи Атласа", panelX, top + 65, 0xFF76502D, false);
+        graphics.drawString(font, "Этажи Атласа", panelX, top + 42, 0xFF76502D, false);
         graphics.drawString(font, "Исследовано: " + explorationPercent + "%", panelX, top + 222, 0xFF76502D, false);
         graphics.fill(panelX, top + 234, panelX + 164, top + 239, 0xFF493B2A);
         graphics.fill(panelX, top + 234,
@@ -280,7 +280,7 @@ public final class AtlasScreen extends Screen {
             0xFF78A85B);
         graphics.drawString(font, "Найденные места: " + markers.size(), panelX, top + 244, 0xFF76502D, false);
         graphics.drawString(font, "Открыто: " + highestUnlockedFloor + "/100",
-            panelX + 88, top + 65, 0xFFB8C7B8, false);
+            panelX + 88, top + 42, 0xFFB8C7B8, false);
         graphics.drawString(font, "Золотой — выбранный • серый — закрыт",
             panelX, top + 251, 0xFF7C705E, false);
 
