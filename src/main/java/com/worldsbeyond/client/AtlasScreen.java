@@ -270,41 +270,98 @@ public final class AtlasScreen extends Screen {
      * Plays the actual GeckoLib book model as a 3D transition before revealing the atlas spread.
      * The opening and page-turn animations are rendered in GUI display context, not only in hand.
      */
+    /**
+     * GUI-side flipbook transition. The old implementation covered the entire screen
+     * with an opaque brown panel and rendered only the tiny inventory icon. This pass
+     * instead draws a large open book and animates the cover/page around the spine.
+     * The atlas contents are revealed after the transition completes.
+     */
     private boolean renderBookTransition(GuiGraphics graphics) {
         if (minecraft == null || minecraft.player == null || transitionAnimation == null) return false;
-        long duration = transitionAnimation.equals("page_turn") ? 620L : 900L;
+        long duration = transitionAnimation.equals("page_turn") ? 680L : 1050L;
         float progress = Math.min(1.0F, Math.max(0.0F,
             (Util.getMillis() - transitionStartedAt) / (float) duration));
         if (progress >= 1.0F) return false;
 
-        ItemStack atlasStack = minecraft.player.getMainHandItem().getItem()
-            instanceof com.worldsbeyond.core.ExplorerAtlasItem
-                ? minecraft.player.getMainHandItem()
-                : (minecraft.player.getOffhandItem().getItem()
-                    instanceof com.worldsbeyond.core.ExplorerAtlasItem
-                    ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
-        if (atlasStack.isEmpty()) return false;
-
-        int centerX = width / 2;
-        int centerY = height / 2;
+        int cx = width / 2;
+        int cy = height / 2;
         float eased = progress * progress * (3.0F - 2.0F * progress);
-        float scale = transitionAnimation.equals("page_turn")
-            ? 10.0F - eased * 1.5F : 11.5F - eased * 2.0F;
-        float yaw = transitionAnimation.equals("page_turn")
-            ? 28.0F * (1.0F - eased) : 52.0F * (1.0F - eased);
+        boolean opening = transitionAnimation.equals("open");
+        float bookScale = Math.min(1.0F, 0.72F + eased * 0.28F);
+        int halfW = Math.round(178 * bookScale);
+        int halfH = Math.round(116 * bookScale);
+        int spineX = cx;
+        int top = cy - halfH;
+        int bottom = cy + halfH;
 
-        // A soft leather-coloured stage keeps the 3D model readable during the transition.
-        graphics.fill(0, 0, width, height, 0xE51A120D);
-        graphics.fill(centerX - 150, centerY + 92, centerX + 150, centerY + 100, 0x663B2414);
+        // Dim the world only slightly: the book itself, not a brown fullscreen card,
+        // is the focus of the transition.
+        graphics.fill(0, 0, width, height, 0x66090000);
         graphics.pose().pushPose();
-        graphics.pose().translate(centerX, centerY, 180.0F);
-        graphics.pose().mulPose(Axis.YP.rotationDegrees(yaw));
-        graphics.pose().mulPose(Axis.XP.rotationDegrees(-12.0F));
-        graphics.pose().scale(scale, scale, scale);
-        graphics.renderItem(atlasStack, -8, -8);
+        graphics.pose().translate(cx, cy, 180.0F);
+        graphics.pose().scale(bookScale, bookScale, 1.0F);
+        graphics.pose().translate(-cx, -cy, 0.0F);
+
+        // Leather boards and page block with layered fore-edges.
+        graphics.fill(cx - halfW - 8, top - 8, cx + halfW + 8, bottom + 8, 0xFF21150F);
+        graphics.fill(cx - halfW - 5, top - 5, cx + halfW + 5, bottom + 5, 0xFF704426);
+        graphics.fill(cx - halfW, top, cx + halfW, bottom, 0xFFB88A4E);
+        graphics.fill(cx - halfW + 5, top + 5, cx - 3, bottom - 5, 0xFFF0E2C3);
+        graphics.fill(cx + 3, top + 5, cx + halfW - 5, bottom - 5, 0xFFF0E2C3);
+        graphics.fill(cx - 2, top + 3, cx + 2, bottom - 3, 0xFF593A24);
+        graphics.fill(cx - halfW + 8, bottom - 2, cx + halfW - 8, bottom + 2, 0xFFCEB77F);
+
+        // Paper ruling and subtle page-edge layers give the open spread depth.
+        for (int i = 0; i < 7; i++) {
+            int yy = top + 23 + i * 12;
+            graphics.fill(cx - halfW + 13, yy, cx - 12, yy + 1, 0x33765A37);
+            graphics.fill(cx + 12, yy, cx + halfW - 13, yy + 1, 0x33765A37);
+        }
+
+        if (opening) {
+            // A rigid front board swings away from the right page around the spine.
+            float coverAngle = 178.0F * (1.0F - eased);
+            int visibleCoverWidth = Math.max(3, Math.round(halfW * Math.abs(
+                (float)Math.cos(Math.toRadians(coverAngle)))));
+            if (progress < 0.96F) {
+                graphics.fill(cx, top - 3, cx + visibleCoverWidth, bottom + 3, 0xFF3B2418);
+                graphics.fill(cx + 3, top, cx + visibleCoverWidth - 2, bottom, 0xFF80502D);
+                graphics.fill(cx + 8, top + 8, Math.max(cx + 9, cx + visibleCoverWidth - 8),
+                    bottom - 8, 0xFF9B6A3C);
+                graphics.fill(cx + 14, cy - 2, Math.max(cx + 15, cx + visibleCoverWidth - 14),
+                    cy + 2, 0xFFD8B66D);
+            }
+        } else {
+            // A loose leaf sweeps over the spine. Its changing projected width,
+            // highlight and shadow imitate the front/back of a turning sheet.
+            float turn = (float)Math.sin(Math.PI * eased);
+            float pageAngle = 180.0F * eased;
+            int pageWidth = Math.max(2, Math.round(halfW * Math.abs((float)Math.cos(
+                Math.toRadians(pageAngle)))));
+            int pageLeft = pageAngle < 90.0F ? cx : cx - pageWidth;
+            int pageRight = pageAngle < 90.0F ? cx + pageWidth : cx;
+            int paper = eased < 0.5F ? 0xFFFFF0D2 : 0xFFE7D5B2;
+            graphics.fill(pageLeft, top + 7, pageRight, bottom - 7, 0x55301F14);
+            graphics.fill(pageLeft, top + 4, pageRight, bottom - 4, paper);
+            int highlightX = pageAngle < 90.0F ? pageLeft : Math.max(pageLeft, pageRight - 3);
+            graphics.fill(highlightX, top + 5, highlightX + 2, bottom - 5, 0x66FFFFFF);
+            int shadowX = pageAngle < 90.0F ? Math.max(pageLeft, pageRight - 3) : pageLeft;
+            graphics.fill(shadowX, top + 5, shadowX + 3, bottom - 5, 0x553A2416);
+            // A curved-looking fold is built from narrow bands with progressively
+            // changing width, rather than a single flat rotating rectangle.
+            for (int band = 0; band < 9; band++) {
+                float t = band / 8.0F;
+                int bandY = top + 12 + band * (halfH * 2 - 24) / 9;
+                int fold = Math.max(1, Math.round(2 + turn * 7 * (1.0F - Math.abs(0.5F - t) * 2)));
+                int foldX = pageAngle < 90.0F ? pageRight - fold : pageLeft;
+                graphics.fill(foldX, bandY, foldX + fold, bandY + 2,
+                    (band % 2 == 0) ? 0x667B5A35 : 0x33FFFFFF);
+            }
+        }
         graphics.pose().popPose();
-        graphics.drawCenteredString(font, transitionAnimation.equals("page_turn")
-            ? "Перелистываем страницы…" : "Открываем атлас…", centerX, centerY + 116, 0xFFEAD9B4);
+
+        graphics.drawCenteredString(font, opening ? "Атлас раскрывается…" : "Перелистывание страницы…",
+            cx, bottom + 24, 0xFFFFE7B5);
         return true;
     }
 
