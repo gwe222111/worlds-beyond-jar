@@ -1015,13 +1015,15 @@ public final class AtlasScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         // Click the narrow cloth tabs themselves; they are not rectangular GUI buttons.
-        int bookmarkLeft = width / 2 - 260 + 511;
-        int bookmarkTop = height / 2 - 170 + 52;
+        // Keep the clickable region aligned with the full visible cloth ribbon,
+        // including its folded pointed tip (rendered from +0 through +27 pixels).
+        int bookmarkLeft = width / 2 - 260 + 510;
+        int bookmarkTop = height / 2 - 170 + 51;
         if (button == 0 && mouseX >= bookmarkLeft && mouseX <= bookmarkLeft + 25) {
             int index = (int) ((mouseY - bookmarkTop) / 43.0D);
             if (index >= 0 && index < 5) {
                 int localY = (int) (mouseY - bookmarkTop) - index * 43;
-                if (localY >= 0 && localY <= 21) {
+                if (localY >= 0 && localY <= 27) {
                     switch (index) {
                         case 0 -> { /* Map is already the active atlas section. */ }
                         case 1 -> beginBookmarkTurn(() -> DivineClientScreens.openSelection());
