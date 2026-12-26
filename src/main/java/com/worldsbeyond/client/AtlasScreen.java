@@ -1110,11 +1110,11 @@ public final class AtlasScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
         if (mouseX >= antiqueMapViewportX && mouseX < antiqueMapViewportX + antiqueMapViewportW
             && mouseY >= antiqueMapViewportY && mouseY < antiqueMapViewportY + antiqueMapViewportH) {
             double nextZoom = Math.max(0.75D, Math.min(2.5D,
-                antiqueMapZoom + (scrollY > 0.0D ? 0.15D : -0.15D)));
+                antiqueMapZoom + (scrollDelta > 0.0D ? 0.15D : -0.15D)));
             if (nextZoom != antiqueMapZoom) {
                 antiqueMapZoom = nextZoom;
                 antiqueMapPanX = Math.max(-antiqueMapViewportW * 0.65D,
@@ -1124,7 +1124,7 @@ public final class AtlasScreen extends Screen {
             }
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollDelta);
     }
 
     @Override
