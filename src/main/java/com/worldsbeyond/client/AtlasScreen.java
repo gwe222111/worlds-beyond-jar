@@ -15,6 +15,7 @@ import net.minecraft.Util;
 import com.mojang.math.Axis;
 import software.bernie.geckolib.animatable.GeoItem;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -39,6 +40,14 @@ public final class AtlasScreen extends Screen {
     private Runnable pendingBookmarkAction;
     private String selectedMarkerId = "";
     private boolean lastAntiqueAtlasRendered;
+    // Antique Atlas tile lookup is cached between render frames. Re-query once per
+    // second, when the player crosses a chunk, or when the atlas/world changes.
+    private List<hunternif.mc.impl.atlas.client.SubTile> cachedAntiqueAtlasTiles = List.of();
+    private net.minecraft.client.multiplayer.ClientLevel cachedAtlasLevel;
+    private int cachedAtlasId = Integer.MIN_VALUE;
+    private int cachedAtlasChunkX = Integer.MIN_VALUE;
+    private int cachedAtlasChunkZ = Integer.MIN_VALUE;
+    private long cachedAtlasTileTime = Long.MIN_VALUE;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
                        int floor, int playerX, int playerZ, int highestUnlockedFloor, int explorationPercent,
@@ -753,23 +762,43 @@ public final class AtlasScreen extends Screen {
             graphics.fill(innerX, innerY, innerX + innerW, innerY + innerH, 0xFFD5C294);
             graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
 
-            hunternif.mc.api.client.AtlasClientAPI.getTileAPI()
-                .getTiles(minecraft.level, atlasId, scope, 1)
-                .forEach(quartet -> {
-                    for (hunternif.mc.impl.atlas.client.SubTile subtile : quartet) {
-                        if (subtile.tile == null) continue;
-                        int drawX = innerX + (subtile.x + 1) * 4;
-                        int drawY = innerY + (subtile.y + 1) * 4;
-                        if (drawX + 4 < innerX || drawY + 4 < innerY
-                            || drawX >= innerX + innerW || drawY >= innerY + innerH) continue;
-                        hunternif.mc.impl.atlas.client.texture.ITexture texture =
-                            hunternif.mc.impl.atlas.client.TileTextureMap.instance().getTexture(subtile);
-                        if (texture != null) {
-                            texture.draw(graphics, drawX, drawY, 4, 4,
-                                subtile.getTextureU() * 8, subtile.getTextureV() * 8, 8, 8);
+            long gameTime = minecraft.level.getGameTime();
+            boolean refreshTiles = cachedAtlasLevel != minecraft.level
+                || cachedAtlasId != atlasId
+                || cachedAtlasChunkX != centerChunkX
+                || cachedAtlasChunkZ != centerChunkZ
+                || cachedAtlasTileTime == Long.MIN_VALUE
+                || gameTime < cachedAtlasTileTime
+                || gameTime - cachedAtlasTileTime >= 20L;
+            if (refreshTiles) {
+                List<hunternif.mc.impl.atlas.client.SubTile> refreshedTiles = new ArrayList<>();
+                hunternif.mc.api.client.AtlasClientAPI.getTileAPI()
+                    .getTiles(minecraft.level, atlasId, scope, 1)
+                    .forEach(quartet -> {
+                        for (hunternif.mc.impl.atlas.client.SubTile subtile : quartet) {
+                            if (subtile.tile != null) refreshedTiles.add(subtile);
                         }
-                    }
-                });
+                    });
+                cachedAntiqueAtlasTiles = List.copyOf(refreshedTiles);
+                cachedAtlasLevel = minecraft.level;
+                cachedAtlasId = atlasId;
+                cachedAtlasChunkX = centerChunkX;
+                cachedAtlasChunkZ = centerChunkZ;
+                cachedAtlasTileTime = gameTime;
+            }
+
+            for (hunternif.mc.impl.atlas.client.SubTile subtile : cachedAntiqueAtlasTiles) {
+                int drawX = innerX + (subtile.x + 1) * 4;
+                int drawY = innerY + (subtile.y + 1) * 4;
+                if (drawX + 4 < innerX || drawY + 4 < innerY
+                    || drawX >= innerX + innerW || drawY >= innerY + innerH) continue;
+                hunternif.mc.impl.atlas.client.texture.ITexture texture =
+                    hunternif.mc.impl.atlas.client.TileTextureMap.instance().getTexture(subtile);
+                if (texture != null) {
+                    texture.draw(graphics, drawX, drawY, 4, 4,
+                        subtile.getTextureU() * 8, subtile.getTextureV() * 8, 8, 8);
+                }
+            }
             graphics.disableScissor();
 
             int playerMapX = innerX + (centerChunkX - minChunkX) * 8 + 4;
