@@ -59,7 +59,7 @@ public final class WorldsBeyondNetwork {
     public static void requestAtlasCloseAnimation() {
         CHANNEL.sendToServer(new AtlasAnimation(0));
     }
-    private static void requestAtlasPageTurnAnimation() {
+    public static void requestAtlasPageTurnAnimation() {
         CHANNEL.sendToServer(new AtlasAnimation(1));
     }
     private static void sendAtlas(ServerPlayer player, int requestedFloor) {
