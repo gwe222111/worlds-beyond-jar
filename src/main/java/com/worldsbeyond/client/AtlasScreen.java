@@ -106,7 +106,7 @@ public final class AtlasScreen extends Screen {
 
     private void addBookmark(String label, int x, int y, int color,
                              java.util.function.Consumer<Button> action) {
-        Button bookmark = Button.builder(Component.literal(label), action)
+        Button bookmark = Button.builder(Component.literal(label), button -> action.accept(button))
             .bounds(x, y, 48, 24).build();
         addRenderableWidget(bookmark);
     }
