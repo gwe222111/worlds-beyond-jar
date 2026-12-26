@@ -53,6 +53,23 @@ public final class DivineProgress {
         }
     }
 
+    /**
+     * Divine Path has its own progression track, independent from talent-book
+     * ranks. Favor is the path's lifetime progression currency; every 250
+     * favor advances one path level, up to level 40.
+     */
+    public static int getPathLevel(ServerPlayer player) {
+        return Math.min(40, 1 + Math.max(0, getFavor(player)) / 250);
+    }
+
+    public static int getFavorIntoPathLevel(ServerPlayer player) {
+        return getPathLevel(player) >= 40 ? 0 : Math.max(0, getFavor(player)) % 250;
+    }
+
+    public static int getFavorForNextPathLevel(ServerPlayer player) {
+        return getPathLevel(player) >= 40 ? 0 : 250;
+    }
+
     public static int getPoints(ServerPlayer player) {
         return data(player).getInt(POINTS_KEY);
     }
