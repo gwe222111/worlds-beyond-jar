@@ -555,8 +555,11 @@ public final class AtlasScreen extends Screen {
                 float facing = (float)Math.cos(angle);
                 float depth = (float)Math.sin(angle);
                 float flutter = (float)Math.sin(sheetProgress * Math.PI * 2.0F + sheet * 0.35F) * 1.8F;
-                int rows = 36;
-                int columns = 24;
+                // Keep the curved page silhouette while reducing per-frame GUI fill calls.
+                // The previous 36x24 grid across three leaves produced 2,592 rectangles
+                // per frame; 24x16 preserves a smooth fold at substantially lower cost.
+                int rows = 24;
+                int columns = 16;
                 float sheetWidth = halfW - 8.0F - sheet * 2.0F;
                 float sheetHeight = halfH * 2.0F - 14.0F;
                 float startY = top + 7.0F + sheet * 1.15F;
@@ -809,8 +812,10 @@ public final class AtlasScreen extends Screen {
             antiqueMapViewportY = innerY;
             antiqueMapViewportW = innerW;
             antiqueMapViewportH = innerH;
-            double mapCenterX = innerX + innerW / 2.0D;
-            double mapCenterY = innerY + innerH / 2.0D;
+            // Antique Atlas' chunk grid is anchored at the player tile (+116 px),
+            // so zoom and pan must use the same origin as the player and map markers.
+            double mapCenterX = innerX + 116.0D;
+            double mapCenterY = innerY + 116.0D;
             graphics.pose().pushPose();
             graphics.pose().translate(mapCenterX, mapCenterY, 0.0D);
             graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
