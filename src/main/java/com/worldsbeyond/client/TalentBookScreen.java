@@ -20,6 +20,11 @@ public final class TalentBookScreen extends Screen {
     }
 
     @Override
+    public void onClose() {
+        AtlasSession.returnToAtlas();
+    }
+
+    @Override
     protected void init() {
         int left = width / 2 - 150;
         int top = height / 2 - 112;
