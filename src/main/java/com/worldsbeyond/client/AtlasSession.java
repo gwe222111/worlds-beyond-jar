@@ -22,6 +22,26 @@ public final class AtlasSession {
         history.clear();
     }
 
+    /**
+     * Replace the cached atlas after the server sends fresh data without
+     * disturbing the section currently displayed or its back-navigation stack.
+     */
+    public static void refreshAtlas(AtlasScreen screen) {
+        atlas = screen;
+        Deque<Screen> refreshed = new ArrayDeque<>();
+        for (Screen entry : history) {
+            refreshed.addLast(entry instanceof AtlasScreen ? screen : entry);
+        }
+        history.clear();
+        history.addAll(refreshed);
+    }
+
+    /** End the session after the atlas has been fully closed. */
+    public static void clear() {
+        atlas = null;
+        history.clear();
+    }
+
     public static void openSection(Screen screen) {
         Screen current = Minecraft.getInstance().screen;
         if (current != null && current != screen) {
