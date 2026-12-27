@@ -28,7 +28,8 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
 
     @Override
     public boolean canEquip(SlotContext slotContext, ItemStack stack) {
-        return "back".equals(slotContext.identifier());
+        return "back".equals(slotContext.identifier())
+            && slotContext.entity() instanceof Player;
     }
 
     @Override
