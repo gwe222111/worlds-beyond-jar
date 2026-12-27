@@ -212,7 +212,7 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     private void addAbilityInfoButton(int x, int y, int width, int height) {
-        abilityInfoButton = Button.builder(Component.literal("ⓘ"), button ->
+        abilityInfoButton = Button.builder(Component.literal("?"), button ->
             Minecraft.getInstance().setScreen(new DivineAbilityInfoScreen(this, selectedDeity)))
             .bounds(x, y, width, height)
             .tooltip(net.minecraft.client.gui.components.Tooltip.create(
