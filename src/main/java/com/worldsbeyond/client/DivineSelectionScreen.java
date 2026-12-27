@@ -101,7 +101,7 @@ public final class DivineSelectionScreen extends Screen {
                 b -> selectPantheon(p)).bounds(x, by, colW, 16).build());
         }
 
-        int deityY = y + 61;
+        int deityY = y + 71;
         addSearchBox(left + 38, deityY, Math.max(40, panelW - 76), 18, 4);
         addDeityButtons(4, left + 38, deityY + 20, Math.max(40, panelW - 76), 16, 17);
         addDeityPageControls(left + 10, deityY + 20 + 4 * 17 + 1, panelW - 20);
