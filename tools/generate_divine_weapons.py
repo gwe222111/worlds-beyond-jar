@@ -263,7 +263,7 @@ def main():
             "combos": {spec["style"]: spec["combos"]}
             # Deliberately omit innate_skills: books own techniques and special moves.
         }
-        type_file = data / "capabilities/weapons/types" / f"{spec['type'].split(':', 1)[1]}.json"
+        type_file = data / "capabilities/weapons/types" / f"{spec['type'].split(':', 1)[-1]}.json"
         type_file.parent.mkdir(parents=True, exist_ok=True)
         type_file.write_text(json.dumps(type_json, indent=2) + "\n", encoding="utf-8")
 
