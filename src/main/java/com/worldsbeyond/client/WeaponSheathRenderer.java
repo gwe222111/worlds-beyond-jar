@@ -3,6 +3,10 @@ package com.worldsbeyond.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.worldsbeyond.core.DivineBowItem;
+import com.worldsbeyond.core.DivineTridentItem;
+import com.worldsbeyond.core.DivineWeaponCatalog;
+import com.worldsbeyond.core.DivineWeaponItem;
 import com.worldsbeyond.core.WeaponSheathItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -14,20 +18,41 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.client.ICurioRenderer;
 
+/**
+ * Draws a weapon-specific back rig instead of forcing every carried weapon into
+ * the same narrow scabbard. The 2D item sprite is scaled to its archetype's
+ * actual silhouette before the matching leather rig is layered over it.
+ */
 public final class WeaponSheathRenderer implements ICurioRenderer {
-    private static final ResourceLocation SHEATH_TEXTURE =
+    private static final ResourceLocation DEFAULT_SHEATH_TEXTURE =
         new ResourceLocation("worldsbeyond", "textures/entity/weapon_sheath.png");
+
+    private record SheathVisual(
+        ResourceLocation texture,
+        float weaponWidth,
+        float weaponHeight,
+        float sheathWidth,
+        float sheathHeight,
+        float backRotation,
+        float backOffsetY
+    ) {}
+
+    private static final SheathVisual DEFAULT_VISUAL = new SheathVisual(
+        DEFAULT_SHEATH_TEXTURE, 3.2F, 13.8F, 4.4F, 14.4F, -24.0F, -0.5F
+    );
 
     @Override
     public <T extends LivingEntity, M extends EntityModel<T>> void render(
@@ -60,13 +85,15 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         ICurioRenderer.rotateIfSneaking(poseStack, wearer);
 
         if (!animating.isEmpty() && ticks > 0) {
-            drawSheath(poseStack, buffers, light);
-            renderTransitionWeapon(animating, tag.getString(WeaponSheathItem.ANIMATION_TYPE_TAG),
-                ticks, wearer, poseStack, buffers, light);
+            SheathVisual visual = visualFor(animating);
+            drawSheath(poseStack, buffers, light, visual);
+            renderTransitionWeapon(animating,
+                tag.getString(WeaponSheathItem.ANIMATION_TYPE_TAG), ticks,
+                wearer, poseStack, buffers, light, visual);
         } else if (!stored.isEmpty()) {
-            renderStoredWeapon(stored, wearer, poseStack, buffers, light);
+            renderStoredWeapon(stored, wearer, poseStack, buffers, light, visualFor(stored));
         } else {
-            drawSheath(poseStack, buffers, light);
+            drawSheath(poseStack, buffers, light, DEFAULT_VISUAL);
         }
         poseStack.popPose();
     }
@@ -78,29 +105,65 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         return ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
     }
 
+    private static SheathVisual visualFor(ItemStack weapon) {
+        String style = "sword";
+        if (weapon.getItem() instanceof DivineWeaponItem divine) {
+            style = divine.definition().archetype().sheathStyle();
+        } else if (weapon.getItem() instanceof DivineBowItem divineBow) {
+            style = divineBow.definition().archetype().sheathStyle();
+        } else if (weapon.getItem() instanceof DivineTridentItem divineTrident) {
+            style = divineTrident.definition().archetype().sheathStyle();
+        } else if (weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem) {
+            style = "bow";
+        } else if (weapon.getItem() instanceof TridentItem) {
+            style = "trident";
+        } else if (weapon.getItem() instanceof AxeItem) {
+            style = "axe";
+        } else if (weapon.getItem() instanceof SwordItem) {
+            style = "sword";
+        }
+
+        return switch (style) {
+            case "greatsword" -> visual("greatsword", 4.4F, 15.0F, 5.5F, 15.7F, -19.0F, -0.6F);
+            case "katana" -> visual("katana", 3.0F, 14.8F, 4.0F, 15.4F, -30.0F, -0.4F);
+            case "dagger" -> visual("dagger", 2.5F, 8.0F, 3.4F, 9.0F, -20.0F, 1.2F);
+            case "polearm" -> visual("polearm", 2.7F, 16.0F, 4.0F, 16.5F, -12.0F, -0.3F);
+            case "trident" -> visual("trident", 4.0F, 15.0F, 4.9F, 15.6F, -17.0F, -0.5F);
+            case "axe" -> visual("axe", 5.8F, 12.0F, 6.2F, 12.4F, -25.0F, 0.0F);
+            case "bow" -> visual("bow", 7.5F, 13.0F, 8.0F, 13.5F, -22.0F, -0.1F);
+            default -> visual("sword", 3.2F, 13.8F, 4.4F, 14.4F, -24.0F, -0.5F);
+        };
+    }
+
+    private static SheathVisual visual(
+        String style, float weaponWidth, float weaponHeight,
+        float sheathWidth, float sheathHeight, float rotation, float offsetY
+    ) {
+        ResourceLocation texture = new ResourceLocation(
+            "worldsbeyond", "textures/entity/weapon_sheath_" + style + ".png");
+        return new SheathVisual(texture, weaponWidth, weaponHeight,
+            sheathWidth, sheathHeight, rotation, offsetY);
+    }
+
     private static void renderStoredWeapon(
         ItemStack weapon, LivingEntity wearer, PoseStack poseStack,
-        MultiBufferSource buffers, int light
+        MultiBufferSource buffers, int light, SheathVisual visual
     ) {
         poseStack.pushPose();
-        poseStack.translate(0.0F, -0.5F, 2.35F);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(-24.0F));
-        drawWeaponSprite(weapon, wearer, poseStack, buffers, light, true);
-
-        boolean ranged = weapon.getItem() instanceof BowItem
-            || weapon.getItem() instanceof CrossbowItem;
-        if (!ranged) {
-            poseStack.translate(0.0F, 0.0F, 0.035F);
-            drawSheathTexture(poseStack, buffers, light, -2.0F, -2.8F, 2.0F, 7.0F);
-        } else {
-            drawSheathTexture(poseStack, buffers, light, -2.0F, -7.0F, 2.0F, 7.0F);
-        }
+        poseStack.translate(0.0F, visual.backOffsetY(), 2.35F);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(visual.backRotation()));
+        drawWeaponSprite(weapon, wearer, poseStack, buffers, light,
+            visual.weaponWidth(), visual.weaponHeight(), true);
+        poseStack.translate(0.0F, 0.0F, 0.035F);
+        drawSheathTexture(poseStack, buffers, light, visual.texture(),
+            -visual.sheathWidth() / 2.0F, -visual.sheathHeight() / 2.0F,
+            visual.sheathWidth() / 2.0F, visual.sheathHeight() / 2.0F);
         poseStack.popPose();
     }
 
     private static void renderTransitionWeapon(
         ItemStack weapon, String animationType, int ticks, LivingEntity wearer,
-        PoseStack poseStack, MultiBufferSource buffers, int light
+        PoseStack poseStack, MultiBufferSource buffers, int light, SheathVisual visual
     ) {
         float progress = 1.0F - Math.max(0, Math.min(
             WeaponSheathItem.ANIMATION_DURATION_TICKS, ticks))
@@ -108,18 +171,20 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         boolean drawing = "DRAW".equals(animationType);
         float startX = drawing ? 0.0F : 5.0F;
         float endX = drawing ? 5.0F : 0.0F;
-        float startY = drawing ? -0.5F : 2.0F;
-        float endY = drawing ? 2.0F : -0.5F;
+        float startY = drawing ? visual.backOffsetY() : 2.0F;
+        float endY = drawing ? 2.0F : visual.backOffsetY();
         float startZ = drawing ? 2.35F : 0.25F;
         float endZ = drawing ? 0.25F : 2.35F;
-        float startRotation = drawing ? -24.0F : -50.0F;
-        float endRotation = drawing ? -50.0F : -24.0F;
+        float startRotation = drawing ? visual.backRotation() : -50.0F;
+        float endRotation = drawing ? -50.0F : visual.backRotation();
 
         poseStack.pushPose();
         poseStack.translate(lerp(startX, endX, progress),
             lerp(startY, endY, progress), lerp(startZ, endZ, progress));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(lerp(startRotation, endRotation, progress)));
-        drawWeaponSprite(weapon, wearer, poseStack, buffers, light, true);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(
+            lerp(startRotation, endRotation, progress)));
+        drawWeaponSprite(weapon, wearer, poseStack, buffers, light,
+            visual.weaponWidth(), visual.weaponHeight(), true);
         poseStack.popPose();
     }
 
@@ -129,23 +194,25 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
 
     private static void drawWeaponSprite(
         ItemStack weapon, LivingEntity wearer, PoseStack poseStack,
-        MultiBufferSource buffers, int light, boolean invert
+        MultiBufferSource buffers, int light,
+        float width, float height, boolean invert
     ) {
         BakedModel model = Minecraft.getInstance().getItemRenderer()
             .getModel(weapon, wearer.level(), wearer, wearer.getId());
         TextureAtlasSprite sprite = model.getParticleIcon();
         drawSprite(sprite, poseStack, buffers, light,
-            -1.65F, -7.0F, 1.65F, 7.0F, invert);
+            -width / 2.0F, -height / 2.0F, width / 2.0F, height / 2.0F, invert);
     }
 
     private static void drawSheath(
-        PoseStack poseStack, MultiBufferSource buffers, int light
+        PoseStack poseStack, MultiBufferSource buffers, int light, SheathVisual visual
     ) {
         poseStack.pushPose();
-        poseStack.translate(0.0F, -0.5F, 2.35F);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(-24.0F));
-        drawSheathTexture(poseStack, buffers, light,
-            -2.0F, -7.0F, 2.0F, 7.0F);
+        poseStack.translate(0.0F, visual.backOffsetY(), 2.35F);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(visual.backRotation()));
+        drawSheathTexture(poseStack, buffers, light, visual.texture(),
+            -visual.sheathWidth() / 2.0F, -visual.sheathHeight() / 2.0F,
+            visual.sheathWidth() / 2.0F, visual.sheathHeight() / 2.0F);
         poseStack.popPose();
     }
 
@@ -178,12 +245,13 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         PoseStack poseStack,
         MultiBufferSource buffers,
         int light,
+        ResourceLocation texture,
         float left,
         float top,
         float right,
         float bottom
     ) {
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(SHEATH_TEXTURE));
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
         Matrix3f normal = pose.normal();
