@@ -4,11 +4,9 @@ Target: Minecraft 1.20.1, Forge, Epic Fight 20.14.17+, SimplySwords Epicfied Cor
 
 ## What this adds
 
-The main Worlds Beyond JAR keeps its existing neutral Epic Fight weapon capabilities and does not require SimplySwords Epicfied Core. The build also produces a separate opt-in datapack:
+The main Worlds Beyond JAR contains the compatibility datapack under `resources/worldsbeyond/epicfied`. Forge discovers and automatically enables it as a built-in server datapack when Epic Fight and the SimplySwords Epicfied Core animation assets are both installed. No separate ZIP download or manual datapack installation is required.
 
-`worldsbeyond-simplyswords-epicfied-compat-1.20.1.zip`
-
-When installed into a world's `datapacks` directory and enabled, this pack overrides only the Epic Fight weapon-type combo definitions used by the 65 divine weapons. It selects animation resource IDs from the installed Core library. The source animations themselves are not copied into or redistributed by Worlds Beyond.
+The embedded pack overrides only the Epic Fight weapon-type combo definitions used by the 65 divine weapons. It selects animation resource IDs from the installed Core library. The source animations themselves are not copied into or redistributed by Worlds Beyond. When either optional dependency is absent, Worlds Beyond does not register the pack and retains its neutral Epic Fight profiles.
 
 The pack changes the baseline attack chains for nine archetypes. Divine tridents share the spear profile, so they receive the same thrusting and sweeping spear animations:
 - Sword and greatsword
@@ -33,11 +31,10 @@ The selected animation IDs are checked against the actual `SEpicfied-Core-1.5.ja
 ## Install
 
 1. Install Worlds Beyond, Epic Fight and SimplySwords Epicfied Core 1.5 (plus the Core release's own required dependencies) on both client and server.
-2. Download `worldsbeyond-simplyswords-epicfied-compat-1.20.1.zip` from the GitHub Actions artifact.
-3. Put the ZIP into the target world's `datapacks` folder. Do not extract it.
-4. Start the world and run `/reload`, or enable the pack in the world's datapack selection.
+2. Install the single `worlds-beyond` mod JAR as usual.
+3. Create or load a world. Forge automatically discovers and enables the bundled compatibility datapack when both optional animation dependencies are present.
 
-To return to the base Epic Fight animations, disable or remove this datapack and reload the world. The Worlds Beyond mod itself remains playable without SimplySwords Epicfied Core when this optional pack is not installed.
+There is no second ZIP to download or copy into `datapacks`. If the Core library is removed, the embedded pack is not registered and the base Epic Fight profiles remain active. The mod's built-in pack is marked required while registered to prevent accidental disabling of the animation definitions that the divine weapons are using.
 
 ## Attribution and validation
 
