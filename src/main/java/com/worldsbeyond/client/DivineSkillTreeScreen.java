@@ -1,6 +1,5 @@
 package com.worldsbeyond.client;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -33,9 +32,11 @@ public final class DivineSkillTreeScreen extends Screen {
 
     private static final int PAGE_W = 520;
     private static final int PAGE_H = 350;
-    private static final int[] COLUMN_X = {86, 250, 414};
-    private static final int FIRST_NODE_Y = 82;
-    private static final int ROW_GAP = 43;
+    private static final int[] COLUMN_X = {88, 260, 432};
+    private static final int FIRST_NODE_Y = 96;
+    private static final int ROW_GAP = 46;
+    private static final int[] GEM_OUTER = {10, 17, 23, 27, 30, 27, 23, 17, 10};
+    private static final int[] GEM_INNER = {6, 12, 17, 21, 23, 21, 17, 12, 6};
 
     public DivineSkillTreeScreen() {
         super(Component.literal("Древо навыков покровителя"));
@@ -54,21 +55,12 @@ public final class DivineSkillTreeScreen extends Screen {
     protected void init() {
         int left = width / 2 - PAGE_W / 2;
         int top = height / 2 - PAGE_H / 2;
-        addRenderableWidget(Button.builder(Component.literal("← Атлас"),
+        addRenderableWidget(Button.builder(Component.literal("‹ К АТЛАСУ"),
             button -> AtlasSession.returnToAtlas())
-            .bounds(left + 10, top + PAGE_H - 28, 76, 20).build());
-
-        for (Skill skill : SKILLS) {
-            int nodeX = left + COLUMN_X[skill.x()];
-            int nodeY = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
-            addRenderableWidget(Button.builder(Component.literal("✦"),
-                button -> requestUnlock(skill.id()))
-                .bounds(nodeX - 13, nodeY - 11, 26, 22).build());
-        }
-
-        addRenderableWidget(Button.builder(Component.literal("Активировать способность"),
+            .bounds(left + 12, top + PAGE_H - 29, 104, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("ПРИЗВАТЬ ДАР"),
             button -> sendCommand("worldsbeyond skills invoke"))
-            .bounds(left + 333, top + PAGE_H - 28, 174, 20).build());
+            .bounds(left + PAGE_W - 154, top + PAGE_H - 29, 142, 20).build());
     }
 
     private void requestUnlock(String id) {
@@ -81,79 +73,196 @@ public final class DivineSkillTreeScreen extends Screen {
         }
     }
 
+    private Skill skillAt(double mouseX, double mouseY) {
+        int left = width / 2 - PAGE_W / 2;
+        int top = height / 2 - PAGE_H / 2;
+        for (Skill skill : SKILLS) {
+            int nodeX = left + COLUMN_X[skill.x()];
+            int nodeY = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
+            if (mouseX >= nodeX - 16 && mouseX <= nodeX + 16
+                && mouseY >= nodeY - 13 && mouseY <= nodeY + 13) return skill;
+        }
+        return null;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            Skill selected = skillAt(mouseX, mouseY);
+            if (selected != null) {
+                requestUnlock(selected.id());
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         int left = width / 2 - PAGE_W / 2;
         int top = height / 2 - PAGE_H / 2;
-        graphics.fill(left, top, left + PAGE_W, top + PAGE_H, 0xF0D8C49B);
-        graphics.fill(left + 3, top + 3, left + PAGE_W - 3, top + 30, 0xFF49331F);
-        graphics.drawCenteredString(font, "ДРЕВО БОЖЕСТВЕННОГО ПУТИ",
-            width / 2, top + 11, 0xFFFFE7B0);
-        graphics.drawString(font, "Выбери узел: сервер проверит уровень, очки и предыдущие открытия.",
-            left + 12, top + 37, 0xFF49371F, false);
 
-        drawBranchHeader(graphics, left + COLUMN_X[0], top + 59, "БОЕВЫЕ ВЕТВИ", 0xFF7F3E31);
-        drawBranchHeader(graphics, left + COLUMN_X[1], top + 59, "ПУТЬ И МАГИЯ", 0xFF426B4D);
-        drawBranchHeader(graphics, left + COLUMN_X[2], top + 59, "СИЛА БОЖЕСТВА", 0xFF8A6929);
+        drawParchment(graphics, left, top);
+        drawHeader(graphics, left, top);
+        drawBranchPanels(graphics, left, top);
+        drawConnections(graphics, left, top);
 
+        Skill hoveredSkill = skillAt(mouseX, mouseY);
+        for (Skill skill : SKILLS) {
+            int nodeX = left + COLUMN_X[skill.x()];
+            int nodeY = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
+            drawGemNode(graphics, skill, nodeX, nodeY, skill == hoveredSkill);
+        }
+
+        drawFooter(graphics, left, top);
+        super.render(graphics, mouseX, mouseY, partialTick);
+
+        if (hoveredSkill != null) {
+            graphics.renderTooltip(font, List.of(
+                Component.literal(hoveredSkill.name()),
+                Component.literal(hoveredSkill.detail()),
+                Component.literal("Направление: " + hoveredSkill.branch()),
+                Component.literal("Цена: " + hoveredSkill.cost() + " очков"),
+                Component.literal("Требуемый уровень пути: " + hoveredSkill.level()),
+                Component.literal("Предыдущий узел: "
+                    + (hoveredSkill.prerequisite().isBlank() ? "не требуется" : hoveredSkill.prerequisite())),
+                Component.literal("ЛКМ — запросить открытие")
+            ), mouseX, mouseY);
+        }
+    }
+
+    /** Layered leather, gilt edging and a lightly mottled paper surface. */
+    private void drawParchment(GuiGraphics graphics, int left, int top) {
+        graphics.fill(left - 5, top - 4, left + PAGE_W + 5, top + PAGE_H + 6, 0xAA100A06);
+        graphics.fill(left - 3, top - 3, left + PAGE_W + 3, top + PAGE_H + 3, 0xFF342215);
+        graphics.fill(left - 1, top - 1, left + PAGE_W + 1, top + PAGE_H + 1, 0xFFB78A4D);
+        graphics.fill(left + 3, top + 3, left + PAGE_W - 3, top + PAGE_H - 3, 0xFFE7D6B2);
+        graphics.fill(left + 6, top + 6, left + PAGE_W - 6, top + PAGE_H - 6, 0xFFEEDFBF);
+
+        // A double engraved border with small corner studs.
+        graphics.fill(left + 8, top + 8, left + PAGE_W - 8, top + 9, 0xFF8C693D);
+        graphics.fill(left + 8, top + PAGE_H - 9, left + PAGE_W - 8, top + PAGE_H - 8, 0xFF8C693D);
+        graphics.fill(left + 8, top + 8, left + 9, top + PAGE_H - 8, 0xFF8C693D);
+        graphics.fill(left + PAGE_W - 9, top + 8, left + PAGE_W - 8, top + PAGE_H - 8, 0xFF8C693D);
+        graphics.fill(left + 11, top + 11, left + PAGE_W - 11, top + 12, 0x66FFFFFF);
+        graphics.fill(left + 11, top + PAGE_H - 12, left + PAGE_W - 11, top + PAGE_H - 11, 0x55805B32);
+
+        // Fixed flecks give the paper a subtle handmade texture without external assets.
+        for (int i = 0; i < 54; i++) {
+            int x = left + 15 + (i * 73 + i * i * 11) % (PAGE_W - 30);
+            int y = top + 15 + (i * 47 + i * i * 7) % (PAGE_H - 30);
+            int color = (i % 3 == 0) ? 0x22815D34 : 0x18FFFFFF;
+            graphics.fill(x, y, x + (i % 4 == 0 ? 3 : 1), y + 1, color);
+        }
+
+        // Tiny metal corner studs.
+        int[] cornerX = {left + 13, left + PAGE_W - 16};
+        int[] cornerY = {top + 13, top + PAGE_H - 16};
+        for (int x : cornerX) for (int y : cornerY) {
+            graphics.fill(x - 2, y - 2, x + 3, y + 3, 0xFF76502D);
+            graphics.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFD98A);
+            graphics.fill(x, y, x + 1, y + 1, 0xFFFFFFFF);
+        }
+    }
+
+    private void drawHeader(GuiGraphics graphics, int left, int top) {
+        graphics.fill(left + 13, top + 13, left + PAGE_W - 13, top + 42, 0xFF49311E);
+        graphics.fill(left + 16, top + 16, left + PAGE_W - 16, top + 17, 0xFFB68A4E);
+        graphics.fill(left + 16, top + 38, left + PAGE_W - 16, top + 39, 0xFFB68A4E);
+        graphics.drawCenteredString(font, "✦  ДРЕВО БОЖЕСТВЕННОГО ПУТИ  ✦",
+            width / 2, top + 22, 0xFFFFE6B0);
+        graphics.drawCenteredString(font, "ХРОНИКИ ПОКРОВИТЕЛЕЙ  •  14 ЗНАКОВ СИЛЫ",
+            width / 2, top + 48, 0xFF76502D);
+        graphics.fill(left + 96, top + 61, left + PAGE_W - 96, top + 62, 0x997D5A34);
+        graphics.fill(width / 2 - 3, top + 59, width / 2 + 3, top + 64, 0xFFD8B16A);
+    }
+
+    private void drawBranchPanels(GuiGraphics graphics, int left, int top) {
+        drawBranchPanel(graphics, left + 15, top + 72, 146, 237,
+            "ВОИНСКИЕ ИСКУССТВА", "КЛИНОК  •  ЗАЩИТА", 0xFF9B5948);
+        drawBranchPanel(graphics, left + 187, top + 72, 146, 237,
+            "ПУТЬ И МАСТЕРСТВО", "ДВИЖЕНИЕ  •  МАГИЯ", 0xFF648B65);
+        drawBranchPanel(graphics, left + 359, top + 72, 146, 237,
+            "БОЖЕСТВЕННЫЙ ДАР", "ПРОБУЖДЕНИЕ  •  РОСТ", 0xFFC09243);
+    }
+
+    private void drawBranchPanel(GuiGraphics graphics, int x, int y, int w, int h,
+                                 String title, String subtitle, int accent) {
+        graphics.fill(x, y, x + w, y + h, 0x33704E2C);
+        graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0x227F613C);
+        graphics.fill(x + 5, y + 7, x + w - 5, y + 8, accent);
+        graphics.drawCenteredString(font, title, x + w / 2, y + 13, accent);
+        graphics.drawCenteredString(font, subtitle, x + w / 2, y + 25, 0xFF806744);
+        graphics.fill(x + 13, y + 34, x + w - 13, y + 35, 0x55805F3C);
+        graphics.fill(x + 7, y + h - 8, x + w - 7, y + h - 7, 0x337B5733);
+    }
+
+    private void drawConnections(GuiGraphics graphics, int left, int top) {
         for (Skill skill : SKILLS) {
             if (skill.prerequisite().isBlank()) continue;
             Skill parent = SKILLS.stream()
                 .filter(candidate -> candidate.id().equals(skill.prerequisite()))
                 .findFirst().orElse(null);
-            if (parent != null) {
-                int x1 = left + COLUMN_X[parent.x()];
-                int y1 = top + FIRST_NODE_Y + parent.y() * ROW_GAP;
-                int x2 = left + COLUMN_X[skill.x()];
-                int y2 = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
-                drawConnection(graphics, x1, y1, x2, y2, 0xFF8A704C);
-            }
-        }
+            if (parent == null) continue;
 
-        for (Skill skill : SKILLS) {
-            int nodeX = left + COLUMN_X[skill.x()];
-            int nodeY = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
-            boolean hovered = mouseX >= nodeX - 18 && mouseX <= nodeX + 18
-                && mouseY >= nodeY - 15 && mouseY <= nodeY + 15;
-            int edge = hovered ? 0xFFFFE8A6 : 0xFF59432B;
-            graphics.fill(nodeX - 19, nodeY - 15, nodeX + 19, nodeY + 16, edge);
-            graphics.fill(nodeX - 17, nodeY - 13, nodeX + 17, nodeY + 14, skill.color());
-            graphics.drawCenteredString(font, "✦", nodeX, nodeY - 4, 0xFFFFF2D2);
-            String label = font.plainSubstrByWidth(skill.name(), 112);
-            graphics.drawCenteredString(font, label, nodeX, nodeY + 17, 0xFF302317);
-            graphics.drawCenteredString(font, skill.branch(), nodeX, nodeY + 27, 0xFF665239);
-            if (hovered) {
-                graphics.renderTooltip(font, List.of(
-                    Component.literal(skill.name()),
-                    Component.literal(skill.detail()),
-                    Component.literal("Цена: " + skill.cost() + " очков"),
-                    Component.literal("Уровень пути: " + skill.level()),
-                    Component.literal("Предыдущий узел: "
-                        + (skill.prerequisite().isBlank() ? "не требуется" : skill.prerequisite())),
-                    Component.literal("Нажми ✦, чтобы запросить открытие")
-                ), mouseX, mouseY);
-            }
+            int x1 = left + COLUMN_X[parent.x()];
+            int y1 = top + FIRST_NODE_Y + parent.y() * ROW_GAP;
+            int x2 = left + COLUMN_X[skill.x()];
+            int y2 = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
+            drawConnection(graphics, x1, y1, x2, y2, 0x995B4329, 0xFFD0AE70);
         }
-
-        graphics.drawString(font, "14 узлов • 6 направлений • Прогресс и проверки хранятся на сервере",
-            left + 12, top + PAGE_H - 48, 0xFF49371F, false);
-        graphics.drawString(font, "Открытие узлов не сбрасывает выбранного бога и прогресс.",
-            left + 12, top + PAGE_H - 37, 0xFF49371F, false);
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
-    private void drawBranchHeader(GuiGraphics graphics, int centerX, int y, String label, int color) {
-        graphics.drawCenteredString(font, label, centerX, y, color);
+    private void drawGemNode(GuiGraphics graphics, Skill skill, int x, int y, boolean hovered) {
+        if (hovered) {
+            fillDiamond(graphics, x, y, new int[] {18, 27, 34, 39, 42, 39, 34, 27, 18}, 0x449D7D4A);
+        }
+
+        // Cut-stone silhouette, bevel, colored enamel and a bright central rune.
+        fillDiamond(graphics, x, y, GEM_OUTER, hovered ? 0xFFFFE8A6 : 0xFF644728);
+        fillDiamond(graphics, x, y, new int[] {7, 13, 19, 23, 25, 23, 19, 13, 7}, 0xFFD9B66F);
+        fillDiamond(graphics, x, y, GEM_INNER, skill.color());
+        graphics.fill(x - 4, y - 5, x + 4, y - 4, 0x66FFFFFF);
+        graphics.fill(x - 2, y - 1, x + 3, y + 2, 0x44502D1A);
+        graphics.drawCenteredString(font, "✦", x, y - 4, 0xFFFFF3D0);
+        graphics.drawCenteredString(font, font.plainSubstrByWidth(skill.name(), 154),
+            x, y + 16, 0xFF382719);
+        graphics.drawCenteredString(font, "УР. " + skill.level() + "  •  " + skill.cost() + " ОЧ.",
+            x, y + 27, 0xFF80633D);
+
+        if (hovered) {
+            graphics.fill(x - 18, y + 38, x + 18, y + 39, 0x887B5A34);
+        }
     }
 
-    private static void drawConnection(GuiGraphics graphics, int x1, int y1, int x2, int y2, int color) {
+    private static void fillDiamond(GuiGraphics graphics, int centerX, int centerY,
+                                    int[] rowWidths, int color) {
+        int firstY = centerY - rowWidths.length / 2;
+        for (int row = 0; row < rowWidths.length; row++) {
+            int halfWidth = rowWidths[row] / 2;
+            graphics.fill(centerX - halfWidth, firstY + row,
+                centerX + halfWidth + 1, firstY + row + 1, color);
+        }
+    }
+
+    private void drawFooter(GuiGraphics graphics, int left, int top) {
+        graphics.fill(left + 20, top + PAGE_H - 42, left + PAGE_W - 20, top + PAGE_H - 41, 0x997D5A34);
+        graphics.drawCenteredString(font, "КАЖДЫЙ ЗНАК ОТКРЫВАЕТСЯ ЗА ОЧКИ БОЖЕСТВЕННОГО ПУТИ",
+            width / 2, top + PAGE_H - 36, 0xFF76502D);
+        graphics.drawCenteredString(font, "Уровень и предыдущие узлы проверяются хранителем Атласа.",
+            width / 2, top + PAGE_H - 25, 0xFF92764F);
+    }
+
+    private static void drawConnection(GuiGraphics graphics, int x1, int y1, int x2, int y2,
+                                       int shadow, int highlight) {
         int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
         for (int step = 0; step <= steps; step++) {
             double progress = steps == 0 ? 0.0D : (double) step / steps;
             int x = (int) Math.round(x1 + (x2 - x1) * progress);
             int y = (int) Math.round(y1 + (y2 - y1) * progress);
-            graphics.fill(x - 1, y - 1, x + 2, y + 2, color);
+            graphics.fill(x - 2, y - 2, x + 3, y + 3, shadow);
+            if (step % 4 != 0) graphics.fill(x, y, x + 1, y + 1, highlight);
         }
     }
 
