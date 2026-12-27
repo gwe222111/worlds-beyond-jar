@@ -800,18 +800,43 @@ def main():
     if len(compat_weapons) != 65:
         raise SystemExit(f"Expected 65 CompatLink entries, found {len(compat_weapons)}")
     generated_skins = list((assets / "item_skins").glob("*.json"))
-    if len(generated_skins) != 65:
-        raise SystemExit(f"Expected 65 Epic Fight item skins, found {len(generated_skins)}")
-    for skin_file in generated_skins:
+    expected_skin_ids = {f"{deity_id}_divine_weapon" for deity_id, _, _ in weapons}
+    actual_skin_ids = {skin_file.stem for skin_file in generated_skins}
+    if actual_skin_ids != expected_skin_ids:
+        missing = sorted(expected_skin_ids - actual_skin_ids)
+        unexpected = sorted(actual_skin_ids - expected_skin_ids)
+        raise SystemExit(f"Epic Fight item skins do not match the divine weapon catalog; missing={missing}, unexpected={unexpected}")
+
+    for deity_id, _, archetype in weapons:
+        weapon_id = f"{deity_id}_divine_weapon"
+        skin_file = assets / "item_skins" / f"{weapon_id}.json"
         skin_data = json.loads(skin_file.read_text(encoding="utf-8"))
+        expected_renderer = {"BOW": "ranged", "TRIDENT": "trident"}.get(archetype)
+        if expected_renderer and skin_data.get("renderer") != expected_renderer:
+            raise SystemExit(f"{weapon_id} must use Epic Fight's {expected_renderer} renderer")
+        if archetype in WEAPON_TRAIL_PROFILES and "trail" not in skin_data:
+            raise SystemExit(f"{weapon_id} is missing its archetype swing trail")
+        if archetype == "BOW" and "trail" in skin_data:
+            raise SystemExit(f"{weapon_id} must keep the native ranged render without a melee trail")
+
         if "trail" in skin_data:
             trail = skin_data["trail"]
             if len(trail.get("begin_pos", [])) != 3 or len(trail.get("end_pos", [])) != 3:
                 raise SystemExit(f"Invalid swing-trail endpoints in {skin_file.name}")
+            if not all(isinstance(value, (int, float)) for value in trail["begin_pos"] + trail["end_pos"]):
+                raise SystemExit(f"Non-numeric swing-trail endpoint in {skin_file.name}")
             if trail.get("particle_type") != "epicfight:swing_trail":
                 raise SystemExit(f"Invalid swing-trail particle in {skin_file.name}")
-        if skin_file.stem.endswith("_divine_weapon") is False:
-            raise SystemExit(f"Unexpected Epic Fight item skin: {skin_file.name}")
+            color = trail.get("color", [])
+            if len(color) != 3 or not all(0 <= channel <= 255 for channel in color):
+                raise SystemExit(f"Invalid deity trail color in {skin_file.name}")
+
+        capability_file = data / "capabilities/weapons" / f"{weapon_id}.json"
+        capability_data = json.loads(capability_file.read_text(encoding="utf-8"))
+        common = capability_data.get("attributes", {}).get("common", {})
+        for attribute in ("armor_negation", "impact", "max_strikes", "reach"):
+            if attribute not in common:
+                raise SystemExit(f"{weapon_id} is missing Epic Fight attribute {attribute}")
 
     compat_doc = {
         "format": 1,
