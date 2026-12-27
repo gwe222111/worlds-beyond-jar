@@ -843,6 +843,63 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
                 if opaque(x + 1, y + 1):
                     put(x + 1, y + 1, rune_shadow)
 
+    # The hilt gets its own finish pass: braided leather, tiny brass rivets,
+    # and a polished pommel cap. The strokes remain clipped to the silhouette.
+    grip_rows = []
+    for y in range(50, 64):
+        xs = [x for x in range(22, 43) if opaque(x, y)]
+        if xs:
+            grip_rows.append((y, min(xs), max(xs)))
+    for y, left, right in grip_rows:
+        width = right - left + 1
+        if width >= 3 and y + 3 < size:
+            stroke([(left + 1, y), (right - 1, y + 3)], leather_glint)
+            stroke([(right - 1, y), (left + 1, y + 3)], leather_shadow)
+        elif width == 2 and y % 3 == 0:
+            put(left, y, leather_glint)
+            put(right, y, rune_shadow)
+        if y % 5 == 0:
+            put(left, y, gold_mid)
+            put(right, y, gold_glint)
+
+    # Decorative guard engraving is unique per item but follows the same
+    # restrained metalwork language across swords, katana, axes and daggers.
+    if archetype in {"SWORD", "GREATSWORD", "LONGSWORD", "UCHIGATANA", "TACHI", "DAGGER"}:
+        guard_rows = []
+        for y in range(43, 54):
+            xs = [x for x in range(18, 46) if opaque(x, y)]
+            if xs:
+                guard_rows.append((y, min(xs), max(xs)))
+        for index_guard, (y, left, right) in enumerate(guard_rows):
+            if index_guard % 2 == 0 and right - left >= 5:
+                center = (left + right) // 2
+                put(center, y, gold_glint)
+                if opaque(center - 2, y):
+                    put(center - 2, y, gold_mid)
+                if opaque(center + 2, y):
+                    put(center + 2, y, gold_mid)
+
+    # Reinforce collars on long weapons and make each shaft visibly segmented.
+    if archetype in {"SPEAR", "STAFF", "TRIDENT", "SCYTHE", "AXE"}:
+        for y in (35, 45, 55):
+            xs = [x for x in range(25, 40) if opaque(x, y)]
+            if xs:
+                left, right = min(xs), max(xs)
+                for x in range(left, right + 1):
+                    if (x + y) % 2 == 0:
+                        put(x, y, gold_glint if x == left or x == right else gold_mid)
+
+    # Bows receive fine limb inlays and a highlighted nocking point; the string
+    # stays a distinct bright line and is not buried under the wood texture.
+    if archetype == "BOW":
+        for y in range(16, 48, 7):
+            for x in (23, 24, 39, 40):
+                if opaque(x, y):
+                    put(x, y, gold_glint)
+        for x, y in ((31, 28), (32, 29), (33, 30), (32, 31)):
+            if opaque(x, y):
+                put(x, y, steel_glint)
+
     return canvas
 
 # Keep Epic Fight's authored display transforms intact. They are calibrated against
