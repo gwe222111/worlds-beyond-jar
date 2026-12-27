@@ -148,6 +148,21 @@ public final class DivineArtifactSystem {
         }
     }
 
+    /**
+     * A full Divine Path respec also returns the bound artifact to its dormant
+     * state. The same relic item remains owned and will awaken again at level 5.
+     */
+    public static void resetForAttributeRefund(ServerPlayer player) {
+        data(player).putInt(GRANTED_TIER_KEY, 0);
+        if (!DivineProgress.hasPatron(player)) return;
+        Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+        if (relic == null) return;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (stack.is(relic)) stack.getOrCreateTag().putInt(ITEM_TIER_KEY, 0);
+        }
+    }
+
     /** The bound artifact is restored only when its death drop was intercepted. */
     @SubscribeEvent
     public static void onPlayerDrops(LivingDropsEvent event) {
