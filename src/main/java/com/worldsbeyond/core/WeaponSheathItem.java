@@ -6,6 +6,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
@@ -42,6 +44,23 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
 
         int ticks = tag.getInt(ANIMATION_TICKS_TAG) - 1;
         if (ticks <= 0) {
+            if ("DRAW".equals(tag.getString(ANIMATION_TYPE_TAG))
+                && tag.contains(STORED_WEAPON_TAG)) {
+                ItemStack pending = ItemStack.of(tag.getCompound(STORED_WEAPON_TAG).copy());
+                if (!pending.isEmpty()) {
+                    if (slotContext.entity() instanceof Player player) {
+                        if (!player.getMainHandItem().isEmpty()
+                            && !player.getInventory().add(pending)) {
+                            player.drop(pending, false);
+                        } else if (player.getMainHandItem().isEmpty()) {
+                            player.setItemInHand(InteractionHand.MAIN_HAND, pending);
+                        }
+                    } else {
+                        slotContext.entity().spawnAtLocation(pending);
+                    }
+                }
+                tag.remove(STORED_WEAPON_TAG);
+            }
             tag.remove(ANIMATING_WEAPON_TAG);
             tag.remove(ANIMATION_TYPE_TAG);
             tag.remove(ANIMATION_TICKS_TAG);
