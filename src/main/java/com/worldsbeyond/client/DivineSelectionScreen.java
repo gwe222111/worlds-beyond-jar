@@ -658,12 +658,16 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     private int compactListWidth(int panelW) {
-        return Math.max(40, Math.min(280, (panelW - 112) / 2));
+        // Keep deity labels readable while reserving a real, independent details column.
+        return Math.max(96, Math.min(280, (panelW - 124) / 2));
     }
 
     private void renderCompactDetails(GuiGraphics g, int left, int top, int panelW, int panelH, int mouseX, int mouseY) {
         g.drawString(font, "ПАНТЕОНЫ  •  " + (pantheonPage + 1) + "/2",
             left + 12, top + 38, theme.accent());
+
+        // The left column contains only search, filters and the deity roster.
+        // The right column is a separate patron card; neither area paints over the other.
         int listWidth = compactListWidth(panelW);
         int cardX = left + 38 + listWidth + 12;
         int cardRight = left + panelW - 10;
@@ -672,42 +676,60 @@ public final class DivineSelectionScreen extends Screen {
         int cardWidth = Math.max(40, cardRight - cardX);
         int cardHeight = cardBottom - cardTop;
         List<DivineCatalog.Deity> visible = filteredDeities();
-        String selectedLabel = (isFavorite(selectedDeity) ? "★ " : "")
-            + selectedDeity.name() + " • " + focusShortName(selectedDeity.focus());
-        g.fill(cardX, cardTop, cardRight, cardBottom, 0x99101622);
+
+        g.fill(cardX, cardTop, cardRight, cardBottom, 0xCC101622);
         g.fill(cardX, cardTop, cardRight, cardTop + 2, theme.border());
         g.fill(cardX, cardBottom - 2, cardRight, cardBottom, theme.border());
         g.fill(cardX, cardTop, cardX + 2, cardBottom, theme.accent());
-        g.drawString(font, "ПОКРОВИТЕЛЬ", cardX + 9, cardTop + 8, theme.accent());
-        g.drawString(font, font.plainSubstrByWidth(selectedLabel, cardWidth - 20),
-            cardX + 9, cardTop + 20, theme.title());
+        g.fill(cardRight - 2, cardTop, cardRight, cardBottom, theme.border());
+        g.drawString(font, "ВЫБРАННЫЙ ПОКРОВИТЕЛЬ", cardX + 9, cardTop + 8, theme.accent());
+
+        int artWidth = cardWidth >= 220 && cardHeight >= 112 ? 102 : 0;
+        int textWidth = Math.max(64, cardWidth - 18 - artWidth);
+        String selectedName = (isFavorite(selectedDeity) ? "★ " : "") + selectedDeity.name();
+        g.drawString(font, font.plainSubstrByWidth(selectedName, textWidth),
+            cardX + 9, cardTop + 21, theme.title());
+        g.drawString(font, "НАПРАВЛЕНИЕ: " + focusShortName(selectedDeity.focus()),
+            cardX + 9, cardTop + 34, theme.accent());
 
         DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(selectedDeity.id());
-        int textWidth = cardWidth - 18;
-        if (cardWidth >= 230 && cardHeight >= 100) {
-            int artX = cardRight - 66;
-            int artY = cardTop + Math.min(86, cardHeight - 38);
-            renderGodAura(g, artX, artY - 14);
-            renderGodModel(g, artX, artY + 5, 28, mouseX, mouseY);
-            textWidth = Math.max(70, cardWidth - 145);
-        } else if (cardHeight >= 80) {
-            int artX = cardX + cardWidth / 2;
-            renderGodModel(g, artX, cardBottom - 20, 22, mouseX, mouseY);
+        if (cardHeight >= 62) {
+            g.drawString(font, "БЛАГОСЛОВЕНИЕ", cardX + 9, cardTop + 47, theme.accent());
+            drawWrappedLimited(g, selectedDeity.blessingSummary(),
+                cardX + 9, cardTop + 58, textWidth, 1, theme.text());
         }
 
-        if (ability != null && cardHeight >= 52) {
-            g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", cardX + 9, cardTop + 36, theme.accent());
+        if (ability != null && cardHeight >= 83) {
+            g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ",
+                cardX + 9, cardTop + 73, theme.accent());
             g.drawString(font, font.plainSubstrByWidth(ability.name(), textWidth),
-                cardX + 9, cardTop + 48, theme.title());
-            if (cardHeight >= 72) {
-                drawWrappedLimited(g, ability.description(), cardX + 9,
-                    cardTop + 61, textWidth, cardHeight >= 105 ? 3 : 1, theme.text());
-            }
+                cardX + 9, cardTop + 85, theme.title());
+            int descriptionLines = cardHeight >= 118 ? 2 : 1;
+            drawWrappedLimited(g, ability.description(), cardX + 9,
+                cardTop + 97, textWidth, descriptionLines, theme.text());
+        } else if (ability == null && cardHeight >= 83) {
+            g.drawString(font, "СПОСОБНОСТЬ НЕ НАЗНАЧЕНА",
+                cardX + 9, cardTop + 76, theme.text());
         }
-        if (cardHeight >= 94) {
+
+        if (artWidth > 0) {
+            int artX = cardRight - 52;
+            int auraY = cardTop + Math.min(70, cardHeight - 62);
+            renderGodAura(g, artX, auraY);
+            renderGodModel(g, artX, auraY + 30, 25, mouseX, mouseY);
+        }
+
+        if (cardHeight >= 112 && ability != null) {
+            String target = ability.hostileEffect() == null ? "НА СЕБЕ"
+                : "РАДИУС " + String.format(java.util.Locale.ROOT, "%.1f", ability.radius());
+            g.drawString(font, target + "  •  ПЕРЕЗАРЯДКА "
+                + (ability.cooldownTicks() / 20) + "с",
+                cardX + 9, cardBottom - 14, theme.accent());
+        } else if (cardHeight >= 94) {
             g.drawString(font, theme.emblem() + "  " + theme.motif(),
                 cardX + 9, cardBottom - 14, theme.accent());
         }
+
         if (visible.isEmpty()) {
             g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Боги не найдены",
                 left + 38 + listWidth / 2, top + 173, theme.text());
