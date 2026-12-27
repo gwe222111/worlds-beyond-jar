@@ -56,6 +56,8 @@ public final class EpicFightCompat {
                     DivineProgress.getAttributeValue(player, DivineProgress.Attribute.AGILITY));
                 // Holding the awakened relic channels a small extra bonus into Epic Fight hits.
                 multiplier *= 1.0F + DivineArtifactSystem.getHeldArtifactTier(player) * 0.0075F;
+                // Keep the combined node, attribute and relic bonuses below +40%.
+                multiplier = Math.min(1.40F, multiplier);
                 if (multiplier > 1.0F) {
                     damageEvent.attachValueModifier(ValueModifier.multiplier(multiplier));
                 }
