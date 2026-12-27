@@ -56,8 +56,8 @@ dependencies {
     // Optional Epic Fight animation and modded-weapon mapping add-ons; development runtime only.
     runtimeOnly fg.deobf('curse.maven:epicfight-extra-1434276:8681446')
     runtimeOnly fg.deobf('curse.maven:compatlink-epic-fight-weapons-compat-1607536:8486806')
-    // Ars Nouveau is runtime-only; the bridge uses reflection to keep it optional.
-    runtimeOnly fg.deobf('curse.maven:ars-nouveau-401955:6688854')
+    // Iron's Spells 'n Spellbooks 3.16.5 is runtime-only; the bridge uses reflection to keep it optional.
+    runtimeOnly fg.deobf('curse.maven:irons-spells-n-spellbooks-855414:10427296')
     // Antique Atlas 8.0.1 for Forge 1.20.1. The Explorer Atlas extends its AtlasItem API.
     compileOnly fg.deobf('curse.maven:antique-atlas-227795:6849138')
     runtimeOnly fg.deobf('curse.maven:antique-atlas-227795:6849138')
