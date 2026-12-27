@@ -28,7 +28,30 @@ public final class DivineSkillTreeScreen extends Screen {
         new Skill("divine_resonance", "Резонанс божества", "БОЖЕСТВЕННОЕ", "Увеличивает длительность и радиус умения", 2, 5, "patron_awakening", 2, 0, 0xFFFFD36A),
         new Skill("divine_mastery", "Мастерство божества", "БОЖЕСТВЕННОЕ", "Усиливает эффекты способности", 3, 12, "divine_resonance", 3, 0, 0xFFFFD36A),
         new Skill("divine_transcendence", "Божественное превосходство", "БОЖЕСТВЕННОЕ", "Сокращает перезарядку способности", 4, 24, "divine_mastery", 4, 1, 0xFFFFD36A),
-        new Skill("divine_avatar", "Аватар покровителя", "БОЖЕСТВЕННОЕ", "Максимальное усиление и исцеление при активации", 6, 36, "divine_transcendence", 4, 2, 0xFFFFD36A)
+        new Skill("divine_avatar", "Аватар покровителя", "БОЖЕСТВЕННОЕ", "Максимальное усиление и исцеление при активации", 6, 36, "divine_transcendence", 4, 2, 0xFFFFD36A),
+
+        // Twelve permanent passive upgrades. Their behavior is implemented server-side.
+        new Skill("warrior_heart", "Сердце воина", "БОЙ", "Пассивно: физический урон +5%, включая Epic Fight", 1, 4, "combat_edge", 0, 0, 0xFFB65B45),
+        new Skill("predator_instinct", "Инстинкт хищника", "БОЙ", "Пассивно: +12% урона целям с 35% здоровья или меньше", 3, 12, "warrior_heart", 0, 1, 0xFFB65B45),
+        new Skill("bastion_skin", "Кожа бастиона", "ЗАЩИТА", "Пассивно: входящий урон дополнительно −5%", 1, 5, "divine_guard", 3, 2, 0xFF648C9A),
+        new Skill("last_stand", "Последний рубеж", "ЗАЩИТА", "Пассивно: при здоровье ниже 30% входящий урон −12%", 3, 18, "bastion_skin", 0, 2, 0xFF648C9A),
+        new Skill("pathfinder_stride", "Шаг следопыта", "ПУТЬ", "Пассивно: защита от падения при длительном падении", 1, 5, "swift_step", 1, 2, 0xFF70A66D),
+        new Skill("evasive_instinct", "Инстинкт уклонения", "ПУТЬ", "Пассивно: во время бега входящий урон −6%", 3, 16, "pathfinder_stride", 1, 4, 0xFF70A66D),
+        new Skill("arcane_efficiency", "Тайна экономии маны", "ARS NOUVEAU", "Пассивно: стоимость заклинаний Iron's Spells ещё −5%", 2, 6, "arcane_resonance", 3, 4, 0xFF9875C2),
+        new Skill("spell_echo", "Эхо заклинаний", "ARS NOUVEAU", "Пассивно: урон заклинаний Iron's Spells +8%", 3, 18, "arcane_efficiency", 4, 3, 0xFF9875C2),
+        new Skill("vital_surge", "Живительный поток", "ВОССТАНОВЛЕНИЕ", "Пассивно: усиленная регенерация от «Искры жизни»", 2, 8, "vital_spark", 2, 3, 0xFFB18A42),
+        new Skill("sanctuary_pulse", "Пульс святилища", "ВОССТАНОВЛЕНИЕ", "Пассивно: поглощение урона ниже 50% здоровья", 4, 20, "vital_surge", 0, 3, 0xFFB18A42),
+        new Skill("divine_bounty", "Божественная щедрость", "БОЖЕСТВЕННОЕ", "Пассивно: крупные награды благосклонности +10%", 2, 8, "divine_resonance", 1, 0, 0xFFFFD36A),
+        new Skill("celestial_reserve", "Небесный резерв", "БОЖЕСТВЕННОЕ", "Пассивно: перезарядка способности покровителя −5%", 5, 38, "divine_avatar", 2, 5, 0xFFFFD36A)
+    );
+
+    private static final Set<String> PASSIVE_NODE_IDS = Set.of(
+        "warrior_heart", "predator_instinct",
+        "bastion_skin", "last_stand",
+        "pathfinder_stride", "evasive_instinct",
+        "arcane_efficiency", "spell_echo",
+        "vital_surge", "sanctuary_pulse",
+        "divine_bounty", "celestial_reserve"
     );
 
     private static final List<String> ATTRIBUTE_IDS = List.of(
@@ -51,7 +74,7 @@ public final class DivineSkillTreeScreen extends Screen {
     );
 
     private static final int PAGE_W = 700;
-    private static final int PAGE_H = 430;
+    private static final int PAGE_H = 476;
     private static final int[] COLUMN_X = {82, 216, 350, 484, 618};
     private static final int FIRST_NODE_Y = 145;
     private static final int ROW_GAP = 48;
@@ -351,6 +374,9 @@ public final class DivineSkillTreeScreen extends Screen {
             graphics.renderTooltip(font, List.of(
                 Component.literal(hoveredSkill.name()).getVisualOrderText(),
                 Component.literal(hoveredSkill.detail()).getVisualOrderText(),
+                Component.literal(PASSIVE_NODE_IDS.contains(hoveredSkill.id())
+                    ? "ТИП: ПАССИВНЫЙ НАВЫК — работает автоматически после открытия"
+                    : "ТИП: ОСНОВНОЙ УЗЕЛ / УСИЛЕНИЕ").getVisualOrderText(),
                 Component.literal("Направление: " + hoveredSkill.branch()).getVisualOrderText(),
                 Component.literal("Цена: " + hoveredSkill.cost() + " очков").getVisualOrderText(),
                 Component.literal("Требуемый уровень пути: " + hoveredSkill.level()).getVisualOrderText(),
@@ -493,9 +519,9 @@ public final class DivineSkillTreeScreen extends Screen {
     }
 
     private void drawBranchPanels(GuiGraphics graphics, int left, int top) {
-        graphics.fill(left + 20, top + 91, left + 226, top + 366, 0x101A354B);
-        graphics.fill(left + 228, top + 91, left + 470, top + 366, 0x0F80652F);
-        graphics.fill(left + 472, top + 91, left + PAGE_W - 20, top + 366, 0x101D493B);
+        graphics.fill(left + 20, top + 91, left + 226, top + 423, 0x101A354B);
+        graphics.fill(left + 228, top + 91, left + 470, top + 423, 0x0F80652F);
+        graphics.fill(left + 472, top + 91, left + PAGE_W - 20, top + 423, 0x101D493B);
         graphics.drawString(font, "БОЕВОЙ ПУТЬ", left + 32, top + 96, 0xFF9B7662);
         graphics.drawCenteredString(font, "БОЖЕСТВЕННОЕ ПРОБУЖДЕНИЕ",
             left + PAGE_W / 2, top + 96, 0xFFCDAA65);
@@ -668,6 +694,11 @@ public final class DivineSkillTreeScreen extends Screen {
         int glyphColor = patronRoot ? 0xFFFFF8E2
             : unlocked ? 0xFFFFF8D8 : available ? 0xFFFFF3D0 : 0xFFB6A88D;
         graphics.drawCenteredString(font, glyph, x, y - 4, glyphColor);
+        if (PASSIVE_NODE_IDS.contains(skill.id())) {
+            graphics.fill(x + 11, y - 16, x + 20, y - 7, unlocked ? 0xFF9B773E : 0xFF625C57);
+            graphics.drawCenteredString(font, "П", x + 15, y - 15,
+                unlocked ? 0xFFFFF1C8 : 0xFFCAC3B5);
+        }
         if (patronRoot && unlocked) {
             graphics.fill(x + 11, y + 7, x + 15, y + 11, 0xFFFFF2B1);
             graphics.drawString(font, "✓", x + 10, y + 3, 0xFF503619, false);
@@ -869,8 +900,8 @@ public final class DivineSkillTreeScreen extends Screen {
         String summary = !serverStateLoaded ? "ПОЛУЧАЕМ ДАННЫЕ ПРОГРЕССА…"
             : (trainingTab
                 ? "ЗАПАС XP " + trainingXpBank + "  •  БЕСПЛАТНЫЕ СБРОСЫ " + freeSkillRefunds
-                : "ОТКРЫТО " + unlockedNodes.size() + "/14  •  ОЧКИ " + playerPoints
-                    + "  •  СБРОСЫ " + freeSkillRefunds);
+                : "ОТКРЫТО " + unlockedNodes.size() + "/" + SKILLS.size()
+                    + "  •  ОЧКИ " + playerPoints + "  •  СБРОСЫ " + freeSkillRefunds);
         graphics.drawCenteredString(font, font.plainSubstrByWidth(summary, PAGE_W - 36),
             width / 2, top + PAGE_H - 39, 0xFFB7A58A);
 
