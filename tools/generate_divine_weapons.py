@@ -11,6 +11,7 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "src/main/java/com/worldsbeyond/core/DivineWeaponCatalog.java"
 OUT = ROOT / "build/generated/divine-weapons"
+EPICFIED_OUT = ROOT / "build/generated/epicfied-compat"
 
 # Keep this parser intentionally narrow: Java catalog is the single source of truth.
 pattern = re.compile(
@@ -98,6 +99,64 @@ ARCHETYPES = {
         "combos": ["epicfight:biped/combat/axe_auto1", "epicfight:biped/combat/axe_auto2",
                    "epicfight:biped/combat/axe_dash", "epicfight:biped/combat/axe_airslash"],
     },
+}
+
+
+# Optional SimplySwords Epicfied Core animation profile.
+# IDs were verified against SEpicfied-Core-1.5.jar (Forge 1.20.1).
+# This profile is packaged as a separate opt-in datapack so the base mod
+# never references animation assets when the library is not installed.
+EPICFIED_COMBOS = {
+    "SWORD": [
+        "reimportrob:biped/asanginxst_old_sword_auto1",
+        "reimportrob:biped/asanginxst_old_sword_auto2",
+        "reimportrob:biped/asanginxst_sword_airslash",
+    ],
+    "GREATSWORD": [
+        "reimportrob:biped/asanginxst_greatsword_auto1",
+        "reimportrob:biped/asanginxst_greatsword_twohand_auto_2",
+        "reimportrob:biped/asanginxst_greatsword_dash",
+        "reimportrob:biped/asanginxst_greatsword_airslash",
+    ],
+    "LONGSWORD": [
+        "reimportrob:biped/asanginxst_greatsword_auto1",
+        "reimportrob:biped/asanginxst_greatsword_twohand_auto_2",
+        "reimportrob:biped/asanginxst_longsword_airslash",
+    ],
+    "UCHIGATANA": [
+        "reimportrob:biped/cdmoveset_uchigatana_heavy1",
+        "reimportrob:biped/cdmoveset_uchigatana_heavy2",
+        "reimportrob:biped/cdmoveset_uchigatana_dash",
+        "reimportrob:biped/asanginxst_katana_airslash",
+    ],
+    "TACHI": [
+        "reimportrob:biped/cdmoveset_uchigatana_heavy1",
+        "reimportrob:biped/cdmoveset_uchigatana_heavy2",
+        "reimportrob:biped/asanginxst_tachi_dash",
+        "reimportrob:biped/asanginxst_katana_airslash",
+    ],
+    "SPEAR": [
+        "reimportrob:biped/asanginxst_heartpiercer",
+        "reimportrob:biped/reascer_old_ruine_counterattack",
+        "reimportrob:biped/asanginxst_spear_twohand_airslash",
+    ],
+    "STAFF": [
+        "reimportrob:biped/reascer_old_staff_auto_1",
+        "reimportrob:biped/reascer_old_staff_auto_2",
+        "reimportrob:biped/reascer_old_staff_auto_3",
+    ],
+    "DAGGER": [
+        "reimportrob:biped/asanginxst_dagger_auto1",
+        "reimportrob:biped/asanginxst_dagger_auto2",
+        "reimportrob:biped/asanginxst_dagger_auto3",
+        "reimportrob:biped/asanginxst_dagger_airslash",
+    ],
+    "AXE": [
+        "reimportrob:biped/asanginxst_axe_auto1",
+        "reimportrob:biped/asanginxst_axe_auto2",
+        "reimportrob:biped/asanginxst_axe_dash",
+        "reimportrob:biped/asanginxst_axe_airslash",
+    ],
 }
 
 def write_png(path: Path, rgba_rows):
@@ -295,6 +354,43 @@ def main():
     compat_file.parent.mkdir(parents=True, exist_ok=True)
     compat_file.write_text(json.dumps(compat_doc, indent=2) + "\n", encoding="utf-8")
 
+    # Optional override pack: only the type definitions are replaced. Weapon
+    # identity, stats, item IDs, and CompatLink mappings remain in the base mod.
+    # No Core assets or innate-skill JSON are copied into this output.
+    EPICFIED_OUT.mkdir(parents=True, exist_ok=True)
+    (EPICFIED_OUT / "pack.mcmeta").write_text(json.dumps({
+        "pack": {
+            "pack_format": 15,
+            "description": "Worlds Beyond: optional SimplySwords Epicfied Core animation profile (Forge 1.20.1)"
+        }
+    }, indent=2) + "\n", encoding="utf-8")
+    (EPICFIED_OUT / "README.txt").write_text(
+        "Worlds Beyond - SimplySwords Epicfied Core animation profile\n"
+        "Minecraft 1.20.1 / Forge\n\n"
+        "Requirements: Worlds Beyond, Epic Fight 20.14.17+, and SimplySwords Epicfied Core 1.5.\n"
+        "Install this ZIP as a datapack in the target world's datapacks folder, then run /reload.\n"
+        "This pack only overrides Epic Fight weapon-type combo animation IDs. It does not\n"
+        "copy or redistribute third-party animation assets and does not add innate skills.\n"
+        "Scythes keep the neutral Epic Fight baseline because this Core release contains no\n"
+        "dedicated scythe attack chain. Bows and tridents keep Epic Fight native presets.\n",
+        encoding="utf-8"
+    )
+    for archetype, combos in EPICFIED_COMBOS.items():
+        spec = ARCHETYPES[archetype]
+        number, size, center = spec["collider"]
+        type_json = {
+            "category": spec["category"],
+            "collider": {"number": number, "size": list(size), "center": list(center)},
+            "usable_in_offhand": spec["style"] == "one_hand",
+            "can_lead_from_offhand": False,
+            "styles": {"default": spec["style"], "cases": []},
+            "combos": {spec["style"]: combos}
+        }
+        type_file = EPICFIED_OUT / "data/worldsbeyond/capabilities/weapons/types" / f"{spec['type'].split(':', 1)[-1]}.json"
+        type_file.parent.mkdir(parents=True, exist_ok=True)
+        type_file.write_text(json.dumps(type_json, indent=2) + "\n", encoding="utf-8")
+
+    print(f"Generated optional Epicfied datapack overrides for {len(EPICFIED_COMBOS)} archetypes.")
     print(f"Generated {len(weapons)} divine weapons, {len(archetypes_used)} neutral Epic Fight weapon types, "
           f"{len(compat_weapons)} CompatLink mappings.")
 if __name__ == "__main__":
