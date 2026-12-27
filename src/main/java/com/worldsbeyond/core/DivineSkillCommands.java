@@ -29,7 +29,7 @@ public final class DivineSkillCommands {
                         DivineProgress.setMaxProgress(player);
                         WorldsBeyondNetwork.syncDivineSkillTree(player);
                         context.getSource().sendSuccess(() -> Component.literal(
-                            "Божественный путь установлен на уровень 40: характеристики 99, очки навыков 10000."),
+                            "Божественный путь установлен на уровень 129: характеристики 99, выдан полный бюджет 250 очков прокачки."),
                             false);
                         return 1;
                     }))
@@ -53,15 +53,15 @@ public final class DivineSkillCommands {
                         if (!DivineProgress.trainAttribute(player, attribute)) {
                             String reason = current >= DivineProgress.MAX_ATTRIBUTE
                                 ? "Характеристика уже достигла максимума 99."
-                                : "Не хватает опыта для тренировки. Нужно " + cost
-                                    + " XP, в запасе " + DivineProgress.getTrainingXP(player) + " XP.";
+                                : "Не хватает очков прокачки. Нужно " + cost
+                                    + ", доступно " + DivineProgress.getPoints(player) + ".";
                             context.getSource().sendFailure(Component.literal(reason));
                             WorldsBeyondNetwork.syncDivineSkillTree(player);
                             return 0;
                         }
                         context.getSource().sendSuccess(() -> Component.literal(
                             attribute.displayName() + " повышена до " + (current + 1)
-                                + ". Потрачено " + cost + " XP. Уровень пути: "
+                                + ". Потрачено " + cost + " очков прокачки. Уровень пути: "
                                 + DivineProgress.getPathLevel(player) + "/"
                                 + DivineProgress.MAX_LEVEL + ", очки навыков: "
                                 + DivineProgress.getPoints(player) + "."),
@@ -81,7 +81,9 @@ public final class DivineSkillCommands {
                             + DivineProgress.getTrainingXP(player) + " XP в запасе, "
                             + DivineProgress.getPathProgressXP(player) + "/"
                             + DivineProgress.getXPForNextPathLevel(player) + " XP до уровня | очки навыков: "
-                            + DivineProgress.getPoints(player) + " | бесплатные сбросы: "
+                            + DivineProgress.getPoints(player) + "/" + DivineProgress.MAX_UPGRADE_POINTS
+                            + " (всего заработано " + DivineProgress.getPointsEarned(player)
+                            + ") | бесплатные сбросы: "
                             + DivineProgress.getSkillRefunds(player)),
                         false);
                     for (DivineProgress.Attribute attribute : DivineProgress.Attribute.values()) {
@@ -89,7 +91,7 @@ public final class DivineSkillCommands {
                             attribute.displayName() + ": "
                                 + DivineProgress.getAttributeValue(player, attribute) + "/"
                                 + DivineProgress.MAX_ATTRIBUTE + " | следующая тренировка: "
-                                + DivineProgress.getAttributeTrainingCost(player, attribute) + " XP"),
+                                + DivineProgress.getAttributeTrainingCost(player, attribute) + " очков прокачки"),
                             false);
                     }
                     return 1;
@@ -144,7 +146,8 @@ public final class DivineSkillCommands {
                         String id = StringArgumentType.getString(context, "node");
                         if (DivineSkillTree.unlock(player, id)) {
                             context.getSource().sendSuccess(() -> Component.literal(
-                                "Навык открыт: " + id + ". Осталось очков: " + DivineProgress.getPoints(player)), false);
+                                "Улучшение открыто: " + id + ". Осталось очков: " + DivineProgress.getPoints(player)
+                                    + "/" + DivineProgress.MAX_UPGRADE_POINTS), false);
                             WorldsBeyondNetwork.syncDivineSkillTree(player);
                             return 1;
                         }
@@ -164,6 +167,8 @@ public final class DivineSkillCommands {
                     context.getSource().sendSuccess(() -> Component.literal(
                         "Древо сброшено. Возвращено очков: " + restored
                             + ". Доступно очков: " + DivineProgress.getPoints(player)
+                            + ". Очки прокачки: " + DivineProgress.getPoints(player) + "/"
+                            + DivineProgress.MAX_UPGRADE_POINTS
                             + ". Бесплатных сбросов осталось: " + DivineProgress.getSkillRefunds(player) + "."),
                         false);
                     WorldsBeyondNetwork.syncDivineSkillTree(player);
