@@ -98,7 +98,7 @@ public final class DivineSkillCommands {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     if (DivineProgress.refundAttributes(player)) {
                         context.getSource().sendSuccess(() -> Component.literal(
-                            "Характеристики сброшены. Весь вложенный опыт возвращён в запас; уровень пути стал 1. Потрачено 500 золотых монет. Очки навыков и открытые узлы сохранены."),
+                            "Путь перераспределён: вложенный опыт возвращён в запас, уровень стал 1, очки навыков и узлы сброшены, артефакт снова не пробуждён. Потрачено 500 золотых монет."),
                             false);
                         WorldsBeyondNetwork.syncDivineSkillTree(player);
                         return 1;
