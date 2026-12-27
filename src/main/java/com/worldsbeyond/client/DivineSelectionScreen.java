@@ -1,6 +1,7 @@
 package com.worldsbeyond.client;
 
 import com.worldsbeyond.core.DivineCatalog;
+import com.worldsbeyond.core.DivineAbilityCatalog;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
 import com.worldsbeyond.core.WorldsBeyondItems;
 import net.minecraft.client.Minecraft;
@@ -45,6 +46,7 @@ public final class DivineSelectionScreen extends Screen {
     private Button focusFilterButton;
     private Button favoritesFilterButton;
     private Button favoriteToggleButton;
+    private Button abilityInfoButton;
     private DivineCatalog.Focus selectedFocusFilter;
     private boolean showFavoritesOnly;
     private int visibleDeityPageSize = PAGE_SIZE;
@@ -68,6 +70,7 @@ public final class DivineSelectionScreen extends Screen {
         focusFilterButton = null;
         favoritesFilterButton = null;
         favoriteToggleButton = null;
+        abilityInfoButton = null;
         compact = width < 720 || height < 360;
         int panelW = Math.min(710, width - 16);
         int panelH = Math.min(290, height - 16);
@@ -140,6 +143,7 @@ public final class DivineSelectionScreen extends Screen {
             Math.max(40, panelW - 76), 16, 17);
         addDeityPageControls(left + 10, pageControlY, panelW - 20);
         addFavoriteToggleButton(left + panelW - 38, top + 101, 28, 18);
+        addAbilityInfoButton(left + panelW - 70, top + 101, 28, 18);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
@@ -153,7 +157,7 @@ public final class DivineSelectionScreen extends Screen {
         searchBox = new EditBox(font, x, y, width, height,
             Component.literal("Поиск божества"));
         searchBox.setMaxLength(40);
-        searchBox.setHint(Component.literal("Имя, пантеон или благословение"));
+        searchBox.setHint(Component.literal("Имя, пантеон или способность"));
         searchBox.setValue(deitySearch);
         searchBox.setResponder(value -> {
             deitySearch = value;
@@ -206,6 +210,17 @@ public final class DivineSelectionScreen extends Screen {
             .bounds(x, y, width, height).build();
         addRenderableWidget(favoriteToggleButton);
     }
+
+    private void addAbilityInfoButton(int x, int y, int width, int height) {
+        abilityInfoButton = Button.builder(Component.literal("ⓘ"), button ->
+            Minecraft.getInstance().setScreen(new DivineAbilityInfoScreen(this, selectedDeity)))
+            .bounds(x, y, width, height)
+            .tooltip(net.minecraft.client.gui.components.Tooltip.create(
+                Component.literal("Посмотреть активную способность этого бога")))
+            .build();
+        addRenderableWidget(abilityInfoButton);
+    }
+
 
     private boolean isFavorite(DivineCatalog.Deity deity) {
         return FAVORITE_DEITIES.contains(deity.id());
@@ -294,8 +309,12 @@ public final class DivineSelectionScreen extends Screen {
             .filter(deity -> selectedFocusFilter == null || deity.focus() == selectedFocusFilter)
             .filter(deity -> {
                 if (query.isEmpty()) return true;
+                DivineAbilityCatalog.Ability ability =
+                    DivineAbilityCatalog.byDeityId(deity.id());
+                String abilityText = ability == null ? "" : ability.name() + " " + ability.description();
                 String searchable = deity.name() + " " + deity.id().replace('_', ' ')
-                    + " " + deity.blessingSummary() + " " + pantheonName(deity.pantheon());
+                    + " " + deity.blessingSummary() + " " + abilityText
+                    + " " + pantheonName(deity.pantheon());
                 return searchable.toLowerCase(java.util.Locale.ROOT).contains(query);
             }).toList();
     }
@@ -449,10 +468,21 @@ public final class DivineSelectionScreen extends Screen {
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 580, top + 108, theme.accent());
         g.drawString(font, "Специализация: " + focusName(selectedDeity.focus()),
             left + 535, top + 124, theme.accent());
-        g.drawString(font, "Благословение", left + 535, top + 141, theme.accent());
-        drawWrapped(g, selectedDeity.blessingSummary(), left + 535, top + 154, 145, theme.text());
-        g.drawString(font, "Божественный путь", left + 535, top + 204, theme.accent());
-        drawWrapped(g, theme.pathDescription(), left + 535, top + 217, 145, theme.text());
+        g.drawString(font, "БЛАГОСЛОВЕНИЕ", left + 535, top + 141, theme.accent());
+        drawWrappedLimited(g, selectedDeity.blessingSummary(),
+            left + 535, top + 153, 145, 2, theme.text());
+        DivineAbilityCatalog.Ability ability =
+            DivineAbilityCatalog.byDeityId(selectedDeity.id());
+        if (ability != null) {
+            g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", left + 535, top + 178, theme.accent());
+            drawWrappedLimited(g, ability.name(), left + 535, top + 190, 145, 2, theme.title());
+            drawWrappedLimited(g, ability.description(), left + 535, top + 212, 145, 3, theme.text());
+            String target = ability.hostileEffect() == null ? "Только на себя"
+                : "Радиус: " + String.format(java.util.Locale.ROOT, "%.1f", ability.radius()) + " бл.";
+            g.drawString(font, target + " • " + (ability.cooldownTicks() / 20) + " сек.",
+                left + 535, top + 247, theme.accent());
+        }
+
     }
 
     private void renderCompactDetails(GuiGraphics g, int left, int top, int panelW, int panelH, int mouseX, int mouseY) {
@@ -668,6 +698,30 @@ public final class DivineSelectionScreen extends Screen {
         }
         if (line.length() > 0) g.drawString(font, line.toString(), x, y, color);
     }
+
+    private int drawWrappedLimited(GuiGraphics g, String value, int x, int y,
+                                   int maxWidth, int maxLines, int color) {
+        StringBuilder line = new StringBuilder();
+        int lines = 0;
+        String[] words = value.split(" ");
+        for (int i = 0; i < words.length; i++) {
+            String candidate = line.length() == 0 ? words[i] : line + " " + words[i];
+            if (font.width(candidate) > maxWidth && line.length() > 0) {
+                g.drawString(font, line.toString(), x, y + lines * 10, color);
+                lines++;
+                line = new StringBuilder(words[i]);
+                if (lines >= maxLines) return lines;
+            } else {
+                line = new StringBuilder(candidate);
+            }
+        }
+        if (line.length() > 0 && lines < maxLines) {
+            g.drawString(font, line.toString(), x, y + lines * 10, color);
+            lines++;
+        }
+        return lines;
+    }
+
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
