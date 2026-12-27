@@ -1,0 +1,150 @@
+package com.worldsbeyond.core;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Server-authoritative ownership, rank progression and recovery for patron artifacts. */
+@Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
+public final class DivineArtifactSystem {
+    public static final String ITEM_TIER_KEY = "WorldsBeyondArtifactTier";
+    private static final String ROOT_KEY = "WorldsBeyondDivineArtifacts";
+    private static final String GRANTED_TIER_KEY = "GrantedTier";
+    private static final int FIRST_REWARD_LEVEL = 5;
+    private static final int LEVELS_PER_TIER = 5;
+    private static final int MAX_TIER = 8;
+
+    private DivineArtifactSystem() {}
+
+    /** Rank 0 before level 5, then one rank at each five-level milestone through level 40. */
+    public static int tierForLevel(int level) {
+        if (level < FIRST_REWARD_LEVEL) return 0;
+        return Math.min(MAX_TIER, level / LEVELS_PER_TIER);
+    }
+
+    private static net.minecraft.nbt.CompoundTag data(ServerPlayer player) {
+        net.minecraft.nbt.CompoundTag root = player.getPersistentData();
+        if (!root.contains(ROOT_KEY, net.minecraft.nbt.CompoundTag.TAG_COMPOUND)) {
+            root.put(ROOT_KEY, new net.minecraft.nbt.CompoundTag());
+        }
+        return root.getCompound(ROOT_KEY);
+    }
+
+    public static int getGrantedTier(ServerPlayer player) {
+        return Math.max(0, Math.min(MAX_TIER, data(player).getInt(GRANTED_TIER_KEY)));
+    }
+
+    public static int getItemTier(ItemStack stack) {
+        if (stack.isEmpty() || !stack.hasTag()) return 0;
+        return Math.max(0, Math.min(MAX_TIER, stack.getTag().getInt(ITEM_TIER_KEY)));
+    }
+
+    /** Called after a path level changes, on login, or after a patron is selected. */
+    public static int updateForProgress(ServerPlayer player) {
+        if (!DivineProgress.hasPatron(player)) return 0;
+        int reached = tierForLevel(DivineProgress.getPathLevel(player));
+        if (reached <= 0) return 0;
+
+        int previous = getGrantedTier(player);
+        if (reached <= previous) {
+            updateOwnedStacks(player, WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player)), previous);
+            return 0;
+        }
+
+        data(player).putInt(GRANTED_TIER_KEY, reached);
+        Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+        if (relic != null) grantOrUpgrade(player, relic, reached);
+
+        DivineArtifactCatalog.Artifact artifact =
+            DivineArtifactCatalog.byDeityId(DivineProgress.getPatron(player));
+        String name = artifact == null ? "реликвия покровителя" : artifact.name();
+        player.sendSystemMessage(Component.literal("Божественный артефакт пробуждён: "
+            + name + ". Ранг " + reached + "/" + MAX_TIER + "."));
+        if (reached == MAX_TIER) {
+            player.sendSystemMessage(Component.literal(
+                "Артефакт достиг истинной формы. Его сила полностью раскрыта."));
+        }
+        return reached - previous;
+    }
+
+    private static void grantOrUpgrade(ServerPlayer player, Item relic, int tier) {
+        boolean found = updateOwnedStacks(player, relic, tier);
+        if (found) return;
+
+        ItemStack stack = new ItemStack(relic);
+        stack.getOrCreateTag().putInt(ITEM_TIER_KEY, tier);
+        if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
+    }
+
+    private static boolean updateOwnedStacks(ServerPlayer player, Item relic, int tier) {
+        boolean found = false;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (stack.is(relic)) {
+                stack.getOrCreateTag().putInt(ITEM_TIER_KEY, tier);
+                found = true;
+            }
+        }
+        return found;
+    }
+
+    /** Ensures a held relic reflects the server-owned rank, never a client-supplied rank. */
+    public static int synchronizeHeldStack(ServerPlayer player, ItemStack stack) {
+        if (!DivineProgress.hasPatron(player)) return 0;
+        DivineArtifactCatalog.Artifact artifact =
+            DivineArtifactCatalog.byRelicItemId(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(stack.getItem()).getPath());
+        if (artifact == null || !artifact.deityId().equals(DivineProgress.getPatron(player))) return 0;
+        int tier = getGrantedTier(player);
+        if (tier > 0) stack.getOrCreateTag().putInt(ITEM_TIER_KEY, tier);
+        return tier;
+    }
+
+    public static boolean hasArtifactInInventory(ServerPlayer player) {
+        if (!DivineProgress.hasPatron(player)) return false;
+        Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+        if (relic == null) return false;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (player.getInventory().getItem(slot).is(relic)) return true;
+        }
+        return false;
+    }
+
+    /** Manual recovery for a discarded or otherwise lost artifact; never duplicates an inventory copy. */
+    public static boolean claim(ServerPlayer player) {
+        updateForProgress(player);
+        int tier = getGrantedTier(player);
+        if (tier <= 0 || !DivineProgress.hasPatron(player)) return false;
+        Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+        if (relic == null) return false;
+        grantOrUpgrade(player, relic, tier);
+        return true;
+    }
+
+    @SubscribeEvent
+    public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            updateForProgress(player);
+            if (getGrantedTier(player) > 0 && !hasArtifactInInventory(player)) {
+                Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+                if (relic != null) grantOrUpgrade(player, relic, getGrantedTier(player));
+            }
+        }
+    }
+
+    /** The bound artifact is restored from saved player progression after death, not dropped as loot. */
+    @SubscribeEvent
+    public static void onPlayerDrops(LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !DivineProgress.hasPatron(player)) return;
+        Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+        if (relic == null) return;
+        event.getDrops().removeIf(drop -> drop.getItem().is(relic));
+    }
+}

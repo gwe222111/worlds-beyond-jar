@@ -104,6 +104,7 @@ public final class DivineProgress {
         if (hasPatron(player) || DivineCatalog.byId(deityId) == null) return false;
         data(player).putString(PATRON_KEY, deityId);
         ensureTrainingData(player);
+        DivineArtifactSystem.updateForProgress(player);
         return true;
     }
 
@@ -256,6 +257,7 @@ public final class DivineProgress {
         }
         tag.putInt(LEVEL_KEY, currentLevel);
         tag.putInt(LEVEL_XP_KEY, currentLevel >= MAX_LEVEL ? 0 : progress);
+        DivineArtifactSystem.updateForProgress(player);
         return true;
     }
 
@@ -326,6 +328,7 @@ public final class DivineProgress {
         CompoundTag attributes = new CompoundTag();
         for (Attribute attribute : Attribute.values()) attributes.putInt(attribute.id(), MAX_ATTRIBUTE);
         tag.put(ATTRIBUTES_KEY, attributes);
+        DivineArtifactSystem.updateForProgress(player);
     }
 
     public static int getPoints(ServerPlayer player) {

@@ -109,20 +109,27 @@ public final class DivineSkillIntegrations {
      * duration, power, area and cooldown without changing talent-book ranks.
      */
     public static boolean invokePatronAbility(ServerPlayer player) {
-        if (!DivineProgress.hasPatron(player) || !DivineSkillTree.hasActivePatronAbility(player)) return false;
+        return invokePatronAbility(player, DivineArtifactSystem.getGrantedTier(player));
+    }
+
+    public static boolean invokePatronAbility(ServerPlayer player, int artifactTier) {
+        if (!DivineProgress.hasPatron(player) || !DivineSkillTree.hasActivePatronAbility(player)
+            || artifactTier <= 0) return false;
         DivineAbilityCatalog.Ability ability =
             DivineAbilityCatalog.byDeityId(DivineProgress.getPatron(player));
         if (ability == null) return false;
 
         long now = player.level().getGameTime();
-        int rank = DivineSkillTree.abilityRank(player);
-        int cooldown = Math.max(600, ability.cooldownTicks() - rank * 120);
+        int skillRank = DivineSkillTree.abilityRank(player);
+        int rank = Math.min(12, artifactTier + skillRank);
+        int cooldown = Math.max(300,
+            ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
         long nextUse = player.getPersistentData().getLong(COOLDOWN_KEY);
         if (now < nextUse) return false;
 
         player.getPersistentData().putLong(COOLDOWN_KEY, now + cooldown);
-        int durationBonus = rank * 40;
-        int amplifierBonus = rank / 2;
+        int durationBonus = artifactTier * 45 + skillRank * 40;
+        int amplifierBonus = Math.min(3, (artifactTier - 1) / 3 + skillRank / 2);
         for (DivineAbilityCatalog.EffectSpec effect : ability.selfEffects()) {
             player.addEffect(new MobEffectInstance(effect.effect(),
                 effect.durationTicks() + durationBonus,
@@ -130,7 +137,7 @@ public final class DivineSkillIntegrations {
         }
 
         if (ability.hostileEffect() != null) {
-            double radius = ability.radius() + rank * 0.75D;
+            double radius = ability.radius() + artifactTier * 0.6D + skillRank * 0.75D;
             double radiusSqr = radius * radius;
             List<Monster> targets = player.level().getEntitiesOfClass(Monster.class,
                 player.getBoundingBox().inflate(radius),
@@ -142,6 +149,7 @@ public final class DivineSkillIntegrations {
             }
         }
 
+        player.heal(artifactTier * 0.5F);
         if (DivineSkillTree.hasNode(player, "divine_avatar")) {
             player.heal(4.0F);
         }

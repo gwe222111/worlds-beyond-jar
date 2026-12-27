@@ -11,8 +11,12 @@ public final class DivineLoginEvents {
 
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && !DivineProgress.hasPatron(player)) {
-            WorldsBeyondNetwork.openDeitySelection(player);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            if (!DivineProgress.hasPatron(player)) {
+                WorldsBeyondNetwork.openDeitySelection(player);
+            } else {
+                DivineArtifactSystem.updateForProgress(player);
+            }
         }
     }
 }
