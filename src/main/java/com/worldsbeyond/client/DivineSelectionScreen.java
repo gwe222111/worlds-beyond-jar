@@ -686,25 +686,28 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(cardX, cardBottom - 2, cardRight, cardBottom, theme.border());
         g.fill(cardX, cardTop, cardX + 2, cardBottom, theme.accent());
         g.fill(cardRight - 2, cardTop, cardRight, cardBottom, theme.border());
-        g.drawString(font, "ВЫБРАННЫЙ ПОКРОВИТЕЛЬ", cardX + 9, cardTop + 8, theme.accent());
+        g.drawString(font, font.plainSubstrByWidth("ВЫБРАННЫЙ ПОКРОВИТЕЛЬ", cardWidth - 18),
+            cardX + 9, cardTop + 8, theme.accent());
 
         int artWidth = cardWidth >= 220 && cardHeight >= 112 ? 102 : 0;
         int textWidth = Math.max(64, cardWidth - 18 - artWidth);
         String selectedName = (isFavorite(selectedDeity) ? "★ " : "") + selectedDeity.name();
         g.drawString(font, font.plainSubstrByWidth(selectedName, textWidth),
             cardX + 9, cardTop + 21, theme.title());
-        g.drawString(font, "НАПРАВЛЕНИЕ: " + focusShortName(selectedDeity.focus()),
+        g.drawString(font, font.plainSubstrByWidth(
+                "НАПРАВЛЕНИЕ: " + focusShortName(selectedDeity.focus()), textWidth),
             cardX + 9, cardTop + 34, theme.accent());
 
         DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(selectedDeity.id());
         if (cardHeight >= 62) {
-            g.drawString(font, "БЛАГОСЛОВЕНИЕ", cardX + 9, cardTop + 47, theme.accent());
+            g.drawString(font, font.plainSubstrByWidth("БЛАГОСЛОВЕНИЕ", textWidth),
+                cardX + 9, cardTop + 47, theme.accent());
             drawWrappedLimited(g, selectedDeity.blessingSummary(),
                 cardX + 9, cardTop + 58, textWidth, 1, theme.text());
         }
 
         if (ability != null && cardHeight >= 83) {
-            g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ",
+            g.drawString(font, font.plainSubstrByWidth("АКТИВНАЯ СПОСОБНОСТЬ", textWidth),
                 cardX + 9, cardTop + 73, theme.accent());
             g.drawString(font, font.plainSubstrByWidth(ability.name(), textWidth),
                 cardX + 9, cardTop + 85, theme.title());
@@ -712,7 +715,7 @@ public final class DivineSelectionScreen extends Screen {
             drawWrappedLimited(g, ability.description(), cardX + 9,
                 cardTop + 97, textWidth, descriptionLines, theme.text());
         } else if (ability == null && cardHeight >= 83) {
-            g.drawString(font, "СПОСОБНОСТЬ НЕ НАЗНАЧЕНА",
+            g.drawString(font, font.plainSubstrByWidth("СПОСОБНОСТЬ НЕ НАЗНАЧЕНА", textWidth),
                 cardX + 9, cardTop + 76, theme.text());
         }
 
