@@ -33,8 +33,8 @@ public final class DivineSkillTreeScreen extends Screen {
     private static final int PAGE_W = 520;
     private static final int PAGE_H = 350;
     private static final int[] COLUMN_X = {88, 260, 432};
-    private static final int FIRST_NODE_Y = 96;
-    private static final int ROW_GAP = 46;
+    private static final int FIRST_NODE_Y = 116;
+    private static final int ROW_GAP = 40;
     private static final int[] GEM_OUTER = {10, 17, 23, 27, 30, 27, 23, 17, 10};
     private static final int[] GEM_INNER = {6, 12, 17, 21, 23, 21, 17, 12, 6};
 
