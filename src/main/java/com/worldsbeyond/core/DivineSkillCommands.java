@@ -106,7 +106,7 @@ public final class DivineSkillCommands {
                         return 1;
                     }
                     context.getSource().sendFailure(Component.literal(
-                        "Сброс невозможен: нужны вложенные характеристики и 500 золотых монет."));
+                        "Сброс невозможен: нужен уже развитый Божественный путь и 500 золотых монет."));
                     return 0;
                 })))
             .then(Commands.literal("skills")
