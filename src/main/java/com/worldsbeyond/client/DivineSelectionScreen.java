@@ -126,8 +126,13 @@ public final class DivineSelectionScreen extends Screen {
             int by = y + (slot / 2) * 17;
             DivineCatalog.Pantheon p = pantheons[index];
             String label = (p == selectedPantheon ? "✦ " : "") + pantheonName(p);
-            addRenderableWidget(Button.builder(Component.literal(label),
-                b -> selectPantheon(p)).bounds(x, by, colW, 16).build());
+            Button pantheonButton = Button.builder(Component.literal(label),
+                b -> selectPantheon(p)).bounds(x, by, colW, 16)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                    pantheonName(p) + " • " + DivineCatalog.byPantheon(p).size() + " божеств")))
+                .build();
+            pantheonButtons.add(pantheonButton);
+            addRenderableWidget(pantheonButton);
         }
 
         int deityY = top + 120;
@@ -333,8 +338,17 @@ public final class DivineSelectionScreen extends Screen {
                 DivineCatalog.Deity deity = entries.get(index);
                 String marker = deity.id().equals(selectedDeity.id()) ? "▶ " : "";
                 String star = FAVORITE_DEITIES.contains(deity.id()) ? "★ " : "";
-                button.setMessage(Component.literal(marker + star + deity.name() + " · "
-                    + focusShortName(deity.focus())));
+                button.setMessage(Component.literal(focusGlyph(deity.focus()) + " " + marker
+                    + star + deity.name() + " · " + focusShortName(deity.focus())));
+                DivineAbilityCatalog.Ability tooltipAbility =
+                    DivineAbilityCatalog.byDeityId(deity.id());
+                String tooltipText = pantheonName(deity.pantheon()) + " • "
+                    + focusName(deity.focus()) + " • " + deity.blessingSummary();
+                if (tooltipAbility != null) {
+                    tooltipText += " • " + tooltipAbility.name() + ": " + tooltipAbility.description();
+                }
+                button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
+                    Component.literal(tooltipText)));
                 button.visible = true;
                 button.active = true;
             } else {
@@ -395,6 +409,18 @@ public final class DivineSelectionScreen extends Screen {
         init();
     }
 
+    private static String focusGlyph(DivineCatalog.Focus focus) {
+        return switch (focus) {
+            case COMBAT -> "⚔";
+            case MAGIC -> "✧";
+            case DEFENSE -> "◇";
+            case RECOVERY -> "♥";
+            case EXPLORATION -> "⌖";
+            case ELEMENTAL -> "♨";
+            case BALANCED -> "◈";
+        };
+    }
+
     private static String focusShortName(DivineCatalog.Focus focus) {
         return switch (focus) {
             case COMBAT -> "БОЙ";
@@ -452,7 +478,10 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(left + 3, top + 3, left + panelW - 3, top + 5, theme.accent());
         g.fill(left + 3, top + panelH - 5, left + panelW - 3, top + panelH - 3, theme.accent());
         g.drawCenteredString(font, "ВЫБОР БОЖЕСТВЕННОГО ПОКРОВИТЕЛЯ", width / 2, top + 10, theme.title());
-        g.drawCenteredString(font, pantheonName(selectedPantheon) + " • " + theme.subtitle(),
+        int deityIndex = DivineCatalog.all().indexOf(selectedDeity) + 1;
+        String roster = "ПОКРОВИТЕЛЬ " + deityIndex + "/"
+            + DivineCatalog.all().size() + " • " + pantheonName(selectedPantheon);
+        g.drawCenteredString(font, compact ? roster : roster + " • " + theme.subtitle(),
             width / 2, top + 25, theme.text());
 
         if (!compact) renderWideDetails(g, left, top, panelW, mouseX, mouseY);
@@ -463,11 +492,10 @@ public final class DivineSelectionScreen extends Screen {
 
     /** Draw crisp pantheon-colored rails over the selected vanilla buttons. */
     private void renderSelectionBorders(GuiGraphics g) {
-        if (!compact) {
-            int selectedPantheonSlot = selectedPantheon.ordinal() - pantheonPage * PAGE_SIZE;
-            if (selectedPantheonSlot >= 0 && selectedPantheonSlot < pantheonButtons.size()) {
-                drawSelectionBorder(g, pantheonButtons.get(selectedPantheonSlot), theme.accent());
-            }
+        int pantheonPageSize = compact ? 6 : PAGE_SIZE;
+        int selectedPantheonSlot = selectedPantheon.ordinal() - pantheonPage * pantheonPageSize;
+        if (selectedPantheonSlot >= 0 && selectedPantheonSlot < pantheonButtons.size()) {
+            drawSelectionBorder(g, pantheonButtons.get(selectedPantheonSlot), theme.accent());
         }
         List<DivineCatalog.Deity> entries = filteredDeities();
         int selectedIndex = entries.indexOf(selectedDeity);
@@ -562,14 +590,15 @@ public final class DivineSelectionScreen extends Screen {
             g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", infoX, top + 165, theme.accent());
             drawWrappedLimited(g, ability.name(), infoX, top + 177, 158, 2, theme.title());
             drawWrappedLimited(g, ability.description(), infoX, top + 199, 158, 3, theme.text());
-            String target = ability.hostileEffect() == null ? "Только на себя"
-                : "Радиус: " + String.format(java.util.Locale.ROOT, "%.1f", ability.radius()) + " бл.";
-            g.drawString(font, target + " • " + (ability.cooldownTicks() / 20) + " сек.",
-                infoX, top + 237, theme.accent());
-            int badgeY = top + 249;
-            g.fill(infoX, badgeY, infoX + 154, badgeY + 13, 0x663B3020);
-            g.drawString(font, ability.selfEffects().size() + " благословений",
-                infoX + 5, badgeY + 3, theme.title());
+            int statY = top + 235;
+            int statLeftW = 91;
+            g.fill(infoX, statY, infoX + statLeftW, statY + 16, 0x88402F1E);
+            g.fill(infoX + statLeftW + 4, statY, infoX + 154, statY + 16, 0x66313D50);
+            String target = ability.hostileEffect() == null ? "НА СЕБЕ"
+                : "РАДИУС " + String.format(java.util.Locale.ROOT, "%.1f", ability.radius());
+            g.drawCenteredString(font, target, infoX + statLeftW / 2, statY + 4, theme.title());
+            g.drawCenteredString(font, "CD " + (ability.cooldownTicks() / 20) + "с",
+                infoX + statLeftW + 4 + (154 - statLeftW - 4) / 2, statY + 4, theme.text());
         }
 
     }
@@ -581,10 +610,24 @@ public final class DivineSelectionScreen extends Screen {
         String selectedLabel = (isFavorite(selectedDeity) ? "★ " : "")
             + selectedDeity.name() + " • " + focusShortName(selectedDeity.focus());
         if (panelH < 260) {
-            g.drawString(font, "ВЫБРАНО: " + selectedLabel, left + 12, y + 61, theme.accent());
+            int cardTop = top + 105;
+            g.fill(left + 8, cardTop, left + panelW - 8, top + panelH - 34, 0x66101622);
+            g.fill(left + 8, cardTop, left + panelW - 8, cardTop + 2, theme.border());
+            g.drawString(font, "ВЫБРАННЫЙ ПОКРОВИТЕЛЬ", left + 14, cardTop + 9, theme.accent());
+            g.drawString(font, font.plainSubstrByWidth(selectedLabel, panelW - 30),
+                left + 14, cardTop + 23, theme.title());
+            DivineAbilityCatalog.Ability shortAbility =
+                DivineAbilityCatalog.byDeityId(selectedDeity.id());
+            if (shortAbility != null) {
+                g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", left + 14, cardTop + 39, theme.accent());
+                g.drawString(font, font.plainSubstrByWidth(shortAbility.name(), panelW - 30),
+                    left + 14, cardTop + 51, theme.title());
+                drawWrappedLimited(g, shortAbility.description(),
+                    left + 14, cardTop + 64, panelW - 28, 2, theme.text());
+            }
             if (visible.isEmpty()) {
                 g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Ничего не найдено",
-                    left + panelW / 2, y + 150, theme.text());
+                    left + panelW / 2, top + panelH - 44, theme.text());
             }
             return;
         }
