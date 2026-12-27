@@ -100,7 +100,7 @@ public final class DivineSkillCommands {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     if (DivineProgress.refundAttributes(player)) {
                         context.getSource().sendSuccess(() -> Component.literal(
-                            "Путь перераспределён: вложенный опыт возвращён в запас, уровень стал 1, очки навыков и узлы сброшены, артефакт снова не пробуждён. Потрачено 500 золотых монет."),
+                            "Полный сброс Божественного пути: уровень 1, выдано 1 стартовое очко из 250, характеристики и узлы сброшены, артефакт снова запечатан. История полученного XP сохранена. Потрачено 500 золотых монет."),
                             false);
                         WorldsBeyondNetwork.syncDivineSkillTree(player);
                         return 1;
@@ -120,7 +120,8 @@ public final class DivineSkillCommands {
                         DivineAbilityCatalog.byDeityId(DivineProgress.getPatron(player));
                     context.getSource().sendSuccess(() -> Component.literal(
                         "Древо покровителя — уровень пути " + DivineProgress.getPathLevel(player)
-                            + ", очки навыков: " + DivineProgress.getPoints(player)
+                            + ", очки прокачки: " + DivineProgress.getPoints(player) + "/"
+                            + DivineProgress.MAX_UPGRADE_POINTS
                             + ", открыто узлов: " + DivineSkillTree.unlockedCount(player) + "/"
                             + DivineSkillTree.nodes().size()
                             + ", ранг божественного умения: " + DivineSkillTree.abilityRank(player) + "/4"),
