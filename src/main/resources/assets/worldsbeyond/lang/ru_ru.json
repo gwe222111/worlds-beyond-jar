@@ -202,5 +202,7 @@
   "item.worldsbeyond.maui_divine_weapon": "Крюк Манаиакалани",
   "item.worldsbeyond.pele_divine_weapon": "Посох вулканического пламени",
   "item.worldsbeyond.tangaroa_divine_weapon": "Трезубец глубин",
-  "item.worldsbeyond.tane_divine_weapon": "Копьё живого леса"
+  "item.worldsbeyond.tane_divine_weapon": "Копьё живого леса",
+  "item.worldsbeyond.weapon_sheath": "Ножны для оружия",
+  "key.worldsbeyond.toggle_weapon_sheath": "Достать / убрать оружие в ножны"
 }
