@@ -15,7 +15,7 @@ Target: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.17+.
 
 ## Weapon archetypes
 
-The 65 weapon designs are currently grouped into basic Epic Fight-compatible archetypes. Every individual item has separate registry ID, display name, color-accented pixel texture and model. The type controls the baseline wield category, collider and neutral combo animation chain. The scythe type uses the Epic Fight spear-family neutral animations for now; it does not inherit the Extra preset's innate skill. Deity-specific supernatural effects will be developed as Divine Path abilities rather than hidden weapon innate skills.
+The 65 weapon designs are currently grouped into basic Epic Fight-compatible archetypes. Every individual item has separate registry ID, display name, color-accented pixel texture and model. The type controls the baseline wield category, collider and neutral combo animation chain. The scythe type uses the Epic Fight spear-family neutral animations for now; it does not inherit the Extra preset's innate skill. Divine tridents also use the spear moveset for melee combat while retaining the vanilla TridentItem throwing behavior. Deity-specific supernatural effects will be developed as Divine Path abilities rather than hidden weapon innate skills.
 
 | Archetype | Epic Fight category | Base behavior |
 |---|---|---|
@@ -30,7 +30,7 @@ The 65 weapon designs are currently grouped into basic Epic Fight-compatible arc
 | Scythe | `spear` | Two-handed neutral polearm chain; no Extra innate skill |
 | Axe | `axe` | One-handed heavy tool chain |
 | Bow | `bow` | Native BowItem + Epic Fight ranged preset |
-| Trident | `trident` | Native TridentItem + Epic Fight ranged preset |
+| Trident | `spear` | Native TridentItem throw + Epic Fight spear melee animations |
 
 ## All 65 personal weapons
 
