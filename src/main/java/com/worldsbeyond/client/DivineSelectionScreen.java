@@ -487,7 +487,7 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(infoX - 7, top + 59, left + panelW - 10, top + 258, 0x66101622);
         g.fill(infoX - 7, top + 59, infoX - 5, top + 258, theme.border());
         g.drawCenteredString(font, selectedDeity.name(), infoX + 76, top + 76, theme.title());
-        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 580, top + 108, theme.accent());
+        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", infoX + 76, top + 93, theme.accent());
         g.drawString(font, "Специализация: " + focusName(selectedDeity.focus()),
             infoX, top + 109, theme.accent());
         g.drawString(font, "БЛАГОСЛОВЕНИЕ", infoX, top + 127, theme.accent());
