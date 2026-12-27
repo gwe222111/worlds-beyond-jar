@@ -99,7 +99,7 @@ public final class DivineSkillIntegrations {
     private static void onIronSpellCast(Object event) {
         try {
             ServerPlayer player = playerFromIronEvent(event);
-            if (player == null) return;
+            if (player == null || !DivineProgress.hasPatron(player)) return;
 
             // Energy reduces Iron's native mana cost without replacing its mana/cooldown systems.
             applyIronManaDiscount(event, player);
@@ -133,7 +133,8 @@ public final class DivineSkillIntegrations {
             && sourceClass.endsWith("SpellDamageSource");
 
         // Native Minecraft and Iron spell damage are modified here. Epic Fight uses its own event pipeline.
-        if (!epicFightDamage && event.getSource().getEntity() instanceof ServerPlayer attacker) {
+        if (!epicFightDamage && event.getSource().getEntity() instanceof ServerPlayer attacker
+            && DivineProgress.hasPatron(attacker)) {
             float multiplier = ironSpellDamage
                 ? DivineProgress.intelligenceSpellDamageMultiplier(
                     DivineProgress.getAttributeValue(attacker, DivineProgress.Attribute.INTELLIGENCE))
@@ -142,7 +143,8 @@ public final class DivineSkillIntegrations {
             if (multiplier > 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
 
-        if (!epicFightDamage && event.getEntity() instanceof ServerPlayer defender) {
+        if (!epicFightDamage && event.getEntity() instanceof ServerPlayer defender
+            && DivineProgress.hasPatron(defender)) {
             float multiplier = DivineProgress.physiqueDamageTakenMultiplier(
                 DivineProgress.getAttributeValue(defender, DivineProgress.Attribute.PHYSIQUE));
             if (DivineSkillTree.hasNode(defender, "divine_guard")) multiplier *= 0.92F;
