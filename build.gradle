@@ -53,7 +53,6 @@ dependencies {
     // Optional Epic Fight 1.20.1 Divine Path damage adapter; no custom weapon registrations or animation packs.
     compileOnly fg.deobf('curse.maven:epic-fight-mod-405076:8049910')
     runtimeOnly fg.deobf('curse.maven:epic-fight-mod-405076:8049910')
-    // Optional Epic Fight animation and modded-weapon mapping add-ons; development runtime only.
     // Iron's Spells 'n Spellbooks 3.16.5 is runtime-only; the bridge uses reflection to keep it optional.
     runtimeOnly fg.deobf('curse.maven:irons-spells-n-spellbooks-855414:10427296')
     // Antique Atlas 8.0.1 for Forge 1.20.1. The Explorer Atlas extends its AtlasItem API.
