@@ -17,7 +17,7 @@ public final class DivineBowItem extends BowItem {
     private final DivineWeaponCatalog.Definition definition;
 
     public DivineBowItem(DivineWeaponCatalog.Definition definition) {
-        super(new Properties().durability(2400));
+        super(new Properties().stacksTo(1).durability(definition.durability()));
         this.definition = definition;
     }
 
