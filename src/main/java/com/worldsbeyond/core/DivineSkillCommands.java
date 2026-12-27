@@ -23,11 +23,19 @@ public final class DivineSkillCommands {
                         context.getSource().sendFailure(Component.literal("Сначала выбери бога-покровителя."));
                         return 0;
                     }
+                    DivineAbilityCatalog.Ability ability =
+                        DivineAbilityCatalog.byDeityId(DivineProgress.getPatron(player));
                     context.getSource().sendSuccess(() -> Component.literal(
                         "Древо покровителя — уровень пути " + DivineProgress.getPathLevel(player)
                             + ", очки навыков: " + DivineProgress.getPoints(player)
                             + ", открыто узлов: " + DivineSkillTree.unlockedCount(player) + "/"
-                            + DivineSkillTree.nodes().size()), false);
+                            + DivineSkillTree.nodes().size()
+                            + ", ранг божественного умения: " + DivineSkillTree.abilityRank(player) + "/4"),
+                        false);
+                    if (ability != null) {
+                        context.getSource().sendSuccess(() -> Component.literal(
+                            "Уникальное умение: " + ability.name() + " — " + ability.description()), false);
+                    }
                     for (DivineSkillTree.Node node : DivineSkillTree.nodes()) {
                         boolean open = DivineSkillTree.hasNode(player, node.id());
                         context.getSource().sendSuccess(() -> Component.literal(
@@ -64,8 +72,11 @@ public final class DivineSkillCommands {
                             "Способность ещё перезаряжается или покровитель не выбран."));
                         return 0;
                     }
+                    DivineAbilityCatalog.Ability ability =
+                        DivineAbilityCatalog.byDeityId(DivineProgress.getPatron(player));
                     context.getSource().sendSuccess(() -> Component.literal(
-                        "Ты призвал особую способность своего бога-покровителя!"), false);
+                        "Применено божественное умение: " + (ability == null ? "Покровитель" : ability.name())
+                            + ". Ранг усиления: " + DivineSkillTree.abilityRank(player) + "/4."), false);
                     return 1;
                 }))
             ));

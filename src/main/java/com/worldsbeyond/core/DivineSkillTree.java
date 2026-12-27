@@ -3,7 +3,6 @@ package com.worldsbeyond.core;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -23,12 +22,20 @@ public final class DivineSkillTree {
         new Node("arcane_resonance", "Магический резонанс", "Синергия с Ars Nouveau после сотворения заклинаний", Branch.MAGIC, 1, 2, ""),
         new Node("arcane_mastery", "Мастерство глифов", "Усиленный резонанс Ars Nouveau", Branch.MAGIC, 2, 9, "arcane_resonance"),
         new Node("vital_spark", "Искра жизни", "Периодическое восстановление", Branch.RECOVERY, 1, 4, ""),
-        new Node("patron_awakening", "Пробуждение покровителя", "Открывает активную способность выбранного бога", Branch.DIVINE, 2, 10, "combat_edge")
+        new Node("patron_awakening", "Пробуждение покровителя", "Открывает уникальную активную способность выбранного бога", Branch.DIVINE, 10, 2, "combat_edge"),
+        new Node("divine_resonance", "Резонанс божества", "Увеличивает длительность умения и радиус его действия", Branch.DIVINE, 2, 5, "patron_awakening"),
+        new Node("divine_mastery", "Мастерство божества", "Усиливает эффекты уникальной способности", Branch.DIVINE, 3, 12, "divine_resonance"),
+        new Node("divine_transcendence", "Божественное превосходство", "Ещё сильнее сокращает перезарядку способности", Branch.DIVINE, 4, 24, "divine_mastery"),
+        new Node("divine_avatar", "Аватар покровителя", "Максимальное усиление способности и дополнительное исцеление при активации", Branch.DIVINE, 6, 36, "divine_transcendence")
     );
 
     public enum Branch { COMBAT, DEFENSE, MOBILITY, MAGIC, RECOVERY, DIVINE }
     public record Node(String id, String name, String description, Branch branch,
                        int cost, int requiredLevel, String prerequisite) {}
+
+    private static final List<String> ABILITY_UPGRADES = List.of(
+        "divine_resonance", "divine_mastery", "divine_transcendence", "divine_avatar"
+    );
 
     private DivineSkillTree() {}
 
@@ -69,6 +76,12 @@ public final class DivineSkillTree {
         int count = 0;
         for (Node node : BASE_NODES) if (hasNode(player, node.id())) count++;
         return count;
+    }
+
+    public static int abilityRank(ServerPlayer player) {
+        int rank = 0;
+        for (String id : ABILITY_UPGRADES) if (hasNode(player, id)) rank++;
+        return rank;
     }
 
     public static boolean hasActivePatronAbility(ServerPlayer player) {

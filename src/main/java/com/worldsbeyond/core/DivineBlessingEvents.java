@@ -23,7 +23,7 @@ public final class DivineBlessingEvents {
         DivineCatalog.Deity deity = DivineCatalog.byId(DivineProgress.getPatron(player));
         if (deity == null) return;
         int favor = DivineProgress.getFavor(player);
-        int amplifier = favor >= 1500 ? 1 : 0;
+        int amplifier = favor >= 5000 ? 2 : favor >= 1500 ? 1 : 0;
         applyFocus(player, deity.focus(), amplifier);
         applySignature(player, deity.id(), amplifier);
     }
@@ -65,9 +65,6 @@ public final class DivineBlessingEvents {
                 give(player, MobEffects.DAMAGE_RESISTANCE, 120, amplifier);
             case "cernunnos", "quetzalcoatl" ->
                 give(player, MobEffects.SLOW_FALLING, 120, 0);
-
-            // Deities that previously fell through the default branch now
-            // receive a distinct signature blessing in addition to their focus.
             case "ares", "morrigan", "marduk" ->
                 give(player, MobEffects.DAMAGE_RESISTANCE, 120, amplifier);
             case "hades", "tsukuyomi", "tezcatlipoca" ->

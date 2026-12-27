@@ -2,7 +2,7 @@ package com.worldsbeyond.core;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -12,6 +12,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Method;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -35,10 +36,7 @@ public final class DivineSkillIntegrations {
 
     private static void registerArsSpellListener() {
         try {
-            // Post fires after the spell's effects have been resolved successfully.
             Class<?> eventType = Class.forName("com.hollingsworth.arsnouveau.api.event.SpellResolveEvent$Post");
-            // Resolve the public IEventBus interface rather than reflecting on the
-            // concrete EventBus implementation class, which may be non-public.
             Class<?> eventBusType = Class.forName("net.minecraftforge.eventbus.api.IEventBus");
             Method addListener = eventBusType.getMethod(
                 "addListener", EventPriority.class, boolean.class, Class.class, Consumer.class);
@@ -69,10 +67,9 @@ public final class DivineSkillIntegrations {
             long last = player.getPersistentData().getLong(ARS_RESONANCE_KEY);
             if (last != 0L && now - last < 200L) return;
             player.getPersistentData().putLong(ARS_RESONANCE_KEY, now);
-            // A successful Ars Nouveau cast feeds the patron's arcane ward.
             boolean mastery = DivineSkillTree.hasNode(player, "arcane_mastery");
-            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, mastery ? 160 : 100,
-                mastery ? 1 : 0, true, false, true));
+            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
+                mastery ? 160 : 100, mastery ? 1 : 0, true, false, true));
             DivineProgress.addFavor(player, 1);
         } catch (ReflectiveOperationException exception) {
             WorldsBeyond.LOGGER.debug("Unable to read Ars Nouveau spell-cast event.", exception);
@@ -82,7 +79,6 @@ public final class DivineSkillIntegrations {
     @SubscribeEvent
     public static void onCombatDamage(LivingHurtEvent event) {
         // Epic Fight uses its own damage pipeline and is handled by EpicFightCompat.
-        // Keep these defensive nodes for vanilla damage only to prevent double application.
         if (event.getEntity() instanceof ServerPlayer defender
             && !event.getSource().getClass().getName().equals("yesman.epicfight.world.damagesource.EpicFightDamageSource")) {
             float multiplier = 1.0F;
@@ -97,58 +93,57 @@ public final class DivineSkillIntegrations {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
             || player.tickCount % 100 != 0) return;
         if (DivineSkillTree.hasNode(player, "swift_step")) {
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 120,
+            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 120,
                 DivineSkillTree.hasNode(player, "wind_dancer") ? 1 : 0, true, false, true));
             if (DivineSkillTree.hasNode(player, "wind_dancer")) {
-                player.addEffect(new MobEffectInstance(MobEffects.JUMP, 120, 0, true, false, true));
+                player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.JUMP, 120, 0, true, false, true));
             }
         }
         if (DivineSkillTree.hasNode(player, "vital_spark")) {
-            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 80, 0, true, false, true));
+            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 80, 0, true, false, true));
         }
     }
 
+    /**
+     * Invokes the selected deity's unique ability. Upgrade nodes improve its
+     * duration, power, area and cooldown without changing talent-book ranks.
+     */
     public static boolean invokePatronAbility(ServerPlayer player) {
         if (!DivineProgress.hasPatron(player) || !DivineSkillTree.hasActivePatronAbility(player)) return false;
+        DivineAbilityCatalog.Ability ability =
+            DivineAbilityCatalog.byDeityId(DivineProgress.getPatron(player));
+        if (ability == null) return false;
+
         long now = player.level().getGameTime();
+        int rank = DivineSkillTree.abilityRank(player);
+        int cooldown = Math.max(600, ability.cooldownTicks() - rank * 120);
         long nextUse = player.getPersistentData().getLong(COOLDOWN_KEY);
         if (now < nextUse) return false;
-        player.getPersistentData().putLong(COOLDOWN_KEY, now + 1200L);
-        DivineCatalog.Deity deity = DivineCatalog.byId(DivineProgress.getPatron(player));
-        if (deity == null) return false;
-        switch (deity.id()) {
-            case "ares", "thor", "tyr", "susanoo", "morrigan", "lugh", "nezha", "durga", "marduk", "ishtar" ->
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 240, 1));
-            case "athena", "vishnu", "anubis", "jade_emperor", "heimdall", "baldr" ->
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 240, 1));
-            case "zeus", "perun", "raijin", "ra", "pele", "huitzilopochtli" -> {
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 200, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 240, 0));
+
+        player.getPersistentData().putLong(COOLDOWN_KEY, now + cooldown);
+        int durationBonus = rank * 40;
+        int amplifierBonus = rank / 2;
+        for (DivineAbilityCatalog.EffectSpec effect : ability.selfEffects()) {
+            player.addEffect(new MobEffectInstance(effect.effect(),
+                effect.durationTicks() + durationBonus,
+                Math.min(3, effect.amplifier() + amplifierBonus), true, false, true));
+        }
+
+        if (ability.hostileEffect() != null) {
+            double radius = ability.radius() + rank * 0.75D;
+            double radiusSqr = radius * radius;
+            List<Monster> targets = player.level().getEntitiesOfClass(Monster.class,
+                player.getBoundingBox().inflate(radius),
+                monster -> monster.isAlive() && monster.distanceToSqr(player) <= radiusSqr);
+            for (Monster monster : targets) {
+                monster.addEffect(new MobEffectInstance(ability.hostileEffect(),
+                    ability.hostileDurationTicks() + durationBonus,
+                    Math.min(2, ability.hostileAmplifier() + amplifierBonus), true, true, true));
             }
-            case "apollo", "freya", "isis", "mokosh", "dagda", "tane" ->
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 240, 1));
-            case "hermes", "loki", "sun_wukong", "fuujin", "stribog", "quetzalcoatl" -> {
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 240, 2));
-                player.addEffect(new MobEffectInstance(MobEffects.JUMP, 240, 1));
-            }
-            case "odin", "thoth", "enki", "hecate", "shiva", "tezcatlipoca", "hades" -> {
-                player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 240, 2));
-                player.addEffect(new MobEffectInstance(MobEffects.LUCK, 240, 1));
-            }
-            default -> {
-                switch (deity.focus()) {
-                    case COMBAT -> player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 240, 1));
-                    case DEFENSE -> player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 240, 1));
-                    case MAGIC -> player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 240, 1));
-                    case RECOVERY -> player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 240, 1));
-                    case EXPLORATION -> player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 240, 1));
-                    case ELEMENTAL -> player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 240, 0));
-                    case BALANCED -> {
-                        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 240, 1));
-                        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 240, 1));
-                    }
-                }
-            }
+        }
+
+        if (DivineSkillTree.hasNode(player, "divine_avatar")) {
+            player.heal(2.0F);
         }
         return true;
     }
