@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate 65 divine weapon item models, pixel textures and optional Epic Fight datapack mappings."""
+"""Generate 65 divine weapon 2D sprite models, pixel textures and Epic Fight datapack mappings."""
 from pathlib import Path
 import colorsys
 import hashlib
@@ -161,6 +161,156 @@ EPICFIED_COMBOS = {
     ],
 }
 
+
+# Flat 2D item display transforms. These are based on the matching Epic Fight
+# 1.20.1 item models so the sprite grip aligns with the weapon's animated hand.
+VANILLA_HANDHELD_DISPLAY = {
+    "thirdperson_righthand": {
+        "rotation": [0, -90, 55], "translation": [0, 4.0, 0.5],
+        "scale": [0.85, 0.85, 0.85],
+    },
+    "thirdperson_lefthand": {
+        "rotation": [0, 90, -55], "translation": [0, 4.0, 0.5],
+        "scale": [0.85, 0.85, 0.85],
+    },
+    "firstperson_righthand": {
+        "rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13],
+        "scale": [0.68, 0.68, 0.68],
+    },
+    "firstperson_lefthand": {
+        "rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13],
+        "scale": [0.68, 0.68, 0.68],
+    },
+}
+
+EPICFIGHT_ITEM_DISPLAY = {
+    "DAGGER": {
+        "thirdperson_righthand": {
+            "scale": [1, 1, 1], "translation": [0.0, 2, 0.3],
+            "rotation": [0, -90, 45],
+        },
+        "thirdperson_lefthand": {
+            "scale": [1, 1, 1], "translation": [0.0, 2, 0.3],
+            "rotation": [0, 90, -45],
+        },
+        "firstperson_righthand": {
+            "translation": [2, 2.5, 0], "rotation": [50, 90, 0],
+            "scale": [1.0, 1.0, 0.7],
+        },
+        "firstperson_lefthand": {
+            "translation": [2, 2.5, 0], "rotation": [45, -90, 0],
+            "scale": [1.0, 1.0, 0.7],
+        },
+        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0]},
+    },
+    "GREATSWORD": {
+        "thirdperson_righthand": {
+            "rotation": [0, -90, 45], "translation": [0, 11.25, 0],
+            "scale": [2, 2, 1],
+        },
+        "thirdperson_lefthand": {
+            "rotation": [0, 90, -45], "translation": [0, 11.25, 0],
+            "scale": [2, 2, 1],
+        },
+        "firstperson_righthand": {
+            "rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13],
+            "scale": [1.2, 1.2, 0.85],
+        },
+        "firstperson_lefthand": {
+            "rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13],
+            "scale": [1.2, 1.2, 0.85],
+        },
+        "fixed": {
+            "rotation": [0, 0, 90], "translation": [0, 0, 0],
+            "scale": [1.25, 1.25, 1.0],
+        },
+    },
+    "LONGSWORD": {
+        "thirdperson_righthand": {
+            "rotation": [0, -90, 45], "translation": [0, 8.0, 2.0],
+            "scale": [1.5, 1.5, 1],
+        },
+        "thirdperson_lefthand": {
+            "rotation": [0, 90, -45], "translation": [0, 8.0, 2.0],
+            "scale": [1.5, 1.5, 1],
+        },
+        "firstperson_righthand": {
+            "rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13],
+            "scale": [1.5, 1.5, 1],
+        },
+        "firstperson_lefthand": {
+            "rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13],
+            "scale": [1.5, 1.5, 1],
+        },
+        "fixed": {
+            "translation": [0, 0, 0], "rotation": [0, 0, 90],
+            "scale": [1.2, 1.2, 1.0],
+        },
+    },
+    "SPEAR": {
+        "thirdperson_righthand": {
+            "scale": [2.5, 2.5, 1.0], "translation": [0.0, 2, 1.5],
+            "rotation": [0, -90, 35],
+        },
+        "thirdperson_lefthand": {
+            "scale": [2.5, 2.5, 1.0], "translation": [0.0, 2, 1.5],
+            "rotation": [0, 90, -35],
+        },
+        "firstperson_righthand": {
+            "translation": [2, 2.5, 0], "rotation": [50, 90, 0],
+            "scale": [1.0, 1.0, 0.7],
+        },
+        "firstperson_lefthand": {
+            "translation": [2, 2.5, 0], "rotation": [45, -90, 0],
+            "scale": [1.0, 1.0, 0.7],
+        },
+        "fixed": {
+            "translation": [0, 0, 0], "rotation": [0, 0, 90],
+            "scale": [1.1, 1.1, 1.0],
+        },
+    },
+    "UCHIGATANA": {
+        "thirdperson_righthand": {
+            "rotation": [0, -90, 55], "translation": [0, 14, -1.5],
+            "scale": [2, 2, 0.85],
+        },
+        "thirdperson_lefthand": {
+            "rotation": [0, 90, -55], "translation": [0, 14, -1.75],
+            "scale": [2, 2, 0.85],
+        },
+        "firstperson_righthand": {
+            "rotation": [0, -90, 25], "translation": [1.13, 9.2, 1.13],
+            "scale": [1.7, 1.7, 0.85],
+        },
+        "firstperson_lefthand": {
+            "rotation": [0, 90, -25], "translation": [1.13, 9.2, 1.13],
+            "scale": [1.7, 1.7, 0.85],
+        },
+    },
+    "TACHI": {
+        "thirdperson_righthand": {
+            "rotation": [20, -90, 55], "translation": [0, 11.5, 2.5],
+            "scale": [1.875, 1.875, 0.85],
+        },
+        "thirdperson_lefthand": {
+            "rotation": [20, 90, -55], "translation": [0, 11.5, 2.5],
+            "scale": [1.875, 1.875, 0.85],
+        },
+        "firstperson_righthand": {
+            "rotation": [0, -90, 25], "translation": [1.13, 9.2, 1.13],
+            "scale": [1.875, 1.875, 0.85],
+        },
+        "firstperson_lefthand": {
+            "rotation": [0, 90, -25], "translation": [1.13, 9.2, 1.13],
+            "scale": [1.875, 1.875, 0.85],
+        },
+        "fixed": {
+            "translation": [0.0, 0.0, 0], "rotation": [0, 180, 0],
+            "scale": [1.2, 1.2, 1.0],
+        },
+    },
+}
+
 def write_png(path: Path, rgba_rows):
     raw = b"".join(b"\x00" + bytes(channel for pixel in row for channel in pixel) for row in rgba_rows)
     def chunk(tag, data):
@@ -309,13 +459,19 @@ def main():
 
     for index, (deity_id, display_name, archetype) in enumerate(weapons):
         weapon_id = deity_id + "_divine_weapon"
-        parent_model = {
-            "BOW": "item/bow",
-            "TRIDENT": "item/trident",
-        }.get(archetype, "item/handheld")
+        # Keep every divine weapon as a flat 2D sprite. Bows retain the vanilla
+        # bow parent so pulling-state textures keep working; tridents intentionally
+        # use generated 2D art rather than the vanilla builtin 3D trident model.
+        parent_model = "item/bow" if archetype == "BOW" else "item/generated"
+        item_display = EPICFIGHT_ITEM_DISPLAY.get(
+            archetype,
+            EPICFIGHT_ITEM_DISPLAY["SPEAR"] if archetype in {"STAFF", "SCYTHE", "TRIDENT"}
+            else VANILLA_HANDHELD_DISPLAY
+        )
         item_model = {
             "parent": parent_model,
-            "textures": {"layer0": f"worldsbeyond:item/{weapon_id}"}
+            "textures": {"layer0": f"worldsbeyond:item/{weapon_id}"},
+            "display": item_display,
         }
         model_file = assets / "models/item" / f"{weapon_id}.json"
         model_file.parent.mkdir(parents=True, exist_ok=True)
