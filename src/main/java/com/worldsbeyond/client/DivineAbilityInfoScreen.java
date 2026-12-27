@@ -118,7 +118,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         drawCard(g, leftX, bodyTop, colW, cardH, accent, secondary);
         drawCard(g, rightX, bodyTop, colW, cardH, accent, secondary);
 
-        g.drawString(font, "УСИЛЕНИЯ НА ТЕБЕ", leftX + 9, bodyTop + 9, accent);
+        g.drawString(font, "✧  УСИЛЕНИЯ НА ТЕБЕ", leftX + 9, bodyTop + 9, accent);
         int effectY = bodyTop + 25;
         for (int i = 0; i < ability.selfEffects().size(); i++) {
             DivineAbilityCatalog.EffectSpec spec = ability.selfEffects().get(i);
@@ -126,7 +126,8 @@ public final class DivineAbilityInfoScreen extends Screen {
             if (rowY + 19 > bodyTop + cardH - 4) break;
             g.fill(leftX + 7, rowY, leftX + colW - 7, rowY + 19, 0x66394455);
             g.fill(leftX + 7, rowY, leftX + 9, rowY + 19, accent);
-            String effect = effectName(spec.effect()) + " " + amplifierLevel(spec.amplifier());
+            String effect = effectGlyph(spec.effect()) + "  "
+                + effectName(spec.effect()) + " " + amplifierLevel(spec.amplifier());
             g.drawString(font, font.plainSubstrByWidth(effect, colW - 30),
                 leftX + 14, rowY + 2, 0xFFFFE7AF);
             g.drawString(font, (spec.durationTicks() / 20) + " сек.",
@@ -136,12 +137,13 @@ public final class DivineAbilityInfoScreen extends Screen {
             g.fill(leftX + 14, rowY + 17, leftX + 14 + durationW, rowY + 18, secondary);
         }
 
-        g.drawString(font, "НА ПРОТИВНИКАХ", rightX + 9, bodyTop + 9, accent);
+        g.drawString(font, "☄  НА ПРОТИВНИКАХ", rightX + 9, bodyTop + 9, accent);
         if (ability.hostileEffect() == null) {
             drawWrapped(g, "Способность усиливает только самого игрока.",
                 rightX + 9, bodyTop + 27, colW - 18, 3, pale);
         } else {
-            drawWrapped(g, effectName(ability.hostileEffect()) + " "
+            drawWrapped(g, effectGlyph(ability.hostileEffect()) + "  "
+                + effectName(ability.hostileEffect()) + " "
                 + amplifierLevel(ability.hostileAmplifier()),
                 rightX + 9, bodyTop + 27, colW - 18, 2, 0xFFFFE7AF);
             drawWrapped(g, (ability.hostileDurationTicks() / 20) + " сек. • радиус "
@@ -150,7 +152,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         }
         int cooldownY = bodyTop + cardH - 27;
         g.fill(rightX + 7, cooldownY, rightX + colW - 7, cooldownY + 19, 0x663B3020);
-        g.drawString(font, "ПЕРЕЗАРЯДКА", rightX + 13, cooldownY + 2, 0xFFFFD27A);
+        g.drawString(font, "⌛  ПЕРЕЗАРЯДКА", rightX + 13, cooldownY + 2, 0xFFFFD27A);
         g.drawString(font, (ability.cooldownTicks() / 20) + " секунд",
             rightX + 13, cooldownY + 10, 0xFFFFE7AF);
         int meterX = rightX + Math.max(72, colW - 62);
@@ -168,7 +170,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         int footerH = top + panelH - 12 - footerTop;
         drawCard(g, innerX, footerTop, innerW, footerH, accent, secondary);
         int halfY = footerTop + 9;
-        g.drawString(font, "БЛАГОСЛОВЕНИЕ", innerX + 9, halfY, accent);
+        g.drawString(font, "✦  БЛАГОСЛОВЕНИЕ", innerX + 9, halfY, accent);
         drawWrapped(g, deity.blessingSummary(), innerX + 9, halfY + 12,
             innerW - 18, 2, pale);
         int awakenY = halfY + 37;
@@ -221,12 +223,13 @@ public final class DivineAbilityInfoScreen extends Screen {
         int bottomY = top + panelH - 34;
         int bodyH = Math.max(34, bottomY - bodyY);
         drawCard(g, innerX, bodyY, innerW, bodyH, accent, secondary);
-        g.drawString(font, "ТВОИ УСИЛЕНИЯ", innerX + 8, bodyY + 7, accent);
+        g.drawString(font, "✧  ТВОИ УСИЛЕНИЯ", innerX + 8, bodyY + 7, accent);
 
         StringBuilder effects = new StringBuilder();
         for (DivineAbilityCatalog.EffectSpec spec : ability.selfEffects()) {
             if (effects.length() > 0) effects.append(" • ");
-            effects.append(effectName(spec.effect())).append(" ")
+            effects.append(effectGlyph(spec.effect())).append(" ")
+                .append(effectName(spec.effect())).append(" ")
                 .append(amplifierLevel(spec.amplifier())).append(" (")
                 .append(spec.durationTicks() / 20).append("с)");
         }
@@ -321,6 +324,24 @@ public final class DivineAbilityInfoScreen extends Screen {
             case 1 -> "II";
             case 2 -> "III";
             default -> "IV";
+        };
+    }
+
+    private static String effectGlyph(MobEffect effect) {
+        var key = BuiltInRegistries.MOB_EFFECT.getKey(effect);
+        if (key == null) return "✦";
+        return switch (key.getPath()) {
+            case "damage_boost", "strength" -> "⚔";
+            case "damage_resistance", "resistance" -> "⬡";
+            case "regeneration", "absorption" -> "♥";
+            case "movement_speed", "jump" -> "➤";
+            case "fire_resistance", "slow_falling" -> "☼";
+            case "water_breathing", "dolphins_grace" -> "≈";
+            case "night_vision", "invisibility" -> "◉";
+            case "dig_speed", "luck" -> "✧";
+            case "weakness", "movement_slowdown", "blindness" -> "◌";
+            case "glowing" -> "✦";
+            default -> "◇";
         };
     }
 
