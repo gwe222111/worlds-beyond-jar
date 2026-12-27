@@ -112,6 +112,25 @@ public final class DivineProgress {
         return Math.max(300, (int) ((reduced + 99L) / 100L));
     }
 
+    /** Passive divine reserve trims a further 5% from long cooldowns, never below five seconds. */
+    public static int applyCelestialCooldownReduction(int cooldownTicks, boolean unlocked) {
+        if (!unlocked || cooldownTicks <= 300) return Math.max(0, cooldownTicks);
+        return Math.max(300, (int) (((long) cooldownTicks * 95L + 99L) / 100L));
+    }
+
+    /** Passive arcane efficiency discounts Iron's spell mana cost without allowing a free cast. */
+    public static int applyArcaneEfficiencyDiscount(int manaCost, boolean unlocked) {
+        if (manaCost <= 0) return Math.max(0, manaCost);
+        if (!unlocked) return manaCost;
+        return Math.max(1, (int) (((long) manaCost * 95L + 99L) / 100L));
+    }
+
+    /** Passive divine bounty adds 10% to meaningful favor rewards, not routine one-point gains. */
+    public static int withDivineBountyBonus(int amount, boolean unlocked) {
+        if (amount <= 0 || amount < 25 || !unlocked) return Math.max(0, amount);
+        return (int) Math.min(Integer.MAX_VALUE, ((long) amount * 110L + 99L) / 100L);
+    }
+
     private static CompoundTag data(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
         if (!root.contains(DATA_KEY, CompoundTag.TAG_COMPOUND)) {
@@ -169,6 +188,8 @@ public final class DivineProgress {
         ensureTrainingData(player);
         int adjusted = withCharismaFavorBonus(amount,
             getAttributeValue(player, Attribute.CHARISMA));
+        adjusted = withDivineBountyBonus(adjusted,
+            DivineSkillTree.hasNode(player, "divine_bounty"));
         CompoundTag tag = data(player);
         long total = (long) getFavor(player) + adjusted;
         tag.putInt(FAVOR_KEY, (int) Math.min(10000L, total));
