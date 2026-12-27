@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /** Shared item stats and tooltip for all personal divine weapons. */
@@ -52,10 +53,25 @@ public final class DivineWeaponItemSupport {
             .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("Покровитель: " + deityName)
             .withStyle(ChatFormatting.YELLOW));
-        tooltip.add(Component.literal("Урон: " + definition.attackDamage()
-            + "  Скорость: " + definition.attackSpeed())
+        tooltip.add(Component.literal("Тип: " + definition.weaponTypeName())
+            .withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("Урон: " + format(definition.attackDamage())
+            + "  Скорость атаки: " + format(definition.attackSpeed()))
+            .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("Epic Fight — пробитие брони: "
+            + format(definition.armorNegation()) + "%  Досягаемость: +"
+            + format(definition.reachBonus()))
+            .withStyle(ChatFormatting.LIGHT_PURPLE));
+        tooltip.add(Component.literal("Прочность: "
+            + Math.max(0, stack.getMaxDamage() - stack.getDamageValue())
+            + "/" + stack.getMaxDamage())
             .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Стили, стойки и боевые техники изучаются через книги навыков.")
             .withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    private static String format(double value) {
+        return String.format(Locale.ROOT, "%.1f", value);
+    }
     }
 }
