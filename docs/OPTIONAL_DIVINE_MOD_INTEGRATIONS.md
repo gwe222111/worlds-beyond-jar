@@ -18,7 +18,7 @@ The optional adapter is loaded reflectively only when mod id `epicfight` is pres
 - `TAKE_DAMAGE_EVENT_HURT`: `divine_guard` (-8%) and `unyielding_soul` (-7%) modify incoming Epic Fight damage.
 - The adapter does not register weapons, skills, movesets, animations or combat styles.
 
-The API compile dependency is the Epic Fight 20.14.14 Forge 1.20.1 API artifact; the full mod is included only in the development runtime. The production mod dependency remains optional in `mods.toml`.
+The Epic Fight 20.14.14 Forge 1.20.1 main artifact is used as a compile-only API source and as a development-only runtime dependency. It is not bundled into the Worlds Beyond jar. The production mod dependency remains optional in `mods.toml`.
 
 ## Ars Nouveau
 
