@@ -45,12 +45,18 @@ public final class WeaponSheathService {
         ItemStack replacement = result.stack().copy();
         CompoundTag tag = replacement.getOrCreateTag();
         ItemStack held = player.getMainHandItem();
+        ItemStack animatedWeapon;
+        String animationType;
 
         if (tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)) {
             ItemStack stored = ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
             if (stored.isEmpty()) {
                 tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
-                handler.setEquippedCurio(context.identifier(), context.index(), replacement);
+                tag.put(WeaponSheathItem.ANIMATING_WEAPON_TAG, animatedWeapon.save(new CompoundTag()));
+        tag.putString(WeaponSheathItem.ANIMATION_TYPE_TAG, animationType);
+        tag.putInt(WeaponSheathItem.ANIMATION_TICKS_TAG,
+            WeaponSheathItem.ANIMATION_DURATION_TICKS);
+        handler.setEquippedCurio(context.identifier(), context.index(), replacement);
                 player.sendSystemMessage(Component.literal("Повреждённая запись оружия удалена из ножен."));
                 return 0;
             }
@@ -59,6 +65,8 @@ public final class WeaponSheathService {
                     "Освободи основную руку или возьми другое оружие, чтобы поменять его с оружием в ножнах."));
                 return 0;
             }
+            animatedWeapon = stored.copy();
+            animationType = "DRAW";
 
             if (held.isEmpty()) {
                 player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stored);
@@ -80,6 +88,8 @@ public final class WeaponSheathService {
                     "Возьми меч, топор, лук, арбалет, трезубец или другое оружие в основную руку."));
                 return 0;
             }
+            animatedWeapon = held.copy();
+            animationType = "SHEATHE";
             tag.put(WeaponSheathItem.STORED_WEAPON_TAG, held.save(new CompoundTag()));
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON,
