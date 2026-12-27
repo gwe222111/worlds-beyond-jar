@@ -84,6 +84,23 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void divinePathAwardsExactlyTwoHundredFiftyPointsByLevelOneHundredTwentyNine() {
+        assertEquals(1, DivineProgress.pointsEarnedAtLevel(1));
+        assertEquals(77, DivineProgress.pointsEarnedAtLevel(40));
+        assertEquals(250, DivineProgress.pointsEarnedAtLevel(129));
+        assertEquals(250, DivineProgress.pointsEarnedAtLevel(999));
+
+        int previous = 1;
+        for (int level = 2; level <= DivineProgress.MAX_LEVEL; level++) {
+            int current = DivineProgress.pointsEarnedAtLevel(level);
+            int award = current - previous;
+            assertTrue(award == 1 || award == 2,
+                "Each level should award one or two points, level " + level);
+            previous = current;
+        }
+    }
+
+    @Test
     void passiveManaEfficiencyStacksAfterEnergyButNeverMakesSpellsFree() {
         assertEquals(100, DivineProgress.applyArcaneEfficiencyDiscount(100, false));
         assertEquals(95, DivineProgress.applyArcaneEfficiencyDiscount(100, true));
