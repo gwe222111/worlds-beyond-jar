@@ -689,8 +689,8 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
                     err += dx
                     y1 += sy
 
-    # Refine the cutting edge and bevel. Work only inside the existing silhouette
-    # so the weapon's length, outline and hand anchor do not change.
+    # Refine the cutting edge and bevel inside the newly revised silhouette.
+    # The base sprite now has a longer blade and a lower, more ergonomic hilt.
     if archetype in {"SWORD", "GREATSWORD", "LONGSWORD", "UCHIGATANA", "TACHI", "DAGGER"}:
         for y in range(2, 50):
             row = [x for x in range(25, 40) if opaque(x, y)]
@@ -902,9 +902,8 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
 
     return canvas
 
-# Keep Epic Fight's authored display transforms intact. They are calibrated against
-# its hand/joint renderer; scaling translations together with the model moves the
-# grip pivot away from the palm and makes the weapon look loosely held.
+# The revised Epic Fight display transforms are calibrated per archetype around
+# the newly moved grip anchors; do not blanket-scale translations across item types.
 
 # Native Epic Fight sound events: sharp blade swishes, heavier sweeps and
 # distinct blade/blunt impact feedback. These only load with Epic Fight installed.
