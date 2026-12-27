@@ -22,7 +22,7 @@ if len(weapons) != 65:
     raise SystemExit(f"Expected 65 divine weapon definitions, found {len(weapons)}")
 
 deity_source = (ROOT / "src/main/java/com/worldsbeyond/core/DivineCatalog.java").read_text(encoding="utf-8")
-deity_ids = set(re.findall(r'deity\\("([^"]+)"', deity_source))
+deity_ids = set(re.findall(r'deity\("([^"]+)"', deity_source))
 weapon_ids = [entry[0] for entry in weapons]
 if len(deity_ids) != 65 or set(weapon_ids) != deity_ids or len(set(weapon_ids)) != len(weapon_ids):
     missing = sorted(deity_ids - set(weapon_ids))
