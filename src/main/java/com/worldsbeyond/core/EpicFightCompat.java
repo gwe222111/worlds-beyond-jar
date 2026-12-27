@@ -50,6 +50,12 @@ public final class EpicFightCompat {
                 float multiplier = 1.0F;
                 if (DivineSkillTree.hasNode(player, "combat_edge")) multiplier += 0.08F;
                 if (DivineSkillTree.hasNode(player, "combat_flow")) multiplier += 0.07F;
+                multiplier *= DivineProgress.strengthDamageMultiplier(
+                    DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH));
+                multiplier *= DivineProgress.agilityDamageMultiplier(
+                    DivineProgress.getAttributeValue(player, DivineProgress.Attribute.AGILITY));
+                // Holding the awakened relic channels a small extra bonus into Epic Fight hits.
+                multiplier *= 1.0F + DivineArtifactSystem.getHeldArtifactTier(player) * 0.0075F;
                 if (multiplier > 1.0F) {
                     damageEvent.attachValueModifier(ValueModifier.multiplier(multiplier));
                 }
@@ -62,8 +68,13 @@ public final class EpicFightCompat {
             DIVINE_DEFENSE_MODIFIER,
             damageEvent -> {
                 float multiplier = 1.0F;
-                if (DivineSkillTree.hasNode(player, "divine_guard")) multiplier -= 0.08F;
-                if (DivineSkillTree.hasNode(player, "unyielding_soul")) multiplier -= 0.07F;
+                if (DivineSkillTree.hasNode(player, "divine_guard")) multiplier *= 0.92F;
+                if (DivineSkillTree.hasNode(player, "unyielding_soul")) multiplier *= 0.93F;
+                multiplier *= DivineProgress.physiqueDamageTakenMultiplier(
+                    DivineProgress.getAttributeValue(player, DivineProgress.Attribute.PHYSIQUE));
+                multiplier *= 1.0F - DivineArtifactSystem.getHeldArtifactTier(player) * 0.005F;
+                // Keep stacked defenses meaningful without allowing damage to become zero.
+                multiplier = Math.max(0.55F, multiplier);
                 if (multiplier < 1.0F) {
                     damageEvent.attachValueModifier(ValueModifier.multiplier(multiplier));
                 }
