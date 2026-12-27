@@ -628,6 +628,66 @@ WEAPON_SOUND_PROFILES = {
     },
 }
 
+# Per-archetype combat metadata shared by item capabilities and Epic Fight.
+# Reach values are additive Forge entity-reach bonuses, in blocks.
+ARMOR_NEGATION_PROFILES = {
+    "SWORD": 8.0, "GREATSWORD": 16.0, "LONGSWORD": 12.0,
+    "UCHIGATANA": 10.0, "TACHI": 12.0, "SPEAR": 9.0,
+    "STAFF": 4.0, "DAGGER": 5.0, "SCYTHE": 14.0,
+    "AXE": 15.0, "BOW": 2.0, "TRIDENT": 11.0,
+}
+REACH_PROFILES = {
+    "SWORD": 0.10, "GREATSWORD": 0.20, "LONGSWORD": 0.18,
+    "UCHIGATANA": 0.12, "TACHI": 0.18, "SPEAR": 0.50,
+    "STAFF": 0.35, "DAGGER": 0.02, "SCYTHE": 0.48,
+    "AXE": 0.12, "BOW": 0.0, "TRIDENT": 0.38,
+}
+
+# Epic Fight item-skin trails are keyed by the exact item registry ID. The
+# endpoint lengths follow the stock 1.20.1 sword, dagger, longsword and spear
+# trail conventions so effects line up with the 2D sprite's cutting edge.
+WEAPON_TRAIL_PROFILES = {
+    "SWORD":       ([0.0, 0.10, -0.10], [0.0, -0.05, -0.95], 4, 5),
+    "GREATSWORD":  ([0.0, 0.00, -0.20], [0.0, -0.24, -2.20], 6, 4),
+    "LONGSWORD":   ([0.0, 0.00, -0.20], [0.0,  0.20, -1.80], 5, 5),
+    "UCHIGATANA":  ([0.0, 0.10, -0.15], [0.0,  0.20, -1.55], 5, 5),
+    "TACHI":       ([0.0, 0.10, -0.20], [0.0,  0.18, -1.85], 5, 5),
+    "SPEAR":       ([0.0, 0.20, -0.90], [0.0,  0.25, -2.00], 6, 4),
+    "STAFF":       ([0.0, 0.10, -0.25], [0.0,  0.15, -1.45], 5, 4),
+    "DAGGER":      ([0.0, 0.00, -0.10], [0.0,  0.05, -0.72], 3, 5),
+    "SCYTHE":      ([0.0, 0.25, -0.20], [0.0,  0.55, -1.95], 6, 5),
+    "AXE":         ([0.0, 0.05, -0.15], [0.0, -0.18, -1.10], 5, 4),
+    "TRIDENT":     ([0.0, 0.20, -0.80], [0.0,  0.25, -1.95], 6, 4),
+}
+
+def deity_trail_color(weapon_id):
+    digest = hashlib.sha256(weapon_id.encode("utf-8")).digest()
+    hue = int.from_bytes(digest[:2], "big") / 65535.0
+    return [round(channel * 255) for channel in colorsys.hsv_to_rgb(hue, 0.72, 0.96)]
+
+def weapon_item_skin(weapon_id, archetype):
+    skin = {}
+    if archetype == "BOW":
+        # DivineBowItem extends BowItem; preserve Epic Fight's two-handed draw pose.
+        skin["renderer"] = "ranged"
+    elif archetype == "TRIDENT":
+        # DivineTridentItem extends TridentItem; preserve Epic Fight's trident pose.
+        skin["renderer"] = "trident"
+
+    trail_profile = WEAPON_TRAIL_PROFILES.get(archetype)
+    if trail_profile:
+        begin_pos, end_pos, lifetime, interpolations = trail_profile
+        skin["trail"] = {
+            "color": deity_trail_color(weapon_id),
+            "begin_pos": begin_pos,
+            "end_pos": end_pos,
+            "lifetime": lifetime,
+            "interpolations": interpolations,
+            "texture_path": "epicfight:textures/particle/swing_trail.png",
+            "particle_type": "epicfight:swing_trail",
+        }
+    return skin
+
 def weapon_capability(definition, archetype):
     if archetype == "BOW":
         ef_type = "epicfight:bow"
@@ -647,7 +707,17 @@ def weapon_capability(definition, archetype):
         "TACHI": 3, "SPEAR": 3, "STAFF": 2, "DAGGER": 2, "SCYTHE": 3, "AXE": 3,
         "BOW": 1, "TRIDENT": 3
     }[archetype]
-    return {"type": ef_type, "attributes": {"common": {"impact": impact, "max_strikes": max_strikes}}}
+    return {
+        "type": ef_type,
+        "attributes": {
+            "common": {
+                "armor_negation": ARMOR_NEGATION_PROFILES[archetype],
+                "impact": impact,
+                "max_strikes": max_strikes,
+                "reach": REACH_PROFILES[archetype],
+            }
+        }
+    }
 
 def main():
     assets = OUT / "assets/worldsbeyond"
@@ -691,6 +761,11 @@ def main():
         model_file.write_text(json.dumps(item_model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         write_png(assets / "textures/item" / f"{weapon_id}.png", rgba_icon(weapon_id, archetype, index))
 
+        skin_file = assets / "item_skins" / f"{weapon_id}.json"
+        skin_file.parent.mkdir(parents=True, exist_ok=True)
+        skin_data = weapon_item_skin(weapon_id, archetype)
+        skin_file.write_text(json.dumps(skin_data, indent=2) + "\n", encoding="utf-8")
+
         capability = weapon_capability(weapon_id, archetype)
         cap_file = data / "capabilities/weapons" / f"{weapon_id}.json"
         cap_file.parent.mkdir(parents=True, exist_ok=True)
@@ -713,6 +788,7 @@ def main():
             "can_lead_from_offhand": False,
             "swing_sound": WEAPON_SOUND_PROFILES[archetype]["swing_sound"],
             "hit_sound": WEAPON_SOUND_PROFILES[archetype]["hit_sound"],
+            "hit_particle": "epicfight:hit_blunt" if archetype == "STAFF" else "epicfight:hit_blade",
             "styles": {"default": spec["style"], "cases": []},
             "combos": {spec["style"]: spec["combos"]}
             # Deliberately omit innate_skills: books own techniques and special moves.
@@ -720,6 +796,22 @@ def main():
         type_file = data / "capabilities/weapons/types" / f"{spec['type'].split(':', 1)[-1]}.json"
         type_file.parent.mkdir(parents=True, exist_ok=True)
         type_file.write_text(json.dumps(type_json, indent=2) + "\n", encoding="utf-8")
+
+    if len(compat_weapons) != 65:
+        raise SystemExit(f"Expected 65 CompatLink entries, found {len(compat_weapons)}")
+    generated_skins = list((assets / "item_skins").glob("*.json"))
+    if len(generated_skins) != 65:
+        raise SystemExit(f"Expected 65 Epic Fight item skins, found {len(generated_skins)}")
+    for skin_file in generated_skins:
+        skin_data = json.loads(skin_file.read_text(encoding="utf-8"))
+        if "trail" in skin_data:
+            trail = skin_data["trail"]
+            if len(trail.get("begin_pos", [])) != 3 or len(trail.get("end_pos", [])) != 3:
+                raise SystemExit(f"Invalid swing-trail endpoints in {skin_file.name}")
+            if trail.get("particle_type") != "epicfight:swing_trail":
+                raise SystemExit(f"Invalid swing-trail particle in {skin_file.name}")
+        if skin_file.stem.endswith("_divine_weapon") is False:
+            raise SystemExit(f"Unexpected Epic Fight item skin: {skin_file.name}")
 
     compat_doc = {
         "format": 1,
