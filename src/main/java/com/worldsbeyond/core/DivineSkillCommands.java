@@ -16,6 +16,22 @@ public final class DivineSkillCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("worldsbeyond")
+            .then(Commands.literal("divine")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("max").executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    if (!DivineProgress.hasPatron(player)) {
+                        context.getSource().sendFailure(Component.literal(
+                            "Сначала выбери бога-покровителя, затем используй эту команду."));
+                        return 0;
+                    }
+                    DivineProgress.setMaxProgress(player);
+                    WorldsBeyondNetwork.syncDivineSkillTree(player);
+                    context.getSource().sendSuccess(() -> Component.literal(
+                        "Божественный путь повышен до максимального уровня 40. Благосклонность: 10000, очки навыков: 10000."),
+                        false);
+                    return 1;
+                })))
             .then(Commands.literal("skills")
                 .then(Commands.literal("list").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
