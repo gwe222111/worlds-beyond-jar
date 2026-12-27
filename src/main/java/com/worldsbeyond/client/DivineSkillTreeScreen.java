@@ -54,7 +54,7 @@ public final class DivineSkillTreeScreen extends Screen {
     private static final int PAGE_H = 430;
     private static final int[] COLUMN_X = {82, 216, 350, 484, 618};
     private static final int FIRST_NODE_Y = 145;
-    private static final int ROW_GAP = 54;
+    private static final int ROW_GAP = 48;
 
     private int playerPathLevel = 1;
     private int playerPoints;
@@ -334,6 +334,7 @@ public final class DivineSkillTreeScreen extends Screen {
                     top + FIRST_NODE_Y, PatronSigil.forPatron(selectedPatronId));
             }
             drawBranchPanels(graphics, left, top);
+            drawConstellationBackdrop(graphics, left, top);
             drawConnections(graphics, left, top);
             hoveredSkill = skillAt(mouseX, mouseY);
             for (Skill skill : SKILLS) {
@@ -511,6 +512,83 @@ public final class DivineSkillTreeScreen extends Screen {
         graphics.fill(x + 7, y + h - 8, x + w - 7, y + h - 7, 0x337B5733);
     }
 
+    /** Fine celestial tracks and non-interactive satellite stars fill the negative space. */
+    private void drawConstellationBackdrop(GuiGraphics graphics, int left, int top) {
+        int cx = left + PAGE_W / 2;
+        int cy = top + FIRST_NODE_Y + ROW_GAP * 2;
+        // Two broad orbital ellipses and one small inner ring echo a celestial chart.
+        drawOrbitEllipse(graphics, cx, cy, 322, 108, 0x3A8290A6, 16);
+        drawOrbitEllipse(graphics, cx, cy, 260, 174, 0x265E6D82, 18);
+        drawOrbitEllipse(graphics, cx, cy, 172, 82, 0x315A5142, 12);
+        drawOrbitEllipse(graphics, cx, cy, 94, 44, 0x387F6845, 8);
+
+        // A quiet central meridian and paired horizontal rails organise the whole map.
+        drawConnection(graphics, cx, top + 110, cx, top + PAGE_H - 56,
+            0x224C6683, 0x335E738A);
+        drawConnection(graphics, left + 28, cy - 9, left + PAGE_W - 28, cy - 9,
+            0x334D596A, 0x226E8195);
+        drawConnection(graphics, left + 28, cy + 9, left + PAGE_W - 28, cy + 9,
+            0x334D596A, 0x226E8195);
+
+        // Fine radial spokes and little metal markers are decorative only.
+        for (int i = 0; i < 28; i++) {
+            double angle = Math.PI * 2.0D * i / 28.0D;
+            int innerX = cx + (int) Math.round(Math.cos(angle) * 102.0D);
+            int innerY = cy + (int) Math.round(Math.sin(angle) * 54.0D);
+            int outerX = cx + (int) Math.round(Math.cos(angle) * 320.0D);
+            int outerY = cy + (int) Math.round(Math.sin(angle) * 106.0D);
+            if ((i & 1) == 0) {
+                drawConnection(graphics, innerX, innerY, outerX, outerY,
+                    0x1B74869A, 0x1F9D895F);
+            }
+            int markerX = cx + (int) Math.round(Math.cos(angle) * 324.0D);
+            int markerY = cy + (int) Math.round(Math.sin(angle) * 109.0D);
+            int marker = i % 4 == 0 ? 0x887E694B : 0x556B788A;
+            graphics.fill(markerX - 2, markerY - 2, markerX + 3, markerY + 3, marker);
+            graphics.fill(markerX - 1, markerY - 1, markerX + 2, markerY + 2,
+                i % 4 == 0 ? 0x66D5B678 : 0x447F9BB8);
+        }
+
+        // Tiny satellite nodes create the dense skill-map feel without adding fake skills.
+        int[][] satellites = {
+            {28, 132}, {28, 174}, {40, 211}, {58, 232}, {104, 232}, {145, 232},
+            {28, 286}, {50, 315}, {86, 340}, {130, 365}, {190, 382},
+            {672, 132}, {672, 174}, {660, 211}, {642, 232}, {596, 232}, {555, 232},
+            {672, 286}, {650, 315}, {614, 340}, {570, 365}, {510, 382},
+            {175, 120}, {240, 112}, {292, 120}, {408, 120}, {460, 112}, {525, 120},
+            {175, 390}, {240, 398}, {292, 390}, {408, 390}, {460, 398}, {525, 390}
+        };
+        for (int i = 0; i < satellites.length; i++) {
+            int sx = left + satellites[i][0];
+            int sy = top + satellites[i][1];
+            int color = i % 5 == 0 ? 0xAAAE8955 : 0x777A8797;
+            graphics.fill(sx - 2, sy - 2, sx + 3, sy + 3, 0x553C414D);
+            graphics.fill(sx - 1, sy - 1, sx + 2, sy + 2, color);
+            graphics.fill(sx, sy, sx + 1, sy + 1, 0x99D5BE8A);
+        }
+    }
+
+    private static void drawOrbitEllipse(GuiGraphics graphics, int cx, int cy,
+                                         int radiusX, int radiusY, int color, int markerEvery) {
+        int previousX = cx + radiusX;
+        int previousY = cy;
+        int steps = 144;
+        for (int i = 1; i <= steps; i++) {
+            double angle = Math.PI * 2.0D * i / steps;
+            int x = cx + (int) Math.round(Math.cos(angle) * radiusX);
+            int y = cy + (int) Math.round(Math.sin(angle) * radiusY);
+            if ((i & 1) == 0) {
+                graphics.fill(x, y, x + 1, y + 1, color);
+            }
+            if (i % markerEvery == 0) {
+                graphics.fill(x - 2, y - 2, x + 3, y + 3, 0x554F5664);
+                graphics.fill(x - 1, y - 1, x + 2, y + 2, 0x887E694B);
+            }
+            previousX = x;
+            previousY = y;
+        }
+    }
+
     private void drawConnections(GuiGraphics graphics, int left, int top) {
         for (Skill skill : SKILLS) {
             if (skill.prerequisite().isBlank()) continue;
@@ -572,7 +650,7 @@ public final class DivineSkillTreeScreen extends Screen {
         }
 
         int nameColor = unlocked ? 0xFF75501F : available ? 0xFF382719 : 0xFF786A54;
-        graphics.drawCenteredString(font, font.plainSubstrByWidth(skill.name(), 158),
+        graphics.drawCenteredString(font, font.plainSubstrByWidth(skill.name(), 126),
             x, y + 14, nameColor);
         graphics.drawCenteredString(font, "УР. " + skill.level() + "  •  " + skill.cost() + " ОЧ.",
             x, y + 24, unlocked ? 0xFF98702D : available ? 0xFF80633D : 0xFF92846C);
@@ -786,13 +864,26 @@ public final class DivineSkillTreeScreen extends Screen {
 
     private static void drawConnection(GuiGraphics graphics, int x1, int y1, int x2, int y2,
                                        int shadow, int highlight) {
-        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        int dx = x2 - x1;
+        int dy = y2 - y1;
+        int bend = dx == 0 ? 20 : (int) Math.copySign(Math.min(24, Math.abs(dx) * 0.12D), dx);
+        double c1x = x1 + dx / 3.0D + bend;
+        double c1y = y1 + dy * 0.12D;
+        double c2x = x1 + dx * 2.0D / 3.0D - bend;
+        double c2y = y2 - dy * 0.12D;
+        int steps = Math.max(36, Math.max(Math.abs(dx), Math.abs(dy)));
         for (int step = 0; step <= steps; step++) {
-            double progress = steps == 0 ? 0.0D : (double) step / steps;
-            int x = (int) Math.round(x1 + (x2 - x1) * progress);
-            int y = (int) Math.round(y1 + (y2 - y1) * progress);
-            graphics.fill(x - 2, y - 2, x + 3, y + 3, shadow);
-            if (step % 4 != 0) graphics.fill(x, y, x + 1, y + 1, highlight);
+            double t = (double) step / steps;
+            double inv = 1.0D - t;
+            double x = inv * inv * inv * x1 + 3.0D * inv * inv * t * c1x
+                + 3.0D * inv * t * t * c2x + t * t * t * x2;
+            double y = inv * inv * inv * y1 + 3.0D * inv * inv * t * c1y
+                + 3.0D * inv * t * t * c2y + t * t * t * y2;
+            int px = (int) Math.round(x);
+            int py = (int) Math.round(y);
+            graphics.fill(px - 2, py - 2, px + 3, py + 3, shadow);
+            if (step % 3 == 0) graphics.fill(px - 1, py - 1, px + 2, py + 2, highlight);
+            if (step % 7 == 0) graphics.fill(px, py, px + 1, py + 1, 0x66F4D9A0);
         }
     }
 
