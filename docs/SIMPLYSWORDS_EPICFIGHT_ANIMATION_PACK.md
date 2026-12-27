@@ -10,7 +10,7 @@ The main Worlds Beyond JAR keeps its existing neutral Epic Fight weapon capabili
 
 When installed into a world's `datapacks` directory and enabled, this pack overrides only the Epic Fight weapon-type combo definitions used by the 65 divine weapons. It selects animation resource IDs from the installed Core library. The source animations themselves are not copied into or redistributed by Worlds Beyond.
 
-The pack changes the baseline attack chains for nine archetypes:
+The pack changes the baseline attack chains for nine archetypes. Divine tridents share the spear profile, so they receive the same thrusting and sweeping spear animations:
 - Sword and greatsword
 - Longsword
 - Uchigatana and tachi
