@@ -6,9 +6,10 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * Server-owned Divine Path progression.
  *
- * Training XP is earned from combat and patron contracts, then spent on
- * deity-specific attributes. Only the XP spent on training advances the path
- * level, following the Dimraeth-style train-to-level loop.
+ * Training XP is earned from combat and patron contracts and advances the
+ * 129-level Divine Path automatically. Reaching level 129 grants exactly 250
+ * upgrade points to distribute among attributes, passive traits and active
+ * patron ability upgrades.
  */
 public final class DivineProgress {
     private static final String DATA_KEY = "WorldsBeyondDivinePath";
@@ -64,7 +65,7 @@ public final class DivineProgress {
 
     private DivineProgress() {}
 
-    /** Memory improves the amount of banked training XP earned from every source (up to +18%). */
+    /** Memory increases earned Divine Path XP from every source (up to +18%). */
     public static int withMemoryTrainingBonus(int amount, int memory) {
         if (amount <= 0) return 0;
         int bonusPercent = Math.min(18, Math.max(0, memory) / 5);
