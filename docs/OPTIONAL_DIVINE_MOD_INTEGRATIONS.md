@@ -24,7 +24,7 @@ The Epic Fight 20.14.14 Forge 1.20.1 main artifact is used as a compile-only API
 
 The bridge listens to `SpellResolveEvent.Post`, not the pre-cast `SpellCastEvent`. This means the resonance reward is granted after Ars Nouveau has resolved the spell effects, rather than merely when a cast is attempted.
 
-- `arcane_resonance`: after a resolved Ars Nouveau spell, grants a short absorption ward and 1 Divine Favor, with a 200-tick cooldown.
+- `arcane_resonance`: after a resolved Ars Nouveau spell, grants a short absorption ward and 1 Divine Favor, with a 200-tick cooldown tracked using persistent world game time.
 - `arcane_mastery`: strengthens the ward (longer duration and higher amplifier).
 - The bridge reads the public `shooter` field from the 1.20.1 event and does not change spell components, mana cost or spell behavior.
 
