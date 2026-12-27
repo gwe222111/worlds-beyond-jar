@@ -120,14 +120,15 @@ public final class DivineSkillTreeScreen extends Screen {
 
         if (hoveredSkill != null) {
             graphics.renderTooltip(font, List.of(
-                Component.literal(hoveredSkill.name()),
-                Component.literal(hoveredSkill.detail()),
-                Component.literal("Направление: " + hoveredSkill.branch()),
-                Component.literal("Цена: " + hoveredSkill.cost() + " очков"),
-                Component.literal("Требуемый уровень пути: " + hoveredSkill.level()),
+                Component.literal(hoveredSkill.name()).getVisualOrderText(),
+                Component.literal(hoveredSkill.detail()).getVisualOrderText(),
+                Component.literal("Направление: " + hoveredSkill.branch()).getVisualOrderText(),
+                Component.literal("Цена: " + hoveredSkill.cost() + " очков").getVisualOrderText(),
+                Component.literal("Требуемый уровень пути: " + hoveredSkill.level()).getVisualOrderText(),
                 Component.literal("Предыдущий узел: "
-                    + (hoveredSkill.prerequisite().isBlank() ? "не требуется" : hoveredSkill.prerequisite())),
-                Component.literal("ЛКМ — запросить открытие")
+                    + (hoveredSkill.prerequisite().isBlank() ? "не требуется" : hoveredSkill.prerequisite()))
+                    .getVisualOrderText(),
+                Component.literal("ЛКМ — запросить открытие").getVisualOrderText()
             ), mouseX, mouseY);
         }
     }
