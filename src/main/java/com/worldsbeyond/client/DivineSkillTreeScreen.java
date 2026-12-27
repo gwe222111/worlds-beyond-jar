@@ -549,29 +549,35 @@ public final class DivineSkillTreeScreen extends Screen {
                 i % 4 == 0 ? 0x66D5B678 : 0x447F9BB8);
         }
 
-        // Tiny satellite nodes create the dense skill-map feel without adding fake skills.
-        int[][] satellites = {
-            {28, 132}, {28, 174}, {40, 211}, {58, 232}, {104, 232}, {145, 232},
-            {28, 286}, {50, 315}, {86, 340}, {130, 365}, {190, 382},
-            {672, 132}, {672, 174}, {660, 211}, {642, 232}, {596, 232}, {555, 232},
-            {672, 286}, {650, 315}, {614, 340}, {570, 365}, {510, 382},
-            {175, 120}, {240, 112}, {292, 120}, {408, 120}, {460, 112}, {525, 120},
-            {175, 390}, {240, 398}, {292, 390}, {408, 390}, {460, 398}, {525, 390}
+        // Decorative side constellations resemble secondary skill routes in the reference.
+        // They are purely visual and never appear in skillAt() or server unlock data.
+        int[][][] satellitePaths = {
+            {{28, 132}, {28, 174}, {40, 211}, {58, 232}, {104, 232}, {145, 232}},
+            {{28, 286}, {50, 315}, {86, 340}, {130, 358}, {190, 370}},
+            {{672, 132}, {672, 174}, {660, 211}, {642, 232}, {596, 232}, {555, 232}},
+            {{672, 286}, {650, 315}, {614, 340}, {570, 358}, {510, 370}},
+            {{175, 120}, {240, 112}, {292, 120}, {350, 130}, {408, 120}, {460, 112}, {525, 120}},
+            {{175, 370}, {240, 376}, {292, 370}, {350, 360}, {408, 370}, {460, 376}, {525, 370}}
         };
-        for (int i = 0; i < satellites.length; i++) {
-            int sx = left + satellites[i][0];
-            int sy = top + satellites[i][1];
-            int color = i % 5 == 0 ? 0xAAAE8955 : 0x777A8797;
-            graphics.fill(sx - 2, sy - 2, sx + 3, sy + 3, 0x553C414D);
-            graphics.fill(sx - 1, sy - 1, sx + 2, sy + 2, color);
-            graphics.fill(sx, sy, sx + 1, sy + 1, 0x99D5BE8A);
+        int satelliteIndex = 0;
+        for (int[][] path : satellitePaths) {
+            for (int i = 1; i < path.length; i++) {
+                drawConnection(graphics, left + path[i - 1][0], top + path[i - 1][1],
+                    left + path[i][0], top + path[i][1], 0x33404A5A, 0x557A8797);
+            }
+            for (int[] point : path) {
+                int sx = left + point[0];
+                int sy = top + point[1];
+                int color = satelliteIndex++ % 5 == 0 ? 0xAAAE8955 : 0x777A8797;
+                graphics.fill(sx - 3, sy - 3, sx + 4, sy + 4, 0x553C414D);
+                graphics.fill(sx - 2, sy - 2, sx + 3, sy + 3, color);
+                graphics.fill(sx - 1, sy - 1, sx + 2, sy + 2, 0x99D5BE8A);
+            }
         }
     }
 
     private static void drawOrbitEllipse(GuiGraphics graphics, int cx, int cy,
                                          int radiusX, int radiusY, int color, int markerEvery) {
-        int previousX = cx + radiusX;
-        int previousY = cy;
         int steps = 144;
         for (int i = 1; i <= steps; i++) {
             double angle = Math.PI * 2.0D * i / steps;
@@ -584,8 +590,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 graphics.fill(x - 2, y - 2, x + 3, y + 3, 0x554F5664);
                 graphics.fill(x - 1, y - 1, x + 2, y + 2, 0x887E694B);
             }
-            previousX = x;
-            previousY = y;
+            // The ellipse is rendered as tiny pixels to retain the atlas engraving style.
         }
     }
 
