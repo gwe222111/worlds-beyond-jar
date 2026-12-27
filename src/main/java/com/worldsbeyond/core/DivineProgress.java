@@ -61,6 +61,29 @@ public final class DivineProgress {
 
     private DivineProgress() {}
 
+    /** Memory improves the amount of banked training XP earned from every source (up to +18%). */
+    public static int withMemoryTrainingBonus(int amount, int memory) {
+        if (amount <= 0) return 0;
+        int bonusPercent = Math.min(18, Math.max(0, memory) / 5);
+        return (int) (((long) amount * (100 + bonusPercent) + 50L) / 100L);
+    }
+
+    /** Charisma improves substantial favor rewards, not the tiny favor from routine kills (up to +15%). */
+    public static int withCharismaFavorBonus(int amount, int charisma) {
+        if (amount <= 0 || amount < 25) return Math.max(0, amount);
+        int bonusPercent = Math.min(15, Math.max(0, charisma) / 6);
+        return (int) Math.min(Integer.MAX_VALUE,
+            ((long) amount * (100 + bonusPercent)) / 100L);
+    }
+
+    /** Energy shortens long patron-ability cooldowns, while preserving the 5-second minimum. */
+    public static int applyEnergyCooldownReduction(int cooldownTicks, int energy) {
+        if (cooldownTicks <= 300) return Math.max(0, cooldownTicks);
+        int reductionPercent = Math.min(18, Math.max(0, energy) / 5);
+        long reduced = (long) cooldownTicks * (100 - reductionPercent);
+        return Math.max(300, (int) ((reduced + 99L) / 100L));
+    }
+
     private static CompoundTag data(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
         if (!root.contains(DATA_KEY, CompoundTag.TAG_COMPOUND)) {
@@ -115,8 +138,12 @@ public final class DivineProgress {
     /** Favor remains a separate reputation/blessing track; it no longer grants level or skill points. */
     public static void addFavor(ServerPlayer player, int amount) {
         if (amount <= 0 || !hasPatron(player)) return;
+        ensureTrainingData(player);
+        int adjusted = withCharismaFavorBonus(amount,
+            getAttributeValue(player, Attribute.CHARISMA));
         CompoundTag tag = data(player);
-        tag.putInt(FAVOR_KEY, Math.min(10000, getFavor(player) + amount));
+        long total = (long) getFavor(player) + adjusted;
+        tag.putInt(FAVOR_KEY, (int) Math.min(10000L, total));
     }
 
     public static int getTrainingXP(ServerPlayer player) {
@@ -128,8 +155,10 @@ public final class DivineProgress {
     public static void addTrainingXP(ServerPlayer player, int amount) {
         if (amount <= 0 || !hasPatron(player)) return;
         ensureTrainingData(player);
+        int adjusted = withMemoryTrainingBonus(amount,
+            getAttributeValue(player, Attribute.MEMORY));
         CompoundTag tag = data(player);
-        long total = (long) tag.getInt(TRAINING_XP_KEY) + amount;
+        long total = (long) tag.getInt(TRAINING_XP_KEY) + adjusted;
         tag.putInt(TRAINING_XP_KEY, (int) Math.min(MAX_TRAINING_XP, total));
     }
 
@@ -266,19 +295,28 @@ public final class DivineProgress {
         return Math.max(0, data(player).getInt(INVESTED_XP_KEY));
     }
 
-    /** Attribute reset: returns trained XP, lowers level, but keeps earned skill points and unlocked nodes. */
+    /**
+     * Full attribute respec. Invested training XP returns to the reserve, while
+     * level-derived skill points, tree unlocks and artifact rank are reset too.
+     * This keeps the level/reward relationship consistent and prevents repeat
+     * level rewards from being farmed through repeated respecs.
+     */
     public static boolean refundAttributes(ServerPlayer player) {
         if (!hasPatron(player) || getInvestedTrainingXP(player) <= 0
             || !CurrencyWallet.spend(player, CurrencyWallet.Coin.GOLD, 500)) return false;
 
         CompoundTag tag = data(player);
-        int returnedXP = tag.getInt(INVESTED_XP_KEY);
-        tag.putInt(TRAINING_XP_KEY, Math.min(MAX_TRAINING_XP,
-            tag.getInt(TRAINING_XP_KEY) + returnedXP));
+        int returnedXP = Math.max(0, tag.getInt(INVESTED_XP_KEY));
+        long bank = (long) Math.max(0, tag.getInt(TRAINING_XP_KEY)) + returnedXP;
+        tag.putInt(TRAINING_XP_KEY, (int) Math.min(MAX_TRAINING_XP, bank));
         tag.putInt(INVESTED_XP_KEY, 0);
         tag.putInt(LEVEL_KEY, 1);
         tag.putInt(LEVEL_XP_KEY, 0);
+        tag.putInt(POINTS_KEY, 0);
+        tag.putInt(SKILL_REFUNDS_KEY, 0);
         tag.put(ATTRIBUTES_KEY, new CompoundTag());
+        DivineSkillTree.resetForAttributeRefund(player);
+        DivineArtifactSystem.resetForAttributeRefund(player);
         return true;
     }
 
