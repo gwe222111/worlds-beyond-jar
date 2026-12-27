@@ -304,12 +304,13 @@ EPICFIGHT_ITEM_DISPLAY = {
         },
     },
     "LONGSWORD": {
+        # Screenshot-calibrated third-person roll; upstream translation/scale stay intact.
         "thirdperson_righthand": {
-            "rotation": [0, -90, 45], "translation": [0, 8.0, 2.0],
+            "rotation": [0, -90, 55], "translation": [0, 8.0, 2.0],
             "scale": [1.5, 1.5, 1],
         },
         "thirdperson_lefthand": {
-            "rotation": [0, 90, -45], "translation": [0, 8.0, 2.0],
+            "rotation": [0, 90, -55], "translation": [0, 8.0, 2.0],
             "scale": [1.5, 1.5, 1],
         },
         "firstperson_righthand": {
@@ -1431,6 +1432,14 @@ def main():
         if archetype in {"DAGGER", "GREATSWORD", "LONGSWORD", "SPEAR", "UCHIGATANA", "TACHI"}:
             if archetype not in EPICFIGHT_ITEM_DISPLAY:
                 raise SystemExit(f"{weapon_id} is missing the canonical Epic Fight hand profile")
+        if archetype == "LONGSWORD":
+            right_hand = item_display["thirdperson_righthand"]
+            left_hand = item_display["thirdperson_lefthand"]
+            if right_hand["rotation"] != [0, -90, 55] or left_hand["rotation"] != [0, 90, -55]:
+                raise SystemExit("LONGSWORD third-person pose must match the supplied 55-degree reference")
+            for component in ("translation", "scale"):
+                if right_hand[component] != left_hand[component]:
+                    raise SystemExit(f"LONGSWORD left/right {component} must stay mirrored and aligned")
         if parent_model not in {"item/generated", "item/bow"}:
             raise SystemExit(f"{weapon_id} must use a flat generated item model")
         model_file = assets / "models/item" / f"{weapon_id}.json"
