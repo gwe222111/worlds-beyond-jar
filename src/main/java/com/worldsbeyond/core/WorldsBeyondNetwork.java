@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -147,6 +147,7 @@ public final class WorldsBeyondNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new AtlasData(markers, deity == null ? "" : deity.name(),
                 DivineProgress.getFavor(player), DivineProgress.getPoints(player),
+                DivineProgress.getPathLevel(player),
                 viewedFloor, mapCenterX, mapCenterZ, highestUnlockedFloor, explorationPercent,
                 terrain.biomes(), terrain.heights(), stories, states));
     }
@@ -390,7 +391,7 @@ public final class WorldsBeyondNetwork {
     }
 
     public record AtlasData(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points, int floor, int playerX, int playerZ,
+                            int favor, int points, int pathLevel, int floor, int playerX, int playerZ,
                             int highestUnlockedFloor, int explorationPercent,
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
@@ -404,6 +405,7 @@ public final class WorldsBeyondNetwork {
             }
             buf.writeUtf(message.patronName(), 128);
             buf.writeVarInt(message.favor()); buf.writeVarInt(message.points());
+            buf.writeVarInt(message.pathLevel());
             buf.writeVarInt(message.floor());
             buf.writeInt(message.playerX()); buf.writeInt(message.playerZ());
             buf.writeVarInt(message.highestUnlockedFloor());
@@ -431,7 +433,9 @@ public final class WorldsBeyondNetwork {
                     buf.readInt(), buf.readUtf(64)));
             }
             String patron = buf.readUtf(128);
-            int favor = buf.readVarInt(), points = buf.readVarInt(), floor = buf.readVarInt();
+            int favor = buf.readVarInt(), points = buf.readVarInt();
+            int pathLevel = Math.max(1, Math.min(DivineProgress.MAX_LEVEL, buf.readVarInt()));
+            int floor = buf.readVarInt();
             int playerX = buf.readInt(), playerZ = buf.readInt();
             int highestUnlockedFloor = Math.max(1, Math.min(100, buf.readVarInt()));
             int explorationPercent = Math.max(0, Math.min(100, buf.readVarInt()));
@@ -451,7 +455,7 @@ public final class WorldsBeyondNetwork {
                 int state = Math.max(0, Math.min(2, buf.readVarInt()));
                 states.add(AdditionalStoryProgress.State.values()[state]);
             }
-            return new AtlasData(List.copyOf(markers), patron, favor, points, floor, playerX, playerZ,
+            return new AtlasData(List.copyOf(markers), patron, favor, points, pathLevel, floor, playerX, playerZ,
                 highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights,
                 List.copyOf(stories), List.copyOf(states));
         }
@@ -460,7 +464,7 @@ public final class WorldsBeyondNetwork {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> com.worldsbeyond.client.AtlasScreen.open(message.markers(),
-                    message.patronName(), message.favor(), message.points(), message.floor(),
+                    message.patronName(), message.favor(), message.points(), message.pathLevel(), message.floor(),
                     message.playerX(), message.playerZ(), message.highestUnlockedFloor(),
                     message.explorationPercent(), message.terrainBiomes(), message.terrainHeights(),
                     message.stories(), message.storyStates())));
