@@ -12,6 +12,7 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -58,19 +59,68 @@ public final class DivineSkillIntegrations {
         }
     }
 
+    private static ServerPlayer playerFromIronEvent(Object event) throws ReflectiveOperationException {
+        for (String accessor : List.of("getPlayer", "getEntity")) {
+            try {
+                Object entity = event.getClass().getMethod(accessor).invoke(event);
+                if (entity instanceof ServerPlayer player) return player;
+            } catch (NoSuchMethodException ignored) {
+                // Iron's event accessors differ between API revisions; try the next supported accessor.
+            }
+        }
+        return null;
+    }
+
+    /** SpellOnCastEvent is posted before mana is deducted, so the discounted cost is authoritative. */
+    private static void applyIronManaDiscount(Object event, ServerPlayer player) {
+        int energy = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY);
+        if (energy <= 0) return;
+        try {
+            Object rawCost = event.getClass().getMethod("getManaCost").invoke(event);
+            if (!(rawCost instanceof Number number)) return;
+            int adjustedCost = DivineProgress.applyEnergyManaCostReduction(
+                number.intValue(), energy);
+            for (Method method : event.getClass().getMethods()) {
+                if (!method.getName().equals("setManaCost") || method.getParameterCount() != 1) continue;
+                Class<?> parameter = method.getParameterTypes()[0];
+                Object adjustedValue;
+                if (parameter == int.class || parameter == Integer.class) adjustedValue = adjustedCost;
+                else if (parameter == float.class || parameter == Float.class) adjustedValue = (float) adjustedCost;
+                else if (parameter == double.class || parameter == Double.class) adjustedValue = (double) adjustedCost;
+                else if (parameter == long.class || parameter == Long.class) adjustedValue = (long) adjustedCost;
+                else continue;
+                method.invoke(event, adjustedValue);
+                return;
+            }
+        } catch (ReflectiveOperationException exception) {
+            WorldsBeyond.LOGGER.debug("Iron spell mana-cost modifier is unavailable in this API revision.", exception);
+        }
+    }
+
     private static void onIronSpellCast(Object event) {
         try {
-            Object entity = event.getClass().getMethod("getPlayer").invoke(event);
-            if (!(entity instanceof ServerPlayer player)
-                || !DivineSkillTree.hasNode(player, "arcane_resonance")) return;
+            ServerPlayer player = playerFromIronEvent(event);
+            if (player == null) return;
+
+            // Energy reduces Iron's native mana cost without replacing its mana/cooldown systems.
+            applyIronManaDiscount(event, player);
+
+            if (!DivineSkillTree.hasNode(player, "arcane_resonance")) return;
             long now = player.level().getGameTime();
             long last = player.getPersistentData().getLong(IRON_RESONANCE_KEY);
             if (last != 0L && now - last < 200L) return;
             player.getPersistentData().putLong(IRON_RESONANCE_KEY, now);
+
             boolean mastery = DivineSkillTree.hasNode(player, "arcane_mastery");
+            int intelligence = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.INTELLIGENCE);
+            int artifactTier = DivineArtifactSystem.getHeldArtifactTier(player);
+            int duration = Math.min(360, (mastery ? 160 : 100) + intelligence / 5 + artifactTier * 12);
+            int amplifier = Math.min(2, (mastery ? 1 : 0) + artifactTier / 4);
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
-                mastery ? 160 : 100, mastery ? 1 : 0, true, false, true));
+                duration, amplifier, true, false, true));
             DivineProgress.addFavor(player, 1);
+            // A successful arcane resonance also contributes to train-to-level progression.
+            DivineProgress.addTrainingXP(player, 8);
         } catch (ReflectiveOperationException exception) {
             WorldsBeyond.LOGGER.debug("Unable to read Iron spell cast event.", exception);
         }
@@ -78,12 +128,26 @@ public final class DivineSkillIntegrations {
 
     @SubscribeEvent
     public static void onCombatDamage(LivingHurtEvent event) {
-        // Epic Fight uses its own damage pipeline and is handled by EpicFightCompat.
-        if (event.getEntity() instanceof ServerPlayer defender
-            && !event.getSource().getClass().getName().equals("yesman.epicfight.world.damagesource.EpicFightDamageSource")) {
-            float multiplier = 1.0F;
-            if (DivineSkillTree.hasNode(defender, "divine_guard")) multiplier -= 0.08F;
-            if (DivineSkillTree.hasNode(defender, "unyielding_soul")) multiplier -= 0.07F;
+        String sourceClass = event.getSource().getClass().getName();
+        boolean epicFightDamage = sourceClass.startsWith("yesman.epicfight.world.damagesource.");
+        boolean ironSpellDamage = sourceClass.startsWith("io.redspace.ironsspellbooks.damage.")
+            && sourceClass.endsWith("SpellDamageSource");
+
+        // Native Minecraft and Iron spell damage are modified here. Epic Fight uses its own event pipeline.
+        if (!epicFightDamage && event.getSource().getEntity() instanceof ServerPlayer attacker) {
+            float multiplier = ironSpellDamage
+                ? DivineProgress.intelligenceSpellDamageMultiplier(
+                    DivineProgress.getAttributeValue(attacker, DivineProgress.Attribute.INTELLIGENCE))
+                : DivineProgress.strengthDamageMultiplier(
+                    DivineProgress.getAttributeValue(attacker, DivineProgress.Attribute.STRENGTH));
+            if (multiplier > 1.0F) event.setAmount(event.getAmount() * multiplier);
+        }
+
+        if (!epicFightDamage && event.getEntity() instanceof ServerPlayer defender) {
+            float multiplier = DivineProgress.physiqueDamageTakenMultiplier(
+                DivineProgress.getAttributeValue(defender, DivineProgress.Attribute.PHYSIQUE));
+            if (DivineSkillTree.hasNode(defender, "divine_guard")) multiplier *= 0.92F;
+            if (DivineSkillTree.hasNode(defender, "unyielding_soul")) multiplier *= 0.93F;
             if (multiplier < 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
     }
