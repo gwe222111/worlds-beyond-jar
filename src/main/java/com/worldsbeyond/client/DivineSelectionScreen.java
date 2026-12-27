@@ -579,12 +579,14 @@ public final class DivineSelectionScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         boolean searchFocused = searchBox != null && searchBox.isFocused();
-        if (keyCode == GLFW.GLFW_KEY_PAGE_UP || (!searchFocused && keyCode == GLFW.GLFW_KEY_LEFT)) {
+        if (keyCode == GLFW.GLFW_KEY_PAGE_UP
+            || (!searchFocused && getFocused() == null && keyCode == GLFW.GLFW_KEY_LEFT)) {
             deityPage = Math.max(0, deityPage - 1);
             updateDeityButtons(visibleDeityPageSize);
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN || (!searchFocused && keyCode == GLFW.GLFW_KEY_RIGHT)) {
+        if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN
+            || (!searchFocused && getFocused() == null && keyCode == GLFW.GLFW_KEY_RIGHT)) {
             List<DivineCatalog.Deity> entries = filteredDeities();
             int pages = Math.max(1, (entries.size() + visibleDeityPageSize - 1) / visibleDeityPageSize);
             deityPage = Math.min(pages - 1, deityPage + 1);
@@ -597,6 +599,7 @@ public final class DivineSelectionScreen extends Screen {
                 if (!entries.isEmpty()) selectDeity(entries.get(0));
                 return true;
             }
+            if (getFocused() != null) return super.keyPressed(keyCode, scanCode, modifiers);
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
             onClose();
             return true;
