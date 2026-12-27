@@ -38,4 +38,18 @@ class PlayerQuestRankProgressionTest {
         assertEquals(3200, PlayerQuestProgress.getRankThreshold("W"));
         assertEquals(-1, PlayerQuestProgress.getRankThreshold("SS"));
     }
+    @Test
+    void ordinaryHostileMobsGrantSmallRankProgress() {
+        assertEquals(1, PlayerQuestProgress.calculateMobKillReward(20.0F, 1, false));
+        assertEquals(2, PlayerQuestProgress.calculateMobKillReward(40.0F, 1, false));
+        assertEquals(2, PlayerQuestProgress.calculateMobKillReward(20.0F, 25, false));
+        assertEquals(3, PlayerQuestProgress.calculateMobKillReward(40.0F, 25, false));
+    }
+
+    @Test
+    void bossesAndEliteMobsKeepTheirLargerRewards() {
+        assertEquals(26, PlayerQuestProgress.calculateMobKillReward(100.0F, 1, true));
+        assertEquals(250, PlayerQuestProgress.calculateMobKillReward(100000.0F, 100, true));
+    }
+
 }

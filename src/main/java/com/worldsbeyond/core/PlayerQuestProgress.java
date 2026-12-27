@@ -117,8 +117,11 @@ public final class PlayerQuestProgress {
             getProgress(player) - Math.max(1, (int) Math.ceil(barSize * 0.10D))));
     }
 
-    /** Bosses and elite hostile mobs grant rank progress even without a chosen patron. */
-    public static int rewardBossKill(ServerPlayer player, LivingEntity defeated) {
+    /**
+     * Every hostile mob killed by a player grants rank progress.
+     * Named bosses and elite mobs retain their larger health/floor-scaled reward.
+     */
+    public static int rewardMobKill(ServerPlayer player, LivingEntity defeated) {
         if (player == null || defeated == null) return 0;
         ResourceLocation entityKey = BuiltInRegistries.ENTITY_TYPE.getKey(defeated.getType());
         String entityId = entityKey == null ? "" : entityKey.toString().toLowerCase(Locale.ROOT);
@@ -130,14 +133,31 @@ public final class PlayerQuestProgress {
             }
         }
 
-        // Large hostile mobs are treated as elites even when their mod uses an unusual registry ID.
-        if (!namedBoss && (!(defeated instanceof Monster) || defeated.getMaxHealth() < 80.0F)) return 0;
+        boolean elite = namedBoss || defeated.getMaxHealth() >= 80.0F;
+        if (!elite && !(defeated instanceof Monster)) return 0;
 
-        int floor = Math.max(1, FloorProgress.get(player));
-        int healthReward = (int) Math.ceil(Math.sqrt(Math.max(1.0F, defeated.getMaxHealth())) * 3.0D);
-        int reward = Math.min(250, 15 + floor + Math.min(100, healthReward));
+        int reward = calculateMobKillReward(
+            defeated.getMaxHealth(), Math.max(1, FloorProgress.get(player)), elite);
         addProgress(player, reward);
         return reward;
+    }
+
+    /** Pure reward calculation: ordinary hostile mobs give 1–3, bosses/elites give a larger bounty. */
+    public static int calculateMobKillReward(float maxHealth, int floor, boolean bossOrElite) {
+        if (bossOrElite) {
+            int healthReward = (int) Math.ceil(Math.sqrt(Math.max(1.0F, maxHealth)) * 3.0D);
+            return Math.min(250, 15 + Math.max(1, floor) + Math.min(100, healthReward));
+        }
+
+        int reward = 1;
+        if (maxHealth >= 30.0F) reward++;
+        if (floor >= 25) reward++;
+        return Math.min(3, reward);
+    }
+
+    /** Legacy method name retained for older integrations. */
+    public static int rewardBossKill(ServerPlayer player, LivingEntity defeated) {
+        return rewardMobKill(player, defeated);
     }
 
     /** Administrative rank override. Does not reset any other player progression. */

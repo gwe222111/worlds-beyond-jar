@@ -124,7 +124,7 @@ public final class DivineBlessingEvents {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
 
         // Player rank is independent from patron selection and Divine Path ownership.
-        PlayerQuestProgress.rewardBossKill(player, event.getEntity());
+        PlayerQuestProgress.rewardMobKill(player, event.getEntity());
 
         if (!(event.getEntity() instanceof Monster)) return;
         if (!DivineProgress.hasPatron(player)) return;
