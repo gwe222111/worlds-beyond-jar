@@ -331,11 +331,17 @@ EPICFIGHT_ITEM_DISPLAY = {
 }
 
 def write_png(path: Path, rgba_rows):
+    height = len(rgba_rows)
+    width = len(rgba_rows[0]) if height else 0
+    if width == 0 or any(len(row) != width for row in rgba_rows):
+        raise SystemExit(f"Cannot write malformed image rows to {path}")
+    if any(len(pixel) != 4 for row in rgba_rows for pixel in row):
+        raise SystemExit(f"Expected RGBA pixels while writing {path}")
     raw = b"".join(b"\x00" + bytes(channel for pixel in row for channel in pixel) for row in rgba_rows)
     def chunk(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
     png = b"\x89PNG\r\n\x1a\n"
-    png += chunk(b"IHDR", struct.pack(">2I5B", 32, 32, 8, 6, 0, 0, 0))
+    png += chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 6, 0, 0, 0))
     png += chunk(b"IDAT", zlib.compress(raw, 9))
     png += chunk(b"IEND", b"")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -621,6 +627,161 @@ def rgba_icon(weapon_id, archetype, index):
     if archetype not in {"UCHIGATANA", "TACHI", "GREATSWORD", "DAGGER",
                          "SCYTHE", "SPEAR", "STAFF", "TRIDENT", "AXE", "BOW"}:
         gem(16, 17, accent)
+
+    return finish_icon(canvas, weapon_id, archetype, index, base, accent)
+
+def finish_icon(source, weapon_id, archetype, index, base, accent):
+    """Upscale the silhouette and add crisp 64px material, engraving and rune detail."""
+    source_size = len(source)
+    scale = 2
+    size = source_size * scale
+    canvas = [
+        [source[y // scale][x // scale] for x in range(size)]
+        for y in range(size)
+    ]
+
+    digest = hashlib.sha256((weapon_id + ":sigil").encode("utf-8")).digest()
+    outline = (20, 22, 30)
+    steel_shadow = (55, 69, 86)
+    steel_mid = (128, 149, 169)
+    steel_light = (218, 231, 240)
+    steel_glint = (255, 253, 235)
+    gold_mid = (185, 126, 43)
+    gold_glint = (255, 224, 142)
+    rune_color = mix(accent, steel_light, 0.22)
+    rune_shadow = mix(accent, outline, 0.45)
+    leather_shadow = mix(base, outline, 0.62)
+    leather_mid = mix(base, (160, 112, 69), 0.28)
+    leather_glint = mix(base, (245, 215, 165), 0.48)
+
+    def opaque(x, y):
+        return 0 <= x < size and 0 <= y < size and canvas[y][x][3] > 0
+
+    def put(x, y, color):
+        if opaque(x, y):
+            canvas[y][x] = (*color, 255)
+
+    def stroke(points, color):
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            dx, dy = abs(x2 - x1), -abs(y2 - y1)
+            sx = 1 if x1 < x2 else -1
+            sy = 1 if y1 < y2 else -1
+            err = dx + dy
+            while True:
+                put(x1, y1, color)
+                if x1 == x2 and y1 == y2:
+                    break
+                error2 = 2 * err
+                if error2 >= dy:
+                    err += dy
+                    x1 += sx
+                if error2 <= dx:
+                    err += dx
+                    y1 += sy
+
+    # Refine the cutting edge and bevel. Work only inside the existing silhouette
+    # so the weapon's length, outline and hand anchor do not change.
+    if archetype in {"SWORD", "GREATSWORD", "LONGSWORD", "UCHIGATANA", "TACHI", "DAGGER"}:
+        for y in range(5, 42):
+            row = [x for x in range(25, 40) if opaque(x, y)]
+            if not row:
+                continue
+            left, right = min(row), max(row)
+            put(left + 1, y, steel_glint if y % 4 else steel_light)
+            if right - left >= 3:
+                put(right - 1, y, steel_shadow)
+            if 12 <= y <= 35 and opaque(32, y) and y % 3 != 0:
+                put(32, y, steel_mid)
+        # Recessed central fuller and short bevel glints, leaving room for the rune.
+        stroke([(31, 12), (31, 20)], steel_light)
+        stroke([(33, 34), (34, 39)], steel_glint)
+
+    elif archetype in {"SPEAR", "TRIDENT", "STAFF"}:
+        # Bright forged edges and a narrow central ridge on the head.
+        head_end = 24 if archetype != "STAFF" else 22
+        for y in range(3, head_end):
+            row = [x for x in range(20, 45) if opaque(x, y)]
+            if row:
+                left, right = min(row), max(row)
+                put(left + 1, y, steel_glint if y % 3 else steel_light)
+                put(right - 1, y, steel_shadow)
+        if archetype != "STAFF":
+            stroke([(32, 7), (32, 17)], steel_glint)
+        else:
+            # A fine halo makes the staff's focus read as a mounted crystal.
+            for x, y in ((29, 8), (35, 8), (28, 12), (36, 12), (29, 16), (35, 16)):
+                put(x, y, gold_glint)
+
+    elif archetype == "SCYTHE":
+        # Sharpen the inside crescent, with a bright edge and a darker forged spine.
+        stroke([(37, 22), (42, 17), (49, 12), (54, 10)], steel_glint)
+        stroke([(39, 24), (45, 20), (50, 16)], steel_mid)
+        for x, y in ((40, 12), (44, 9), (49, 8), (53, 10)):
+            put(x, y, steel_light)
+
+    elif archetype == "AXE":
+        # Give the axe bit a polished cutting bevel and a darker forged poll.
+        stroke([(47, 11), (51, 14), (50, 21), (46, 26)], steel_glint)
+        stroke([(42, 12), (45, 15), (44, 22)], steel_mid)
+        for x, y in ((39, 9), (42, 8), (45, 9)):
+            put(x, y, gold_glint)
+
+    elif archetype == "BOW":
+        # Accentuate the recurved limbs and reinforce the grip and nocking point.
+        stroke([(22, 13), (28, 18), (30, 26)], leather_glint)
+        stroke([(42, 14), (36, 19), (34, 25)], leather_glint)
+        put(32, 31, gold_glint)
+        put(33, 32, steel_glint)
+
+    # Deity-specific 3x5 maker's rune. Each weapon receives a deterministic glyph
+    # instead of a repeated decorative stripe; it is subtle and inset into the art.
+    rune_bits = int.from_bytes(digest[2:4], "big")
+    rune_patterns = [
+        [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2), (1, 3), (0, 4), (2, 4)],
+        [(1, 0), (0, 1), (2, 1), (1, 2), (0, 3), (2, 3), (1, 4)],
+        [(0, 0), (1, 0), (2, 0), (1, 1), (1, 2), (1, 3), (0, 4), (2, 4)],
+        [(0, 0), (2, 0), (0, 1), (1, 2), (2, 3), (0, 4), (2, 4)],
+    ]
+    pattern = rune_patterns[rune_bits % len(rune_patterns)]
+    rune_x = 30
+    rune_y = 23 if archetype in {"SWORD", "GREATSWORD", "LONGSWORD",
+                                  "UCHIGATANA", "TACHI", "DAGGER"} else 12
+    if archetype == "SCYTHE":
+        rune_x, rune_y = 41, 15
+    elif archetype == "AXE":
+        rune_x, rune_y = 43, 16
+    elif archetype == "BOW":
+        rune_x, rune_y = 30, 30
+    elif archetype == "STAFF":
+        rune_x, rune_y = 30, 18
+    for dx, dy in pattern:
+        x, y = rune_x + dx, rune_y + dy
+        if opaque(x, y):
+            put(x, y, rune_color)
+            if opaque(x + 1, y + 1) and (dx + dy) % 2 == 0:
+                put(x + 1, y + 1, rune_shadow)
+
+    # Higher-resolution leather grain and hand-wrapped binding on the grip.
+    for y in range(47, 59):
+        grip_row = [x for x in range(27, 38) if opaque(x, y)]
+        if not grip_row:
+            continue
+        left, right = min(grip_row), max(grip_row)
+        if y % 4 == 0:
+            put((left + right) // 2, y, leather_glint)
+        elif y % 4 == 2:
+            put((left + right) // 2, y, leather_shadow)
+        if y % 6 == 0:
+            put(left, y, gold_mid)
+            put(right, y, gold_glint)
+
+    # Small specular facets on divine stones and gold fittings.
+    for y in range(size):
+        for x in range(size):
+            r, g, b, a = canvas[y][x]
+            if a and (r, g, b) == accent:
+                put(x - 1, y - 1, steel_glint)
+                put(x + 1, y + 1, rune_shadow)
 
     return canvas
 
