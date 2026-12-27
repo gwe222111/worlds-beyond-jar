@@ -168,6 +168,19 @@ public final class DivineWeaponCatalog {
                 case BOW -> "Лук";
                 case TRIDENT -> "Трезубец";
             };
+        } 
+        /** Back-mounted visual profile for the Curios sheath renderer. */
+        public String sheathStyle() {
+            return switch (this) {
+                case SWORD, LONGSWORD -> "sword";
+                case GREATSWORD -> "greatsword";
+                case UCHIGATANA, TACHI -> "katana";
+                case DAGGER -> "dagger";
+                case SPEAR, STAFF, SCYTHE -> "polearm";
+                case AXE -> "axe";
+                case BOW -> "bow";
+                case TRIDENT -> "trident";
+            };
         }
         public String epicFightType() { return epicFightType; }
         public String weaponCategory() { return weaponCategory; }
