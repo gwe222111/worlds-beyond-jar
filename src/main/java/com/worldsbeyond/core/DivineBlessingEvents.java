@@ -126,12 +126,25 @@ public final class DivineBlessingEvents {
         if (!DivineProgress.hasPatron(player)) return;
 
         int floor = Math.max(1, FloorProgress.get(player));
+        float maxHealth = event.getEntity().getMaxHealth();
         int reward = 10 + Math.min(40, floor / 3);
-        // High-health encounters are treated as boss-class victories.
-        if (event.getEntity().getMaxHealth() >= 500.0F) {
+        int favorReward = 1;
+
+        // Reward elite and boss-class enemies too, not only oversized 500+ HP bosses.
+        if (maxHealth >= 500.0F) {
             reward += 250 + floor * 5;
+            favorReward = 50;
+        } else if (maxHealth >= 200.0F) {
+            reward += 100 + floor * 2;
+            favorReward = 15;
+        } else if (maxHealth >= 100.0F) {
+            reward += 40 + floor;
+            favorReward = 5;
+        } else if (maxHealth >= 40.0F) {
+            reward += 10 + Math.min(20, (int) (maxHealth / 4.0F));
         }
-        DivineProgress.addFavor(player, 1);
+
+        DivineProgress.addFavor(player, favorReward);
         DivineProgress.addTrainingXP(player, reward);
         WorldsBeyondNetwork.syncDivineSkillTree(player);
     }
