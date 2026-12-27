@@ -70,6 +70,13 @@ public final class DivineProgress {
         return getPathLevel(player) >= 40 ? 0 : 250;
     }
 
+    /** Grants maximum Divine Path progression for operator testing. */
+    public static void setMaxProgress(ServerPlayer player) {
+        CompoundTag tag = data(player);
+        tag.putInt(FAVOR_KEY, 10000);
+        tag.putInt(POINTS_KEY, 10000);
+    }
+
     public static int getPoints(ServerPlayer player) {
         return data(player).getInt(POINTS_KEY);
     }
