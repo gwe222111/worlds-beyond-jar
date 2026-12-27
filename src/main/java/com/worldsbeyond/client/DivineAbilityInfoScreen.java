@@ -37,8 +37,8 @@ public final class DivineAbilityInfoScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int panelW = Math.min(560, width - 18);
-        int panelH = Math.min(340, height - 42);
+        int panelW = Math.max(1, Math.min(560, width - 18));
+        int panelH = Math.max(1, Math.min(340, height - 42));
         int left = (width - panelW) / 2;
         int top = Math.max(6, (height - panelH - 28) / 2);
         int accent = accentFor(deity.pantheon());
@@ -78,7 +78,7 @@ public final class DivineAbilityInfoScreen extends Screen {
             return;
         }
 
-        if (panelH < 270) {
+        if (panelH < 270 || panelW < 430) {
             renderCompactAbility(g, left, top, panelW, panelH, accent, secondary, pale, ability);
             super.render(g, mouseX, mouseY, partialTick);
             return;
@@ -203,27 +203,39 @@ public final class DivineAbilityInfoScreen extends Screen {
                                        int panelH, int accent, int secondary, int pale,
                                        DivineAbilityCatalog.Ability ability) {
         int innerX = left + 12;
-        int innerW = panelW - 24;
+        int innerW = Math.max(1, panelW - 24);
         int headerTop = top + 36;
-        drawCard(g, innerX, headerTop, innerW, 58, accent, secondary);
+        int headerH = Math.min(58, Math.max(42, panelH - 98));
+        drawCard(g, innerX, headerTop, innerW, headerH, accent, secondary);
 
         net.minecraft.world.item.Item relic =
             com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
-        if (relic != null) {
-            drawRelicSeal(g, innerX + 8, headerTop + 7, accent, secondary);
-            g.renderItem(relic.getDefaultInstance(), innerX + 24, headerTop + 23);
+        int textX = innerX + 10;
+        int textW = innerW - 20;
+        if (relic != null && innerW >= 118) {
+            drawRelicSeal(g, innerX + 7, headerTop + 5, accent, secondary);
+            g.renderItem(relic.getDefaultInstance(), innerX + 21, headerTop + 21);
+            textX = innerX + 56;
+            textW = innerW - 66;
         }
-        g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", innerX + 56, headerTop + 8, accent);
-        g.drawString(font, font.plainSubstrByWidth(ability.name(), innerW - 68),
-            innerX + 56, headerTop + 22, 0xFFFFE7AF);
-        drawWrapped(g, ability.description(), innerX + 56, headerTop + 35,
-            innerW - 68, 2, pale);
+        g.drawString(font, font.plainSubstrByWidth("АКТИВНАЯ СПОСОБНОСТЬ", textW),
+            textX, headerTop + 7, accent);
+        g.drawString(font, font.plainSubstrByWidth(ability.name(), textW),
+            textX, headerTop + 20, 0xFFFFE7AF);
+        if (headerH >= 54) {
+            drawWrapped(g, ability.description(), textX, headerTop + 33,
+                textW, 2, pale);
+        }
 
-        int bodyY = headerTop + 68;
-        int bottomY = top + panelH - 34;
-        int bodyH = Math.max(34, bottomY - bodyY);
+        int bodyY = headerTop + headerH + 8;
+        int bottomY = Math.max(bodyY, top + panelH - 34);
+        int bodyH = bottomY - bodyY;
+        if (bodyH <= 0) return;
         drawCard(g, innerX, bodyY, innerW, bodyH, accent, secondary);
-        g.drawString(font, "✧  ТВОИ УСИЛЕНИЯ", innerX + 8, bodyY + 7, accent);
+        if (bodyH >= 18) {
+            g.drawString(font, "✧  ТВОИ УСИЛЕНИЯ",
+                innerX + 8, bodyY + 6, accent);
+        }
 
         StringBuilder effects = new StringBuilder();
         for (DivineAbilityCatalog.EffectSpec spec : ability.selfEffects()) {
@@ -233,17 +245,17 @@ public final class DivineAbilityInfoScreen extends Screen {
                 .append(amplifierLevel(spec.amplifier())).append(" (")
                 .append(spec.durationTicks() / 20).append("с)");
         }
-        int effectLines = bodyH >= 58 ? 2 : 1;
-        drawWrapped(g, effects.toString(), innerX + 8, bodyY + 20,
-            innerW - 16, effectLines, 0xFFFFE7AF);
-
-        if (bodyH >= 58) {
-            int statY = bodyY + bodyH - 12;
-            String target = ability.hostileEffect() == null ? "НА СЕБЯ"
-                : "РАДИУС " + String.format(Locale.ROOT, "%.1f", ability.radius()) + " БЛОКА";
-            g.drawString(font, target + "  •  CD "
-                + (ability.cooldownTicks() / 20) + "С",
-                innerX + 8, statY, secondary);
+        if (bodyH >= 34) {
+            drawWrapped(g, effects.toString(), innerX + 8, bodyY + 18,
+                Math.max(1, innerW - 16), bodyH >= 64 ? 2 : 1, 0xFFFFE7AF);
+        }
+        if (bodyH >= 48) {
+            String target = ability.hostileEffect() == null ? "ТОЛЬКО НА ТЕБЕ"
+                : effectName(ability.hostileEffect()) + " • РАДИУС "
+                    + String.format(Locale.ROOT, "%.1f", ability.radius()) + " БЛ.";
+            String stats = target + " • " + (ability.cooldownTicks() / 20) + "С ПЕРЕЗАРЯДКА";
+            g.drawString(font, font.plainSubstrByWidth(stats, innerW - 16),
+                innerX + 8, bodyY + bodyH - 12, secondary);
         }
     }
 
