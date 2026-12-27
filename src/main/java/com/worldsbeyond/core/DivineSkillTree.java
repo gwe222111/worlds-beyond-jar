@@ -119,6 +119,15 @@ public final class DivineSkillTree {
         return count;
     }
 
+    /** Sum the historical point cost of all acquired tree nodes for save migration. */
+    public static int spentPoints(ServerPlayer player) {
+        int spent = 0;
+        for (Node node : BASE_NODES) {
+            if (hasNode(player, node.id())) spent += node.cost();
+        }
+        return Math.min(DivineProgress.MAX_UPGRADE_POINTS, spent);
+    }
+
     public static int abilityRank(ServerPlayer player) {
         int rank = 0;
         for (String id : ABILITY_UPGRADES) if (hasNode(player, id)) rank++;
