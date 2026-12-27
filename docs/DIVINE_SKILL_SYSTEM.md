@@ -6,7 +6,7 @@ Target: Minecraft 1.20.1, Forge 47.x.
 
 Each of the 65 patrons has one named active ability in `DivineAbilityCatalog`. The catalog is checked at startup so every deity in `DivineCatalog` has exactly one ability and duplicate or missing IDs fail fast.
 
-Abilities are designed around their patron's mythology and focus. They can grant multiple self-buffs and, where appropriate, apply a short control/debuff effect to nearby hostile monsters. They use vanilla effects and server-side entity queries; Epic Fight and Ars Nouveau remain optional.
+Abilities are designed around their patron's mythology and focus. They can grant multiple self-buffs and, where appropriate, apply a short control/debuff effect to nearby hostile monsters. They use vanilla effects and server-side entity queries; Epic Fight and Iron's Spells 'n Spellbooks remain optional.
 
 Examples:
 - Zeus — **Громовой приговор**: combat power, movement and a slowing storm pulse.
