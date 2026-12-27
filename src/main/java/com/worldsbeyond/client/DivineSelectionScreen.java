@@ -40,6 +40,7 @@ public final class DivineSelectionScreen extends Screen {
     private boolean compact;
     private String deitySearch = "";
     private final List<Button> deityButtons = new ArrayList<>();
+    private final List<Button> pantheonButtons = new ArrayList<>();
     private EditBox searchBox;
     private Button deityPreviousButton;
     private Button deityNextButton;
@@ -64,6 +65,7 @@ public final class DivineSelectionScreen extends Screen {
     protected void init() {
         clearWidgets();
         deityButtons.clear();
+        pantheonButtons.clear();
         searchBox = null;
         deityPreviousButton = null;
         deityNextButton = null;
@@ -370,8 +372,10 @@ public final class DivineSelectionScreen extends Screen {
         int start = page * pageSize;
         for (int slot = 0; slot < pageSize && start + slot < count; slot++) {
             int index = start + slot;
-            addRenderableWidget(Button.builder(Component.literal(labels.label(index)),
-                b -> action.run(index)).bounds(x, y + slot * step, w, h).build());
+            Button pantheonButton = Button.builder(Component.literal(labels.label(index)),
+                b -> action.run(index)).bounds(x, y + slot * step, w, h).build();
+            pantheonButtons.add(pantheonButton);
+            addRenderableWidget(pantheonButton);
         }
         if (pages > 1) {
             addRenderableWidget(Button.builder(Component.literal("‹"), b -> pageAction.run(Math.max(0, page - 1)))
@@ -454,6 +458,35 @@ public final class DivineSelectionScreen extends Screen {
         if (!compact) renderWideDetails(g, left, top, panelW, mouseX, mouseY);
         else renderCompactDetails(g, left, top, panelW, panelH, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
+        renderSelectionBorders(g);
+    }
+
+    /** Draw crisp pantheon-colored rails over the selected vanilla buttons. */
+    private void renderSelectionBorders(GuiGraphics g) {
+        if (!compact) {
+            int selectedPantheonSlot = selectedPantheon.ordinal() - pantheonPage * PAGE_SIZE;
+            if (selectedPantheonSlot >= 0 && selectedPantheonSlot < pantheonButtons.size()) {
+                drawSelectionBorder(g, pantheonButtons.get(selectedPantheonSlot), theme.accent());
+            }
+        }
+        List<DivineCatalog.Deity> entries = filteredDeities();
+        int selectedIndex = entries.indexOf(selectedDeity);
+        int selectedSlot = selectedIndex - deityPage * visibleDeityPageSize;
+        if (selectedSlot >= 0 && selectedSlot < deityButtons.size()) {
+            Button selected = deityButtons.get(selectedSlot);
+            if (selected.visible) drawSelectionBorder(g, selected, theme.accent());
+        }
+    }
+
+    private void drawSelectionBorder(GuiGraphics g, Button button, int color) {
+        int x = button.getX() - 1;
+        int y = button.getY() - 1;
+        int right = button.getX() + button.getWidth() + 1;
+        int bottom = button.getY() + button.getHeight() + 1;
+        g.fill(x, y, right, y + 1, color);
+        g.fill(x, bottom - 1, right, bottom, color);
+        g.fill(x, y, x + 1, bottom, color);
+        g.fill(right - 1, y, right, bottom, color);
     }
 
     private void renderWideDetails(GuiGraphics g, int left, int top, int panelW, int mouseX, int mouseY) {
