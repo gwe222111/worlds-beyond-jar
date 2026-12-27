@@ -121,7 +121,7 @@ def worldsBeyondItemIds = [
     'deep_heart', 'ash_shard', 'rift_shard', 'archon_crown', 'architect_heart'
 ]
 
-def worldsBeyondRelicsByPantheon = {
+def worldsBeyondRelicsByPantheon = [
     greek: ['zeus', 'athena', 'ares', 'poseidon', 'apollo', 'hephaestus', 'hermes', 'hades', 'hecate'],
     norse: ['odin', 'thor', 'freya', 'tyr', 'heimdall', 'loki', 'baldr', 'hel'],
     egyptian: ['ra', 'anubis', 'isis', 'set', 'horus', 'thoth', 'hathor', 'sobek'],
@@ -133,7 +133,7 @@ def worldsBeyondRelicsByPantheon = {
     aztec: ['quetzalcoatl', 'huitzilopochtli', 'tezcatlipoca', 'tlaloc'],
     mesopotamian: ['marduk', 'ishtar', 'enki', 'shamash'],
     polynesian: ['maui', 'pele', 'tangaroa', 'tane']
-}
+]
 def worldsBeyondRelicIds = worldsBeyondRelicsByPantheon.values().flatten().collect { it + '_relic' }
 worldsBeyondItemIds.addAll(worldsBeyondRelicIds)
 
