@@ -1,0 +1,122 @@
+# Divine weapons and Epic Fight integration
+
+Target: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.17+.
+
+## Design rules
+
+- Every deity in `DivineCatalog` has exactly one personal, equippable item in `DivineWeaponCatalog`.
+- The older `*_relic` items remain untouched quest/lore artifacts. The new `*_divine_weapon` items are separate equipment.
+- Worlds Beyond owns the weapon's identity, name, item stats, durability, acquisition and divine-patron association.
+- Epic Fight owns attack animation execution, hitboxes/colliders, combat mode and weapon capability handling.
+- EpicFight-Extra is an optional runtime addon that adds more animation content to Epic Fight.
+- CompatLink is an optional runtime addon. A generated datapack mapping connects each item to its Epic Fight weapon type.
+- No `innate_skills` are written into the custom Epic Fight types. Advanced techniques, stances, special moves and weapon mastery remain controlled by the player's skill books.
+- Optional Epic Fight dependencies are not mandatory for the Worlds Beyond mod to load; the item registry and vanilla item behavior still exist.
+
+## Weapon archetypes
+
+The 65 weapon designs are currently grouped into basic Epic Fight-compatible archetypes. Every individual item has separate registry ID, display name, color-accented pixel texture and model. The type controls the baseline wield category, collider and neutral combo animation chain. Deity-specific supernatural effects will be developed as Divine Path abilities rather than hidden weapon innate skills.
+
+| Archetype | Epic Fight category | Base behavior |
+|---|---|---|
+| Sword | `sword` | One-handed neutral sword chain |
+| Greatsword | `greatsword` | Two-handed heavy chain |
+| Longsword | `longsword` | Two-handed longsword chain |
+| Uchigatana | `uchigatana` | Two-handed katana chain |
+| Tachi | `tachi` | Two-handed tachi chain |
+| Spear | `spear` | Two-handed reach / thrust chain |
+| Staff | `spear` | Neutral staff baseline using spear handling |
+| Dagger | `dagger` | One-handed quick chain |
+| Axe | `axe` | One-handed heavy tool chain |
+| Bow | `bow` | Native BowItem + Epic Fight ranged preset |
+| Trident | `trident` | Native TridentItem + Epic Fight ranged preset |
+
+## All 65 personal weapons
+
+| God | Deity ID | Archetype | Item ID |
+|---|---|---|---|
+| Скипетр молний | `zeus` | staff | `zeus_divine_weapon` |
+| Копьё мудрости Паллада | `athena` | spear | `athena_divine_weapon` |
+| Кровавый меч войны | `ares` | greatsword | `ares_divine_weapon` |
+| Трезубец океанских глубин | `poseidon` | trident | `poseidon_divine_weapon` |
+| Солнечный лук | `apollo` | bow | `apollo_divine_weapon` |
+| Молот божественной кузни | `hephaestus` | axe | `hephaestus_divine_weapon` |
+| Кадуцей ветров | `hermes` | staff | `hermes_divine_weapon` |
+| Скипетр подземного царства | `hades` | staff | `hades_divine_weapon` |
+| Посох трёх лун | `hecate` | staff | `hecate_divine_weapon` |
+| Копьё Гунгнир | `odin` | spear | `odin_divine_weapon` |
+| Мьёльнир | `thor` | axe | `thor_divine_weapon` |
+| Клинок Брисингамен | `freya` | sword | `freya_divine_weapon` |
+| Меч небесной клятвы | `tyr` | longsword | `tyr_divine_weapon` |
+| Хофунд | `heimdall` | longsword | `heimdall_divine_weapon` |
+| Посох обмана | `loki` | staff | `loki_divine_weapon` |
+| Солнечный клинок | `baldr` | sword | `baldr_divine_weapon` |
+| Коса вечной тьмы | `hel` | greatsword | `hel_divine_weapon` |
+| Посох солнечного диска | `ra` | staff | `ra_divine_weapon` |
+| Клинок загробного суда | `anubis` | sword | `anubis_divine_weapon` |
+| Скипетр магии жизни | `isis` | staff | `isis_divine_weapon` |
+| Посох пустынной бури | `set` | staff | `set_divine_weapon` |
+| Копьё небесного сокола | `horus` | spear | `horus_divine_weapon` |
+| Посох древних знаний | `thoth` | staff | `thoth_divine_weapon` |
+| Жезл небесной музыки | `hathor` | staff | `hathor_divine_weapon` |
+| Топор речного крокодила | `sobek` | axe | `sobek_divine_weapon` |
+| Кусанаги | `amaterasu` | uchigatana | `amaterasu_divine_weapon` |
+| Клинок небесной бури | `susanoo` | tachi | `susanoo_divine_weapon` |
+| Лунная катана | `tsukuyomi` | uchigatana | `tsukuyomi_divine_weapon` |
+| Копьё Аме-но-Нубоко | `izanagi` | spear | `izanagi_divine_weapon` |
+| Серп пограничья | `izanami` | dagger | `izanami_divine_weapon` |
+| Посох девяти хвостов | `inari` | staff | `inari_divine_weapon` |
+| Барабаны грома | `raijin` | staff | `raijin_divine_weapon` |
+| Копьё ветров | `fuujin` | spear | `fuujin_divine_weapon` |
+| Топор небесной кары | `perun` | axe | `perun_divine_weapon` |
+| Посох Нави | `veles` | staff | `veles_divine_weapon` |
+| Веретено судьбы | `mokosh` | dagger | `mokosh_divine_weapon` |
+| Молот небесного кузнеца | `svarog` | axe | `svarog_divine_weapon` |
+| Солнечный диск | `dazhbog` | trident | `dazhbog_divine_weapon` |
+| Копьё ветров | `stribog` | spear | `stribog_divine_weapon` |
+| Коса зимы | `mara` | greatsword | `mara_divine_weapon` |
+| Серповидный клинок весны | `yarilo` | tachi | `yarilo_divine_weapon` |
+| Палица изобилия | `dagda` | axe | `dagda_divine_weapon` |
+| Копьё ворона | `morrigan` | spear | `morrigan_divine_weapon` |
+| Копьё непобедимого света | `lugh` | spear | `lugh_divine_weapon` |
+| Рогатый посох природы | `cernunnos` | staff | `cernunnos_divine_weapon` |
+| Жезл небесного закона | `jade_emperor` | staff | `jade_emperor_divine_weapon` |
+| Копьё огненного острия | `nezha` | spear | `nezha_divine_weapon` |
+| Трезубец морского дракона | `dragon_king` | trident | `dragon_king_divine_weapon` |
+| Жуи Цзиньгу Бан | `sun_wukong` | staff | `sun_wukong_divine_weapon` |
+| Тришул | `shiva` | spear | `shiva_divine_weapon` |
+| Сударшана | `vishnu` | trident | `vishnu_divine_weapon` |
+| Меч божественной победы | `durga` | greatsword | `durga_divine_weapon` |
+| Топор устранения препятствий | `ganesha` | axe | `ganesha_divine_weapon` |
+| Пернатое копьё ветров | `quetzalcoatl` | spear | `quetzalcoatl_divine_weapon` |
+| Копьё солнечной войны | `huitzilopochtli` | spear | `huitzilopochtli_divine_weapon` |
+| Обсидиановый клинок | `tezcatlipoca` | longsword | `tezcatlipoca_divine_weapon` |
+| Жезл грозовых вод | `tlaloc` | staff | `tlaloc_divine_weapon` |
+| Копьё победителя хаоса | `marduk` | spear | `marduk_divine_weapon` |
+| Меч небесной любви и войны | `ishtar` | sword | `ishtar_divine_weapon` |
+| Посох первозданных вод | `enki` | staff | `enki_divine_weapon` |
+| Солнечный клинок правосудия | `shamash` | sword | `shamash_divine_weapon` |
+| Крюк Манаиакалани | `maui` | axe | `maui_divine_weapon` |
+| Посох вулканического пламени | `pele` | staff | `pele_divine_weapon` |
+| Трезубец глубин | `tangaroa` | trident | `tangaroa_divine_weapon` |
+| Копьё живого леса | `tane` | spear | `tane_divine_weapon` |
+
+## Generated runtime resources
+
+The deterministic generator `tools/generate_divine_weapons.py` reads the Java catalogs and produces:
+
+- `assets/worldsbeyond/models/item/*_divine_weapon.json`
+- `assets/worldsbeyond/textures/item/*_divine_weapon.png`
+- `data/worldsbeyond/capabilities/weapons/*_divine_weapon.json`
+- `data/worldsbeyond/capabilities/weapons/types/*.json`
+- `data/worldsbeyond/compatlink/mappings/divine_weapons.json`
+
+The generator checks that the 65 weapon IDs match the 65 deity IDs exactly. Gradle runs it before `processResources`.
+
+## Acquisition
+
+This change registers the personal weapons and provides a server-side accessor for the chosen patron's weapon stack. It does not silently grant the weapon on player level 75 or floor 75: the exact reward milestone needs to be tied to the intended progression event separately. Existing player patron selection, path favor and old quest relics are not reset.
+
+## Validation boundary
+
+The project build can validate Java compilation, item registration source, generated PNG/JSON resources, and that all deity IDs have a weapon. A real Forge test with Epic Fight, EpicFight-Extra and CompatLink installed is still required to confirm in-game held poses, attack animation execution, hitboxes and server/client reload synchronization.
