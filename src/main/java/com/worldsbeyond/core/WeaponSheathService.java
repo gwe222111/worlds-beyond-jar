@@ -90,7 +90,7 @@ public final class WeaponSheathService {
         return 1;
     }
 
-    /** Accept vanilla, divine and modded weapons based on their actual main-hand attributes. */
+    /** Accept vanilla and modded weapons using their item class or actual main-hand attack attributes. */
     public static boolean isWeapon(ItemStack stack) {
         if (stack.isEmpty()) return false;
         if (stack.getItem() instanceof SwordItem
