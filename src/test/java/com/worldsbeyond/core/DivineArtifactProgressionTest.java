@@ -36,6 +36,28 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void memoryImprovesTrainingXpUpToEighteenPercent() {
+        assertEquals(10, DivineProgress.withMemoryTrainingBonus(10, 0));
+        assertEquals(11, DivineProgress.withMemoryTrainingBonus(10, 50));
+        assertEquals(12, DivineProgress.withMemoryTrainingBonus(10, 99));
+        assertEquals(118, DivineProgress.withMemoryTrainingBonus(100, 99));
+    }
+
+    @Test
+    void charismaBoostsLargeFavorRewardsButNotRoutineKillFavor() {
+        assertEquals(1, DivineProgress.withCharismaFavorBonus(1, 99));
+        assertEquals(100, DivineProgress.withCharismaFavorBonus(100, 0));
+        assertEquals(115, DivineProgress.withCharismaFavorBonus(100, 99));
+    }
+
+    @Test
+    void energyReducesLongAbilityCooldownsButNeverBelowFiveSeconds() {
+        assertEquals(1000, DivineProgress.applyEnergyCooldownReduction(1000, 0));
+        assertEquals(820, DivineProgress.applyEnergyCooldownReduction(1000, 99));
+        assertEquals(300, DivineProgress.applyEnergyCooldownReduction(300, 99));
+    }
+
+    @Test
     void everyCanonicalDeityHasOneDistinctArtifact() {
         assertEquals(65, DivineCatalog.all().size());
         assertEquals(65, DivineArtifactCatalog.all().size());
