@@ -58,6 +58,32 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void strengthAndAgilityImproveEpicFightDamageWithHardCaps() {
+        assertEquals(1.0F, DivineProgress.strengthDamageMultiplier(0), 0.0001F);
+        assertEquals(1.1188F, DivineProgress.strengthDamageMultiplier(99), 0.0001F);
+        assertEquals(1.0F, DivineProgress.agilityDamageMultiplier(0), 0.0001F);
+        assertEquals(1.0594F, DivineProgress.agilityDamageMultiplier(99), 0.0001F);
+        assertEquals(1.1188F, DivineProgress.strengthDamageMultiplier(999), 0.0001F);
+    }
+
+    @Test
+    void physiqueReducesIncomingDamageAndIntelligenceBoostsSpellDamage() {
+        assertEquals(1.0F, DivineProgress.physiqueDamageTakenMultiplier(0), 0.0001F);
+        assertEquals(0.8812F, DivineProgress.physiqueDamageTakenMultiplier(99), 0.0001F);
+        assertEquals(1.0F, DivineProgress.intelligenceSpellDamageMultiplier(0), 0.0001F);
+        assertEquals(1.198F, DivineProgress.intelligenceSpellDamageMultiplier(99), 0.0001F);
+    }
+
+    @Test
+    void energyReducesIronSpellManaCostWithoutMakingSpellsFree() {
+        assertEquals(100, DivineProgress.applyEnergyManaCostReduction(100, 0));
+        assertEquals(85, DivineProgress.applyEnergyManaCostReduction(100, 99));
+        assertEquals(9, DivineProgress.applyEnergyManaCostReduction(10, 99));
+        assertEquals(1, DivineProgress.applyEnergyManaCostReduction(1, 99));
+        assertEquals(0, DivineProgress.applyEnergyManaCostReduction(0, 99));
+    }
+
+    @Test
     void everyCanonicalDeityHasOneDistinctArtifact() {
         assertEquals(65, DivineCatalog.all().size());
         assertEquals(65, DivineArtifactCatalog.all().size());
