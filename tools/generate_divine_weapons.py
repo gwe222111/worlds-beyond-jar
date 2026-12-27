@@ -390,7 +390,44 @@ def weapon_sheath_icon():
     for x in range(15, 18):
         put(x, 27, steel)
     put(16, 27, steel_light)
-    return canvas
+
+    # Convert the sheath to a crisp 64px texture and add stitching, leather grain,
+    # polished throat fittings and a small compass-like maker's ornament.
+    scale = 2
+    detailed = [
+        [canvas[y // scale][x // scale] for x in range(64)]
+        for y in range(64)
+    ]
+
+    def detail_put(x, y, color):
+        if 0 <= x < 64 and 0 <= y < 64 and detailed[y][x][3] > 0:
+            detailed[y][x] = (*color, 255)
+
+    stitch = (210, 165, 88)
+    stitch_shadow = (74, 42, 28)
+    leather_grain = (154, 96, 55)
+    leather_glint = (188, 132, 82)
+    # Fine saddle stitching follows the two scabbard edges.
+    for y in range(18, 54, 4):
+        for x in (25, 38):
+            detail_put(x, y, stitch)
+            detail_put(x + 1, y + 1, stitch_shadow)
+    # Subtle grain and pressed leather panels along the body.
+    for y in range(24, 50, 5):
+        detail_put(29, y, leather_grain)
+        detail_put(34, y + 2, leather_glint)
+    # Bright steel mouth and throat hardware, plus small rivets.
+    for x in range(23, 42):
+        detail_put(x, 12, gold_light)
+        detail_put(x, 13, steel_light)
+    for x in (26, 38):
+        detail_put(x, 22, gold_light)
+        detail_put(x, 23, steel)
+    # Tiny four-point compass mark pressed into the leather.
+    for x, y in ((32, 30), (31, 31), (33, 31), (32, 32),
+                 (32, 33), (31, 34), (33, 34), (32, 35)):
+        detail_put(x, y, gold_light)
+    return detailed
 
 def mix(color, other, factor):
     return tuple(round(color[i] * (1-factor) + other[i] * factor) for i in range(3))
