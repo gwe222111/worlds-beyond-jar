@@ -132,11 +132,14 @@ public final class DivineSkillIntegrations {
         int rank = Math.min(12, artifactTier + skillRank);
         int cooldown = Math.max(300,
             ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
+        cooldown = DivineProgress.applyEnergyCooldownReduction(cooldown,
+            DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY));
         long nextUse = player.getPersistentData().getLong(COOLDOWN_KEY);
         if (now < nextUse) return false;
 
         player.getPersistentData().putLong(COOLDOWN_KEY, now + cooldown);
-        int durationBonus = artifactTier * 45 + skillRank * 40;
+        int durationBonus = artifactTier * 45 + skillRank * 40
+            + DivineProgress.getAttributeValue(player, DivineProgress.Attribute.INTELLIGENCE) / 4;
         int amplifierBonus = Math.min(3, (artifactTier - 1) / 3 + skillRank / 2);
         for (DivineAbilityCatalog.EffectSpec effect : ability.selfEffects()) {
             player.addEffect(new MobEffectInstance(effect.effect(),
