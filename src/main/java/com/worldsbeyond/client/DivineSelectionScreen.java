@@ -96,8 +96,8 @@ public final class DivineSelectionScreen extends Screen {
         addFocusFilterButton(left + 166, top + 76, 174, 18, PAGE_SIZE);
         addFavoritesFilterButton(left + 166, top + 98, 174, 18, PAGE_SIZE);
         addDeityButtons(visibleDeityPageSize, left + 166, listY, 174, 20, 22);
-        addAbilityInfoButton(left + panelW - 62, top + 84, 24, 18);
-        addFavoriteToggleButton(left + panelW - 34, top + 84, 24, 18);
+        addAbilityInfoButton(left + panelW - 52, top + 61, 18, 14);
+        addFavoriteToggleButton(left + panelW - 30, top + 61, 18, 14);
         addDeityPageControls(left + 166, listY + 6 * 22 + 2, 174);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
