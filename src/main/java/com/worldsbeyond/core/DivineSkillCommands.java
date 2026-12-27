@@ -54,10 +54,12 @@ public final class DivineSkillCommands {
                         if (DivineSkillTree.unlock(player, id)) {
                             context.getSource().sendSuccess(() -> Component.literal(
                                 "Навык открыт: " + id + ". Осталось очков: " + DivineProgress.getPoints(player)), false);
+                            WorldsBeyondNetwork.syncDivineSkillTree(player);
                             return 1;
                         }
                         context.getSource().sendFailure(Component.literal(
                             "Не удалось открыть узел. Проверь покровителя, очки, уровень пути и предыдущие узлы: /worldsbeyond skills list"));
+                        WorldsBeyondNetwork.syncDivineSkillTree(player);
                         return 0;
                     })))
                 .then(Commands.literal("invoke").executes(context -> {
