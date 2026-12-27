@@ -5,7 +5,7 @@ Target: Minecraft 1.20.1, Forge 47.x.
 ## Separation of responsibilities
 
 - Worlds Beyond owns patron selection, Divine Path progression, node unlocks, cooldowns and rewards.
-- Epic Fight owns combat mode, animation, weapon capability, stamina and combat style.
+- Epic Fight remains an optional combat-engine integration for Divine Path damage modifiers; Worlds Beyond no longer registers custom divine weapons or weapon animation packs.
 - Iron's Spells 'n Spellbooks owns spellbooks, spell casting, mana costs, spell schools and spell effects.
 - Skill books remain the only source of player weapon techniques, stances, combos and fighting styles.
 - A player can complete the Divine Path without installing either optional mod.
@@ -18,7 +18,7 @@ The optional adapter is loaded reflectively only when mod id `epicfight` is pres
 - `TAKE_DAMAGE_EVENT_HURT`: `divine_guard` (-8%) and `unyielding_soul` (-7%) modify incoming Epic Fight damage.
 - The adapter does not register weapons, skills, movesets, animations or combat styles.
 
-The Epic Fight 20.14.14 Forge 1.20.1 main artifact is used as a compile-only API source and as a development-only runtime dependency. It is not bundled into the Worlds Beyond jar. The production mod dependency remains optional in `mods.toml`.
+The Epic Fight Forge 1.20.1 main artifact is used as a compile-only API source and development-only runtime dependency for this Divine Path adapter. It is not bundled into the Worlds Beyond jar. The production mod dependency remains optional in `mods.toml`.
 
 ## Iron's Spells 'n Spellbooks
 
