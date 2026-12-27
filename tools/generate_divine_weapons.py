@@ -86,7 +86,7 @@ ARCHETYPES = {
         "type": "divine_axe", "category": "axe", "style": "one_hand",
         "collider": (3, (0.4, 0.4, 0.55), (0.0, 0.0, -0.25)),
         "combos": ["epicfight:biped/combat/axe_auto1", "epicfight:biped/combat/axe_auto2",
-                   "epicfight:biped/combat/axe_dash", "epicfight:axe_airslash"],
+                   "epicfight:biped/combat/axe_dash", "epicfight:biped/combat/axe_airslash"],
     },
 }
 
@@ -226,8 +226,12 @@ def main():
 
     for index, (deity_id, display_name, archetype) in enumerate(weapons):
         weapon_id = deity_id + "_divine_weapon"
+        parent_model = {
+            "BOW": "item/bow",
+            "TRIDENT": "item/trident",
+        }.get(archetype, "item/handheld")
         item_model = {
-            "parent": "item/handheld",
+            "parent": parent_model,
             "textures": {"layer0": f"worldsbeyond:item/{weapon_id}"}
         }
         model_file = assets / "models/item" / f"{weapon_id}.json"
