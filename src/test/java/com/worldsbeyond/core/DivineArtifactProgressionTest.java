@@ -1,5 +1,6 @@
 package com.worldsbeyond.core;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -10,6 +11,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DivineArtifactProgressionTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+    }
+
     @Test
     void relicIsNotAwardedBeforePathLevelFive() {
         assertEquals(0, DivineArtifactSystem.tierForLevel(1));
