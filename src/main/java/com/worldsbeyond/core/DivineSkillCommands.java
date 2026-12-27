@@ -78,7 +78,7 @@ public final class DivineSkillCommands {
                     context.getSource().sendSuccess(() -> Component.literal(
                         "Божественный путь " + DivineProgress.getPathLevel(player) + "/"
                             + DivineProgress.MAX_LEVEL + " | опыт: "
-                            + DivineProgress.getTrainingXP(player) + " XP в запасе, "
+                            + DivineProgress.getTrainingXP(player) + " XP всего получено, "
                             + DivineProgress.getPathProgressXP(player) + "/"
                             + DivineProgress.getXPForNextPathLevel(player) + " XP до уровня | очки навыков: "
                             + DivineProgress.getPoints(player) + "/" + DivineProgress.MAX_UPGRADE_POINTS
