@@ -76,7 +76,9 @@ public final class DivineQuestSystem {
         if (contract == null) return false;
         tag.putString(ACTIVE, "");
         DivineProgress.addFavor(player, contract.favorReward());
+        DivineProgress.addTrainingXP(player, Math.max(100, contract.favorReward() * 4));
         PlayerQuestProgress.rewardDivineQuest(player);
+        WorldsBeyondNetwork.syncDivineSkillTree(player);
         return true;
     }
 

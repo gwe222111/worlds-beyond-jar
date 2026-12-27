@@ -3,19 +3,91 @@ package com.worldsbeyond.core;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Server-owned per-player patron selection and Divine Path progress. */
+/**
+ * Server-owned Divine Path progression.
+ *
+ * Training XP is earned from combat and patron contracts, then spent on
+ * deity-specific attributes. Only the XP spent on training advances the path
+ * level, following the Dimraeth-style train-to-level loop.
+ */
 public final class DivineProgress {
     private static final String DATA_KEY = "WorldsBeyondDivinePath";
     private static final String PATRON_KEY = "Patron";
     private static final String FAVOR_KEY = "Favor";
     private static final String POINTS_KEY = "Points";
+    private static final String TRAINING_INITIALIZED_KEY = "TrainingInitialized";
+    private static final String TRAINING_XP_KEY = "TrainingXP";
+    private static final String INVESTED_XP_KEY = "InvestedXP";
+    private static final String LEVEL_KEY = "PathLevel";
+    private static final String LEVEL_XP_KEY = "LevelTrainingXP";
+    private static final String SKILL_REFUNDS_KEY = "SkillRefunds";
+    private static final String PAID_SKILL_REFUNDS_KEY = "PaidSkillRefunds";
+    private static final String ATTRIBUTES_KEY = "Attributes";
+
+    public static final int MAX_LEVEL = 40;
+    public static final int MAX_ATTRIBUTE = 99;
+    private static final int MAX_TRAINING_XP = 10_000_000;
+
+    public enum Attribute {
+        STRENGTH("strength", "Сила"),
+        PHYSIQUE("physique", "Телосложение"),
+        AGILITY("agility", "Ловкость"),
+        INTELLIGENCE("intelligence", "Интеллект"),
+        MEMORY("memory", "Память"),
+        CHARISMA("charisma", "Харизма"),
+        ENERGY("energy", "Энергия"),
+        ADVENTURE("adventure", "Авантюризм");
+
+        private final String id;
+        private final String displayName;
+
+        Attribute(String id, String displayName) {
+            this.id = id;
+            this.displayName = displayName;
+        }
+
+        public String id() { return id; }
+        public String displayName() { return displayName; }
+
+        public static Attribute byId(String id) {
+            if (id == null) return null;
+            for (Attribute attribute : values()) {
+                if (attribute.id.equalsIgnoreCase(id)
+                    || attribute.name().equalsIgnoreCase(id)) return attribute;
+            }
+            return null;
+        }
+    }
 
     private DivineProgress() {}
 
     private static CompoundTag data(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
-        if (!root.contains(DATA_KEY)) root.put(DATA_KEY, new CompoundTag());
+        if (!root.contains(DATA_KEY, CompoundTag.TAG_COMPOUND)) {
+            root.put(DATA_KEY, new CompoundTag());
+        }
         return root.getCompound(DATA_KEY);
+    }
+
+    /**
+     * One-time migration: keep the old patron, favor, points and unlocked-tree
+     * data. Existing favor-derived path levels become the starting level;
+     * existing points are not erased or re-awarded.
+     */
+    private static void ensureTrainingData(ServerPlayer player) {
+        CompoundTag tag = data(player);
+        if (tag.getBoolean(TRAINING_INITIALIZED_KEY)) return;
+
+        int legacyLevel = Math.min(MAX_LEVEL,
+            1 + Math.max(0, tag.getInt(FAVOR_KEY)) / 250);
+        tag.putInt(LEVEL_KEY, Math.max(1, legacyLevel));
+        tag.putInt(LEVEL_XP_KEY, 0);
+        tag.putInt(TRAINING_XP_KEY, 0);
+        tag.putInt(INVESTED_XP_KEY, 0);
+        tag.putInt(SKILL_REFUNDS_KEY, Math.max(0, legacyLevel - 1));
+        tag.putInt(PAID_SKILL_REFUNDS_KEY, 0);
+        tag.put(ATTRIBUTES_KEY, new CompoundTag());
+        tag.putBoolean(TRAINING_INITIALIZED_KEY, true);
     }
 
     public static String getPatron(ServerPlayer player) {
@@ -23,58 +95,237 @@ public final class DivineProgress {
     }
 
     public static boolean hasPatron(ServerPlayer player) {
-        return !getPatron(player).isBlank()
-            && DivineCatalog.byId(getPatron(player)) != null;
+        String id = getPatron(player);
+        return !id.isBlank() && DivineCatalog.byId(id) != null;
     }
 
-    /** The first choice is permanent for now; a respec mechanic may be added later. */
+    /** The first choice is permanent for now; existing patron IDs are preserved. */
     public static boolean choosePatron(ServerPlayer player, String deityId) {
         if (hasPatron(player) || DivineCatalog.byId(deityId) == null) return false;
         data(player).putString(PATRON_KEY, deityId);
+        ensureTrainingData(player);
         return true;
     }
 
     public static int getFavor(ServerPlayer player) {
-        return data(player).getInt(FAVOR_KEY);
+        return Math.max(0, data(player).getInt(FAVOR_KEY));
     }
 
-    /** Favor is awarded only by trusted server-side gameplay events. */
+    /** Favor remains a separate reputation/blessing track; it no longer grants level or skill points. */
     public static void addFavor(ServerPlayer player, int amount) {
         if (amount <= 0 || !hasPatron(player)) return;
         CompoundTag tag = data(player);
-        int oldFavor = tag.getInt(FAVOR_KEY);
-        int newFavor = Math.min(10000, oldFavor + amount);
-        tag.putInt(FAVOR_KEY, newFavor);
-        int oldMilestones = oldFavor / 100;
-        int newMilestones = newFavor / 100;
-        if (newMilestones > oldMilestones) {
-            int points = Math.min(100, tag.getInt(POINTS_KEY) + newMilestones - oldMilestones);
-            tag.putInt(POINTS_KEY, points);
-        }
+        tag.putInt(FAVOR_KEY, Math.min(10000, getFavor(player) + amount));
     }
 
-    /**
-     * Divine Path has its own progression track, independent from talent-book
-     * ranks. Favor is the path's lifetime progression currency; every 250
-     * favor advances one path level, up to level 40.
-     */
+    public static int getTrainingXP(ServerPlayer player) {
+        ensureTrainingData(player);
+        return Math.max(0, data(player).getInt(TRAINING_XP_KEY));
+    }
+
+    /** Earned XP stays in the training reserve until the player invests it in an attribute. */
+    public static void addTrainingXP(ServerPlayer player, int amount) {
+        if (amount <= 0 || !hasPatron(player)) return;
+        ensureTrainingData(player);
+        CompoundTag tag = data(player);
+        long total = (long) tag.getInt(TRAINING_XP_KEY) + amount;
+        tag.putInt(TRAINING_XP_KEY, (int) Math.min(MAX_TRAINING_XP, total));
+    }
+
     public static int getPathLevel(ServerPlayer player) {
-        return Math.min(40, 1 + Math.max(0, getFavor(player)) / 250);
+        ensureTrainingData(player);
+        return Math.max(1, Math.min(MAX_LEVEL, data(player).getInt(LEVEL_KEY)));
     }
 
+    /** XP already invested toward the next level. */
+    public static int getPathProgressXP(ServerPlayer player) {
+        ensureTrainingData(player);
+        return Math.max(0, data(player).getInt(LEVEL_XP_KEY));
+    }
+
+    /** Dimraeth-style curve: 100 * level^1.5 + 150 XP spent on training. */
+    public static int getXPForNextPathLevel(ServerPlayer player) {
+        int level = getPathLevel(player);
+        return level >= MAX_LEVEL ? 0
+            : (int) Math.ceil(100.0D * Math.pow(level, 1.5D) + 150.0D);
+    }
+
+    /** Kept for older UI callers; these now expose the training bar, not favor. */
     public static int getFavorIntoPathLevel(ServerPlayer player) {
-        return getPathLevel(player) >= 40 ? 0 : Math.max(0, getFavor(player)) % 250;
+        return getPathProgressXP(player);
     }
 
     public static int getFavorForNextPathLevel(ServerPlayer player) {
-        return getPathLevel(player) >= 40 ? 0 : 250;
+        return getXPForNextPathLevel(player);
+    }
+
+    public static int getAttributeValue(ServerPlayer player, Attribute attribute) {
+        ensureTrainingData(player);
+        if (attribute == null) return 0;
+        return Math.max(0, Math.min(MAX_ATTRIBUTE,
+            data(player).getCompound(ATTRIBUTES_KEY).getInt(attribute.id())));
+    }
+
+    public static int getAttributeBaseCost(ServerPlayer player, Attribute attribute) {
+        if (attribute == null) return 0;
+        ensureTrainingData(player);
+        DivineCatalog.Deity deity = DivineCatalog.byId(getPatron(player));
+        if (deity == null) return 0;
+
+        int base = switch (deity.focus()) {
+            case COMBAT -> switch (attribute) {
+                case STRENGTH -> 120; case PHYSIQUE -> 150; case AGILITY -> 170;
+                case INTELLIGENCE -> 250; case MEMORY -> 230; case CHARISMA -> 220;
+                case ENERGY -> 140; case ADVENTURE -> 190;
+            };
+            case MAGIC -> switch (attribute) {
+                case STRENGTH -> 240; case PHYSIQUE -> 220; case AGILITY -> 200;
+                case INTELLIGENCE -> 120; case MEMORY -> 130; case CHARISMA -> 160;
+                case ENERGY -> 150; case ADVENTURE -> 180;
+            };
+            case DEFENSE -> switch (attribute) {
+                case STRENGTH -> 170; case PHYSIQUE -> 120; case AGILITY -> 210;
+                case INTELLIGENCE -> 220; case MEMORY -> 190; case CHARISMA -> 180;
+                case ENERGY -> 140; case ADVENTURE -> 200;
+            };
+            case RECOVERY -> switch (attribute) {
+                case STRENGTH -> 200; case PHYSIQUE -> 150; case AGILITY -> 180;
+                case INTELLIGENCE -> 170; case MEMORY -> 160; case CHARISMA -> 130;
+                case ENERGY -> 150; case ADVENTURE -> 190;
+            };
+            case EXPLORATION -> switch (attribute) {
+                case STRENGTH -> 220; case PHYSIQUE -> 190; case AGILITY -> 120;
+                case INTELLIGENCE -> 180; case MEMORY -> 170; case CHARISMA -> 200;
+                case ENERGY -> 160; case ADVENTURE -> 130;
+            };
+            case ELEMENTAL -> switch (attribute) {
+                case STRENGTH -> 180; case PHYSIQUE -> 190; case AGILITY -> 180;
+                case INTELLIGENCE -> 140; case MEMORY -> 150; case CHARISMA -> 200;
+                case ENERGY -> 120; case ADVENTURE -> 170;
+            };
+            case BALANCED -> 170;
+        };
+
+        // Small deterministic deity variation makes each patron's training profile distinct.
+        int variation = (Math.floorMod(deity.id().hashCode()
+            + attribute.ordinal() * 31, 5) - 2) * 10;
+        return Math.max(120, Math.min(280, base + variation));
+    }
+
+    /** Cost of the next attribute point; level and previous investment both make training harder. */
+    public static int getAttributeTrainingCost(ServerPlayer player, Attribute attribute) {
+        if (attribute == null) return 0;
+        int trainedPoints = getAttributeValue(player, attribute);
+        double growth = Math.pow(1.0D + trainedPoints / 3.0D, 1.1D);
+        double cost = getAttributeBaseCost(player, attribute) * growth
+            + 100.0D * getPathLevel(player);
+        return Math.max(1, (int) Math.ceil(cost));
+    }
+
+    /** Spend banked XP on one attribute point; the same spent XP advances the path level. */
+    public static boolean trainAttribute(ServerPlayer player, Attribute attribute) {
+        if (!hasPatron(player) || attribute == null) return false;
+        ensureTrainingData(player);
+        int level = getPathLevel(player);
+        if (getAttributeValue(player, attribute) >= MAX_ATTRIBUTE) return false;
+
+        int cost = getAttributeTrainingCost(player, attribute);
+        CompoundTag tag = data(player);
+        int bank = tag.getInt(TRAINING_XP_KEY);
+        if (bank < cost) return false;
+
+        tag.putInt(TRAINING_XP_KEY, bank - cost);
+        tag.putInt(INVESTED_XP_KEY, Math.min(MAX_TRAINING_XP,
+            tag.getInt(INVESTED_XP_KEY) + cost));
+
+        CompoundTag attributes = tag.getCompound(ATTRIBUTES_KEY);
+        attributes.putInt(attribute.id(), getAttributeValue(player, attribute) + 1);
+        tag.put(ATTRIBUTES_KEY, attributes);
+
+        // At the level cap, attributes can still be trained; no extra level or skill points are granted.
+        int progress = level >= MAX_LEVEL ? 0 : tag.getInt(LEVEL_XP_KEY) + cost;
+        int currentLevel = level;
+        while (currentLevel < MAX_LEVEL) {
+            int required = (int) Math.ceil(100.0D * Math.pow(currentLevel, 1.5D) + 150.0D);
+            if (progress < required) break;
+            progress -= required;
+            currentLevel++;
+            tag.putInt(POINTS_KEY, Math.min(10000, tag.getInt(POINTS_KEY) + 2));
+            tag.putInt(SKILL_REFUNDS_KEY, Math.min(1000,
+                tag.getInt(SKILL_REFUNDS_KEY) + 1));
+        }
+        tag.putInt(LEVEL_KEY, currentLevel);
+        tag.putInt(LEVEL_XP_KEY, currentLevel >= MAX_LEVEL ? 0 : progress);
+        return true;
+    }
+
+    public static int getInvestedTrainingXP(ServerPlayer player) {
+        ensureTrainingData(player);
+        return Math.max(0, data(player).getInt(INVESTED_XP_KEY));
+    }
+
+    /** Attribute reset: returns trained XP, lowers level, but keeps earned skill points and unlocked nodes. */
+    public static boolean refundAttributes(ServerPlayer player) {
+        if (!hasPatron(player) || getInvestedTrainingXP(player) <= 0
+            || !CurrencyWallet.spend(player, CurrencyWallet.Coin.GOLD, 500)) return false;
+
+        CompoundTag tag = data(player);
+        int returnedXP = tag.getInt(INVESTED_XP_KEY);
+        tag.putInt(TRAINING_XP_KEY, Math.min(MAX_TRAINING_XP,
+            tag.getInt(TRAINING_XP_KEY) + returnedXP));
+        tag.putInt(INVESTED_XP_KEY, 0);
+        tag.putInt(LEVEL_KEY, 1);
+        tag.putInt(LEVEL_XP_KEY, 0);
+        tag.put(ATTRIBUTES_KEY, new CompoundTag());
+        return true;
+    }
+
+    public static int getSkillRefunds(ServerPlayer player) {
+        ensureTrainingData(player);
+        return Math.max(0, data(player).getInt(SKILL_REFUNDS_KEY));
+    }
+
+    public static boolean consumeFreeSkillRefund(ServerPlayer player) {
+        ensureTrainingData(player);
+        CompoundTag tag = data(player);
+        int refunds = tag.getInt(SKILL_REFUNDS_KEY);
+        if (refunds <= 0) return false;
+        tag.putInt(SKILL_REFUNDS_KEY, refunds - 1);
+        return true;
+    }
+
+    /** Stepwise whole-coin approximation of Dimraeth's rising paid-refund price. */
+    public static long getPaidSkillRefundCost(ServerPlayer player) {
+        ensureTrainingData(player);
+        int paid = Math.max(0, data(player).getInt(PAID_SKILL_REFUNDS_KEY));
+        return paid < 15 ? 1L : 2L;
+    }
+
+    /** One free refund per earned level; subsequent refunds consume gold. */
+    public static boolean consumeSkillRefund(ServerPlayer player) {
+        if (consumeFreeSkillRefund(player)) return true;
+        long cost = getPaidSkillRefundCost(player);
+        if (!CurrencyWallet.spend(player, CurrencyWallet.Coin.GOLD, cost)) return false;
+        CompoundTag tag = data(player);
+        tag.putInt(PAID_SKILL_REFUNDS_KEY, Math.min(1000,
+            tag.getInt(PAID_SKILL_REFUNDS_KEY) + 1));
+        return true;
     }
 
     /** Grants maximum Divine Path progression for operator testing. */
     public static void setMaxProgress(ServerPlayer player) {
+        ensureTrainingData(player);
         CompoundTag tag = data(player);
         tag.putInt(FAVOR_KEY, 10000);
+        tag.putInt(LEVEL_KEY, MAX_LEVEL);
+        tag.putInt(LEVEL_XP_KEY, 0);
+        tag.putInt(TRAINING_XP_KEY, 1000000);
+        tag.putInt(INVESTED_XP_KEY, 0);
         tag.putInt(POINTS_KEY, 10000);
+        tag.putInt(SKILL_REFUNDS_KEY, 1000);
+        CompoundTag attributes = new CompoundTag();
+        for (Attribute attribute : Attribute.values()) attributes.putInt(attribute.id(), MAX_ATTRIBUTE);
+        tag.put(ATTRIBUTES_KEY, attributes);
     }
 
     public static int getPoints(ServerPlayer player) {

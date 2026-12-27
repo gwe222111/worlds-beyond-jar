@@ -26,6 +26,7 @@ public final class DivineBlessingEvents {
         int amplifier = favor >= 5000 ? 2 : favor >= 1500 ? 1 : 0;
         applyFocus(player, deity.focus(), amplifier);
         applySignature(player, deity.id(), amplifier);
+        applyAttributeBlessings(player);
     }
 
     private static void applyFocus(ServerPlayer player, DivineCatalog.Focus focus, int amplifier) {
@@ -93,16 +94,45 @@ public final class DivineBlessingEvents {
         }
     }
 
+    /** Attribute investments have direct gameplay effects, capped to keep the late game readable. */
+    private static void applyAttributeBlessings(ServerPlayer player) {
+        applyAttributeEffect(player, DivineProgress.Attribute.STRENGTH, MobEffects.DAMAGE_BOOST, 25);
+        applyAttributeEffect(player, DivineProgress.Attribute.PHYSIQUE, MobEffects.DAMAGE_RESISTANCE, 30);
+        applyAttributeEffect(player, DivineProgress.Attribute.AGILITY, MobEffects.MOVEMENT_SPEED, 25);
+        applyAttributeEffect(player, DivineProgress.Attribute.INTELLIGENCE, MobEffects.LUCK, 30);
+        applyAttributeEffect(player, DivineProgress.Attribute.MEMORY, MobEffects.NIGHT_VISION, 50);
+        applyAttributeEffect(player, DivineProgress.Attribute.CHARISMA, MobEffects.ABSORPTION, 30);
+        applyAttributeEffect(player, DivineProgress.Attribute.ENERGY, MobEffects.JUMP, 25);
+        applyAttributeEffect(player, DivineProgress.Attribute.ADVENTURE, MobEffects.DIG_SPEED, 25);
+    }
+
+    private static void applyAttributeEffect(ServerPlayer player,
+            DivineProgress.Attribute attribute, MobEffect effect, int pointsPerRank) {
+        int points = DivineProgress.getAttributeValue(player, attribute);
+        if (points < pointsPerRank) return;
+        int amplifier = Math.min(2, points / pointsPerRank - 1);
+        give(player, effect, 120, amplifier);
+    }
+
     private static void give(ServerPlayer player, MobEffect effect, int duration, int amplifier) {
         player.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, true));
     }
 
-    /** Defeating hostile creatures earns a small amount of favor; no client packet can award it. */
+    /** Monster kills award banked training XP; spending that XP, not merely earning it, levels the path. */
     @SubscribeEvent
     public static void onHostileKilled(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
         if (!(event.getEntity() instanceof Monster)) return;
         if (!DivineProgress.hasPatron(player)) return;
+
+        int floor = Math.max(1, FloorProgress.get(player));
+        int reward = 10 + Math.min(40, floor / 3);
+        // High-health encounters are treated as boss-class victories.
+        if (event.getEntity().getMaxHealth() >= 500.0F) {
+            reward += 250 + floor * 5;
+        }
         DivineProgress.addFavor(player, 1);
+        DivineProgress.addTrainingXP(player, reward);
+        WorldsBeyondNetwork.syncDivineSkillTree(player);
     }
 }

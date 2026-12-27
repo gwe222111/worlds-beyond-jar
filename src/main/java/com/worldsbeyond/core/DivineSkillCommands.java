@@ -8,7 +8,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Commands for inspecting and spending Divine Path skill-tree points. */
+/** Commands for the Dimraeth-style train-to-level Divine Path and connected skill tree. */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class DivineSkillCommands {
     private DivineSkillCommands() {}
@@ -17,20 +17,95 @@ public final class DivineSkillCommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("worldsbeyond")
             .then(Commands.literal("divine")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.literal("max").executes(context -> {
+                .then(Commands.literal("max")
+                    .requires(source -> source.hasPermission(2))
+                    .executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayerOrException();
+                        if (!DivineProgress.hasPatron(player)) {
+                            context.getSource().sendFailure(Component.literal(
+                                "Сначала выбери бога-покровителя, затем используй эту команду."));
+                            return 0;
+                        }
+                        DivineProgress.setMaxProgress(player);
+                        WorldsBeyondNetwork.syncDivineSkillTree(player);
+                        context.getSource().sendSuccess(() -> Component.literal(
+                            "Божественный путь установлен на уровень 40: характеристики 99, очки навыков 10000."),
+                            false);
+                        return 1;
+                    }))
+                .then(Commands.literal("train")
+                    .then(Commands.argument("attribute", StringArgumentType.word()).executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayerOrException();
+                        if (!DivineProgress.hasPatron(player)) {
+                            context.getSource().sendFailure(Component.literal(
+                                "Сначала выбери бога-покровителя."));
+                            return 0;
+                        }
+                        String id = StringArgumentType.getString(context, "attribute");
+                        DivineProgress.Attribute attribute = DivineProgress.Attribute.byId(id);
+                        if (attribute == null) {
+                            context.getSource().sendFailure(Component.literal(
+                                "Неизвестная характеристика. Доступно: strength, physique, agility, intelligence, memory, charisma, energy, adventure."));
+                            return 0;
+                        }
+                        int cost = DivineProgress.getAttributeTrainingCost(player, attribute);
+                        int current = DivineProgress.getAttributeValue(player, attribute);
+                        if (!DivineProgress.trainAttribute(player, attribute)) {
+                            String reason = current >= DivineProgress.MAX_ATTRIBUTE
+                                ? "Характеристика уже достигла максимума 99."
+                                : "Не хватает опыта для тренировки. Нужно " + cost
+                                    + " XP, в запасе " + DivineProgress.getTrainingXP(player) + " XP.";
+                            context.getSource().sendFailure(Component.literal(reason));
+                            WorldsBeyondNetwork.syncDivineSkillTree(player);
+                            return 0;
+                        }
+                        context.getSource().sendSuccess(() -> Component.literal(
+                            attribute.displayName() + " повышена до " + (current + 1)
+                                + ". Потрачено " + cost + " XP. Уровень пути: "
+                                + DivineProgress.getPathLevel(player) + "/"
+                                + DivineProgress.MAX_LEVEL + ", очки навыков: "
+                                + DivineProgress.getPoints(player) + "."),
+                            false);
+                        WorldsBeyondNetwork.syncDivineSkillTree(player);
+                        return 1;
+                    })))
+                .then(Commands.literal("stats").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     if (!DivineProgress.hasPatron(player)) {
-                        context.getSource().sendFailure(Component.literal(
-                            "Сначала выбери бога-покровителя, затем используй эту команду."));
+                        context.getSource().sendFailure(Component.literal("Сначала выбери бога-покровителя."));
                         return 0;
                     }
-                    DivineProgress.setMaxProgress(player);
-                    WorldsBeyondNetwork.syncDivineSkillTree(player);
                     context.getSource().sendSuccess(() -> Component.literal(
-                        "Божественный путь повышен до максимального уровня 40. Благосклонность: 10000, очки навыков: 10000."),
+                        "Божественный путь " + DivineProgress.getPathLevel(player) + "/"
+                            + DivineProgress.MAX_LEVEL + " | опыт: "
+                            + DivineProgress.getTrainingXP(player) + " XP в запасе, "
+                            + DivineProgress.getPathProgressXP(player) + "/"
+                            + DivineProgress.getXPForNextPathLevel(player) + " XP до уровня | очки навыков: "
+                            + DivineProgress.getPoints(player) + " | бесплатные сбросы: "
+                            + DivineProgress.getSkillRefunds(player)),
                         false);
+                    for (DivineProgress.Attribute attribute : DivineProgress.Attribute.values()) {
+                        context.getSource().sendSuccess(() -> Component.literal(
+                            attribute.displayName() + ": "
+                                + DivineProgress.getAttributeValue(player, attribute) + "/"
+                                + DivineProgress.MAX_ATTRIBUTE + " | следующая тренировка: "
+                                + DivineProgress.getAttributeTrainingCost(player, attribute) + " XP"),
+                            false);
+                    }
                     return 1;
+                }))
+                .then(Commands.literal("refund_attributes").executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    if (DivineProgress.refundAttributes(player)) {
+                        context.getSource().sendSuccess(() -> Component.literal(
+                            "Характеристики сброшены. Весь вложенный опыт возвращён в запас; уровень пути стал 1. Потрачено 500 золотых монет. Очки навыков и открытые узлы сохранены."),
+                            false);
+                        WorldsBeyondNetwork.syncDivineSkillTree(player);
+                        return 1;
+                    }
+                    context.getSource().sendFailure(Component.literal(
+                        "Сброс невозможен: нужны вложенные характеристики и 500 золотых монет."));
+                    return 0;
                 })))
             .then(Commands.literal("skills")
                 .then(Commands.literal("list").executes(context -> {
@@ -78,6 +153,22 @@ public final class DivineSkillCommands {
                         WorldsBeyondNetwork.syncDivineSkillTree(player);
                         return 0;
                     })))
+                .then(Commands.literal("refund").executes(context -> {
+                    ServerPlayer player = context.getSource().getPlayerOrException();
+                    int restored = DivineSkillTree.refund(player);
+                    if (restored < 0) {
+                        context.getSource().sendFailure(Component.literal(
+                            "Сброс невозможен: нет открытых узлов или не хватает бесплатного сброса/золотых монет."));
+                        return 0;
+                    }
+                    context.getSource().sendSuccess(() -> Component.literal(
+                        "Древо сброшено. Возвращено очков: " + restored
+                            + ". Доступно очков: " + DivineProgress.getPoints(player)
+                            + ". Бесплатных сбросов осталось: " + DivineProgress.getSkillRefunds(player) + "."),
+                        false);
+                    WorldsBeyondNetwork.syncDivineSkillTree(player);
+                    return 1;
+                }))
                 .then(Commands.literal("invoke").executes(context -> {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     if (!DivineSkillTree.hasActivePatronAbility(player)) {

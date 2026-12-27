@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         new ResourceLocation(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -87,9 +87,18 @@ public final class WorldsBeyondNetwork {
         List<String> available = DivineSkillTree.nodes().stream()
             .filter(node -> DivineSkillTree.canUnlock(player, node.id()))
             .map(DivineSkillTree.Node::id).toList();
+        List<Integer> attributeValues = new ArrayList<>();
+        List<Integer> attributeCosts = new ArrayList<>();
+        for (DivineProgress.Attribute attribute : DivineProgress.Attribute.values()) {
+            attributeValues.add(DivineProgress.getAttributeValue(player, attribute));
+            attributeCosts.add(DivineProgress.getAttributeTrainingCost(player, attribute));
+        }
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new DivineTreeState(DivineProgress.getPathLevel(player), DivineProgress.getPoints(player),
-                patronId, patronName, unlocked, available));
+                patronId, patronName, unlocked, available,
+                DivineProgress.getTrainingXP(player), DivineProgress.getPathProgressXP(player),
+                DivineProgress.getXPForNextPathLevel(player), DivineProgress.getSkillRefunds(player),
+                List.copyOf(attributeValues), List.copyOf(attributeCosts)));
     }
     public static void requestAtlasFloor(int floor) {
         requestAtlasPageTurnAnimation();
@@ -202,7 +211,10 @@ public final class WorldsBeyondNetwork {
     }
 
     private record DivineTreeState(int pathLevel, int points, String patronId, String patronName,
-                                   List<String> unlocked, List<String> available) {
+                                   List<String> unlocked, List<String> available,
+                                   int trainingXp, int levelProgressXp, int levelRequiredXp,
+                                   int skillRefunds, List<Integer> attributeValues,
+                                   List<Integer> attributeCosts) {
         private static void encode(DivineTreeState message, FriendlyByteBuf buf) {
             buf.writeVarInt(message.pathLevel());
             buf.writeVarInt(message.points());
@@ -212,10 +224,18 @@ public final class WorldsBeyondNetwork {
             for (String id : message.unlocked()) buf.writeUtf(id, 64);
             buf.writeVarInt(message.available().size());
             for (String id : message.available()) buf.writeUtf(id, 64);
+            buf.writeVarInt(message.trainingXp());
+            buf.writeVarInt(message.levelProgressXp());
+            buf.writeVarInt(message.levelRequiredXp());
+            buf.writeVarInt(message.skillRefunds());
+            for (int i = 0; i < DivineProgress.Attribute.values().length; i++) {
+                buf.writeVarInt(message.attributeValues().get(i));
+                buf.writeVarInt(message.attributeCosts().get(i));
+            }
         }
 
         private static DivineTreeState decode(FriendlyByteBuf buf) {
-            int pathLevel = Math.max(1, Math.min(40, buf.readVarInt()));
+            int pathLevel = Math.max(1, Math.min(DivineProgress.MAX_LEVEL, buf.readVarInt()));
             int points = Math.max(0, Math.min(10000, buf.readVarInt()));
             String patronId = buf.readUtf(64);
             String patronName = buf.readUtf(128);
@@ -225,8 +245,19 @@ public final class WorldsBeyondNetwork {
             int availableCount = Math.max(0, Math.min(32, buf.readVarInt()));
             List<String> available = new ArrayList<>();
             for (int i = 0; i < availableCount; i++) available.add(buf.readUtf(64));
+            int trainingXp = Math.max(0, Math.min(10000000, buf.readVarInt()));
+            int levelProgressXp = Math.max(0, Math.min(10000000, buf.readVarInt()));
+            int levelRequiredXp = Math.max(0, Math.min(10000000, buf.readVarInt()));
+            int skillRefunds = Math.max(0, Math.min(1000, buf.readVarInt()));
+            List<Integer> attributeValues = new ArrayList<>();
+            List<Integer> attributeCosts = new ArrayList<>();
+            for (int i = 0; i < DivineProgress.Attribute.values().length; i++) {
+                attributeValues.add(Math.max(0, Math.min(DivineProgress.MAX_ATTRIBUTE, buf.readVarInt())));
+                attributeCosts.add(Math.max(0, Math.min(10000000, buf.readVarInt())));
+            }
             return new DivineTreeState(pathLevel, points, patronId, patronName,
-                List.copyOf(unlocked), List.copyOf(available));
+                List.copyOf(unlocked), List.copyOf(available), trainingXp, levelProgressXp,
+                levelRequiredXp, skillRefunds, List.copyOf(attributeValues), List.copyOf(attributeCosts));
         }
 
         private static void handle(DivineTreeState message, Supplier<NetworkEvent.Context> supplier) {
@@ -234,7 +265,9 @@ public final class WorldsBeyondNetwork {
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> com.worldsbeyond.client.DivineSkillTreeScreen.updateServerState(
                     message.pathLevel(), message.points(), message.patronId(), message.patronName(),
-                    message.unlocked(), message.available())));
+                    message.unlocked(), message.available(), message.trainingXp(),
+                    message.levelProgressXp(), message.levelRequiredXp(), message.skillRefunds(),
+                    message.attributeValues(), message.attributeCosts())));
             context.setPacketHandled(true);
         }
     }

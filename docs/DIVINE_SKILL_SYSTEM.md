@@ -17,6 +17,18 @@ Examples:
 - Sun Wukong — **Облачный прыжок**: speed, jump and slow falling.
 - Shiva — **Танец разрушения**: combat power, resistance and fire protection.
 
+## Attribute training and level progression
+
+The progression loop is inspired by Dimraeth's spend-to-level structure, adapted to the Worlds Beyond patron system:
+
+- Hostile kills and completed patron contracts award banked Divine Training XP.
+- Banked XP does not directly increase level. The player spends it to raise one of eight patron attributes: Strength, Physique, Agility, Intelligence, Memory, Charisma, Energy or Adventure.
+- Each patron's focus and deity ID influence the base XP price of each attribute. Repeated investment in the same attribute and higher path level increase its next cost.
+- XP spent on attributes fills the level bar. The path level is capped at 40 and each level grants 2 skill points plus one free skill-tree refund.
+- Attribute values are capped at 99. The Atlas UI exposes the eight training cards and the skill tree as separate tabs.
+
+The skill-point balance is independent of talent-book ranks. Attribute respec costs 500 gold coins, returns invested training XP and resets the path level to 1; earned skill points and already unlocked nodes remain. Skill-tree respec returns all invested node points and consumes a level-earned free refund, then charges a gradually increasing gold price.
+
 ## Ability progression
 
 The active ability is first unlocked with `patron_awakening`. Four connected Divine Path upgrades then improve it:
@@ -28,12 +40,16 @@ The active ability is first unlocked with `patron_awakening`. Four connected Div
 | `divine_transcendence` | 24 | 4 | Shorter cooldown |
 | `divine_avatar` | 36 | 6 | Maximum upgrade and 2 hearts of healing on activation |
 
-Upgrade rank is independent from talent-book ranks. The Divine Path continues to use favor, its own level (maximum 40), skill points and server-owned unlock state. Existing NBT keys for patron, favor, points and unlocked nodes are retained.
+Upgrade rank is independent from talent-book ranks. Existing NBT keys for patron, favor, points and unlocked nodes are retained. The one-time migration transfers the old favor-derived path level and preserves current point and node state.
 
 ## Commands
 
+- `/worldsbeyond divine stats` — shows training XP, current level bar, all attributes and next costs.
+- `/worldsbeyond divine train <attribute>` — spends XP on one attribute.
+- `/worldsbeyond divine refund_attributes` — resets attribute training for 500 gold coins.
 - `/worldsbeyond skills list` — shows the selected patron's signature ability, upgrade rank and available nodes.
 - `/worldsbeyond skills unlock <node_id>` — spends Divine Path points after the server checks level, points and prerequisite.
+- `/worldsbeyond skills refund` — refunds all node points, using one free level-earned refund or a gold payment.
 - `/worldsbeyond skills invoke` — activates the selected deity's unique ability after `patron_awakening` is unlocked.
 
 All activation and progression checks run on the server. Area effects target hostile `Monster` entities only; no terrain, blocks or player inventories are modified.

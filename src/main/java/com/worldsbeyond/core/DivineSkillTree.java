@@ -6,8 +6,8 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.List;
 
 /**
- * Passive-Skill-Tree-style patron tree. The server owns every point and unlock.
- * Nodes are connected by prerequisites and gated by Divine Path level.
+ * Connected, server-authoritative patron skill tree.
+ * Skill points arrive only from Divine Path level-ups through attribute training.
  */
 public final class DivineSkillTree {
     private static final String ROOT = "WorldsBeyondPatronSkillTree";
@@ -19,8 +19,8 @@ public final class DivineSkillTree {
         new Node("unyielding_soul", "Несгибаемая душа", "Получаемый урон ещё −7%", Branch.DEFENSE, 2, 8, "divine_guard"),
         new Node("swift_step", "Шаг избранного", "Периодическое ускорение", Branch.MOBILITY, 1, 3, ""),
         new Node("wind_dancer", "Танец ветра", "Усиленное ускорение и прыжок", Branch.MOBILITY, 2, 9, "swift_step"),
-        new Node("arcane_resonance", "Магический резонанс", "Синергия с Ars Nouveau после сотворения заклинаний", Branch.MAGIC, 1, 2, ""),
-        new Node("arcane_mastery", "Мастерство глифов", "Усиленный резонанс Ars Nouveau", Branch.MAGIC, 2, 9, "arcane_resonance"),
+        new Node("arcane_resonance", "Магический резонанс", "Синергия с магическими модами", Branch.MAGIC, 1, 2, ""),
+        new Node("arcane_mastery", "Мастерство глифов", "Усиленный магический резонанс", Branch.MAGIC, 2, 9, "arcane_resonance"),
         new Node("vital_spark", "Искра жизни", "Периодическое восстановление", Branch.RECOVERY, 1, 4, ""),
         new Node("patron_awakening", "Пробуждение покровителя", "Открывает уникальную активную способность выбранного бога", Branch.DIVINE, 10, 2, "combat_edge"),
         new Node("divine_resonance", "Резонанс божества", "Увеличивает длительность умения и радиус его действия", Branch.DIVINE, 2, 5, "patron_awakening"),
@@ -70,6 +70,27 @@ public final class DivineSkillTree {
         if (!DivineProgress.spendPoints(player, node.cost())) return false;
         unlocked(player).putBoolean(id, true);
         return true;
+    }
+
+    /**
+     * Respec the whole tree. One free refund is earned per Divine Path level;
+     * after those are used, refunds cost gold and become gradually more expensive.
+     *
+     * @return points restored, or -1 when there is nothing to refund / payment failed.
+     */
+    public static int refund(ServerPlayer player) {
+        int count = unlockedCount(player);
+        if (count == 0 || !DivineProgress.consumeSkillRefund(player)) return -1;
+        int restored = 0;
+        CompoundTag unlocked = unlocked(player);
+        for (Node node : BASE_NODES) {
+            if (unlocked.getBoolean(node.id())) {
+                restored += node.cost();
+                unlocked.putBoolean(node.id(), false);
+            }
+        }
+        DivineProgress.addPoints(player, restored);
+        return restored;
     }
 
     public static int unlockedCount(ServerPlayer player) {

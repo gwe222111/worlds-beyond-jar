@@ -31,11 +31,20 @@ public final class DivineSkillTreeScreen extends Screen {
         new Skill("divine_avatar", "Аватар покровителя", "БОЖЕСТВЕННОЕ", "Максимальное усиление и исцеление при активации", 6, 36, "divine_transcendence", 2, 4, 0xFFFFD36A)
     );
 
+    private static final List<String> ATTRIBUTE_IDS = List.of(
+        "strength", "physique", "agility", "intelligence",
+        "memory", "charisma", "energy", "adventure"
+    );
+    private static final List<String> ATTRIBUTE_NAMES = List.of(
+        "СИЛА", "ТЕЛОСЛОЖЕНИЕ", "ЛОВКОСТЬ", "ИНТЕЛЛЕКТ",
+        "ПАМЯТЬ", "ХАРИЗМА", "ЭНЕРГИЯ", "АВАНТЮРИЗМ"
+    );
+
     private static final int PAGE_W = 520;
     private static final int PAGE_H = 350;
     private static final int[] COLUMN_X = {88, 260, 432};
-    private static final int FIRST_NODE_Y = 112;
-    private static final int ROW_GAP = 39;
+    private static final int FIRST_NODE_Y = 127;
+    private static final int ROW_GAP = 34;
 
     private int playerPathLevel = 1;
     private int playerPoints;
@@ -44,16 +53,36 @@ public final class DivineSkillTreeScreen extends Screen {
     private Set<String> unlockedNodes = Set.of();
     private Set<String> availableNodes = Set.of();
     private boolean serverStateLoaded;
+    private boolean trainingTab;
+    private int trainingXpBank;
+    private int levelXpProgress;
+    private int levelXpRequired;
+    private int freeSkillRefunds;
+    private List<Integer> attributeValues = List.of(0, 0, 0, 0, 0, 0, 0, 0);
+    private List<Integer> attributeCosts = List.of(0, 0, 0, 0, 0, 0, 0, 0);
 
-    /** Backward-compatible state hook; the network packet now supplies the patron ID as well. */
+    /** Backward-compatible state hook for older callers. */
     public static void updateServerState(int pathLevel, int points, String patronName,
                                          List<String> unlocked, List<String> available) {
-        updateServerState(pathLevel, points, "", patronName, unlocked, available);
+        updateServerState(pathLevel, points, "", patronName, unlocked, available,
+            0, 0, 0, 0, List.of(0, 0, 0, 0, 0, 0, 0, 0),
+            List.of(0, 0, 0, 0, 0, 0, 0, 0));
     }
 
-    /** Called by the client packet handler after the server validates player progress. */
+    /** Called by the client packet handler after the server validates player progression. */
     public static void updateServerState(int pathLevel, int points, String patronId, String patronName,
                                          List<String> unlocked, List<String> available) {
+        updateServerState(pathLevel, points, patronId, patronName, unlocked, available,
+            0, 0, 0, 0, List.of(0, 0, 0, 0, 0, 0, 0, 0),
+            List.of(0, 0, 0, 0, 0, 0, 0, 0));
+    }
+
+    /** Full server snapshot: XP reserve, training bar, refunds, and eight attribute prices. */
+    public static void updateServerState(int pathLevel, int points, String patronId, String patronName,
+                                         List<String> unlocked, List<String> available,
+                                         int trainingXp, int levelProgressXp, int levelRequiredXp,
+                                         int skillRefunds, List<Integer> attributeValues,
+                                         List<Integer> attributeCosts) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof DivineSkillTreeScreen screen) {
             screen.playerPathLevel = Math.max(1, Math.min(40, pathLevel));
             screen.playerPoints = Math.max(0, points);
@@ -61,6 +90,16 @@ public final class DivineSkillTreeScreen extends Screen {
             screen.selectedPatron = patronName == null ? "" : patronName;
             screen.unlockedNodes = Set.copyOf(unlocked);
             screen.availableNodes = Set.copyOf(available);
+            screen.trainingXpBank = Math.max(0, trainingXp);
+            screen.levelXpProgress = Math.max(0, levelProgressXp);
+            screen.levelXpRequired = Math.max(0, levelRequiredXp);
+            screen.freeSkillRefunds = Math.max(0, skillRefunds);
+            if (attributeValues != null && attributeValues.size() == ATTRIBUTE_IDS.size()) {
+                screen.attributeValues = List.copyOf(attributeValues);
+            }
+            if (attributeCosts != null && attributeCosts.size() == ATTRIBUTE_IDS.size()) {
+                screen.attributeCosts = List.copyOf(attributeCosts);
+            }
             screen.serverStateLoaded = true;
         }
     }
@@ -219,19 +258,42 @@ public final class DivineSkillTreeScreen extends Screen {
         if (button == 0) {
             int left = width / 2 - PAGE_W / 2;
             int top = height / 2 - PAGE_H / 2;
+            int tabY = top + 72;
+            if (inside(mouseX, mouseY, left + 18, tabY, 120, 18)) {
+                trainingTab = true;
+                return true;
+            }
+            if (inside(mouseX, mouseY, left + 148, tabY, 120, 18)) {
+                trainingTab = false;
+                return true;
+            }
+
             int buttonY = top + PAGE_H - 24;
             if (inside(mouseX, mouseY, left + 12, buttonY, 104, 18)) {
                 AtlasSession.returnToAtlas();
+                return true;
+            }
+            if (inside(mouseX, mouseY, left + 142, buttonY, 142, 18)) {
+                sendCommand("worldsbeyond skills refund");
                 return true;
             }
             if (inside(mouseX, mouseY, left + PAGE_W - 154, buttonY, 142, 18)) {
                 sendCommand("worldsbeyond skills invoke");
                 return true;
             }
-            Skill selected = skillAt(mouseX, mouseY);
-            if (selected != null) {
-                requestUnlock(selected.id());
-                return true;
+
+            if (trainingTab) {
+                int selected = attributeAt(mouseX, mouseY, left, top);
+                if (selected >= 0) {
+                    sendCommand("worldsbeyond divine train " + ATTRIBUTE_IDS.get(selected));
+                    return true;
+                }
+            } else {
+                Skill selected = skillAt(mouseX, mouseY);
+                if (selected != null) {
+                    requestUnlock(selected.id());
+                    return true;
+                }
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -248,19 +310,27 @@ public final class DivineSkillTreeScreen extends Screen {
         int top = height / 2 - PAGE_H / 2;
 
         drawParchment(graphics, left, top);
-        if (!selectedPatronId.isBlank()) {
-            drawPatronAura(graphics, left + COLUMN_X[2],
-                top + FIRST_NODE_Y, PatronSigil.forPatron(selectedPatronId));
-        }
         drawHeader(graphics, left, top);
-        drawBranchPanels(graphics, left, top);
-        drawConnections(graphics, left, top);
+        drawTabs(graphics, left, top);
 
-        Skill hoveredSkill = skillAt(mouseX, mouseY);
-        for (Skill skill : SKILLS) {
-            int nodeX = left + COLUMN_X[skill.x()];
-            int nodeY = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
-            drawGemNode(graphics, skill, nodeX, nodeY, skill == hoveredSkill);
+        Skill hoveredSkill = null;
+        int hoveredAttribute = -1;
+        if (trainingTab) {
+            hoveredAttribute = attributeAt(mouseX, mouseY, left, top);
+            drawTrainingCards(graphics, left, top, hoveredAttribute);
+        } else {
+            if (!selectedPatronId.isBlank()) {
+                drawPatronAura(graphics, left + COLUMN_X[2],
+                    top + FIRST_NODE_Y, PatronSigil.forPatron(selectedPatronId));
+            }
+            drawBranchPanels(graphics, left, top);
+            drawConnections(graphics, left, top);
+            hoveredSkill = skillAt(mouseX, mouseY);
+            for (Skill skill : SKILLS) {
+                int nodeX = left + COLUMN_X[skill.x()];
+                int nodeY = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
+                drawGemNode(graphics, skill, nodeX, nodeY, skill == hoveredSkill);
+            }
         }
 
         drawFooter(graphics, left, top, mouseX, mouseY);
@@ -279,7 +349,82 @@ public final class DivineSkillTreeScreen extends Screen {
                 Component.literal(availabilityHint(hoveredSkill)).getVisualOrderText(),
                 Component.literal("ЛКМ — запросить открытие").getVisualOrderText()
             ), mouseX, mouseY);
+        } else if (hoveredAttribute >= 0) {
+            int value = attributeValues.get(hoveredAttribute);
+            int cost = attributeCosts.get(hoveredAttribute);
+            graphics.renderTooltip(font, List.of(
+                Component.literal(ATTRIBUTE_NAMES.get(hoveredAttribute)).getVisualOrderText(),
+                Component.literal("Уровень характеристики: " + value + "/99").getVisualOrderText(),
+                Component.literal(value >= 99 ? "Достигнут максимум" : "Следующее вложение: " + cost + " XP").getVisualOrderText(),
+                Component.literal("Запас божественного опыта: " + trainingXpBank + " XP").getVisualOrderText(),
+                Component.literal("ЛКМ — вложить XP и повысить характеристику").getVisualOrderText()
+            ), mouseX, mouseY);
         }
+    }
+
+    private void drawTabs(GuiGraphics graphics, int left, int top) {
+        int y = top + 72;
+        drawInscribedButton(graphics, left + 18, y, 120, 18,
+            "ХАРАКТЕРИСТИКИ", trainingTab, 0xFF8A6A39);
+        drawInscribedButton(graphics, left + 148, y, 120, 18,
+            "ДРЕВО НАВЫКОВ", !trainingTab, 0xFF98743A);
+    }
+
+    private int attributeAt(double mouseX, double mouseY, int left, int top) {
+        for (int i = 0; i < ATTRIBUTE_IDS.size(); i++) {
+            int x = left + 18 + (i % 4) * 121;
+            int y = top + 108 + (i / 4) * 87;
+            if (inside(mouseX, mouseY, x, y, 113, 78)) return i;
+        }
+        return -1;
+    }
+
+    private void drawTrainingCards(GuiGraphics graphics, int left, int top, int hovered) {
+        if (!serverStateLoaded) {
+            graphics.drawCenteredString(font, "ПОЛУЧАЕМ ДАННЫЕ ТРЕНИРОВКИ…",
+                width / 2, top + 170, 0xFF76502D);
+            return;
+        }
+        for (int i = 0; i < ATTRIBUTE_IDS.size(); i++) {
+            int x = left + 18 + (i % 4) * 121;
+            int y = top + 108 + (i / 4) * 87;
+            boolean selected = i == hovered;
+            int value = attributeValues.get(i);
+            int cost = attributeCosts.get(i);
+            int accent = 0xFFB88A4D + (i % 3) * 0x00090909;
+
+            graphics.fill(x - 1, y - 1, x + 114, y + 79, 0xFF6A4B2D);
+            graphics.fill(x, y, x + 113, y + 78, selected ? 0xFFE9D7B3 : 0xFFDCC69C);
+            graphics.fill(x + 3, y + 3, x + 110, y + 75, selected ? 0xFFF6E9CC : 0xFFEBDDbd);
+            graphics.fill(x + 6, y + 6, x + 107, y + 7, accent);
+            graphics.drawCenteredString(font, ATTRIBUTE_NAMES.get(i),
+                x + 56, y + 13, 0xFF53391F);
+            graphics.drawCenteredString(font, "УРОВЕНЬ " + value + "/99",
+                x + 56, y + 31, 0xFF72502C);
+            graphics.drawCenteredString(font, value >= 99 ? "МАКСИМУМ" : cost + " XP",
+                x + 56, y + 48, value >= 99 ? 0xFF52744A : 0xFF8B5C2D);
+            graphics.drawCenteredString(font, value >= 99 ? "Уже развито" : "НАЖМИ ДЛЯ ТРЕНИРОВКИ",
+                x + 56, y + 63, 0xFF806744);
+            int barWidth = 97 * value / 99;
+            graphics.fill(x + 8, y + 72, x + 105, y + 74, 0x887D6848);
+            if (barWidth > 0) graphics.fill(x + 8, y + 72, x + 8 + barWidth, y + 74, 0xFFB58A45);
+        }
+
+        String levelText = playerPathLevel >= 40 ? "МАКСИМАЛЬНЫЙ УРОВЕНЬ ПУТИ"
+            : "ПРОГРЕСС УРОВНЯ: " + levelXpProgress + " / " + levelXpRequired + " XP";
+        graphics.drawCenteredString(font, levelText, width / 2, top + 287, 0xFF76502D);
+        int barX = left + 32;
+        int barY = top + 302;
+        int barW = PAGE_W - 64;
+        graphics.fill(barX, barY, barX + barW, barY + 7, 0xFF6E5738);
+        graphics.fill(barX + 1, barY + 1, barX + barW - 1, barY + 6, 0xFFBDA77A);
+        if (levelXpRequired > 0) {
+            int filled = Math.max(0, Math.min(barW - 2,
+                (barW - 2) * levelXpProgress / levelXpRequired));
+            if (filled > 0) graphics.fill(barX + 1, barY + 1, barX + 1 + filled, barY + 6, 0xFF8A9B58);
+        }
+        graphics.drawCenteredString(font, "Вложенный XP повышает уровень; каждый уровень даёт 2 очка навыков.",
+            width / 2, top + 314, 0xFF806744);
     }
 
     /** Layered leather, gilt edging and a lightly mottled paper surface. */
@@ -324,8 +469,8 @@ public final class DivineSkillTreeScreen extends Screen {
             width / 2, top + 22, 0xFFFFE6B0);
         String progressText = !serverStateLoaded ? "СИНХРОНИЗАЦИЯ С ХРАНИТЕЛЕМ АТЛАСА…"
             : PatronSigil.forPatron(selectedPatronId).glyph() + "  " + selectedPatron
-                + "  •  ПУТЬ " + playerPathLevel + "  •  ОЧКИ " + playerPoints
-                + "  •  ОТКРЫТО " + unlockedNodes.size() + "/14";
+                + "  •  ПУТЬ " + playerPathLevel + "/40  •  XP " + trainingXpBank
+                + "  •  ОЧКИ " + playerPoints;
         graphics.drawCenteredString(font, font.plainSubstrByWidth(progressText, PAGE_W - 48),
             width / 2, top + 48, 0xFF76502D);
         graphics.fill(left + 96, top + 61, left + PAGE_W - 96, top + 62, 0x997D5A34);
@@ -333,11 +478,11 @@ public final class DivineSkillTreeScreen extends Screen {
     }
 
     private void drawBranchPanels(GuiGraphics graphics, int left, int top) {
-        drawBranchPanel(graphics, left + 15, top + 72, 146, 230,
+        drawBranchPanel(graphics, left + 15, top + 94, 146, 208,
             "ВОИНСКИЕ ИСКУССТВА", "КЛИНОК  •  ЗАЩИТА", 0xFF9B5948);
-        drawBranchPanel(graphics, left + 187, top + 72, 146, 230,
+        drawBranchPanel(graphics, left + 187, top + 94, 146, 208,
             "ПУТЬ И МАСТЕРСТВО", "ДВИЖЕНИЕ  •  МАГИЯ", 0xFF648B65);
-        drawBranchPanel(graphics, left + 359, top + 72, 146, 230,
+        drawBranchPanel(graphics, left + 359, top + 94, 146, 208,
             "БОЖЕСТВЕННЫЙ ДАР", "ПРОБУЖДЕНИЕ  •  РОСТ", 0xFFC09243);
     }
 
@@ -596,15 +741,19 @@ public final class DivineSkillTreeScreen extends Screen {
 
     private void drawFooter(GuiGraphics graphics, int left, int top, int mouseX, int mouseY) {
         graphics.fill(left + 20, top + PAGE_H - 44, left + PAGE_W - 20, top + PAGE_H - 43, 0x997D5A34);
-        String summary = serverStateLoaded
-            ? "ОТКРЫТО " + unlockedNodes.size() + "/14  •  ОЧКИ " + playerPoints
-                + "  •  ПУТЬ " + playerPathLevel + "/40"
-            : "ПОЛУЧАЕМ ДАННЫЕ ПРОГРЕССА…";
-        graphics.drawCenteredString(font, summary, width / 2, top + PAGE_H - 39, 0xFF806744);
+        String summary = !serverStateLoaded ? "ПОЛУЧАЕМ ДАННЫЕ ПРОГРЕССА…"
+            : (trainingTab
+                ? "ЗАПАС XP " + trainingXpBank + "  •  БЕСПЛАТНЫЕ СБРОСЫ " + freeSkillRefunds
+                : "ОТКРЫТО " + unlockedNodes.size() + "/14  •  ОЧКИ " + playerPoints
+                    + "  •  СБРОСЫ " + freeSkillRefunds);
+        graphics.drawCenteredString(font, font.plainSubstrByWidth(summary, PAGE_W - 36),
+            width / 2, top + PAGE_H - 39, 0xFF806744);
 
         int buttonY = top + PAGE_H - 24;
         drawInscribedButton(graphics, left + 12, buttonY, 104, 18,
             "‹  К АТЛАСУ", inside(mouseX, mouseY, left + 12, buttonY, 104, 18), 0xFF76502D);
+        drawInscribedButton(graphics, left + 142, buttonY, 142, 18,
+            "СБРОС ДРЕВА", inside(mouseX, mouseY, left + 142, buttonY, 142, 18), 0xFF9B6C3D);
         int invokeX = left + PAGE_W - 154;
         drawInscribedButton(graphics, invokeX, buttonY, 142, 18,
             "ПРИЗВАТЬ ДАР  ✦", inside(mouseX, mouseY, invokeX, buttonY, 142, 18), 0xFF98743A);
