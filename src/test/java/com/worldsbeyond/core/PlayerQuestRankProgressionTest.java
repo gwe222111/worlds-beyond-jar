@@ -1,0 +1,41 @@
+package com.worldsbeyond.core;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PlayerQuestRankProgressionTest {
+    @Test
+    void rankLadderRunsFromEToWWithoutSsOrSss() {
+        assertEquals(List.of("E", "D", "C", "B", "A", "S", "T", "U", "V", "W"),
+            PlayerQuestProgress.rankNames());
+        assertEquals(-1, PlayerQuestProgress.getRankIndex("SS"));
+        assertEquals(-1, PlayerQuestProgress.getRankIndex("SSS"));
+    }
+
+    @Test
+    void everyRankHasTheExpectedProgressBoundary() {
+        assertEquals("E", PlayerQuestProgress.rankAtProgress(0));
+        assertEquals("D", PlayerQuestProgress.rankAtProgress(100));
+        assertEquals("C", PlayerQuestProgress.rankAtProgress(250));
+        assertEquals("B", PlayerQuestProgress.rankAtProgress(450));
+        assertEquals("A", PlayerQuestProgress.rankAtProgress(700));
+        assertEquals("S", PlayerQuestProgress.rankAtProgress(1000));
+        assertEquals("T", PlayerQuestProgress.rankAtProgress(1400));
+        assertEquals("U", PlayerQuestProgress.rankAtProgress(1900));
+        assertEquals("V", PlayerQuestProgress.rankAtProgress(2500));
+        assertEquals("W", PlayerQuestProgress.rankAtProgress(3200));
+        assertEquals("W", PlayerQuestProgress.rankAtProgress(Integer.MAX_VALUE));
+    }
+
+    @Test
+    void rankThresholdLookupIsCaseInsensitiveAndRejectsRemovedTiers() {
+        assertEquals(1000, PlayerQuestProgress.getRankThreshold("s"));
+        assertEquals(3200, PlayerQuestProgress.getRankThreshold("W"));
+        assertEquals(-1, PlayerQuestProgress.getRankThreshold("SS"));
+    }
+}

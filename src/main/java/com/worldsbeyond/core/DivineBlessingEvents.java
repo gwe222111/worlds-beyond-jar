@@ -122,6 +122,10 @@ public final class DivineBlessingEvents {
     @SubscribeEvent
     public static void onHostileKilled(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
+
+        // Player rank is independent from patron selection and Divine Path ownership.
+        PlayerQuestProgress.rewardBossKill(player, event.getEntity());
+
         if (!(event.getEntity() instanceof Monster)) return;
         if (!DivineProgress.hasPatron(player)) return;
 

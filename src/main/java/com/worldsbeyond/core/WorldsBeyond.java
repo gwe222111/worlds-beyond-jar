@@ -263,6 +263,14 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("rank")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal(PlayerQuestProgress.getProgressText(player)), false);
+                        return 1;
+                    })
+                )
                 .then(Commands.literal("map")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -317,18 +325,26 @@ public final class WorldsBeyond {
                     .requires(source -> source.hasPermission(2))
                     .then(Commands.literal("setrank")
                         .then(Commands.argument("player", EntityArgument.player())
-                            .then(Commands.literal("S")
+                            .then(Commands.argument("rank", StringArgumentType.word())
                                 .executes(ctx -> {
                                     ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-                                    PlayerQuestProgress.setRankS(target);
+                                    String requestedRank = StringArgumentType.getString(ctx, "rank");
+                                    if (!PlayerQuestProgress.setRank(target, requestedRank)) {
+                                        ctx.getSource().sendFailure(Component.literal(
+                                            "Неизвестный ранг. Доступны: "
+                                                + String.join(", ", PlayerQuestProgress.rankNames())
+                                        ));
+                                        return 0;
+                                    }
+                                    String rank = PlayerQuestProgress.getRank(target);
                                     ctx.getSource().sendSuccess(
                                         () -> Component.literal("Игроку " + target.getGameProfile().getName()
-                                            + " установлен максимальный S-ранг."),
+                                            + " установлен ранг " + rank + "."),
                                         true
                                     );
                                     target.sendSystemMessage(Component.literal(
-                                        "Твой ранг Worlds Beyond повышен до S! Прогресс ранга: "
-                                            + PlayerQuestProgress.getProgress(target) + "/1000."
+                                        "Твой ранг Worlds Beyond установлен: "
+                                            + PlayerQuestProgress.getProgressText(target)
                                     ));
                                     return 1;
                                 })

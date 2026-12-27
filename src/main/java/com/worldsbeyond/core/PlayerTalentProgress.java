@@ -21,7 +21,7 @@ public final class PlayerTalentProgress {
     public static boolean unlock(ServerPlayer player, String bookId, int requiredRankIndex,
                                  boolean storyCompleted) {
         if (bookId == null || bookId.isBlank() || !storyCompleted) return false;
-        int rank = rankIndex(PlayerQuestProgress.getRank(player));
+        int rank = PlayerQuestProgress.getRankIndex(PlayerQuestProgress.getRank(player));
         if (rank < requiredRankIndex || isUnlocked(player, bookId)) return false;
         data(player).putBoolean(bookId, true);
         return true;
@@ -36,14 +36,4 @@ public final class PlayerTalentProgress {
         if (chapterId != null && !chapterId.isBlank()) data(player).putBoolean("story_" + chapterId, true);
     }
 
-    private static int rankIndex(String rank) {
-        return switch (rank) {
-            case "D" -> 1;
-            case "C" -> 2;
-            case "B" -> 3;
-            case "A" -> 4;
-            case "S" -> 5;
-            default -> 0;
-        };
-    }
 }

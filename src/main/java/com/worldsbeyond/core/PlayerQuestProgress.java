@@ -1,20 +1,34 @@
 package com.worldsbeyond.core;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Monster;
+
+import java.util.List;
+import java.util.Locale;
 
 /**
- * Persistent, server-authoritative player quest rank.
- * Progress is separate from quest difficulty: completing harder contracts
- * grants more progress, while divine contracts modify the current rank bar.
+ * Persistent, server-authoritative player rank.
+ * Rank progress comes from completed quests and boss defeats, and is separate
+ * from the Divine Path's level, attribute points, patron and artifact progress.
  */
 public final class PlayerQuestProgress {
     private static final String ROOT = "WorldsBeyondQuestProgress";
     private static final String PROGRESS = "Progress";
     private static final String COMPLETED = "Completed";
 
-    private static final int[] THRESHOLDS = {0, 100, 250, 450, 700, 1000};
-    private static final String[] RANKS = {"E", "D", "C", "B", "A", "S"};
+    // SS and SSS are intentionally omitted from the progression.
+    private static final int[] THRESHOLDS = {0, 100, 250, 450, 700, 1000, 1400, 1900, 2500, 3200};
+    private static final String[] RANKS = {"E", "D", "C", "B", "A", "S", "T", "U", "V", "W"};
+    private static final String[] BOSS_ID_MARKERS = {
+        "boss", "dragon", "wroughtnaut", "leviathan", "frostmaw", "yeti",
+        "champion", "matriarch", "colossus", "devourer", "titan", "behemoth",
+        "avatar", "overlord"
+    };
 
     private PlayerQuestProgress() {}
 
@@ -25,20 +39,43 @@ public final class PlayerQuestProgress {
     }
 
     public static int getProgress(ServerPlayer player) {
-        return Math.max(0, data(player).getInt(PROGRESS));
+        return Math.max(0, Math.min(maxProgress(), data(player).getInt(PROGRESS)));
+    }
+
+    public static int maxProgress() {
+        return THRESHOLDS[THRESHOLDS.length - 1];
+    }
+
+    public static List<String> rankNames() {
+        return List.of(RANKS);
+    }
+
+    /** Returns -1 for an unknown rank. Input is case-insensitive. */
+    public static int getRankIndex(String rank) {
+        if (rank == null) return -1;
+        String normalized = rank.trim().toUpperCase(Locale.ROOT);
+        for (int i = 0; i < RANKS.length; i++) {
+            if (RANKS[i].equals(normalized)) return i;
+        }
+        return -1;
+    }
+
+    /** Progress threshold at which a rank begins, or -1 for an unknown rank. */
+    public static int getRankThreshold(String rank) {
+        int index = getRankIndex(rank);
+        return index < 0 ? -1 : THRESHOLDS[index];
+    }
+
+    /** Pure boundary helper shared with the rank progression tests. */
+    public static String rankAtProgress(int progress) {
+        return RANKS[rankIndex(progress)];
     }
 
     public static String getRank(ServerPlayer player) {
-        int progress = getProgress(player);
-        int rank = 0;
-        for (int i = 1; i < THRESHOLDS.length; i++) {
-            if (progress >= THRESHOLDS[i]) rank = i;
-            else break;
-        }
-        return RANKS[rank];
+        return rankAtProgress(getProgress(player));
     }
 
-    /** Percentage through the current rank, from 0 to 100. Rank S is capped. */
+    /** Percentage through the current rank, from 0 to 100. Rank W is capped. */
     public static int getRankPercent(ServerPlayer player) {
         int progress = getProgress(player);
         int rank = rankIndex(progress);
@@ -80,27 +117,71 @@ public final class PlayerQuestProgress {
             getProgress(player) - Math.max(1, (int) Math.ceil(barSize * 0.10D))));
     }
 
-    /** Administrative rank override; S is the maximum rank. */
+    /** Bosses and elite hostile mobs grant rank progress even without a chosen patron. */
+    public static int rewardBossKill(ServerPlayer player, LivingEntity defeated) {
+        if (player == null || defeated == null) return 0;
+        ResourceLocation entityKey = BuiltInRegistries.ENTITY_TYPE.getKey(defeated.getType());
+        String entityId = entityKey == null ? "" : entityKey.toString().toLowerCase(Locale.ROOT);
+        boolean namedBoss = false;
+        for (String marker : BOSS_ID_MARKERS) {
+            if (entityId.contains(marker)) {
+                namedBoss = true;
+                break;
+            }
+        }
+
+        // Large hostile mobs are treated as elites even when their mod uses an unusual registry ID.
+        if (!namedBoss && (!(defeated instanceof Monster) || defeated.getMaxHealth() < 80.0F)) return 0;
+
+        int floor = Math.max(1, FloorProgress.get(player));
+        int healthReward = (int) Math.ceil(Math.sqrt(Math.max(1.0F, defeated.getMaxHealth())) * 3.0D);
+        int reward = Math.min(250, 15 + floor + Math.min(100, healthReward));
+        addProgress(player, reward);
+        return reward;
+    }
+
+    /** Administrative rank override. Does not reset any other player progression. */
+    public static boolean setRank(ServerPlayer player, String rank) {
+        int index = getRankIndex(rank);
+        if (index < 0) return false;
+        data(player).putInt(PROGRESS, THRESHOLDS[index]);
+        return true;
+    }
+
+    /** Legacy helper retained for commands or integrations that still request rank S. */
     public static void setRankS(ServerPlayer player) {
-        CompoundTag tag = data(player);
-        tag.putInt(PROGRESS, THRESHOLDS[THRESHOLDS.length - 1]);
+        setRank(player, "S");
     }
 
     public static void addProgress(ServerPlayer player, int amount) {
         if (amount <= 0) return;
+        int oldRank = rankIndex(getProgress(player));
         CompoundTag tag = data(player);
-        tag.putInt(PROGRESS, Math.min(THRESHOLDS[THRESHOLDS.length - 1],
-            getProgress(player) + amount));
+        tag.putInt(PROGRESS, Math.min(maxProgress(), getProgress(player) + amount));
+        int newRank = rankIndex(getProgress(player));
+        if (newRank > oldRank) {
+            player.sendSystemMessage(Component.literal(
+                "Ранг повышен: " + RANKS[oldRank] + " → " + RANKS[newRank] + "! "
+                    + getProgressText(player)));
+        }
     }
 
     public static String getProgressText(ServerPlayer player) {
-        return "Ранг " + getRank(player) + " — " + getRankPercent(player) + "%";
+        int progress = getProgress(player);
+        int rank = rankIndex(progress);
+        if (rank == RANKS.length - 1) {
+            return "Ранг W — максимальный ранг (" + progress + "/" + maxProgress() + ").";
+        }
+        int nextThreshold = THRESHOLDS[rank + 1];
+        return "Ранг " + RANKS[rank] + " — " + getRankPercent(player) + "% до "
+            + RANKS[rank + 1] + " (" + progress + "/" + nextThreshold + " опыта).";
     }
 
     private static int rankIndex(int progress) {
+        int bounded = Math.max(0, Math.min(maxProgress(), progress));
         int rank = 0;
         for (int i = 1; i < THRESHOLDS.length; i++) {
-            if (progress >= THRESHOLDS[i]) rank = i;
+            if (bounded >= THRESHOLDS[i]) rank = i;
             else break;
         }
         return rank;
