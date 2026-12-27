@@ -17,12 +17,12 @@ import java.util.function.Consumer;
 
 /**
  * Optional cross-mod bridge. No hard link to either optional mod is kept in
- * bytecode, so servers without Epic Fight or Ars Nouveau still load normally.
+ * bytecode, so servers without Epic Fight or Iron's Spells 'n Spellbooks still load normally.
  */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class DivineSkillIntegrations {
     private static final String COOLDOWN_KEY = "WorldsBeyondPatronAbilityCooldown";
-    private static final String ARS_RESONANCE_KEY = "WorldsBeyondArsResonanceTick";
+    private static final String IRON_RESONANCE_KEY = "WorldsBeyondArcaneResonanceTick";
     private static boolean bootstrapped;
 
     private DivineSkillIntegrations() {}
@@ -30,21 +30,21 @@ public final class DivineSkillIntegrations {
     public static void bootstrap() {
         if (bootstrapped) return;
         bootstrapped = true;
-        if (ModList.get().isLoaded("ars_nouveau")) registerArsSpellListener();
+        if (ModList.get().isLoaded("irons_spellbooks")) registerIronSpellListener();
         if (ModList.get().isLoaded("epicfight")) registerEpicFightListeners();
     }
 
-    private static void registerArsSpellListener() {
+    private static void registerIronSpellListener() {
         try {
-            Class<?> eventType = Class.forName("com.hollingsworth.arsnouveau.api.event.SpellResolveEvent$Post");
+            Class<?> eventType = Class.forName("io.redspace.ironsspellbooks.api.events.SpellOnCastEvent");
             Class<?> eventBusType = Class.forName("net.minecraftforge.eventbus.api.IEventBus");
             Method addListener = eventBusType.getMethod(
                 "addListener", EventPriority.class, boolean.class, Class.class, Consumer.class);
-            Consumer<Object> listener = DivineSkillIntegrations::onArsSpellResolved;
+            Consumer<Object> listener = DivineSkillIntegrations::onIronSpellCast;
             addListener.invoke(MinecraftForge.EVENT_BUS, EventPriority.NORMAL, false, eventType, listener);
-            WorldsBeyond.LOGGER.info("Ars Nouveau divine resonance bridge registered.");
+            WorldsBeyond.LOGGER.info("Iron spell divine resonance bridge registered.");
         } catch (ReflectiveOperationException | LinkageError exception) {
-            WorldsBeyond.LOGGER.warn("Ars Nouveau spell-resolve bridge could not be registered; magic skill nodes remain inactive.", exception);
+            WorldsBeyond.LOGGER.warn("Iron spell cast bridge could not be registered; arcane skill nodes remain inactive.", exception);
         }
     }
 
@@ -58,21 +58,21 @@ public final class DivineSkillIntegrations {
         }
     }
 
-    private static void onArsSpellResolved(Object event) {
+    private static void onIronSpellCast(Object event) {
         try {
-            Object entity = event.getClass().getField("shooter").get(event);
+            Object entity = event.getClass().getMethod("getPlayer").invoke(event);
             if (!(entity instanceof ServerPlayer player)
                 || !DivineSkillTree.hasNode(player, "arcane_resonance")) return;
             long now = player.level().getGameTime();
-            long last = player.getPersistentData().getLong(ARS_RESONANCE_KEY);
+            long last = player.getPersistentData().getLong(IRON_RESONANCE_KEY);
             if (last != 0L && now - last < 200L) return;
-            player.getPersistentData().putLong(ARS_RESONANCE_KEY, now);
+            player.getPersistentData().putLong(IRON_RESONANCE_KEY, now);
             boolean mastery = DivineSkillTree.hasNode(player, "arcane_mastery");
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
                 mastery ? 160 : 100, mastery ? 1 : 0, true, false, true));
             DivineProgress.addFavor(player, 1);
         } catch (ReflectiveOperationException exception) {
-            WorldsBeyond.LOGGER.debug("Unable to read Ars Nouveau spell-cast event.", exception);
+            WorldsBeyond.LOGGER.debug("Unable to read Iron spell cast event.", exception);
         }
     }
 
