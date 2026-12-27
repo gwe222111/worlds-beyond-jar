@@ -475,7 +475,7 @@ public final class DivineSelectionScreen extends Screen {
             g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Ничего не найдено",
                 left + panelW / 2, top + 213, theme.text());
         }
-        renderGodModel(g, left + panelW - 30, top + 138, 24, mouseX, mouseY);
+        renderGodModel(g, left + panelW - 58, top + 138, 24, mouseX, mouseY);
     }
 
     /** Pantheon palette and deity-specific relics identify each patron. */
