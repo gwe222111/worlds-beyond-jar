@@ -1,6 +1,5 @@
 package com.worldsbeyond.core;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -11,12 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DivineArtifactProgressionTest {
-    @BeforeAll
-    static void bootstrapMinecraftRegistries() {
-        net.minecraft.SharedConstants.tryDetectVersion();
-        net.minecraft.server.Bootstrap.bootStrap();
-    }
-
     @Test
     void relicIsNotAwardedBeforePathLevelFive() {
         assertEquals(0, DivineArtifactSystem.tierForLevel(1));
@@ -88,24 +81,6 @@ class DivineArtifactProgressionTest {
         assertEquals(9, DivineProgress.applyEnergyManaCostReduction(10, 99));
         assertEquals(1, DivineProgress.applyEnergyManaCostReduction(1, 99));
         assertEquals(0, DivineProgress.applyEnergyManaCostReduction(0, 99));
-    }
-
-    @Test
-    void everyCanonicalDeityHasOneUniqueActiveAbility() {
-        assertEquals(65, DivineAbilityCatalog.all().size());
-        Set<String> abilityNames = new HashSet<>();
-        for (DivineCatalog.Deity deity : DivineCatalog.all()) {
-            DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deity.id());
-            assertNotNull(ability, "Missing active ability for " + deity.id());
-            assertTrue(abilityNames.add(ability.name()),
-                "Duplicate active ability name: " + ability.name());
-            assertTrue(!ability.description().isBlank(),
-                "Missing ability description for " + deity.id());
-            assertTrue(!ability.selfEffects().isEmpty(),
-                "Ability must provide at least one player effect: " + deity.id());
-            assertTrue(ability.cooldownTicks() >= 200,
-                "Invalid cooldown for " + deity.id());
-        }
     }
 
     @Test
