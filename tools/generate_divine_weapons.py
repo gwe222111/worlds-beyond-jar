@@ -1212,7 +1212,6 @@ def fit_weapon_art_to_real_dimensions(source, archetype):
     fitted_span = max(y for _, y in fitted_pixels) - min(y for _, y in fitted_pixels) + 1
     fitted_width = max(x for x, _ in fitted_pixels) - min(x for x, _ in fitted_pixels) + 1
     target_height = round(profile["overall_m"] * height / scale)
-    target_width = round(profile["visual_width_m"] * width / scale)
     if abs(fitted_span - target_height) > max(3, round(target_height * 0.18)):
         raise SystemExit(
             f"{archetype} visual length is outside tolerance: {fitted_span}px vs {target_height}px target"
@@ -1458,6 +1457,11 @@ def main():
 
     for archetype in sorted(archetypes_used):
         spec = ARCHETYPES[archetype]
+        expected_type_collider = weapon_collider(archetype)
+        if spec["collider"] != expected_type_collider:
+            raise SystemExit(
+                f"{archetype} shared weapon type collider is out of sync with its physical dimension profile"
+            )
         number, size, center = spec["collider"]
         type_json = {
             "category": spec["category"],
