@@ -30,3 +30,9 @@ jobs:
           name: worlds-beyond-jar
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Upload optional SimplySwords Epicfied datapack
+        uses: actions/upload-artifact@v4
+        with:
+          name: worldsbeyond-simplyswords-epicfied-compat
+          path: build/distributions/worldsbeyond-simplyswords-epicfied-compat-1.20.1.zip
+          if-no-files-found: error
