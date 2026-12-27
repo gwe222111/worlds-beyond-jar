@@ -422,3 +422,63 @@ tasks.register('generateAtlasBookTexture') {
 tasks.named('processResources') {
     dependsOn tasks.named('generateAtlasBookTexture')
 }
+
+
+// Temporary asset audit for the optional SimplySwords Epicfied Core library.
+// The library is resolved into a detached configuration: it is not bundled into
+// Worlds Beyond and is not added to the development game's runtime classpath.
+configurations {
+    epicfiedCoreAudit
+}
+
+dependencies {
+    epicfiedCoreAudit 'curse.maven:simplyswords-epicfied-core-1563039:8859706'
+}
+
+tasks.register('inspectEpicfiedCoreAssets') {
+    group = 'verification'
+    description = 'Lists the published SimplySwords Epicfied Core animation and datapack resource identifiers.'
+    doLast {
+        def coreJar = configurations.epicfiedCoreAudit.singleFile
+        def zip = new java.util.zip.ZipFile(coreJar)
+        try {
+            def entries = Collections.list(zip.entries())
+            def relevant = entries.findAll { entry ->
+                def n = entry.name.toLowerCase(java.util.Locale.ROOT)
+                !entry.directory && (
+                    n.endsWith('.json') || n.endsWith('.anim') ||
+                    n.endsWith('.animation') || n.endsWith('mods.toml')
+                )
+            }
+            logger.lifecycle("EPICFIED_CORE_AUDIT file=${coreJar.name} resources=${relevant.size()}")
+            relevant.each { entry ->
+                logger.lifecycle("EPICFIED_CORE_RESOURCE ${entry.name}")
+            }
+            def definitions = relevant.findAll { entry ->
+                def n = entry.name.toLowerCase(java.util.Locale.ROOT)
+                n.endsWith('.json') && (
+                    n.contains('weapon') || n.contains('style') ||
+                    n.contains('animation') || n.contains('combo') ||
+                    n.contains('skill')
+                )
+            }
+            definitions.each { entry ->
+                def stream = zip.getInputStream(entry)
+                try {
+                    def body = stream.getText('UTF-8')
+                    logger.lifecycle("EPICFIED_CORE_DEFINITION_BEGIN ${entry.name}")
+                    body.readLines().take(100).each { logger.lifecycle(it) }
+                    logger.lifecycle("EPICFIED_CORE_DEFINITION_END ${entry.name}")
+                } finally {
+                    stream.close()
+                }
+            }
+        } finally {
+            zip.close()
+        }
+    }
+}
+
+tasks.named('build') {
+    dependsOn tasks.named('inspectEpicfiedCoreAssets')
+}
