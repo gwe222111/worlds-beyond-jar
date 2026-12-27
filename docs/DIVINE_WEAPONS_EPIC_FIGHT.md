@@ -106,13 +106,13 @@ The 65 weapon designs are currently grouped into basic Epic Fight-compatible arc
 
 The deterministic generator `tools/generate_divine_weapons.py` reads the Java catalogs and produces:
 
-- `assets/worldsbeyond/models/item/*_divine_weapon.json`
+- `assets/worldsbeyond/models/item/*_divine_weapon.json` — all 65 weapons use flat 2D generated item sprites, never 3D block geometry. Per-archetype third-person and first-person display transforms align the grip with Epic Fight's hand poses; the values follow Epic Fight 1.20.1's matching weapon models for daggers, greatswords, longswords, spears, uchigatanas and tachis. Swords and axes use the vanilla handheld 2D transform. Divine tridents also use a flat 2D sprite while keeping `TridentItem` throwing behavior.
 - `assets/worldsbeyond/textures/item/*_divine_weapon.png`
 - `data/worldsbeyond/capabilities/weapons/*_divine_weapon.json`
 - `data/worldsbeyond/capabilities/weapons/types/*.json`
 - `data/worldsbeyond/compatlink/mappings/divine_weapons.json`
 
-The generator checks that the 65 weapon IDs match the 65 deity IDs exactly. Gradle runs it before `processResources`.
+The generator checks that the 65 weapon IDs match the 65 deity IDs exactly, validates all four hand-view transforms for every generated item model, and rejects any parent model other than a flat generated sprite (with the vanilla bow parent retained for pull states). Gradle runs it before `processResources`.
 
 ## Acquisition
 
