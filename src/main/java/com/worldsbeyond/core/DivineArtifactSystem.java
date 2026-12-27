@@ -15,6 +15,7 @@ public final class DivineArtifactSystem {
     public static final String ITEM_TIER_KEY = "WorldsBeyondArtifactTier";
     private static final String ROOT_KEY = "WorldsBeyondDivineArtifacts";
     private static final String GRANTED_TIER_KEY = "GrantedTier";
+    private static final String PENDING_RESTORE_KEY = "PendingRespawnRestore";
     private static final int FIRST_REWARD_LEVEL = 5;
     private static final int LEVELS_PER_TIER = 5;
     private static final int MAX_TIER = 8;
@@ -130,21 +131,25 @@ public final class DivineArtifactSystem {
 
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            updateForProgress(player);
-            if (getGrantedTier(player) > 0 && !hasArtifactInInventory(player)) {
-                Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
-                if (relic != null) grantOrUpgrade(player, relic, getGrantedTier(player));
-            }
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        updateForProgress(player);
+        net.minecraft.nbt.CompoundTag artifactData = data(player);
+        boolean restoreDroppedArtifact = artifactData.getBoolean(PENDING_RESTORE_KEY);
+        artifactData.remove(PENDING_RESTORE_KEY);
+        if (restoreDroppedArtifact && getGrantedTier(player) > 0
+            && !hasArtifactInInventory(player)) {
+            Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+            if (relic != null) grantOrUpgrade(player, relic, getGrantedTier(player));
         }
     }
 
-    /** The bound artifact is restored from saved player progression after death, not dropped as loot. */
+    /** The bound artifact is restored only when its death drop was intercepted. */
     @SubscribeEvent
     public static void onPlayerDrops(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || !DivineProgress.hasPatron(player)) return;
         Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
         if (relic == null) return;
-        event.getDrops().removeIf(drop -> drop.getItem().is(relic));
+        boolean intercepted = event.getDrops().removeIf(drop -> drop.getItem().is(relic));
+        if (intercepted) data(player).putBoolean(PENDING_RESTORE_KEY, true);
     }
 }

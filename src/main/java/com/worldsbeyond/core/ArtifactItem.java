@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -22,6 +23,24 @@ public final class ArtifactItem extends Item {
         this.id = id;
     }
 
+
+
+    @Override
+    public Rarity getRarity(ItemStack stack) {
+        if (DivineArtifactCatalog.byRelicItemId(id) == null) return super.getRarity(stack);
+        int tier = DivineArtifactSystem.getItemTier(stack);
+        if (tier >= 6) return Rarity.EPIC;
+        if (tier >= 3) return Rarity.RARE;
+        if (tier >= 1) return Rarity.UNCOMMON;
+        return Rarity.COMMON;
+    }
+
+    /** The eighth-rank true form carries a visible enchantment shimmer. */
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return (DivineArtifactCatalog.byRelicItemId(id) != null
+            && DivineArtifactSystem.getItemTier(stack) >= 8) || super.isFoil(stack);
+    }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -73,10 +92,13 @@ public final class ArtifactItem extends Item {
                 .withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.literal(divineArtifact.abilityDescription())
                 .withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.literal(tier > 0
-                ? "Ранг " + tier + "/8 • следующий рубеж: уровень " + Math.min(40, (tier + 1) * 5)
-                : "Не пробуждён • первый ранг: уровень 5")
-                .withStyle(ChatFormatting.LIGHT_PURPLE));
+            String rankStatus = tier >= 8
+                ? "Ранг 8/8 • ИСТИННАЯ ФОРМА ПРОБУЖДЕНА"
+                : (tier > 0
+                    ? "Ранг " + tier + "/8 • следующий рубеж: уровень " + ((tier + 1) * 5)
+                    : "Не пробуждён • первый ранг: уровень 5");
+            tooltip.add(Component.literal(rankStatus).withStyle(
+                tier >= 8 ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.LIGHT_PURPLE));
             tooltip.add(Component.literal("Правый щелчок: применить силу артефакта")
                 .withStyle(ChatFormatting.YELLOW));
             return;
