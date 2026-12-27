@@ -9,6 +9,11 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.server.level.ServerPlayer;
+
 /** Campaign items, boss essences and wearable progression artifacts. */
 public final class WorldsBeyondItems {
     public static final DeferredRegister<Item> ITEMS =
@@ -113,6 +118,15 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> TANGAROA_RELIC = artifact("tangaroa_relic");
     public static final RegistryObject<Item> TANE_RELIC = artifact("tane_relic");
 
+    // Separate equippable weapons; the existing *_relic items remain quest/lore relics.
+    public static final Map<String, RegistryObject<Item>> DIVINE_WEAPONS = new LinkedHashMap<>();
+    static {
+        for (DivineWeaponCatalog.Definition definition : DivineWeaponCatalog.all()) {
+            DIVINE_WEAPONS.put(definition.deityId(), ITEMS.register(
+                definition.itemId(), () -> DivineWeaponFactory.create(definition)));
+        }
+    }
+
     public static final RegistryObject<CreativeModeTab> MAIN_TAB = TABS.register("main", () ->
         CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.worldsbeyond"))
@@ -208,11 +222,24 @@ public final class WorldsBeyondItems {
                 output.accept(PELE_RELIC.get());
                 output.accept(TANGAROA_RELIC.get());
                 output.accept(TANE_RELIC.get());
+                DIVINE_WEAPONS.values().forEach(weapon -> output.accept(weapon.get()));
             })
             .build()
     );
 
-    /** Returns the unique quest relic for a deity, or null for an unknown deity id. */
+    /** Returns a deity's equippable personal weapon, or null for an unknown deity id. */
+    public static Item deityWeapon(String deityId) {
+        RegistryObject<Item> weapon = DIVINE_WEAPONS.get(deityId);
+        return weapon == null ? null : weapon.get();
+    }
+
+    /** Creates the selected patron's weapon stack; reward timing is controlled by progression events. */
+    public static ItemStack deityWeaponStackForPatron(ServerPlayer player) {
+        Item weapon = deityWeapon(DivineProgress.getPatron(player));
+        return weapon == null ? ItemStack.EMPTY : new ItemStack(weapon);
+    }
+
+    /** Returns the unique non-equippable quest relic for a deity. */
     public static Item deityRelic(String deityId) {
         return switch (deityId) {
             case "zeus" -> ZEUS_RELIC.get();
