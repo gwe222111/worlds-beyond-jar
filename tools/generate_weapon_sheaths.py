@@ -217,14 +217,14 @@ def main():
     model_file.write_text(json.dumps({
         "parent": "item/generated",
         "textures": {"layer0": "worldsbeyond:item/weapon_sheath"}
-    }, indent=2) + "\\n", encoding="utf-8")
+    }, indent=2) + "\n", encoding="utf-8")
 
     expected = [assets / f"textures/entity/weapon_sheath_{style}.png" for style in styles]
     expected += [assets / "textures/item/weapon_sheath.png", assets / "textures/entity/weapon_sheath.png"]
     for path in expected:
         with path.open("rb") as image_file:
             header = image_file.read(24)
-        if len(header) != 24 or header[:8] != b"\\x89PNG\\r\\n\\x1a\\n" or header[12:16] != b"IHDR":
+        if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
             raise SystemExit(f"Invalid generated sheath PNG: {path}")
         width, height = struct.unpack(">2I", header[16:24])
         if (width, height) != (64, 64):
