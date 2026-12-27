@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Set;
 
 /** Atlas chapter for the server-authoritative Divine Path skill tree. */
 public final class DivineSkillTreeScreen extends Screen {
@@ -32,8 +33,28 @@ public final class DivineSkillTreeScreen extends Screen {
     private static final int PAGE_W = 520;
     private static final int PAGE_H = 350;
     private static final int[] COLUMN_X = {88, 260, 432};
-    private static final int FIRST_NODE_Y = 116;
-    private static final int ROW_GAP = 40;
+    private static final int FIRST_NODE_Y = 108;
+    private static final int ROW_GAP = 39;
+
+    private int playerPathLevel = 1;
+    private int playerPoints;
+    private String selectedPatron = "";
+    private Set<String> unlockedNodes = Set.of();
+    private Set<String> availableNodes = Set.of();
+    private boolean serverStateLoaded;
+
+    /** Called by the client packet handler after the server validates player progress. */
+    public static void updateServerState(int pathLevel, int points, String patronName,
+                                         List<String> unlocked, List<String> available) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof DivineSkillTreeScreen screen) {
+            screen.playerPathLevel = Math.max(1, Math.min(40, pathLevel));
+            screen.playerPoints = Math.max(0, points);
+            screen.selectedPatron = patronName == null ? "" : patronName;
+            screen.unlockedNodes = Set.copyOf(unlocked);
+            screen.availableNodes = Set.copyOf(available);
+            screen.serverStateLoaded = true;
+        }
+    }
     private static final int[] GEM_OUTER = {10, 17, 23, 27, 30, 27, 23, 17, 10};
     private static final int[] GEM_INNER = {6, 12, 17, 21, 23, 21, 17, 12, 6};
 
@@ -48,6 +69,12 @@ public final class DivineSkillTreeScreen extends Screen {
     @Override
     public void onClose() {
         AtlasSession.returnToAtlas();
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        com.worldsbeyond.core.WorldsBeyondNetwork.requestDivineSkillTreeState();
     }
 
     private void requestUnlock(String id) {
@@ -130,6 +157,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 Component.literal("Предыдущий узел: "
                     + (hoveredSkill.prerequisite().isBlank() ? "не требуется" : hoveredSkill.prerequisite()))
                     .getVisualOrderText(),
+                Component.literal(availabilityHint(hoveredSkill)).getVisualOrderText(),
                 Component.literal("ЛКМ — запросить открытие").getVisualOrderText()
             ), mouseX, mouseY);
         }
@@ -175,7 +203,11 @@ public final class DivineSkillTreeScreen extends Screen {
         graphics.fill(left + 16, top + 38, left + PAGE_W - 16, top + 39, 0xFFB68A4E);
         graphics.drawCenteredString(font, "✦  ДРЕВО БОЖЕСТВЕННОГО ПУТИ  ✦",
             width / 2, top + 22, 0xFFFFE6B0);
-        graphics.drawCenteredString(font, "ХРОНИКИ ПОКРОВИТЕЛЕЙ  •  14 ЗНАКОВ СИЛЫ",
+        String progressText = !serverStateLoaded ? "СИНХРОНИЗАЦИЯ С ХРАНИТЕЛЕМ АТЛАСА…"
+            : selectedPatron.isBlank() ? "ПОКРОВИТЕЛЬ НЕ ВЫБРАН • ВЫБЕРИ БОГА В АТЛАСЕ"
+            : selectedPatron + "  •  ПУТЬ " + playerPathLevel + "  •  ОЧКИ " + playerPoints
+                + "  •  ОТКРЫТО " + unlockedNodes.size() + "/14";
+        graphics.drawCenteredString(font, font.plainSubstrByWidth(progressText, PAGE_W - 48),
             width / 2, top + 48, 0xFF76502D);
         graphics.fill(left + 96, top + 61, left + PAGE_W - 96, top + 62, 0x997D5A34);
         graphics.fill(width / 2 - 3, top + 59, width / 2 + 3, top + 64, 0xFFD8B16A);
@@ -213,30 +245,77 @@ public final class DivineSkillTreeScreen extends Screen {
             int y1 = top + FIRST_NODE_Y + parent.y() * ROW_GAP;
             int x2 = left + COLUMN_X[skill.x()];
             int y2 = top + FIRST_NODE_Y + skill.y() * ROW_GAP;
-            drawConnection(graphics, x1, y1, x2, y2, 0x995B4329, 0xFFD0AE70);
+            boolean childUnlocked = unlockedNodes.contains(skill.id());
+            boolean parentUnlocked = unlockedNodes.contains(parent.id());
+            boolean childAvailable = availableNodes.contains(skill.id());
+            int shadow = childUnlocked ? 0xAA9A7438 : childAvailable && parentUnlocked
+                ? 0x996F754E : 0x664D402F;
+            int highlight = childUnlocked ? 0xFFFFE8A6 : childAvailable && parentUnlocked
+                ? 0xFFB8C78A : 0x667B684C;
+            drawConnection(graphics, x1, y1, x2, y2, shadow, highlight);
         }
     }
 
     private void drawGemNode(GuiGraphics graphics, Skill skill, int x, int y, boolean hovered) {
-        if (hovered) {
-            fillDiamond(graphics, x, y, new int[] {18, 27, 34, 39, 42, 39, 34, 27, 18}, 0x449D7D4A);
+        boolean unlocked = unlockedNodes.contains(skill.id());
+        boolean available = availableNodes.contains(skill.id());
+        int enamel = unlocked ? 0xFFE1B95F : available ? skill.color() : muted(skill.color());
+        int rim = unlocked ? 0xFFFFE4A0 : available ? 0xFFC49A58 : 0xFF76664E;
+
+        if (hovered || available) {
+            fillDiamond(graphics, x, y,
+                hovered ? new int[] {18, 27, 34, 39, 42, 39, 34, 27, 18}
+                    : new int[] {12, 19, 25, 29, 32, 29, 25, 19, 12},
+                unlocked ? 0x66F4D27D : 0x447F9B75);
         }
 
-        // Cut-stone silhouette, bevel, colored enamel and a bright central rune.
-        fillDiamond(graphics, x, y, GEM_OUTER, hovered ? 0xFFFFE8A6 : 0xFF644728);
-        fillDiamond(graphics, x, y, new int[] {7, 13, 19, 23, 25, 23, 19, 13, 7}, 0xFFD9B66F);
-        fillDiamond(graphics, x, y, GEM_INNER, skill.color());
-        graphics.fill(x - 4, y - 5, x + 4, y - 4, 0x66FFFFFF);
+        // Unlocked gems shine gold; affordable gems retain their branch hue; locked gems rest dormant.
+        fillDiamond(graphics, x, y, GEM_OUTER, hovered ? 0xFFFFE8A6 : rim);
+        fillDiamond(graphics, x, y, new int[] {7, 13, 19, 23, 25, 23, 19, 13, 7},
+            unlocked ? 0xFFFFF0B8 : 0xFFD9B66F);
+        fillDiamond(graphics, x, y, GEM_INNER, enamel);
+        graphics.fill(x - 4, y - 5, x + 4, y - 4, unlocked || available ? 0x88FFFFFF : 0x338C8069);
         graphics.fill(x - 2, y - 1, x + 3, y + 2, 0x44502D1A);
-        graphics.drawCenteredString(font, "✦", x, y - 4, 0xFFFFF3D0);
-        graphics.drawCenteredString(font, font.plainSubstrByWidth(skill.name(), 154),
-            x, y + 16, 0xFF382719);
+        String glyph = unlocked ? "✓" : available ? "✦" : "·";
+        graphics.drawCenteredString(font, glyph, x, y - 4,
+            unlocked ? 0xFFFFF8D8 : available ? 0xFFFFF3D0 : 0xFFB6A88D);
+
+        int nameColor = unlocked ? 0xFF75501F : available ? 0xFF382719 : 0xFF786A54;
+        graphics.drawCenteredString(font, font.plainSubstrByWidth(skill.name(), 158),
+            x, y + 14, nameColor);
         graphics.drawCenteredString(font, "УР. " + skill.level() + "  •  " + skill.cost() + " ОЧ.",
-            x, y + 27, 0xFF80633D);
+            x, y + 24, unlocked ? 0xFF98702D : available ? 0xFF80633D : 0xFF92846C);
 
         if (hovered) {
-            graphics.fill(x - 18, y + 38, x + 18, y + 39, 0x887B5A34);
+            graphics.fill(x - 18, y + 35, x + 18, y + 36, 0x887B5A34);
         }
+    }
+
+    private static int muted(int color) {
+        int red = (color >> 16) & 255;
+        int green = (color >> 8) & 255;
+        int blue = color & 255;
+        int grey = (red * 30 + green * 59 + blue * 11) / 100;
+        red = (red + grey) / 2;
+        green = (green + grey) / 2;
+        blue = (blue + grey) / 2;
+        return 0xFF000000 | ((red * 2 / 3) << 16) | ((green * 2 / 3) << 8) | (blue * 2 / 3);
+    }
+
+    private String availabilityHint(Skill skill) {
+        if (!serverStateLoaded) return "Получаем состояние с сервера…";
+        if (unlockedNodes.contains(skill.id())) return "СОСТОЯНИЕ: ОТКРЫТО";
+        if (selectedPatron.isBlank()) return "Сначала выбери бога-покровителя.";
+        if (!skill.prerequisite().isBlank() && !unlockedNodes.contains(skill.prerequisite())) {
+            Skill parent = SKILLS.stream().filter(node -> node.id().equals(skill.prerequisite()))
+                .findFirst().orElse(null);
+            return "Сначала открой: " + (parent == null ? skill.prerequisite() : parent.name());
+        }
+        if (playerPathLevel < skill.level()) return "Откроется на уровне пути " + skill.level() + ".";
+        if (playerPoints < skill.cost()) return "Не хватает очков: нужно ещё "
+            + (skill.cost() - playerPoints) + ".";
+        if (availableNodes.contains(skill.id())) return "ДОСТУПНО: нажми на знак, чтобы открыть.";
+        return "Сейчас недоступно. Проверь требования.";
     }
 
     private static void fillDiamond(GuiGraphics graphics, int centerX, int centerY,
@@ -250,16 +329,19 @@ public final class DivineSkillTreeScreen extends Screen {
     }
 
     private void drawFooter(GuiGraphics graphics, int left, int top, int mouseX, int mouseY) {
-        graphics.fill(left + 20, top + PAGE_H - 42, left + PAGE_W - 20, top + PAGE_H - 41, 0x997D5A34);
-        graphics.drawCenteredString(font, "УСЛОВИЯ ОТКРЫТИЯ ПРОВЕРЯЮТСЯ ХРАНИТЕЛЕМ АТЛАСА",
-            width / 2, top + PAGE_H - 34, 0xFF806744);
+        graphics.fill(left + 20, top + PAGE_H - 44, left + PAGE_W - 20, top + PAGE_H - 43, 0x997D5A34);
+        String summary = serverStateLoaded
+            ? "ОТКРЫТО " + unlockedNodes.size() + "/14  •  ОЧКИ " + playerPoints
+                + "  •  ПУТЬ " + playerPathLevel + "/40"
+            : "ПОЛУЧАЕМ ДАННЫЕ ПРОГРЕССА…";
+        graphics.drawCenteredString(font, summary, width / 2, top + PAGE_H - 39, 0xFF806744);
 
-        int buttonY = top + PAGE_H - 27;
-        drawInscribedButton(graphics, left + 12, buttonY, 104, 20,
-            "‹  К АТЛАСУ", inside(mouseX, mouseY, left + 12, buttonY, 104, 20), 0xFF76502D);
+        int buttonY = top + PAGE_H - 24;
+        drawInscribedButton(graphics, left + 12, buttonY, 104, 18,
+            "‹  К АТЛАСУ", inside(mouseX, mouseY, left + 12, buttonY, 104, 18), 0xFF76502D);
         int invokeX = left + PAGE_W - 154;
-        drawInscribedButton(graphics, invokeX, buttonY, 142, 20,
-            "ПРИЗВАТЬ ДАР  ✦", inside(mouseX, mouseY, invokeX, buttonY, 142, 20), 0xFF98743A);
+        drawInscribedButton(graphics, invokeX, buttonY, 142, 18,
+            "ПРИЗВАТЬ ДАР  ✦", inside(mouseX, mouseY, invokeX, buttonY, 142, 18), 0xFF98743A);
     }
 
     private void drawInscribedButton(GuiGraphics graphics, int x, int y, int w, int h,
