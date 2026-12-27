@@ -736,13 +736,13 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
     # Deity-specific 3x5 maker's rune. Each weapon receives a deterministic glyph
     # instead of a repeated decorative stripe; it is subtle and inset into the art.
     rune_bits = int.from_bytes(digest[2:4], "big")
-    rune_patterns = [
-        [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2), (1, 3), (0, 4), (2, 4)],
-        [(1, 0), (0, 1), (2, 1), (1, 2), (0, 3), (2, 3), (1, 4)],
-        [(0, 0), (1, 0), (2, 0), (1, 1), (1, 2), (1, 3), (0, 4), (2, 4)],
-        [(0, 0), (2, 0), (0, 1), (1, 2), (2, 3), (0, 4), (2, 4)],
+    # Encode the deity hash directly into a 3x5 maker's mark. This gives every
+    # weapon its own stable glyph, rather than choosing from a handful of symbols.
+    pattern = [
+        (bit % 3, bit // 3)
+        for bit in range(15)
+        if rune_bits & (1 << bit)
     ]
-    pattern = rune_patterns[rune_bits % len(rune_patterns)]
     rune_x = 30
     rune_y = 23 if archetype in {"SWORD", "GREATSWORD", "LONGSWORD",
                                   "UCHIGATANA", "TACHI", "DAGGER"} else 12
