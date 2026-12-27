@@ -1148,6 +1148,15 @@ def main():
                     raise SystemExit(
                         f"{weapon_id} has an invalid 2D item transform: {context}.{component}"
                     )
+
+        # Swords and axes must use vanilla handheld positioning; earlier custom
+        # offsets borrowed the dagger pose and made the grip sit across the palm.
+        if archetype in {"SWORD", "AXE", "BOW"} and item_display != VANILLA_HANDHELD_DISPLAY:
+            raise SystemExit(f"{weapon_id} must use the vanilla handheld display profile")
+        # Epic Fight-specific archetypes must keep their reference model transforms.
+        if archetype in {"DAGGER", "GREATSWORD", "LONGSWORD", "SPEAR", "UCHIGATANA", "TACHI"}:
+            if archetype not in EPICFIGHT_ITEM_DISPLAY:
+                raise SystemExit(f"{weapon_id} is missing the canonical Epic Fight hand profile")
         if parent_model not in {"item/generated", "item/bow"}:
             raise SystemExit(f"{weapon_id} must use a flat generated item model")
         model_file = assets / "models/item" / f"{weapon_id}.json"
