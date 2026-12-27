@@ -473,6 +473,20 @@ def main():
             "textures": {"layer0": f"worldsbeyond:item/{weapon_id}"},
             "display": item_display,
         }
+        required_hand_contexts = (
+            "thirdperson_righthand", "thirdperson_lefthand",
+            "firstperson_righthand", "firstperson_lefthand",
+        )
+        for context in required_hand_contexts:
+            transform = item_display.get(context, {})
+            for component in ("rotation", "translation", "scale"):
+                vector = transform.get(component)
+                if not isinstance(vector, list) or len(vector) != 3:
+                    raise SystemExit(
+                        f"{weapon_id} has an invalid 2D item transform: {context}.{component}"
+                    )
+        if parent_model not in {"item/generated", "item/bow"}:
+            raise SystemExit(f"{weapon_id} must use a flat generated item model")
         model_file = assets / "models/item" / f"{weapon_id}.json"
         model_file.parent.mkdir(parents=True, exist_ok=True)
         model_file.write_text(json.dumps(item_model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
