@@ -403,8 +403,20 @@ public final class DivineProgress {
      * level rewards from being farmed through repeated respecs.
      */
     public static boolean refundAttributes(ServerPlayer player) {
-        if (!hasPatron(player) || !CurrencyWallet.spend(player, CurrencyWallet.Coin.GOLD, 500)) return false;
+        if (!hasPatron(player)) return false;
         ensurePointEconomy(player);
+        boolean hasAttributeInvestment = false;
+        for (Attribute attribute : Attribute.values()) {
+            if (getAttributeValue(player, attribute) > 0) {
+                hasAttributeInvestment = true;
+                break;
+            }
+        }
+        boolean hasProgress = getPathLevel(player) > 1 || hasAttributeInvestment
+            || DivineSkillTree.unlockedCount(player) > 0;
+        if (!hasProgress || !CurrencyWallet.spend(player, CurrencyWallet.Coin.GOLD, 500)) {
+            return false;
+        }
 
         CompoundTag tag = data(player);
         int returnedXP = Math.max(0, tag.getInt(INVESTED_XP_KEY));
