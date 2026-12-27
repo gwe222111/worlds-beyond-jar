@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
 
 
 import java.util.List;
@@ -573,6 +574,34 @@ public final class DivineSelectionScreen extends Screen {
             } else line = new StringBuilder(candidate);
         }
         if (line.length() > 0) g.drawString(font, line.toString(), x, y, color);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        boolean searchFocused = searchBox != null && searchBox.isFocused();
+        if (keyCode == GLFW.GLFW_KEY_PAGE_UP || (!searchFocused && keyCode == GLFW.GLFW_KEY_LEFT)) {
+            deityPage = Math.max(0, deityPage - 1);
+            updateDeityButtons(visibleDeityPageSize);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN || (!searchFocused && keyCode == GLFW.GLFW_KEY_RIGHT)) {
+            List<DivineCatalog.Deity> entries = filteredDeities();
+            int pages = Math.max(1, (entries.size() + visibleDeityPageSize - 1) / visibleDeityPageSize);
+            deityPage = Math.min(pages - 1, deityPage + 1);
+            updateDeityButtons(visibleDeityPageSize);
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+            if (searchFocused) {
+                List<DivineCatalog.Deity> entries = filteredDeities();
+                if (!entries.isEmpty()) selectDeity(entries.get(0));
+                return true;
+            }
+            WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
+            onClose();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
