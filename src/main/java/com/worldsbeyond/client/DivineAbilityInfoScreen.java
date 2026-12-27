@@ -42,72 +42,134 @@ public final class DivineAbilityInfoScreen extends Screen {
         int left = (width - panelW) / 2;
         int top = Math.max(6, (height - panelH - 28) / 2);
         int accent = accentFor(deity.pantheon());
+        int pale = 0xFFE7EAF2;
 
-        g.fillGradient(0, 0, width, height, 0xFF10131F, 0xFF070A12);
-        g.fill(left, top, left + panelW, top + panelH, 0xEE1D2230);
+        g.fillGradient(0, 0, width, height, 0xFF080D18, 0xFF111827);
+        long tick = System.currentTimeMillis() / 220L;
+        for (int i = 0; i < 28; i++) {
+            int sx = Math.floorMod(i * 83 + 17, Math.max(1, width));
+            int sy = Math.floorMod(i * 47 + 23, Math.max(1, height));
+            int pulse = (int) (Math.sin((tick + i * 5L) * 0.18D) * 2.0D);
+            g.fill(sx, sy, sx + (i % 6 == 0 ? 2 : 1), sy + 1,
+                pulse > 0 ? accent : 0x557F9BB8);
+        }
+
+        // Layered reliquary frame, tinted by the deity's pantheon.
+        g.fill(left + 4, top + 5, left + panelW + 4, top + panelH + 5, 0x77000000);
+        g.fill(left, top, left + panelW, top + panelH, 0xF018202E);
         g.fill(left, top, left + panelW, top + 3, accent);
         g.fill(left, top + panelH - 2, left + panelW, top + panelH, accent);
+        g.fill(left, top, left + 2, top + panelH, 0xFF46546A);
+        g.fill(left + panelW - 2, top, left + panelW, top + panelH, 0xFF46546A);
+        g.fill(left + 7, top + 7, left + panelW - 7, top + 8, 0x557F9BB8);
+        g.fill(left + 7, top + panelH - 8, left + panelW - 7, top + panelH - 7, 0x557F9BB8);
 
-        g.drawCenteredString(font, deity.name(), width / 2, top + 9, 0xFFFFE7AF);
+        g.drawCenteredString(font, themeEmblem(deity.pantheon()) + "  " + deity.name()
+            + "  " + themeEmblem(deity.pantheon()), width / 2, top + 10, 0xFFFFE7AF);
         g.drawCenteredString(font, pantheonName(deity.pantheon()) + " • " + focusName(deity.focus()),
             width / 2, top + 23, 0xFFBFCBE0);
 
         DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deity.id());
         if (ability == null) {
-            g.drawCenteredString(font, "Способность не найдена в каталоге.", width / 2, top + 55, 0xFFFF7777);
+            g.drawCenteredString(font, "Способность не найдена в каталоге.",
+                width / 2, top + 55, 0xFFFF7777);
             super.render(g, mouseX, mouseY, partialTick);
             return;
         }
 
-        int x = left + 14;
-        int maxWidth = panelW - 28;
-        int y = top + 42;
+        int innerX = left + 12;
+        int innerW = panelW - 24;
+        int headerTop = top + 36;
+        drawCard(g, innerX, headerTop, innerW, 68, accent);
+        net.minecraft.world.item.Item relic = com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
+        if (relic != null) {
+            g.fill(innerX + 10, headerTop + 12, innerX + 54, headerTop + 56, 0x663B3020);
+            g.renderItem(relic.getDefaultInstance(), innerX + 22, headerTop + 20);
+        }
+        g.drawString(font, "УНИКАЛЬНАЯ СПОСОБНОСТЬ", innerX + 62, headerTop + 9, accent);
+        drawWrapped(g, ability.name(), innerX + 62, headerTop + 22,
+            innerW - 74, 1, 0xFFFFE7AF);
+        drawWrapped(g, ability.description(), innerX + 62, headerTop + 37,
+            innerW - 74, 2, pale);
 
-        g.drawString(font, "УНИКАЛЬНАЯ АКТИВНАЯ СПОСОБНОСТЬ", x, y, accent);
-        y += 14;
-        y += drawWrapped(g, ability.name(), x, y, maxWidth, 2, 0xFFFFE7AF) * 11 + 3;
-        y += drawWrapped(g, ability.description(), x, y, maxWidth, height < 390 ? 2 : 3, 0xFFE7EAF2) * 10 + 5;
+        int gap = 8;
+        int colW = (innerW - gap) / 2;
+        int leftX = innerX;
+        int rightX = innerX + colW + gap;
+        int bodyTop = top + 112;
+        int cardBottom = Math.min(top + 230, top + panelH - 104);
+        int cardH = cardBottom - bodyTop;
+        drawCard(g, leftX, bodyTop, colW, cardH, accent);
+        drawCard(g, rightX, bodyTop, colW, cardH, accent);
 
-        g.drawString(font, "УСИЛЕНИЯ НА ИГРОКЕ", x, y, accent);
-        y += 13;
-        String selfEffects = ability.selfEffects().stream()
-            .map(spec -> effectName(spec.effect()) + " " + amplifierLevel(spec.amplifier())
-                + " (" + (spec.durationTicks() / 20) + " сек.)")
-            .collect(Collectors.joining(", "));
-        y += drawWrapped(g, selfEffects, x, y, maxWidth, height < 390 ? 2 : 3, 0xFFDCE8F7) * 10 + 5;
-
-        g.drawString(font, "ВОЗДЕЙСТВИЕ НА ПРОТИВНИКОВ", x, y, accent);
-        y += 13;
-        if (ability.hostileEffect() == null) {
-            y += drawWrapped(g,
-                "Прямого ослабления врагов нет — способность усиливает самого игрока.",
-                x, y, maxWidth, 2, 0xFFDCE8F7) * 10 + 3;
-        } else {
-            String hostile = effectName(ability.hostileEffect()) + " "
-                + amplifierLevel(ability.hostileAmplifier()) + " • "
-                + (ability.hostileDurationTicks() / 20) + " сек. • радиус "
-                + String.format(Locale.ROOT, "%.1f", ability.radius()) + " блока";
-            y += drawWrapped(g, hostile, x, y, maxWidth, 2, 0xFFDCE8F7) * 10 + 3;
+        g.drawString(font, "УСИЛЕНИЯ НА ТЕБЕ", leftX + 9, bodyTop + 9, accent);
+        int effectY = bodyTop + 25;
+        for (int i = 0; i < ability.selfEffects().size(); i++) {
+            DivineAbilityCatalog.EffectSpec spec = ability.selfEffects().get(i);
+            int rowY = effectY + i * 23;
+            if (rowY + 19 > bodyTop + cardH - 4) break;
+            g.fill(leftX + 7, rowY, leftX + colW - 7, rowY + 19, 0x66394455);
+            g.fill(leftX + 7, rowY, leftX + 9, rowY + 19, accent);
+            String effect = effectName(spec.effect()) + " " + amplifierLevel(spec.amplifier());
+            g.drawString(font, font.plainSubstrByWidth(effect, colW - 30),
+                leftX + 14, rowY + 2, 0xFFFFE7AF);
+            g.drawString(font, (spec.durationTicks() / 20) + " сек.",
+                leftX + 14, rowY + 10, 0xFFBFCBE0);
         }
 
-        String cooldown = "Базовая перезарядка: " + (ability.cooldownTicks() / 20) + " сек.";
-        g.drawString(font, cooldown, x, y, 0xFFFFD27A);
-        y += 13;
-        y += drawWrapped(g,
-            "Артефакт усиливает мощность, длительность и радиус; ранг также сокращает перезарядку.",
-            x, y, maxWidth, 2, 0xFFBFCBE0) * 10 + 4;
+        g.drawString(font, "НА ПРОТИВНИКАХ", rightX + 9, bodyTop + 9, accent);
+        if (ability.hostileEffect() == null) {
+            drawWrapped(g, "Способность усиливает только самого игрока.",
+                rightX + 9, bodyTop + 27, colW - 18, 3, pale);
+        } else {
+            drawWrapped(g, effectName(ability.hostileEffect()) + " "
+                + amplifierLevel(ability.hostileAmplifier()),
+                rightX + 9, bodyTop + 27, colW - 18, 2, 0xFFFFE7AF);
+            drawWrapped(g, (ability.hostileDurationTicks() / 20) + " сек. • радиус "
+                + String.format(Locale.ROOT, "%.1f", ability.radius()) + " блока",
+                rightX + 9, bodyTop + 48, colW - 18, 2, pale);
+        }
+        int cooldownY = bodyTop + cardH - 27;
+        g.fill(rightX + 7, cooldownY, rightX + colW - 7, cooldownY + 19, 0x663B3020);
+        g.drawString(font, "ПЕРЕЗАРЯДКА", rightX + 13, cooldownY + 2, 0xFFFFD27A);
+        g.drawString(font, (ability.cooldownTicks() / 20) + " секунд",
+            rightX + 13, cooldownY + 10, 0xFFFFE7AF);
 
-        g.drawString(font, "ОБЫЧНОЕ БЛАГОСЛОВЕНИЕ", x, y, accent);
-        y += 13;
-        y += drawWrapped(g, deity.blessingSummary(), x, y, maxWidth, 2, 0xFFE7EAF2) * 10 + 4;
-
-        g.drawString(font, "КАК ПРОБУДИТЬ", x, y, accent);
-        y += 13;
-        drawWrapped(g,
-            "Нужен артефакт покровителя (первый ранг с 5-го уровня пути) и узел дерева «Пробуждение покровителя» (уровень пути 10). Активировать можно, держа артефакт в руке.",
-            x, y, maxWidth, height < 390 ? 2 : 3, 0xFFDCE8F7);
+        int footerTop = bodyTop + cardH + 7;
+        int footerH = top + panelH - 12 - footerTop;
+        drawCard(g, innerX, footerTop, innerW, footerH, accent);
+        int halfY = footerTop + 9;
+        g.drawString(font, "БЛАГОСЛОВЕНИЕ", innerX + 9, halfY, accent);
+        drawWrapped(g, deity.blessingSummary(), innerX + 9, halfY + 12,
+            innerW - 18, 2, pale);
+        int awakenY = halfY + 37;
+        if (footerH > 42) {
+            g.fill(innerX + 8, awakenY - 3, innerX + innerW - 8, awakenY - 2, 0x557F9BB8);
+            g.drawString(font, "ПРОБУЖДЕНИЕ АРТЕФАКТА", innerX + 9, awakenY, accent);
+            drawWrapped(g,
+                "Артефакт открывается на 5-м уровне пути. Для способности нужен узел «Пробуждение покровителя» с 10-го уровня; держи артефакт в руке.",
+                innerX + 9, awakenY + 12, innerW - 18, 2, 0xFFBFCBE0);
+        }
 
         super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    private void drawCard(GuiGraphics g, int x, int y, int w, int h, int accent) {
+        g.fill(x + 2, y + 3, x + w + 2, y + h + 3, 0x44000000);
+        g.fill(x, y, x + w, y + h, 0xAA202A3A);
+        g.fill(x, y, x + w, y + 1, 0x557F9BB8);
+        g.fill(x, y + h - 1, x + w, y + h, 0x557F9BB8);
+        g.fill(x, y, x + 2, y + h, accent);
+        g.fill(x + w - 1, y, x + w, y + h, 0x557F9BB8);
+    }
+
+    private static String themeEmblem(DivineCatalog.Pantheon pantheon) {
+        return switch (pantheon) {
+            case GREEK -> "♜"; case NORSE -> "ᚱ"; case EGYPTIAN -> "☼";
+            case JAPANESE -> "鳥"; case SLAVIC -> "☀"; case CELTIC -> "✥";
+            case CHINESE -> "龍"; case HINDU -> "ॐ"; case AZTEC -> "◉";
+            case MESOPOTAMIAN -> "𒀭"; case POLYNESIAN -> "◈";
+        };
     }
 
     private int drawWrapped(GuiGraphics g, String text, int x, int y,
