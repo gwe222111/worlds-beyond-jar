@@ -121,8 +121,9 @@ public final class DivineSkillIntegrations {
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
                 duration, amplifier, true, false, true));
             DivineProgress.addFavor(player, 1);
-            // A successful arcane resonance also contributes to train-to-level progression.
+            // A successful arcane resonance also contributes XP and immediately refreshes the 250-point UI.
             DivineProgress.addTrainingXP(player, 8);
+            WorldsBeyondNetwork.syncDivineSkillTree(player);
         } catch (ReflectiveOperationException exception) {
             WorldsBeyond.LOGGER.debug("Unable to read Iron spell cast event.", exception);
         }
