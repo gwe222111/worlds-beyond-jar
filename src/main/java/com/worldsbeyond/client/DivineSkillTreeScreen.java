@@ -39,6 +39,16 @@ public final class DivineSkillTreeScreen extends Screen {
         "СИЛА", "ТЕЛОСЛОЖЕНИЕ", "ЛОВКОСТЬ", "ИНТЕЛЛЕКТ",
         "ПАМЯТЬ", "ХАРИЗМА", "ЭНЕРГИЯ", "АВАНТЮРИЗМ"
     );
+    private static final List<String> ATTRIBUTE_EFFECTS = List.of(
+        "Усиление урона: ранги на 25, 50 и 75 очках.",
+        "Сопротивление урону: ранги на 30, 60 и 90 очках.",
+        "Скорость передвижения: ранги на 25, 50 и 75 очках.",
+        "Продлевает активную способность: +1 тик за каждые 4 очка.",
+        "Увеличивает получение божественного XP до +18%; ночное зрение от 50.",
+        "Увеличивает крупные награды благосклонности до +15%; поглощение от 30.",
+        "Сокращает перезарядку способности до 18%; усиление прыжка от 25.",
+        "Ускоряет добычу: ранги эффекта на 25, 50 и 75 очках."
+    );
 
     private static final int PAGE_W = 520;
     private static final int PAGE_H = 350;
@@ -356,6 +366,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 Component.literal(ATTRIBUTE_NAMES.get(hoveredAttribute)).getVisualOrderText(),
                 Component.literal("Уровень характеристики: " + value + "/99").getVisualOrderText(),
                 Component.literal(value >= 99 ? "Достигнут максимум" : "Следующее вложение: " + cost + " XP").getVisualOrderText(),
+                Component.literal(ATTRIBUTE_EFFECTS.get(hoveredAttribute)).getVisualOrderText(),
                 Component.literal("Запас божественного опыта: " + trainingXpBank + " XP").getVisualOrderText(),
                 Component.literal("ЛКМ — вложить XP и повысить характеристику").getVisualOrderText()
             ), mouseX, mouseY);
@@ -423,7 +434,9 @@ public final class DivineSkillTreeScreen extends Screen {
                 (barW - 2) * levelXpProgress / levelXpRequired));
             if (filled > 0) graphics.fill(barX + 1, barY + 1, barX + 1 + filled, barY + 6, 0xFF8A9B58);
         }
-        graphics.drawCenteredString(font, "Вложенный XP повышает уровень; каждый уровень даёт 2 очка навыков.",
+        graphics.drawCenteredString(font, trainingTab
+                ? "Наведи на характеристику, чтобы посмотреть её бонусы."
+                : "Вложенный XP повышает уровень; каждый уровень даёт 2 очка навыков.",
             width / 2, top + 314, 0xFF806744);
     }
 
