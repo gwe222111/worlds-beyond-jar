@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/azure_bluet"
+    "layer0": "worldsbeyond:item/huitzilopochtli_relic"
   }
 }

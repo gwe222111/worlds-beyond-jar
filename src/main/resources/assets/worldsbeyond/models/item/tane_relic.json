@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/prismarine_shard"
+    "layer0": "worldsbeyond:item/tane_relic"
   }
 }
