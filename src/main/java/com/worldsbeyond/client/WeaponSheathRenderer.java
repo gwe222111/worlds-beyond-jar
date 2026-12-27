@@ -3,6 +3,7 @@ package com.worldsbeyond.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.worldsbeyond.core.WeaponSheathItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
@@ -13,6 +14,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -22,7 +24,6 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.client.ICurioRenderer;
-import com.worldsbeyond.core.WeaponSheathItem;
 
 public final class WeaponSheathRenderer implements ICurioRenderer {
     private static final ResourceLocation SHEATH_TEXTURE =
@@ -44,7 +45,12 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         float headPitch
     ) {
         LivingEntity wearer = slotContext.entity();
-        ItemStack weapon = storedWeapon(stack);
+        CompoundTag tag = stack.getTag();
+        ItemStack stored = storedWeapon(tag);
+        ItemStack animating = tag == null || !tag.contains(WeaponSheathItem.ANIMATING_WEAPON_TAG)
+            ? ItemStack.EMPTY
+            : ItemStack.of(tag.getCompound(WeaponSheathItem.ANIMATING_WEAPON_TAG).copy());
+        int ticks = tag == null ? 0 : tag.getInt(WeaponSheathItem.ANIMATION_TICKS_TAG);
 
         poseStack.pushPose();
         if (renderLayerParent.getModel() instanceof HumanoidModel<?> humanoid) {
@@ -53,42 +59,94 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         ICurioRenderer.translateIfSneaking(poseStack, wearer);
         ICurioRenderer.rotateIfSneaking(poseStack, wearer);
 
-        // Model-space placement follows the torso, not the hand display transform.
-        poseStack.translate(0.0F, -0.5F, 2.35F);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(-24.0F));
-
-        if (!weapon.isEmpty()) {
-            BakedModel model = Minecraft.getInstance().getItemRenderer()
-                .getModel(weapon, wearer.level(), wearer, wearer.getId());
-            TextureAtlasSprite sprite = model.getParticleIcon();
-            boolean ranged = weapon.getItem() instanceof BowItem
-                || weapon.getItem() instanceof CrossbowItem;
-            drawSprite(sprite, poseStack, buffers, light,
-                -1.65F, -7.0F, 1.65F, 7.0F, true);
-
-            // A scabbard covers the blade for melee weapons; bows and crossbows
-            // are carried as slung weapons rather than forced into a sword case.
-            if (!ranged) {
-                poseStack.pushPose();
-                poseStack.translate(0.0F, 0.0F, 0.035F);
-                drawTexture(SHEATH_TEXTURE, poseStack, buffers, light,
-                    -2.0F, -2.8F, 2.0F, 7.0F);
-                poseStack.popPose();
-            }
+        if (!animating.isEmpty() && ticks > 0) {
+            drawSheath(poseStack, buffers, light, false);
+            renderTransitionWeapon(animating, tag.getString(WeaponSheathItem.ANIMATION_TYPE_TAG),
+                ticks, wearer, poseStack, buffers, light);
+        } else if (!stored.isEmpty()) {
+            renderStoredWeapon(stored, wearer, poseStack, buffers, light);
         } else {
-            drawTexture(SHEATH_TEXTURE, poseStack, buffers, light,
-                -2.0F, -7.0F, 2.0F, 7.0F);
+            drawSheath(poseStack, buffers, light, true);
         }
         poseStack.popPose();
     }
 
-    private static ItemStack storedWeapon(ItemStack sheath) {
-        if (sheath.getTag() == null
-            || !sheath.getTag().contains(WeaponSheathItem.STORED_WEAPON_TAG)) {
+    private static ItemStack storedWeapon(CompoundTag tag) {
+        if (tag == null || !tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)) {
             return ItemStack.EMPTY;
         }
-        return ItemStack.of(sheath.getTag()
-            .getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
+        return ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
+    }
+
+    private static void renderStoredWeapon(
+        ItemStack weapon, LivingEntity wearer, PoseStack poseStack,
+        MultiBufferSource buffers, int light
+    ) {
+        poseStack.pushPose();
+        poseStack.translate(0.0F, -0.5F, 2.35F);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(-24.0F));
+        drawWeaponSprite(weapon, wearer, poseStack, buffers, light, true);
+
+        boolean ranged = weapon.getItem() instanceof BowItem
+            || weapon.getItem() instanceof CrossbowItem;
+        if (!ranged) {
+            poseStack.translate(0.0F, 0.0F, 0.035F);
+            drawSheathTexture(poseStack, buffers, light, -2.0F, -2.8F, 2.0F, 7.0F);
+        } else {
+            drawSheathTexture(poseStack, buffers, light, -2.0F, -7.0F, 2.0F, 7.0F);
+        }
+        poseStack.popPose();
+    }
+
+    private static void renderTransitionWeapon(
+        ItemStack weapon, String animationType, int ticks, LivingEntity wearer,
+        PoseStack poseStack, MultiBufferSource buffers, int light
+    ) {
+        float progress = 1.0F - Math.max(0, Math.min(
+            WeaponSheathItem.ANIMATION_DURATION_TICKS, ticks))
+            / (float) WeaponSheathItem.ANIMATION_DURATION_TICKS;
+        boolean drawing = "DRAW".equals(animationType);
+        float startX = drawing ? 0.0F : 5.0F;
+        float endX = drawing ? 5.0F : 0.0F;
+        float startY = drawing ? -0.5F : 2.0F;
+        float endY = drawing ? 2.0F : -0.5F;
+        float startZ = drawing ? 2.35F : 0.25F;
+        float endZ = drawing ? 0.25F : 2.35F;
+        float startRotation = drawing ? -24.0F : -50.0F;
+        float endRotation = drawing ? -50.0F : -24.0F;
+
+        poseStack.pushPose();
+        poseStack.translate(lerp(startX, endX, progress),
+            lerp(startY, endY, progress), lerp(startZ, endZ, progress));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(lerp(startRotation, endRotation, progress)));
+        drawWeaponSprite(weapon, wearer, poseStack, buffers, light, true);
+        poseStack.popPose();
+    }
+
+    private static float lerp(float start, float end, float amount) {
+        return start + (end - start) * amount;
+    }
+
+    private static void drawWeaponSprite(
+        ItemStack weapon, LivingEntity wearer, PoseStack poseStack,
+        MultiBufferSource buffers, int light, boolean invert
+    ) {
+        BakedModel model = Minecraft.getInstance().getItemRenderer()
+            .getModel(weapon, wearer.level(), wearer, wearer.getId());
+        TextureAtlasSprite sprite = model.getParticleIcon();
+        drawSprite(sprite, poseStack, buffers, light,
+            -1.65F, -7.0F, 1.65F, 7.0F, invert);
+    }
+
+    private static void drawSheath(
+        PoseStack poseStack, MultiBufferSource buffers, int light, boolean empty
+    ) {
+        poseStack.pushPose();
+        poseStack.translate(0.0F, -0.5F, 2.35F);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(-24.0F));
+        drawSheathTexture(poseStack, buffers, light,
+            -2.0F, empty ? -7.0F : -7.0F, 2.0F, 7.0F);
+        poseStack.popPose();
     }
 
     private static void drawSprite(
@@ -116,8 +174,7 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         vertex(consumer, matrix, normal, right, bottom, sprite.getU1(), bottomV, light);
     }
 
-    private static void drawTexture(
-        ResourceLocation texture,
+    private static void drawSheathTexture(
         PoseStack poseStack,
         MultiBufferSource buffers,
         int light,
@@ -126,7 +183,7 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         float right,
         float bottom
     ) {
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture));
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(SHEATH_TEXTURE));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
         Matrix3f normal = pose.normal();
