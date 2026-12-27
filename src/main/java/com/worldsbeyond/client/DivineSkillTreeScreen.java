@@ -354,8 +354,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 Component.literal("Направление: " + hoveredSkill.branch()).getVisualOrderText(),
                 Component.literal("Цена: " + hoveredSkill.cost() + " очков").getVisualOrderText(),
                 Component.literal("Требуемый уровень пути: " + hoveredSkill.level()).getVisualOrderText(),
-                Component.literal("Предыдущий узел: "
-                    + (hoveredSkill.prerequisite().isBlank() ? "не требуется" : hoveredSkill.prerequisite()))
+                Component.literal("Предыдущий узел: " + prerequisiteName(hoveredSkill))
                     .getVisualOrderText(),
                 Component.literal(availabilityHint(hoveredSkill)).getVisualOrderText(),
                 Component.literal("ЛКМ — запросить открытие").getVisualOrderText()
@@ -501,6 +500,14 @@ public final class DivineSkillTreeScreen extends Screen {
         graphics.drawCenteredString(font, "БОЖЕСТВЕННОЕ ПРОБУЖДЕНИЕ",
             left + PAGE_W / 2, top + 96, 0xFFCDAA65);
         graphics.drawString(font, "МАГИЯ И ЖИЗНЬ", left + PAGE_W - 145, top + 96, 0xFF789D91);
+
+        int legendY = top + 116;
+        graphics.fill(left + 250, legendY, left + 257, legendY + 7, 0xFFFFD98A);
+        graphics.drawString(font, "ИЗУЧЕНО", left + 261, legendY - 1, 0xFFCCB88D);
+        graphics.fill(left + 350, legendY, left + 357, legendY + 7, 0xFF80B5A0);
+        graphics.drawString(font, "ДОСТУПНО", left + 361, legendY - 1, 0xFFCCB88D);
+        graphics.fill(left + 458, legendY, left + 465, legendY + 7, 0xFF625C57);
+        graphics.drawString(font, "ЗАКРЫТО", left + 469, legendY - 1, 0xFF9B9286);
     }
 
     private void drawBranchPanel(GuiGraphics graphics, int x, int y, int w, int h,
@@ -820,6 +827,15 @@ public final class DivineSkillTreeScreen extends Screen {
         green = (green + grey) / 2;
         blue = (blue + grey) / 2;
         return 0xFF000000 | ((red * 2 / 3) << 16) | ((green * 2 / 3) << 8) | (blue * 2 / 3);
+    }
+
+    private String prerequisiteName(Skill skill) {
+        if (skill.prerequisite().isBlank()) return "не требуется";
+        return SKILLS.stream()
+            .filter(candidate -> candidate.id().equals(skill.prerequisite()))
+            .map(Skill::name)
+            .findFirst()
+            .orElse(skill.prerequisite());
     }
 
     private String availabilityHint(Skill skill) {
