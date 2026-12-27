@@ -1,7 +1,6 @@
 package com.worldsbeyond.client;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
@@ -51,18 +50,6 @@ public final class DivineSkillTreeScreen extends Screen {
         AtlasSession.returnToAtlas();
     }
 
-    @Override
-    protected void init() {
-        int left = width / 2 - PAGE_W / 2;
-        int top = height / 2 - PAGE_H / 2;
-        addRenderableWidget(Button.builder(Component.literal("‹ К АТЛАСУ"),
-            button -> AtlasSession.returnToAtlas())
-            .bounds(left + 12, top + PAGE_H - 29, 104, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("ПРИЗВАТЬ ДАР"),
-            button -> sendCommand("worldsbeyond skills invoke"))
-            .bounds(left + PAGE_W - 154, top + PAGE_H - 29, 142, 20).build());
-    }
-
     private void requestUnlock(String id) {
         sendCommand("worldsbeyond skills unlock " + id);
     }
@@ -88,6 +75,17 @@ public final class DivineSkillTreeScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            int left = width / 2 - PAGE_W / 2;
+            int top = height / 2 - PAGE_H / 2;
+            int buttonY = top + PAGE_H - 27;
+            if (inside(mouseX, mouseY, left + 12, buttonY, 104, 20)) {
+                AtlasSession.returnToAtlas();
+                return true;
+            }
+            if (inside(mouseX, mouseY, left + PAGE_W - 154, buttonY, 142, 20)) {
+                sendCommand("worldsbeyond skills invoke");
+                return true;
+            }
             Skill selected = skillAt(mouseX, mouseY);
             if (selected != null) {
                 requestUnlock(selected.id());
@@ -95,6 +93,10 @@ public final class DivineSkillTreeScreen extends Screen {
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private static boolean inside(double mouseX, double mouseY, int x, int y, int w, int h) {
+        return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
     }
 
     @Override
@@ -115,7 +117,7 @@ public final class DivineSkillTreeScreen extends Screen {
             drawGemNode(graphics, skill, nodeX, nodeY, skill == hoveredSkill);
         }
 
-        drawFooter(graphics, left, top);
+        drawFooter(graphics, left, top, mouseX, mouseY);
         super.render(graphics, mouseX, mouseY, partialTick);
 
         if (hoveredSkill != null) {
@@ -247,12 +249,28 @@ public final class DivineSkillTreeScreen extends Screen {
         }
     }
 
-    private void drawFooter(GuiGraphics graphics, int left, int top) {
+    private void drawFooter(GuiGraphics graphics, int left, int top, int mouseX, int mouseY) {
         graphics.fill(left + 20, top + PAGE_H - 42, left + PAGE_W - 20, top + PAGE_H - 41, 0x997D5A34);
-        graphics.drawCenteredString(font, "КАЖДЫЙ ЗНАК ОТКРЫВАЕТСЯ ЗА ОЧКИ БОЖЕСТВЕННОГО ПУТИ",
-            width / 2, top + PAGE_H - 36, 0xFF76502D);
-        graphics.drawCenteredString(font, "Уровень и предыдущие узлы проверяются хранителем Атласа.",
-            width / 2, top + PAGE_H - 25, 0xFF92764F);
+        graphics.drawCenteredString(font, "УСЛОВИЯ ОТКРЫТИЯ ПРОВЕРЯЮТСЯ ХРАНИТЕЛЕМ АТЛАСА",
+            width / 2, top + PAGE_H - 34, 0xFF806744);
+
+        int buttonY = top + PAGE_H - 27;
+        drawInscribedButton(graphics, left + 12, buttonY, 104, 20,
+            "‹  К АТЛАСУ", inside(mouseX, mouseY, left + 12, buttonY, 104, 20), 0xFF76502D);
+        int invokeX = left + PAGE_W - 154;
+        drawInscribedButton(graphics, invokeX, buttonY, 142, 20,
+            "ПРИЗВАТЬ ДАР  ✦", inside(mouseX, mouseY, invokeX, buttonY, 142, 20), 0xFF98743A);
+    }
+
+    private void drawInscribedButton(GuiGraphics graphics, int x, int y, int w, int h,
+                                     String label, boolean hovered, int accent) {
+        graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF49311E);
+        graphics.fill(x, y, x + w, y + h, hovered ? 0xFFFFE5A0 : 0xFFC39A5B);
+        graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, hovered ? 0xFF70502D : 0xFF49331F);
+        graphics.fill(x + 4, y + 3, x + w - 4, y + 4, 0x66FFFFFF);
+        graphics.fill(x + 5, y + h - 4, x + w - 5, y + h - 3, accent);
+        graphics.drawCenteredString(font, label, x + w / 2, y + 6,
+            hovered ? 0xFFFFFFFF : 0xFFFFE6B0);
     }
 
     private static void drawConnection(GuiGraphics graphics, int x1, int y1, int x2, int y2,
