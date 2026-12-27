@@ -125,3 +125,11 @@ This change registers the personal weapons and provides a server-side accessor f
 ## Validation boundary
 
 The project build can validate Java compilation, item registration source, generated PNG/JSON resources, and that all deity IDs have a weapon. A real Forge test with Epic Fight, EpicFight-Extra and CompatLink installed is still required to confirm in-game held poses, attack animation execution, hitboxes and server/client reload synchronization.
+
+
+## Revised physical silhouettes and grip alignment
+
+- Extend blade silhouettes on ordinary swords, longswords, greatswords and katana/tachi profiles while moving the guard lower and lengthening the wrapped grip. Daggers retain a compact blade/handle ratio; polearms, scythes, bows and axes receive their own head/limb and shaft proportions.
+- Rebuild Epic Fight third-person and first-person display transforms per archetype around the revised grip anchors. Left/right hand pairs use matched scale and translation values with mirrored rotations instead of inheriting oversized offsets from unrelated weapon classes.
+- Add braided leather grip texture, brass pommel rivets, engraved guard details, segmented polearm collars and bow-limb inlays. All added marks are clipped to the sprite alpha silhouette.
+- These are generated 2D item-sprite and display-transform revisions. Their final palm alignment and motion still need a real Minecraft + Epic Fight in-game check; the CI build does not prove runtime pose alignment.
