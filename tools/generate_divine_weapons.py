@@ -82,6 +82,16 @@ ARCHETYPES = {
                    "epicfight:biped/combat/dagger_auto3", "epicfight:biped/combat/dagger_dash",
                    "epicfight:biped/combat/dagger_airslash"],
     },
+    "SCYTHE": {
+        "type": "divine_scythe", "category": "spear", "style": "two_hand",
+        "collider": (3, (0.65, 0.65, 1.15), (0.0, 0.0, -1.05)),
+        # Use the neutral Epic Fight spear family until the Extra scythe animation
+        # can be used without its built-in innate skill.
+        "combos": ["epicfight:biped/combat/spear_twohand_auto1",
+                   "epicfight:biped/combat/spear_twohand_auto2",
+                   "epicfight:biped/combat/spear_dash",
+                   "epicfight:biped/combat/spear_twohand_airslash"],
+    },
     "AXE": {
         "type": "divine_axe", "category": "axe", "style": "one_hand",
         "collider": (3, (0.4, 0.4, 0.55), (0.0, 0.0, -0.25)),
@@ -159,6 +169,15 @@ def rgba_icon(weapon_id, archetype, index):
         else:
             line(10, 19, 22, 19, metal, 1)
         line(16, 5, 16, 2, light, 1)
+    elif archetype == "SCYTHE":
+        line(17, 29, 17, 8, dark, 2)
+        line(17, 9, 20, 5, metal, 2)
+        line(20, 5, 25, 2, light, 2)
+        line(25, 2, 29, 3, light, 2)
+        line(29, 3, 27, 7, light, 2)
+        line(27, 7, 23, 10, base, 2)
+        line(23, 10, 18, 11, metal, 1)
+        rect(15, 24, 4, 2, base)
     elif archetype in {"SPEAR", "STAFF"}:
         line(16, 27, 16, 3, dark, 2 if archetype == "STAFF" else 1)
         if archetype == "STAFF":
@@ -207,12 +226,12 @@ def weapon_capability(definition, archetype):
     impact = {
         "SWORD": 2.2, "GREATSWORD": 3.8, "LONGSWORD": 2.7,
         "UCHIGATANA": 2.2, "TACHI": 2.5, "SPEAR": 2.6,
-        "STAFF": 2.0, "DAGGER": 1.4, "AXE": 3.2,
+        "STAFF": 2.0, "DAGGER": 1.4, "SCYTHE": 3.2, "AXE": 3.2,
         "BOW": 0.5, "TRIDENT": 3.0
     }[archetype]
     max_strikes = {
         "SWORD": 3, "GREATSWORD": 4, "LONGSWORD": 3, "UCHIGATANA": 3,
-        "TACHI": 3, "SPEAR": 3, "STAFF": 2, "DAGGER": 2, "AXE": 3,
+        "TACHI": 3, "SPEAR": 3, "STAFF": 2, "DAGGER": 2, "SCYTHE": 3, "AXE": 3,
         "BOW": 1, "TRIDENT": 3
     }[archetype]
     return {"type": ef_type, "attributes": {"common": {"impact": impact, "max_strikes": max_strikes}}}
