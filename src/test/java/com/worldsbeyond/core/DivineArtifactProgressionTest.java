@@ -84,6 +84,24 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void everyCanonicalDeityHasOneUniqueActiveAbility() {
+        assertEquals(65, DivineAbilityCatalog.all().size());
+        Set<String> abilityNames = new HashSet<>();
+        for (DivineCatalog.Deity deity : DivineCatalog.all()) {
+            DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deity.id());
+            assertNotNull(ability, "Missing active ability for " + deity.id());
+            assertTrue(abilityNames.add(ability.name()),
+                "Duplicate active ability name: " + ability.name());
+            assertTrue(!ability.description().isBlank(),
+                "Missing ability description for " + deity.id());
+            assertTrue(!ability.selfEffects().isEmpty(),
+                "Ability must provide at least one player effect: " + deity.id());
+            assertTrue(ability.cooldownTicks() >= 200,
+                "Invalid cooldown for " + deity.id());
+        }
+    }
+
+    @Test
     void everyCanonicalDeityHasOneDistinctArtifact() {
         assertEquals(65, DivineCatalog.all().size());
         assertEquals(65, DivineArtifactCatalog.all().size());
