@@ -211,6 +211,7 @@ sourceSets.main.resources.srcDir(generatedDivineWeapons)
 tasks.register('generateDivineWeapons', Exec) {
     inputs.file('tools/generate_divine_weapons.py')
     inputs.file('src/main/java/com/worldsbeyond/core/DivineWeaponCatalog.java')
+    inputs.file('src/main/java/com/worldsbeyond/core/DivineCatalog.java')
     outputs.dir(generatedDivineWeapons)
     commandLine 'python3', 'tools/generate_divine_weapons.py'
 }
