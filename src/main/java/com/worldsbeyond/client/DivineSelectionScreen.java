@@ -611,19 +611,23 @@ public final class DivineSelectionScreen extends Screen {
             + selectedDeity.name() + " • " + focusShortName(selectedDeity.focus());
         if (panelH < 260) {
             int cardTop = top + 105;
-            g.fill(left + 8, cardTop, left + panelW - 8, top + panelH - 34, 0x66101622);
+            int cardBottom = Math.max(cardTop + 28, top + panelH - 34);
+            int cardHeight = cardBottom - cardTop;
+            g.fill(left + 8, cardTop, left + panelW - 8, cardBottom, 0x66101622);
             g.fill(left + 8, cardTop, left + panelW - 8, cardTop + 2, theme.border());
-            g.drawString(font, "ВЫБРАННЫЙ ПОКРОВИТЕЛЬ", left + 14, cardTop + 9, theme.accent());
+            g.drawString(font, "ВЫБРАННЫЙ ПОКРОВИТЕЛЬ", left + 14, cardTop + 8, theme.accent());
             g.drawString(font, font.plainSubstrByWidth(selectedLabel, panelW - 30),
-                left + 14, cardTop + 23, theme.title());
+                left + 14, cardTop + 21, theme.title());
             DivineAbilityCatalog.Ability shortAbility =
                 DivineAbilityCatalog.byDeityId(selectedDeity.id());
-            if (shortAbility != null) {
-                g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", left + 14, cardTop + 39, theme.accent());
+            if (shortAbility != null && cardHeight >= 54) {
+                g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", left + 14, cardTop + 35, theme.accent());
                 g.drawString(font, font.plainSubstrByWidth(shortAbility.name(), panelW - 30),
-                    left + 14, cardTop + 51, theme.title());
+                    left + 14, cardTop + 47, theme.title());
+            }
+            if (shortAbility != null && cardHeight >= 72) {
                 drawWrappedLimited(g, shortAbility.description(),
-                    left + 14, cardTop + 64, panelW - 28, 2, theme.text());
+                    left + 14, cardTop + 60, panelW - 28, 1, theme.text());
             }
             if (visible.isEmpty()) {
                 g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Ничего не найдено",
