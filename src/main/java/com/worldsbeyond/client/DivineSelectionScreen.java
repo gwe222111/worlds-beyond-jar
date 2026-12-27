@@ -9,11 +9,13 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 
 import java.util.List;
+import java.util.ArrayList;
 
 /** Responsive patron selection screen with a rotating signature artifact. The server validates and stores the final choice. */
 public final class DivineSelectionScreen extends Screen {
@@ -24,6 +26,11 @@ public final class DivineSelectionScreen extends Screen {
     private int pantheonPage;
     private int deityPage;
     private boolean compact;
+    private String deitySearch = "";
+    private final List<Button> deityButtons = new ArrayList<>();
+    private EditBox searchBox;
+    private Button deityPreviousButton;
+    private Button deityNextButton;
 
     public DivineSelectionScreen() {
         super(Component.literal("Выбор божественного покровителя"));
@@ -37,6 +44,10 @@ public final class DivineSelectionScreen extends Screen {
     @Override
     protected void init() {
         clearWidgets();
+        deityButtons.clear();
+        searchBox = null;
+        deityPreviousButton = null;
+        deityNextButton = null;
         compact = width < 720 || height < 360;
         int panelW = Math.min(710, width - 16);
         int panelH = Math.min(290, height - 16);
@@ -47,61 +58,152 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     private void buildWide(int left, int top, int panelW, int panelH) {
-        int listY = top + 55;
-        int listH = panelH - 100;
-        addPagedButtons(DivineCatalog.Pantheon.values().length, PAGE_SIZE, pantheonPage,
-            left + 10, listY, 142, 20, 22, i -> pantheonName(DivineCatalog.Pantheon.values()[i]), i -> selectPantheon(DivineCatalog.Pantheon.values()[i]),
+        int listY = top + 78;
+        DivineCatalog.Pantheon[] pantheons = DivineCatalog.Pantheon.values();
+        addPagedButtons(pantheons.length, PAGE_SIZE, pantheonPage,
+            left + 10, listY, 142, 20, 22,
+            i -> (pantheons[i] == selectedPantheon ? "✦ " : "") + pantheonName(pantheons[i]),
+            i -> selectPantheon(pantheons[i]),
             page -> { pantheonPage = page; init(); });
-        List<DivineCatalog.Deity> deities = DivineCatalog.byPantheon(selectedPantheon);
-        addPagedButtons(deities.size(), PAGE_SIZE, deityPage, left + 166, listY, 174, 20, 22,
-            i -> deities.get(i).name(), i -> { selectedDeity = deities.get(i); init(); },
-            page -> { deityPage = page; init(); });
+
+        addSearchBox(left + 166, top + 54, 174, 18, PAGE_SIZE);
+        addDeityButtons(6, left + 166, listY, 174, 20, 22);
+        addDeityPageControls(left + 166, listY + 6 * 22 + 2, 174);
+
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
             onClose();
         }).bounds(left + panelW - 200, top + panelH - 34, 190, 24).build());
+        updateDeityButtons(PAGE_SIZE);
     }
 
     private void buildCompact(int left, int top, int panelW, int panelH) {
-        int innerW = panelW - 20;
-        int gap = 4;
-        int colW = Math.max(40, (panelW - 76 - gap) / 2);
+        int colW = Math.max(40, (panelW - 76 - 4) / 2);
         int y = top + 43;
         int pCount = DivineCatalog.Pantheon.values().length;
         int pPages = (pCount + 5) / 6;
-        addRenderableWidget(Button.builder(Component.literal("‹"), b -> { pantheonPage = Math.max(0, pantheonPage - 1); init(); })
-            .bounds(left + 10, y, 22, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("›"), b -> { pantheonPage = Math.min(pPages - 1, pantheonPage + 1); init(); })
-            .bounds(left + panelW - 32, y, 22, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("‹"), b -> {
+            pantheonPage = Math.max(0, pantheonPage - 1); init();
+        }).bounds(left + 10, y, 22, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("›"), b -> {
+            pantheonPage = Math.min(pPages - 1, pantheonPage + 1); init();
+        }).bounds(left + panelW - 32, y, 22, 18).build());
+
         int pStart = pantheonPage * 6;
         DivineCatalog.Pantheon[] pantheons = DivineCatalog.Pantheon.values();
         for (int slot = 0; slot < 6 && pStart + slot < pCount; slot++) {
             int index = pStart + slot;
-            int x = left + 38 + (slot % 2) * (colW + gap);
+            int x = left + 38 + (slot % 2) * (colW + 4);
             int by = y + (slot / 2) * 17;
             DivineCatalog.Pantheon p = pantheons[index];
-            addRenderableWidget(Button.builder(Component.literal(pantheonName(p)),
+            String label = (p == selectedPantheon ? "✦ " : "") + pantheonName(p);
+            addRenderableWidget(Button.builder(Component.literal(label),
                 b -> selectPantheon(p)).bounds(x, by, colW, 16).build());
         }
 
         int deityY = y + 61;
-        List<DivineCatalog.Deity> deities = DivineCatalog.byPantheon(selectedPantheon);
-        int dPages = Math.max(1, (deities.size() + 3) / 4);
-        addRenderableWidget(Button.builder(Component.literal("‹"), b -> { deityPage = Math.max(0, deityPage - 1); init(); })
-            .bounds(left + 10, deityY, 22, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("›"), b -> { deityPage = Math.min(dPages - 1, deityPage + 1); init(); })
-            .bounds(left + panelW - 32, deityY, 22, 18).build());
-        int dStart = deityPage * 4;
-        for (int slot = 0; slot < 4 && dStart + slot < deities.size(); slot++) {
-            DivineCatalog.Deity deity = deities.get(dStart + slot);
-            int by = deityY + 18 + slot * 17;
-            addRenderableWidget(Button.builder(Component.literal(deity.name()),
-                b -> { selectedDeity = deity; init(); }).bounds(left + 38, by, colW, 16).build());
-        }
+        addSearchBox(left + 38, deityY, Math.max(40, panelW - 76), 18, 4);
+        addDeityButtons(4, left + 38, deityY + 20, Math.max(40, panelW - 76), 16, 17);
+        addDeityPageControls(left + 10, deityY + 20 + 4 * 17 + 1, panelW - 20);
+
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
             onClose();
-        }).bounds(left + Math.max(10, panelW - 190) / 2, top + panelH - 27, Math.min(190, panelW - 20), 20).build());
+        }).bounds(left + Math.max(10, panelW - 190) / 2, top + panelH - 27,
+            Math.min(190, panelW - 20), 20).build());
+        updateDeityButtons(4);
+    }
+
+    private void addSearchBox(int x, int y, int width, int height, int pageSize) {
+        searchBox = new EditBox(font, x, y, width, height,
+            Component.literal("Поиск божества"));
+        searchBox.setMaxLength(40);
+        searchBox.setHint(Component.literal("Имя, бог или способность"));
+        searchBox.setValue(deitySearch);
+        searchBox.setResponder(value -> {
+            deitySearch = value;
+            deityPage = 0;
+            updateDeityButtons(pageSize);
+        });
+        addRenderableWidget(searchBox);
+    }
+
+    private void addDeityButtons(int count, int x, int y, int width, int height, int step) {
+        for (int slot = 0; slot < count; slot++) {
+            final int buttonIndex = slot;
+            Button button = Button.builder(Component.empty(), b -> {
+                List<DivineCatalog.Deity> entries = filteredDeities();
+                int index = deityPage * (compact ? 4 : PAGE_SIZE) + buttonIndex;
+                if (index >= 0 && index < entries.size()) selectDeity(entries.get(index));
+            }).bounds(x, y + slot * step, width, height).build();
+            deityButtons.add(button);
+            addRenderableWidget(button);
+        }
+    }
+
+    private void addDeityPageControls(int x, int y, int width) {
+        deityPreviousButton = Button.builder(Component.literal("‹"), b -> {
+            deityPage = Math.max(0, deityPage - 1);
+            updateDeityButtons(compact ? 4 : PAGE_SIZE);
+        }).bounds(x, y, 28, 18).build();
+        deityNextButton = Button.builder(Component.literal("›"), b -> {
+            List<DivineCatalog.Deity> entries = filteredDeities();
+            int pageSize = compact ? 4 : PAGE_SIZE;
+            int pages = Math.max(1, (entries.size() + pageSize - 1) / pageSize);
+            deityPage = Math.min(pages - 1, deityPage + 1);
+            updateDeityButtons(pageSize);
+        }).bounds(x + Math.max(0, width - 28), y, 28, 18).build();
+        addRenderableWidget(deityPreviousButton);
+        addRenderableWidget(deityNextButton);
+    }
+
+    private List<DivineCatalog.Deity> filteredDeities() {
+        String query = deitySearch.trim().toLowerCase(java.util.Locale.ROOT);
+        if (query.isEmpty()) return DivineCatalog.byPantheon(selectedPantheon);
+        return DivineCatalog.all().stream().filter(deity -> {
+            String searchable = deity.name() + " " + deity.id().replace('_', ' ')
+                + " " + deity.blessingSummary() + " " + pantheonName(deity.pantheon());
+            return searchable.toLowerCase(java.util.Locale.ROOT).contains(query);
+        }).toList();
+    }
+
+    private void updateDeityButtons(int pageSize) {
+        List<DivineCatalog.Deity> entries = filteredDeities();
+        int pages = Math.max(1, (entries.size() + pageSize - 1) / pageSize);
+        deityPage = Math.max(0, Math.min(deityPage, pages - 1));
+        int start = deityPage * pageSize;
+        for (int slot = 0; slot < deityButtons.size(); slot++) {
+            Button button = deityButtons.get(slot);
+            int index = start + slot;
+            if (index < entries.size()) {
+                DivineCatalog.Deity deity = entries.get(index);
+                String marker = deity.id().equals(selectedDeity.id()) ? "▶ " : "";
+                button.setMessage(Component.literal(marker + deity.name()));
+                button.visible = true;
+                button.active = true;
+            } else {
+                button.visible = false;
+                button.active = false;
+            }
+        }
+        boolean multiplePages = pages > 1;
+        if (deityPreviousButton != null) {
+            deityPreviousButton.visible = multiplePages;
+            deityPreviousButton.active = deityPage > 0;
+        }
+        if (deityNextButton != null) {
+            deityNextButton.visible = multiplePages;
+            deityNextButton.active = deityPage < pages - 1;
+        }
+    }
+
+    private void selectDeity(DivineCatalog.Deity deity) {
+        selectedDeity = deity;
+        selectedPantheon = deity.pantheon();
+        theme = PantheonTheme.of(selectedPantheon);
+        pantheonPage = java.util.Arrays.asList(DivineCatalog.Pantheon.values())
+            .indexOf(selectedPantheon) / 6;
+        init();
     }
 
     private interface LabelProvider { String label(int index); }
@@ -131,7 +233,20 @@ public final class DivineSelectionScreen extends Screen {
         selectedDeity = DivineCatalog.byPantheon(pantheon).get(0);
         pantheonPage = java.util.Arrays.asList(DivineCatalog.Pantheon.values()).indexOf(pantheon) / 6;
         deityPage = 0;
+        deitySearch = "";
         init();
+    }
+
+    private static String focusName(DivineCatalog.Focus focus) {
+        return switch (focus) {
+            case COMBAT -> "Бой";
+            case MAGIC -> "Магия";
+            case DEFENSE -> "Защита";
+            case RECOVERY -> "Восстановление";
+            case EXPLORATION -> "Исследование";
+            case ELEMENTAL -> "Стихии";
+            case BALANCED -> "Равновесие";
+        };
     }
 
     private static String pantheonName(DivineCatalog.Pantheon pantheon) {
@@ -169,8 +284,14 @@ public final class DivineSelectionScreen extends Screen {
 
     private void renderWideDetails(GuiGraphics g, int left, int top, int mouseX, int mouseY) {
         g.drawString(font, "ПАНТЕОНЫ", left + 12, top + 38, theme.accent());
-        g.drawString(font, "БОЖЕСТВА", left + 166, top + 38, theme.accent());
-        g.drawString(font, "АРТЕФАКТ БОЖЕСТВА", left + 366, top + 38, theme.accent());
+        List<DivineCatalog.Deity> visible = filteredDeities();
+        g.drawString(font, "БОЖЕСТВА • " + visible.size(), left + 166, top + 38, theme.accent());
+        g.drawString(font, deitySearch.isBlank() ? "ПРЕДМЕТ ПОКРОВИТЕЛЯ" : "ПОИСК ПО ВСЕМ ПАНТЕОНАМ",
+            left + 366, top + 38, theme.accent());
+        if (visible.isEmpty()) {
+            g.drawCenteredString(font, "Божества не найдены", left + 253, top + 116, theme.text());
+            g.drawCenteredString(font, "Измени запрос или выбери пантеон", left + 253, top + 130, theme.text());
+        }
         drawPantheonArchitecture(g, left + 350, top + 47);
         // Center the deity inside the dedicated left half of the preview pane.
         int deityCenterX = left + 438;
@@ -178,8 +299,10 @@ public final class DivineSelectionScreen extends Screen {
         renderGodModel(g, deityCenterX, top + 222, 72, mouseX, mouseY);
         g.drawCenteredString(font, selectedDeity.name(), left + 585, top + 91, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 585, top + 108, theme.accent());
-        g.drawString(font, "Благословение", left + 535, top + 137, theme.accent());
-        drawWrapped(g, selectedDeity.blessingSummary(), left + 535, top + 150, 145, theme.text());
+        g.drawString(font, "Специализация: " + focusName(selectedDeity.focus()),
+            left + 535, top + 124, theme.accent());
+        g.drawString(font, "Благословение", left + 535, top + 141, theme.accent());
+        drawWrapped(g, selectedDeity.blessingSummary(), left + 535, top + 154, 145, theme.text());
         g.drawString(font, "Божественный путь", left + 535, top + 204, theme.accent());
         drawWrapped(g, theme.pathDescription(), left + 535, top + 217, 145, theme.text());
     }
@@ -187,7 +310,11 @@ public final class DivineSelectionScreen extends Screen {
     private void renderCompactDetails(GuiGraphics g, int left, int top, int panelW, int panelH, int mouseX, int mouseY) {
         int y = top + 38;
         g.drawString(font, "ПАНТЕОНЫ  •  " + (pantheonPage + 1) + "/2", left + 12, y, theme.accent());
-        g.drawString(font, "БОЖЕСТВА  •  " + (deityPage + 1), left + 12, y + 61, theme.accent());
+        List<DivineCatalog.Deity> visible = filteredDeities();
+        g.drawString(font, "БОЖЕСТВА  •  " + visible.size() + " найдено", left + 12, y + 61, theme.accent());
+        if (visible.isEmpty()) {
+            g.drawCenteredString(font, "Ничего не найдено", left + panelW / 2, y + 150, theme.text());
+        }
         int detailsY = top + panelH - 59;
         g.fill(left + 8, detailsY - 5, left + panelW - 8, detailsY - 4, theme.border());
         g.drawString(font, selectedDeity.name(), left + 12, detailsY, theme.title());
