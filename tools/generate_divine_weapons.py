@@ -278,8 +278,11 @@ def rgba_icon(weapon_id, archetype, index):
     return canvas
 
 def weapon_capability(definition, archetype):
-    if archetype in ("BOW", "TRIDENT"):
-        ef_type = "epicfight:bow" if archetype == "BOW" else "epicfight:trident"
+    if archetype == "BOW":
+        ef_type = "epicfight:bow"
+    elif archetype == "TRIDENT":
+        # Preserve vanilla TridentItem throwing, but use the custom spear moveset.
+        ef_type = "worldsbeyond:" + ARCHETYPES["SPEAR"]["type"]
     else:
         ef_type = "worldsbeyond:" + ARCHETYPES[archetype]["type"]
     impact = {
@@ -372,7 +375,8 @@ def main():
         "This pack only overrides Epic Fight weapon-type combo animation IDs. It does not\n"
         "copy or redistribute third-party animation assets and does not add innate skills.\n"
         "Scythes keep the neutral Epic Fight baseline because this Core release contains no\n"
-        "dedicated scythe attack chain. Bows and tridents keep Epic Fight native presets.\n",
+        "dedicated scythe attack chain. Bows keep Epic Fight native presets. Tridents use\n"
+        "the spear moveset while retaining their vanilla throwing behavior.\n",
         encoding="utf-8"
     )
     for archetype, combos in EPICFIED_COMBOS.items():
