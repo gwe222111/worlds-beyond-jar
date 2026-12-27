@@ -5,6 +5,7 @@ import colorsys
 import hashlib
 import json
 import re
+import shutil
 import struct
 import zlib
 
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "src/main/java/com/worldsbeyond/core/DivineWeaponCatalog.java"
 OUT = ROOT / "build/generated/divine-weapons"
 EPICFIED_OUT = ROOT / "build/generated/epicfied-compat"
+EPICFIED_RESOURCEPACK_OUT = ROOT / "build/generated/epicfied-resourcepack/resources/worldsbeyond/epicfied"
 
 # Keep this parser intentionally narrow: Java catalog is the single source of truth.
 pattern = re.compile(
@@ -394,7 +396,13 @@ def main():
         type_file.parent.mkdir(parents=True, exist_ok=True)
         type_file.write_text(json.dumps(type_json, indent=2) + "\n", encoding="utf-8")
 
-    print(f"Generated optional Epicfied datapack overrides for {len(EPICFIED_COMBOS)} archetypes.")
+    # Also stage the same pack inside the mod JAR as a Forge-discovered built-in datapack.
+    # The standalone ZIP remains only as an intermediate build directory, not a user download.
+    EPICFIED_RESOURCEPACK_OUT.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(EPICFIED_OUT / "pack.mcmeta", EPICFIED_RESOURCEPACK_OUT / "pack.mcmeta")
+    shutil.copytree(EPICFIED_OUT / "data", EPICFIED_RESOURCEPACK_OUT / "data", dirs_exist_ok=True)
+
+    print(f"Generated built-in Epicfied datapack overrides for {len(EPICFIED_COMBOS)} archetypes.")
     print(f"Generated {len(weapons)} divine weapons, {len(archetypes_used)} neutral Epic Fight weapon types, "
           f"{len(compat_weapons)} CompatLink mappings.")
 if __name__ == "__main__":
