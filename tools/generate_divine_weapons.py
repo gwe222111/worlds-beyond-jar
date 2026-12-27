@@ -1052,6 +1052,50 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
             if opaque(x, y):
                 put(x, y, steel_glint)
 
+    # Pantheon-specific heraldic marks make the 65 sprites feel like a cohesive
+    # armory collection rather than one generic weapon recoloured 65 times.
+    pantheon = DEITY_PANTHEONS[weapon_id.removesuffix("_divine_weapon")]
+    pantheon_marks = {
+        "GREEK": [(-2, 0), (-1, -1), (0, -2), (1, -1), (2, 0),
+                  (-1, 1), (0, 2), (1, 1)],
+        "NORSE": [(-2, -2), (0, 0), (2, 2), (2, -2), (0, 0), (-2, 2),
+                  (0, -2), (0, 2)],
+        "EGYPTIAN": [(0, -3), (-1, -2), (1, -2), (-2, 0), (2, 0),
+                     (-1, 2), (0, 3), (1, 2)],
+        "JAPANESE": [(-3, 1), (-2, 0), (-1, 1), (0, 2), (1, 1),
+                     (2, 0), (3, 1), (0, -2)],
+        "SLAVIC": [(-2, 0), (-1, -1), (0, -2), (1, -1), (2, 0),
+                   (1, 1), (0, 2), (-1, 1)],
+        "CELTIC": [(-2, -1), (-1, -2), (0, -1), (1, -2), (2, -1),
+                   (2, 1), (1, 2), (0, 1), (-1, 2), (-2, 1)],
+        "CHINESE": [(-3, 0), (-2, -1), (-1, 0), (0, -1), (1, 0),
+                    (2, -1), (3, 0), (1, 2), (0, 1), (-1, 2)],
+        "HINDU": [(0, -3), (-1, -2), (0, -1), (1, -2), (-2, 0),
+                  (0, 0), (2, 0), (-1, 2), (0, 3), (1, 2)],
+        "AZTEC": [(-2, -2), (0, -2), (2, -2), (-1, -1), (1, -1),
+                  (-2, 0), (0, 0), (2, 0), (-1, 1), (1, 1), (0, 2)],
+        "MESOPOTAMIAN": [(-3, 2), (-2, 1), (-1, 0), (0, -1),
+                         (1, 0), (2, 1), (3, 2), (-1, 2), (0, 1), (1, 2)],
+        "POLYNESIAN": [(-3, -1), (-2, 0), (-1, 1), (0, 2),
+                       (1, 1), (2, 0), (3, -1), (-1, -2), (1, -2)],
+    }
+    if archetype in {"SWORD", "GREATSWORD", "LONGSWORD", "UCHIGATANA", "TACHI", "DAGGER"}:
+        mark_x, mark_y = 32, 47
+    elif archetype in {"SPEAR", "STAFF", "TRIDENT"}:
+        mark_x, mark_y = 32, 24
+    elif archetype == "SCYTHE":
+        mark_x, mark_y = 43, 26
+    elif archetype == "AXE":
+        mark_x, mark_y = 43, 25
+    else:
+        mark_x, mark_y = 32, 34
+    mark = pantheon_marks[pantheon]
+    for index_mark, (dx, dy) in enumerate(mark):
+        px, py = mark_x + dx, mark_y + dy
+        put(px, py, gold_glint if index_mark % 3 == 0 else rune_color)
+        if index_mark % 2 == 0 and opaque(px + 1, py):
+            put(px + 1, py, rune_shadow)
+
     return canvas
 
 # The revised Epic Fight display transforms are calibrated per archetype around
