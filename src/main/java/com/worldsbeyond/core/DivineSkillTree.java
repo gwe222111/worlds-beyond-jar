@@ -93,6 +93,12 @@ public final class DivineSkillTree {
         return restored;
     }
 
+    /** Clears level-purchased nodes when the entire train-to-level progression is respecced. */
+    public static void resetForAttributeRefund(ServerPlayer player) {
+        CompoundTag unlocked = unlocked(player);
+        for (Node node : BASE_NODES) unlocked.putBoolean(node.id(), false);
+    }
+
     public static int unlockedCount(ServerPlayer player) {
         int count = 0;
         for (Node node : BASE_NODES) if (hasNode(player, node.id())) count++;
