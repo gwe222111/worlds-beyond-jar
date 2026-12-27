@@ -54,7 +54,7 @@ public final class DivineAbilityCatalog {
 
         add(result, a("zeus", "Громовой приговор",
             "Усиливает удары и скорость; грозовая волна замедляет врагов.",
-            MobEffects.SLOWNESS, 100, 1, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 1, 7.0,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.MOVEMENT_SPEED, 180, 0),
             fx(MobEffects.SLOW_FALLING, 220, 0)));
         add(result, a("athena", "Эгида мудрости",
@@ -67,7 +67,7 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.DAMAGE_BOOST, 200, 2), fx(MobEffects.MOVEMENT_SPEED, 180, 1)));
         add(result, a("poseidon", "Прилив бездны",
             "Дарует дыхание под водой и стремительность морского течения.",
-            MobEffects.SLOWNESS, 140, 1, 8.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 140, 1, 8.0,
             fx(MobEffects.WATER_BREATHING, 320, 0), fx(MobEffects.DOLPHINS_GRACE, 260, 0),
             fx(MobEffects.DAMAGE_RESISTANCE, 180, 0)));
         add(result, a("apollo", "Сияние Феба",
@@ -77,12 +77,12 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.FIRE_RESISTANCE, 220, 0)));
         add(result, a("hephaestus", "Сердце кузни",
             "Закаляет тело огнём и ускоряет работу инструментов.",
-            MobEffects.SLOWNESS, 100, 0, 6.5,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 6.5,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.FIRE_RESISTANCE, 320, 0),
             fx(MobEffects.DIG_SPEED, 220, 1)));
         add(result, a("hermes", "Крылатый рывок",
             "На короткое время превращает движение в стремительный полёт.",
-            MobEffects.SLOWNESS, 100, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 7.0,
             fx(MobEffects.MOVEMENT_SPEED, 240, 2), fx(MobEffects.JUMP, 240, 1),
             fx(MobEffects.SLOW_FALLING, 260, 0)));
         add(result, a("hades", "Владыка теней",
@@ -103,12 +103,12 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.DAMAGE_BOOST, 180, 0)));
         add(result, a("thor", "Мощь Мьёльнира",
             "Наполняет тело силой грома и защищает от пламени.",
-            MobEffects.SLOWNESS, 120, 1, 7.5,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 1, 7.5,
             fx(MobEffects.DAMAGE_BOOST, 240, 2), fx(MobEffects.FIRE_RESISTANCE, 260, 0),
             fx(MobEffects.DAMAGE_RESISTANCE, 180, 0)));
         add(result, a("freya", "Благословение Ванов",
             "Возвращает здоровье, создаёт щит и ускоряет движения.",
-            MobEffects.SLOWNESS, 100, 0, 6.5,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 6.5,
             fx(MobEffects.REGENERATION, 260, 2), fx(MobEffects.ABSORPTION, 240, 1),
             fx(MobEffects.MOVEMENT_SPEED, 180, 0)));
         add(result, a("tyr", "Клятва непобедимого",
@@ -138,7 +138,7 @@ public final class DivineAbilityCatalog {
 
         add(result, a("ra", "Корона полудня",
             "Солнечный жар усиливает атаки, защищает от огня и рассеивает тьму.",
-            MobEffects.SLOWNESS, 100, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 7.0,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.FIRE_RESISTANCE, 300, 0),
             fx(MobEffects.NIGHT_VISION, 300, 0)));
         add(result, a("anubis", "Весы загробного суда",
@@ -153,7 +153,7 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.WATER_BREATHING, 220, 0)));
         add(result, a("set", "Буря красной пустыни",
             "Ветер пустыни ускоряет избранного и подавляет врагов.",
-            MobEffects.SLOWNESS, 120, 1, 7.5,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 1, 7.5,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.MOVEMENT_SPEED, 220, 1),
             fx(MobEffects.FIRE_RESISTANCE, 220, 0)));
         add(result, a("horus", "Взгляд небесного сокола",
@@ -173,7 +173,7 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.ABSORPTION, 220, 0)));
         add(result, a("sobek", "Покровитель глубин",
             "Укрепляет тело и позволяет свободно двигаться под водой.",
-            MobEffects.SLOWNESS, 120, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 0, 7.0,
             fx(MobEffects.DAMAGE_RESISTANCE, 240, 1), fx(MobEffects.WATER_BREATHING, 320, 0),
             fx(MobEffects.DAMAGE_BOOST, 180, 0)));
 
@@ -184,7 +184,7 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.NIGHT_VISION, 300, 0)));
         add(result, a("susanoo", "Штормовой танец",
             "Ускоряет атаки и движения, словно буря над морем.",
-            MobEffects.SLOWNESS, 120, 1, 7.5,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 1, 7.5,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.MOVEMENT_SPEED, 220, 1),
             fx(MobEffects.JUMP, 200, 0)));
         add(result, a("tsukuyomi", "Лунное затмение",
@@ -209,12 +209,12 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.REGENERATION, 180, 0)));
         add(result, a("raijin", "Барабаны грома",
             "Наполняет удары силой грозы и защищает от жара.",
-            MobEffects.SLOWNESS, 120, 1, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 1, 7.0,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.MOVEMENT_SPEED, 180, 0),
             fx(MobEffects.FIRE_RESISTANCE, 220, 0)));
         add(result, a("fuujin", "Вихрь Фудзина",
             "Поднимает избранного потоком ветра и усиливает прыжки.",
-            MobEffects.SLOWNESS, 100, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 7.0,
             fx(MobEffects.MOVEMENT_SPEED, 260, 2), fx(MobEffects.JUMP, 240, 1),
             fx(MobEffects.SLOW_FALLING, 280, 0)));
 
@@ -235,7 +235,7 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.DAMAGE_RESISTANCE, 200, 0)));
         add(result, a("svarog", "Пламя небесной кузни",
             "Закаляет тело пламенем и ускоряет добычу и создание вещей.",
-            MobEffects.SLOWNESS, 100, 0, 6.5,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 6.5,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.FIRE_RESISTANCE, 300, 0),
             fx(MobEffects.DIG_SPEED, 220, 1)));
         add(result, a("dazhbog", "Солнечный дар",
@@ -245,7 +245,7 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.FIRE_RESISTANCE, 240, 0)));
         add(result, a("stribog", "Дыхание ветров",
             "Дарует лёгкость, высокий прыжок и безопасное падение.",
-            MobEffects.SLOWNESS, 100, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 7.0,
             fx(MobEffects.MOVEMENT_SPEED, 260, 2), fx(MobEffects.JUMP, 220, 1),
             fx(MobEffects.SLOW_FALLING, 280, 0)));
         add(result, a("mara", "Морок зимней ночи",
@@ -287,12 +287,12 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.LUCK, 200, 0)));
         add(result, a("nezha", "Колёса огненного ветра",
             "Ускоряет стремительные атаки и позволяет высоко прыгать.",
-            MobEffects.SLOWNESS, 120, 1, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 1, 7.0,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.MOVEMENT_SPEED, 240, 1),
             fx(MobEffects.JUMP, 240, 1)));
         add(result, a("dragon_king", "Воля морского дракона",
             "Дарует дыхание глубин, скорость плавания и крепкую защиту.",
-            MobEffects.SLOWNESS, 140, 1, 8.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 140, 1, 8.0,
             fx(MobEffects.WATER_BREATHING, 320, 0), fx(MobEffects.DOLPHINS_GRACE, 280, 0),
             fx(MobEffects.DAMAGE_RESISTANCE, 240, 1)));
         add(result, a("sun_wukong", "Облачный прыжок",
@@ -303,7 +303,7 @@ public final class DivineAbilityCatalog {
 
         add(result, a("shiva", "Танец разрушения",
             "Наполняет тело разрушительной мощью и защищает от стихий.",
-            MobEffects.SLOWNESS, 120, 1, 7.5,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 1, 7.5,
             fx(MobEffects.DAMAGE_BOOST, 240, 1), fx(MobEffects.DAMAGE_RESISTANCE, 220, 1),
             fx(MobEffects.FIRE_RESISTANCE, 260, 0)));
         add(result, a("vishnu", "Сохранение мироздания",
@@ -323,7 +323,7 @@ public final class DivineAbilityCatalog {
 
         add(result, a("quetzalcoatl", "Пернатое восхождение",
             "Поднимает избранного потоками ветра и облегчает движение.",
-            MobEffects.SLOWNESS, 100, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 7.0,
             fx(MobEffects.MOVEMENT_SPEED, 240, 1), fx(MobEffects.SLOW_FALLING, 300, 0),
             fx(MobEffects.JUMP, 240, 1)));
         add(result, a("huitzilopochtli", "Пылающий солнечный щит",
@@ -338,7 +338,7 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.NIGHT_VISION, 300, 0)));
         add(result, a("tlaloc", "Дождь плодородия",
             "Дарует дыхание под водой и постепенно возвращает здоровье.",
-            MobEffects.SLOWNESS, 120, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 0, 7.0,
             fx(MobEffects.WATER_BREATHING, 320, 0), fx(MobEffects.REGENERATION, 220, 0),
             fx(MobEffects.DAMAGE_RESISTANCE, 180, 0)));
 
@@ -353,7 +353,7 @@ public final class DivineAbilityCatalog {
             fx(MobEffects.ABSORPTION, 200, 0)));
         add(result, a("enki", "Источник первозданной мудрости",
             "Дарует магическое чутьё, ускоряет работу и позволяет дышать под водой.",
-            MobEffects.SLOWNESS, 100, 0, 6.5,
+            MobEffects.MOVEMENT_SLOWDOWN, 100, 0, 6.5,
             fx(MobEffects.LUCK, 260, 1), fx(MobEffects.DIG_SPEED, 240, 1),
             fx(MobEffects.WATER_BREATHING, 260, 0)));
         add(result, a("shamash", "Свет правосудия",
@@ -364,17 +364,17 @@ public final class DivineAbilityCatalog {
 
         add(result, a("maui", "Сила великого рыбака",
             "Дарует силу, стойкость и необычайную ловкость в воде.",
-            MobEffects.SLOWNESS, 120, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 0, 7.0,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.DAMAGE_RESISTANCE, 240, 1),
             fx(MobEffects.DOLPHINS_GRACE, 240, 0)));
         add(result, a("pele", "Сердце вулкана",
             "Пробуждает вулканическую мощь, защищает от огня и ускоряет работу.",
-            MobEffects.SLOWNESS, 120, 0, 7.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 120, 0, 7.0,
             fx(MobEffects.DAMAGE_BOOST, 220, 1), fx(MobEffects.FIRE_RESISTANCE, 320, 0),
             fx(MobEffects.DIG_SPEED, 180, 0)));
         add(result, a("tangaroa", "Владыка океана",
             "Открывает дыхание глубин, скорость плавания и защиту волн.",
-            MobEffects.SLOWNESS, 140, 1, 8.0,
+            MobEffects.MOVEMENT_SLOWDOWN, 140, 1, 8.0,
             fx(MobEffects.WATER_BREATHING, 320, 0), fx(MobEffects.DOLPHINS_GRACE, 280, 0),
             fx(MobEffects.DAMAGE_RESISTANCE, 240, 1)));
         add(result, a("tane", "Дыхание вечного леса",
