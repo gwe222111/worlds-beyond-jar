@@ -102,7 +102,11 @@ public final class DivineSelectionScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
             onClose();
-        }).bounds(left + panelW - 200, top + panelH - 34, 190, 24).build());
+        }).bounds(left + panelW - 200, top + panelH - 34, 190, 24)
+            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Принять покровительство: " + selectedDeity.name()
+                + " • " + pantheonName(selectedPantheon))))
+            .build());
         updateDeityButtons(visibleDeityPageSize);
     }
 
@@ -125,7 +129,8 @@ public final class DivineSelectionScreen extends Screen {
             int x = left + 38 + (slot % 2) * (colW + 4);
             int by = y + (slot / 2) * 17;
             DivineCatalog.Pantheon p = pantheons[index];
-            String label = pantheonName(p);
+            String label = font.plainSubstrByWidth(pantheonName(p),
+                Math.max(24, colW - 22));
             PantheonTheme pantheonTheme = PantheonTheme.of(p);
             Button pantheonButton = Button.builder(Component.literal(label),
                 b -> selectPantheon(p)).bounds(x, by, colW, 16)
@@ -158,7 +163,10 @@ public final class DivineSelectionScreen extends Screen {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
             onClose();
         }).bounds(left + Math.max(10, panelW - 190) / 2, confirmY,
-            Math.min(190, panelW - 20), 20).build());
+            Math.min(190, panelW - 20), 20)
+            .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                "Принять покровительство: " + selectedDeity.name())))
+            .build());
         updateDeityButtons(visibleDeityPageSize);
     }
 
@@ -388,10 +396,13 @@ public final class DivineSelectionScreen extends Screen {
         int start = page * pageSize;
         for (int slot = 0; slot < pageSize && start + slot < count; slot++) {
             int index = start + slot;
+            DivineCatalog.Pantheon pantheon = DivineCatalog.Pantheon.values()[index];
+            PantheonTheme pantheonTheme = PantheonTheme.of(pantheon);
             Button pantheonButton = Button.builder(Component.literal(labels.label(index)),
                 b -> action.run(index)).bounds(x, y + slot * step, w, h)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                    labels.label(index) + " • выбери пантеон"))).build();
+                    pantheonTheme.subtitle() + " • " + pantheonTheme.pathDescription()
+                    + " • " + DivineCatalog.byPantheon(pantheon).size() + " божеств"))).build();
             pantheonButtons.add(pantheonButton);
             addRenderableWidget(pantheonButton);
         }
@@ -608,8 +619,11 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(infoX - 7, top + 256, left + panelW - 10, top + 258, theme.border());
         g.fill(infoX - 7, top + 59, infoX - 5, top + 258, theme.border());
         g.fill(left + panelW - 11, top + 59, left + panelW - 10, top + 258, theme.border());
-        g.drawCenteredString(font, selectedDeity.name(), infoX + 76, top + 76, theme.title());
-        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", infoX + 76, top + 93, theme.accent());
+        g.drawCenteredString(font,
+            font.plainSubstrByWidth(selectedDeity.name(), 150),
+            infoX + 76, top + 76, theme.title());
+        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦",
+            infoX + 76, top + 93, theme.accent());
         g.fill(infoX + 27, top + 101, infoX + 125, top + 102, theme.glow());
         g.drawString(font, "СПЕЦИАЛИЗАЦИЯ", infoX, top + 109, theme.accent());
         g.drawString(font, focusName(selectedDeity.focus()),
