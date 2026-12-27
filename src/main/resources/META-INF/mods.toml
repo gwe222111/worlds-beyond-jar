@@ -114,8 +114,8 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.worldsbeyond]]
-modId="ars_nouveau"
+modId="irons_spellbooks"
 mandatory=false
-versionRange="[4.0,)"
+versionRange="[3.0,)"
 ordering="AFTER"
 side="BOTH"
