@@ -50,7 +50,7 @@ dependencies {
     implementation fg.deobf('curse.maven:curios-309927:6418456')
     // GeckoLib 4.8.6: animated 3D atlas/book models and GUI item rendering (Forge 1.20.1).
     implementation fg.deobf('curse.maven:geckolib-388172:9842853')
-    // Optional Epic Fight 1.20.1 integration: API compile-only, full mod for dev runtime.
+    // Optional Epic Fight 1.20.1 integration: compile against the published Forge jar; include only in dev runtime.
     compileOnly fg.deobf('curse.maven:epic-fight-mod-405076:7878000')
     runtimeOnly fg.deobf('curse.maven:epic-fight-mod-405076:7878000')
     // Ars Nouveau is runtime-only; the bridge uses reflection to keep it optional.
