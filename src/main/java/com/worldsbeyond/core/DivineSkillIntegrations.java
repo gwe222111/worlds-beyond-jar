@@ -73,12 +73,15 @@ public final class DivineSkillIntegrations {
     /** SpellOnCastEvent is posted before mana is deducted, so the discounted cost is authoritative. */
     private static void applyIronManaDiscount(Object event, ServerPlayer player) {
         int energy = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY);
-        if (energy <= 0) return;
+        boolean arcaneEfficiency = DivineSkillTree.hasNode(player, "arcane_efficiency");
+        if (energy <= 0 && !arcaneEfficiency) return;
         try {
             Object rawCost = event.getClass().getMethod("getManaCost").invoke(event);
             if (!(rawCost instanceof Number number)) return;
             int adjustedCost = DivineProgress.applyEnergyManaCostReduction(
                 number.intValue(), energy);
+            adjustedCost = DivineProgress.applyArcaneEfficiencyDiscount(
+                adjustedCost, arcaneEfficiency);
             for (Method method : event.getClass().getMethods()) {
                 if (!method.getName().equals("setManaCost") || method.getParameterCount() != 1) continue;
                 Class<?> parameter = method.getParameterTypes()[0];
@@ -140,6 +143,16 @@ public final class DivineSkillIntegrations {
                     DivineProgress.getAttributeValue(attacker, DivineProgress.Attribute.INTELLIGENCE))
                 : DivineProgress.strengthDamageMultiplier(
                     DivineProgress.getAttributeValue(attacker, DivineProgress.Attribute.STRENGTH));
+            if (!ironSpellDamage && DivineSkillTree.hasNode(attacker, "warrior_heart")) {
+                multiplier *= 1.05F;
+            }
+            if (ironSpellDamage && DivineSkillTree.hasNode(attacker, "spell_echo")) {
+                multiplier *= 1.08F;
+            }
+            if (DivineSkillTree.hasNode(attacker, "predator_instinct")
+                && event.getEntity().getHealth() <= event.getEntity().getMaxHealth() * 0.35F) {
+                multiplier *= 1.12F;
+            }
             if (multiplier > 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
 
@@ -149,6 +162,14 @@ public final class DivineSkillIntegrations {
                 DivineProgress.getAttributeValue(defender, DivineProgress.Attribute.PHYSIQUE));
             if (DivineSkillTree.hasNode(defender, "divine_guard")) multiplier *= 0.92F;
             if (DivineSkillTree.hasNode(defender, "unyielding_soul")) multiplier *= 0.93F;
+            if (DivineSkillTree.hasNode(defender, "bastion_skin")) multiplier *= 0.95F;
+            if (DivineSkillTree.hasNode(defender, "last_stand")
+                && defender.getHealth() <= defender.getMaxHealth() * 0.30F) {
+                multiplier *= 0.88F;
+            }
+            if (DivineSkillTree.hasNode(defender, "evasive_instinct") && defender.isSprinting()) {
+                multiplier *= 0.94F;
+            }
             if (multiplier < 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
     }
@@ -156,7 +177,17 @@ public final class DivineSkillIntegrations {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
-            || player.tickCount % 100 != 0) return;
+            || player.level().isClientSide()) return;
+
+        // Pathfinder's stride automatically cushions long falls without changing normal jumps.
+        if (DivineSkillTree.hasNode(player, "pathfinder_stride")
+            && player.tickCount % 10 == 0 && player.fallDistance >= 4.0F
+            && !player.isFallFlying()) {
+            player.addEffect(new MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.SLOW_FALLING, 30, 0, true, false, true));
+        }
+
+        if (player.tickCount % 100 != 0) return;
         if (DivineSkillTree.hasNode(player, "swift_step")) {
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 120,
                 DivineSkillTree.hasNode(player, "wind_dancer") ? 1 : 0, true, false, true));
@@ -165,7 +196,15 @@ public final class DivineSkillIntegrations {
             }
         }
         if (DivineSkillTree.hasNode(player, "vital_spark")) {
-            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 80, 0, true, false, true));
+            int regenerationLevel = DivineSkillTree.hasNode(player, "vital_surge") ? 1 : 0;
+            player.addEffect(new MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.REGENERATION, 80, regenerationLevel, true, false, true));
+        }
+        // A brief two-heart ward refreshes every five seconds while the player is in danger.
+        if (DivineSkillTree.hasNode(player, "sanctuary_pulse")
+            && player.getHealth() <= player.getMaxHealth() * 0.50F) {
+            player.addEffect(new MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.ABSORPTION, 120, 0, true, false, true));
         }
     }
 
@@ -199,6 +238,8 @@ public final class DivineSkillIntegrations {
             ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
         cooldown = DivineProgress.applyEnergyCooldownReduction(cooldown,
             DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY));
+        cooldown = DivineProgress.applyCelestialCooldownReduction(cooldown,
+            DivineSkillTree.hasNode(player, "celestial_reserve"));
         long nextUse = player.getPersistentData().getLong(COOLDOWN_KEY);
         if (now < nextUse) return false;
 
