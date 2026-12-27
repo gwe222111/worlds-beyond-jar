@@ -289,7 +289,8 @@ public final class DivineProgress {
     }
 
     public static int getPathLevel(ServerPlayer player) {
-        ensureTrainingData(player);
+        // Ensure level and legacy-XP migration has run before exposing the current level.
+        ensurePointEconomy(player);
         return Math.max(1, Math.min(MAX_LEVEL, data(player).getInt(LEVEL_KEY)));
     }
 
