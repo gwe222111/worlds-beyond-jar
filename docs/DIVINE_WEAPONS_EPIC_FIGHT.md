@@ -15,7 +15,7 @@ Target: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.17+.
 
 ## Weapon archetypes
 
-The 65 weapon designs are currently grouped into basic Epic Fight-compatible archetypes. Every individual item has separate registry ID, display name, color-accented pixel texture and model. The type controls the baseline wield category, collider and neutral combo animation chain. The scythe type uses the Epic Fight spear-family neutral animations for now; it does not inherit the Extra preset's innate skill. Divine tridents also use the spear moveset for melee combat while retaining the vanilla TridentItem throwing behavior. Deity-specific supernatural effects will be developed as Divine Path abilities rather than hidden weapon innate skills.
+The 65 weapon designs are currently grouped into basic Epic Fight-compatible archetypes. Every individual item has a separate registry ID, display name, model and detailed 32×32 pixel-art texture. The texture style uses outlined silhouettes, layered steel shading, bevel highlights, a fuller/rune accent, a defined crossguard or weapon head, wrapped grip and a deity-coloured jewel. The type controls the baseline wield category, collider and neutral combo animation chain. The scythe type uses the Epic Fight spear-family neutral animations for now; it does not inherit the Extra preset's innate skill. Divine tridents also use the spear moveset for melee combat while retaining the vanilla TridentItem throwing behavior. Deity-specific supernatural effects will be developed as Divine Path abilities rather than hidden weapon innate skills.
 
 | Archetype | Epic Fight category | Base behavior |
 |---|---|---|
@@ -107,7 +107,7 @@ The 65 weapon designs are currently grouped into basic Epic Fight-compatible arc
 The deterministic generator `tools/generate_divine_weapons.py` reads the Java catalogs and produces:
 
 - `assets/worldsbeyond/models/item/*_divine_weapon.json` — all 65 weapons use flat 2D generated item sprites, never 3D block geometry. Per-archetype third-person and first-person display transforms align the grip with Epic Fight's hand poses; the values follow Epic Fight 1.20.1's matching weapon models for daggers, greatswords, longswords, spears, uchigatanas and tachis. Swords and axes use the vanilla handheld 2D transform. Divine tridents also use a flat 2D sprite while keeping `TridentItem` throwing behavior.
-- `assets/worldsbeyond/textures/item/*_divine_weapon.png`
+- `assets/worldsbeyond/textures/item/*_divine_weapon.png` — individually coloured Epic Fight-inspired pixel-art equipment sprites with metallic facets, highlights, dark outlines, detailed grips, guards and patron gems.
 - `data/worldsbeyond/capabilities/weapons/*_divine_weapon.json`
 - `data/worldsbeyond/capabilities/weapons/types/*.json`
 - `data/worldsbeyond/compatlink/mappings/divine_weapons.json`
