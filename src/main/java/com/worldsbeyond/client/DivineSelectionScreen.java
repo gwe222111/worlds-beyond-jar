@@ -451,14 +451,39 @@ public final class DivineSelectionScreen extends Screen {
         g.drawCenteredString(font, pantheonName(selectedPantheon) + " • " + theme.subtitle(),
             width / 2, top + 25, theme.text());
 
-        if (!compact) renderWideDetails(g, left, top, mouseX, mouseY);
+        if (!compact) renderWideDetails(g, left, top, panelW, mouseX, mouseY);
         else renderCompactDetails(g, left, top, panelW, panelH, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    private void renderWideDetails(GuiGraphics g, int left, int top, int mouseX, int mouseY) {
-        g.drawString(font, "ПАНТЕОНЫ", left + 12, top + 38, theme.accent());
+    private void renderWideDetails(GuiGraphics g, int left, int top, int panelW, int mouseX, int mouseY) {
+        // Three softly separated work areas: pantheons, deity list and selected patron.
+        g.fill(left + 8, top + 34, left + 155, top + 265, 0x55101622);
+        g.fill(left + 160, top + 34, left + 348, top + 265, 0x55101622);
+        g.fill(left + 352, top + 34, left + panelW - 8, top + 265, 0x44101622);
+        g.fill(left + 8, top + 34, left + 155, top + 36, theme.border());
+        g.fill(left + 160, top + 34, left + 348, top + 36, theme.border());
+        g.fill(left + 352, top + 34, left + panelW - 8, top + 36, theme.border());
+
+        // Persistent selection rails make the current pantheon and deity obvious.
+        int selectedPantheonIndex = selectedPantheon.ordinal();
+        int pantheonStart = pantheonPage * PAGE_SIZE;
+        if (selectedPantheonIndex >= pantheonStart && selectedPantheonIndex < pantheonStart + PAGE_SIZE) {
+            int row = selectedPantheonIndex - pantheonStart;
+            int y = top + 120 + row * 22;
+            g.fill(left + 9, y - 1, left + 154, y + 20, 0x553F2910);
+            g.fill(left + 9, y - 1, left + 12, y + 20, theme.accent());
+        }
+
         List<DivineCatalog.Deity> visible = filteredDeities();
+        int chosenIndex = visible.indexOf(selectedDeity);
+        if (chosenIndex >= deityPage * PAGE_SIZE && chosenIndex < (deityPage + 1) * PAGE_SIZE) {
+            int y = top + 120 + (chosenIndex - deityPage * PAGE_SIZE) * 22;
+            g.fill(left + 161, y - 1, left + 347, y + 20, 0x553F2910);
+            g.fill(left + 161, y - 1, left + 164, y + 20, theme.accent());
+        }
+
+        g.drawString(font, "ПАНТЕОНЫ", left + 12, top + 38, theme.accent());
         g.drawString(font, "БОЖЕСТВА • " + visible.size(), left + 166, top + 38, theme.accent());
         g.drawString(font, deitySearch.isBlank() ? "ПРЕДМЕТ ПОКРОВИТЕЛЯ" : "ПОИСК ПО ВСЕМ ПАНТЕОНАМ",
             left + 366, top + 38, theme.accent());
@@ -484,7 +509,9 @@ public final class DivineSelectionScreen extends Screen {
         g.drawCenteredString(font, "РЕЛИКВИЯ • ЗНАК ПОКРОВИТЕЛЯ",
             deityCenterX, top + 247, theme.accent());
         int infoX = left + 529;
-        g.fill(infoX - 7, top + 59, left + panelW - 10, top + 258, 0x66101622);
+        g.fill(infoX - 7, top + 59, left + panelW - 10, top + 258, 0xAA101622);
+        g.fill(infoX - 7, top + 59, left + panelW - 10, top + 61, theme.border());
+        g.fill(infoX - 7, top + 256, left + panelW - 10, top + 258, theme.border());
         g.fill(infoX - 7, top + 59, infoX - 5, top + 258, theme.border());
         g.drawCenteredString(font, selectedDeity.name(), infoX + 76, top + 76, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", infoX + 76, top + 93, theme.accent());
@@ -503,6 +530,10 @@ public final class DivineSelectionScreen extends Screen {
                 : "Радиус: " + String.format(java.util.Locale.ROOT, "%.1f", ability.radius()) + " бл.";
             g.drawString(font, target + " • " + (ability.cooldownTicks() / 20) + " сек.",
                 infoX, top + 237, theme.accent());
+            int badgeY = top + 249;
+            g.fill(infoX, badgeY, infoX + 154, badgeY + 13, 0x663B3020);
+            g.drawString(font, ability.selfEffects().size() + " благословений",
+                infoX + 5, badgeY + 3, theme.title());
         }
 
     }
@@ -521,6 +552,8 @@ public final class DivineSelectionScreen extends Screen {
             }
             return;
         }
+        g.fill(left + 8, top + 91, left + panelW - 8, top + 174, 0x55101622);
+        g.fill(left + 8, top + 91, left + panelW - 8, top + 93, theme.border());
         g.drawString(font, "БОЖЕСТВА  •  " + visible.size() + " найдено", left + 12, top + 96, theme.accent());
         g.drawString(font, "ВЫБРАНО: " + selectedLabel, left + 12, top + 108, theme.accent());
         if (visible.isEmpty()) {
@@ -532,6 +565,13 @@ public final class DivineSelectionScreen extends Screen {
         renderGodModel(g, compactPreviewX, top + 151, 34, mouseX, mouseY);
         g.drawCenteredString(font, theme.emblem() + " " + theme.motif(),
             compactPreviewX, top + 171, theme.accent());
+        DivineAbilityCatalog.Ability compactAbility =
+            DivineAbilityCatalog.byDeityId(selectedDeity.id());
+        if (compactAbility != null) {
+            g.drawString(font, compactAbility.name(), left + 14, top + 128, theme.title());
+            drawWrappedLimited(g, compactAbility.description(),
+                left + 14, top + 141, Math.max(100, panelW - 105), 3, theme.text());
+        }
     }
 
     /** Pantheon palette and deity-specific relics identify each patron. */
@@ -683,6 +723,8 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(x + 5, y + h - 5 - corner, x + 7, y + h - 5, accent);
         g.fill(x + w - 5 - corner, y + h - 7, x + w - 5, y + h - 5, accent);
         g.fill(x + w - 7, y + h - 5 - corner, x + w - 5, y + h - 5, accent);
+        g.fill(x + 4, y + 4, x + w - 4, y + 5, glow);
+        g.fill(x + 4, y + h - 5, x + w - 4, y + h - 4, glow);
         g.fill(x + w / 2 - 18, y + 1, x + w / 2 + 18, y + 3, glow);
         g.fill(x + w / 2 - 12, y + h - 3, x + w / 2 + 12, y + h - 1, glow);
     }
