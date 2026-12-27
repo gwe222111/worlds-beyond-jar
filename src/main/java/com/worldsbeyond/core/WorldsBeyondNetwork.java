@@ -60,9 +60,37 @@ public final class WorldsBeyondNetwork {
             .encoder((msg, buf) -> buf.writeVarInt(msg.action()))
             .decoder(buf -> new AtlasAnimation(buf.readVarInt()))
             .consumerMainThread(AtlasAnimation::handle).add();
+        CHANNEL.messageBuilder(RequestDivineTreeState.class, packetId++)
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestDivineTreeState())
+            .consumerMainThread(RequestDivineTreeState::handle).add();
+        CHANNEL.messageBuilder(DivineTreeState.class, packetId++)
+            .encoder(DivineTreeState::encode)
+            .decoder(DivineTreeState::decode)
+            .consumerMainThread(DivineTreeState::handle).add();
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
+    public static void requestDivineSkillTreeState() {
+        CHANNEL.sendToServer(new RequestDivineTreeState());
+    }
+
+    /** Push the authoritative progression snapshot to the player's open skill-tree screen. */
+    public static void syncDivineSkillTree(ServerPlayer player) {
+        if (player == null) return;
+        String patronName = "";
+        DivineCatalog.Deity patron = DivineCatalog.byId(DivineProgress.getPatron(player));
+        if (patron != null) patronName = patron.name();
+        List<String> unlocked = DivineSkillTree.nodes().stream()
+            .filter(node -> DivineSkillTree.hasNode(player, node.id()))
+            .map(DivineSkillTree.Node::id).toList();
+        List<String> available = DivineSkillTree.nodes().stream()
+            .filter(node -> DivineSkillTree.canUnlock(player, node.id()))
+            .map(DivineSkillTree.Node::id).toList();
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new DivineTreeState(DivineProgress.getPathLevel(player), DivineProgress.getPoints(player),
+                patronName, unlocked, available));
+    }
     public static void requestAtlasFloor(int floor) {
         requestAtlasPageTurnAnimation();
         CHANNEL.sendToServer(new RequestAtlas(Math.max(1, Math.min(100, floor))));
@@ -159,6 +187,52 @@ public final class WorldsBeyondNetwork {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
             if (player != null) sendAtlas(player, message.floor());
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record RequestDivineTreeState() {
+        private static void handle(RequestDivineTreeState message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) syncDivineSkillTree(player);
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record DivineTreeState(int pathLevel, int points, String patronName,
+                                   List<String> unlocked, List<String> available) {
+        private static void encode(DivineTreeState message, FriendlyByteBuf buf) {
+            buf.writeVarInt(message.pathLevel());
+            buf.writeVarInt(message.points());
+            buf.writeUtf(message.patronName(), 128);
+            buf.writeVarInt(message.unlocked().size());
+            for (String id : message.unlocked()) buf.writeUtf(id, 64);
+            buf.writeVarInt(message.available().size());
+            for (String id : message.available()) buf.writeUtf(id, 64);
+        }
+
+        private static DivineTreeState decode(FriendlyByteBuf buf) {
+            int pathLevel = Math.max(1, Math.min(40, buf.readVarInt()));
+            int points = Math.max(0, Math.min(10000, buf.readVarInt()));
+            String patronName = buf.readUtf(128);
+            int unlockedCount = Math.max(0, Math.min(32, buf.readVarInt()));
+            List<String> unlocked = new ArrayList<>();
+            for (int i = 0; i < unlockedCount; i++) unlocked.add(buf.readUtf(64));
+            int availableCount = Math.max(0, Math.min(32, buf.readVarInt()));
+            List<String> available = new ArrayList<>();
+            for (int i = 0; i < availableCount; i++) available.add(buf.readUtf(64));
+            return new DivineTreeState(pathLevel, points, patronName,
+                List.copyOf(unlocked), List.copyOf(available));
+        }
+
+        private static void handle(DivineTreeState message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.DivineSkillTreeScreen.updateServerState(
+                    message.pathLevel(), message.points(), message.patronName(),
+                    message.unlocked(), message.available())));
             context.setPacketHandled(true);
         }
     }
