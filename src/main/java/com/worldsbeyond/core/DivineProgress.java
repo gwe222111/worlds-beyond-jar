@@ -26,6 +26,7 @@ public final class DivineProgress {
     private static final String ATTRIBUTES_KEY = "Attributes";
     private static final String POINTS_EARNED_KEY = "PointsEarned";
     private static final String POINT_ECONOMY_INITIALIZED_KEY = "PointEconomyInitialized";
+    private static final String AUTO_LEVEL_XP_MIGRATED_KEY = "AutoLevelXpMigrated";
 
     public static final int MAX_LEVEL = 129;
     public static final int MAX_ATTRIBUTE = 99;
@@ -189,6 +190,33 @@ public final class DivineProgress {
         tag.putInt(POINTS_KEY, Math.min(MAX_UPGRADE_POINTS, unspent + catchUp));
         tag.putInt(POINTS_EARNED_KEY, earned);
         tag.putBoolean(POINT_ECONOMY_INITIALIZED_KEY, true);
+        ensureLegacyTrainingXPApplied(player);
+    }
+
+    /** Apply XP that was already banked by earlier versions to the new automatic level track once. */
+    private static void ensureLegacyTrainingXPApplied(ServerPlayer player) {
+        CompoundTag tag = data(player);
+        if (tag.getBoolean(AUTO_LEVEL_XP_MIGRATED_KEY)) return;
+        int legacyBank = Math.max(0, tag.getInt(TRAINING_XP_KEY));
+        tag.putBoolean(AUTO_LEVEL_XP_MIGRATED_KEY, true);
+        advancePathLevelsFromXP(player, legacyBank);
+    }
+
+    private static void advancePathLevelsFromXP(ServerPlayer player, long xp) {
+        if (xp <= 0L) return;
+        CompoundTag tag = data(player);
+        int level = Math.max(1, Math.min(MAX_LEVEL, tag.getInt(LEVEL_KEY)));
+        long progress = Math.max(0, tag.getInt(LEVEL_XP_KEY)) + xp;
+        while (level < MAX_LEVEL) {
+            int required = (int) Math.ceil(100.0D * Math.pow(level, 1.5D) + 150.0D);
+            if (progress < required) break;
+            progress -= required;
+            level++;
+            grantPointsForLevel(player, level);
+        }
+        tag.putInt(LEVEL_KEY, level);
+        tag.putInt(LEVEL_XP_KEY, level >= MAX_LEVEL ? 0
+            : (int) Math.min(Integer.MAX_VALUE, progress));
     }
 
     private static void grantPointsForLevel(ServerPlayer player, int newLevel) {
@@ -256,18 +284,7 @@ public final class DivineProgress {
         long totalEarned = (long) tag.getInt(TRAINING_XP_KEY) + adjusted;
         tag.putInt(TRAINING_XP_KEY, (int) Math.min(MAX_TRAINING_XP, totalEarned));
 
-        int level = getPathLevel(player);
-        long progress = Math.max(0, tag.getInt(LEVEL_XP_KEY)) + adjusted;
-        while (level < MAX_LEVEL) {
-            int required = (int) Math.ceil(100.0D * Math.pow(level, 1.5D) + 150.0D);
-            if (progress < required) break;
-            progress -= required;
-            level++;
-            grantPointsForLevel(player, level);
-        }
-        tag.putInt(LEVEL_KEY, level);
-        tag.putInt(LEVEL_XP_KEY, level >= MAX_LEVEL ? 0
-            : (int) Math.min(Integer.MAX_VALUE, progress));
+        advancePathLevelsFromXP(player, adjusted);
     }
 
     public static int getPathLevel(ServerPlayer player) {
@@ -398,6 +415,7 @@ public final class DivineProgress {
         tag.putInt(POINTS_KEY, 1);
         tag.putInt(POINTS_EARNED_KEY, 1);
         tag.putBoolean(POINT_ECONOMY_INITIALIZED_KEY, true);
+        tag.putBoolean(AUTO_LEVEL_XP_MIGRATED_KEY, true);
         tag.putInt(SKILL_REFUNDS_KEY, 0);
         tag.put(ATTRIBUTES_KEY, new CompoundTag());
         DivineSkillTree.resetForAttributeRefund(player);
@@ -449,6 +467,7 @@ public final class DivineProgress {
         tag.putInt(POINTS_KEY, MAX_UPGRADE_POINTS);
         tag.putInt(POINTS_EARNED_KEY, MAX_UPGRADE_POINTS);
         tag.putBoolean(POINT_ECONOMY_INITIALIZED_KEY, true);
+        tag.putBoolean(AUTO_LEVEL_XP_MIGRATED_KEY, true);
         tag.putInt(SKILL_REFUNDS_KEY, 1000);
         CompoundTag attributes = new CompoundTag();
         for (Attribute attribute : Attribute.values()) attributes.putInt(attribute.id(), MAX_ATTRIBUTE);
