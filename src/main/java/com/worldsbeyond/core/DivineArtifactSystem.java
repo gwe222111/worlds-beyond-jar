@@ -59,7 +59,12 @@ public final class DivineArtifactSystem {
 
         data(player).putInt(GRANTED_TIER_KEY, reached);
         Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
-        if (relic != null) grantOrUpgrade(player, relic, reached);
+        if (relic != null) {
+            // The first awakening creates the item. Later ranks update an inventory copy only;
+            // a relic stored in a chest is not replaced by a duplicate when the path levels up.
+            if (previous == 0) grantOrUpgrade(player, relic, reached);
+            else updateOwnedStacks(player, relic, reached);
+        }
 
         DivineArtifactCatalog.Artifact artifact =
             DivineArtifactCatalog.byDeityId(DivineProgress.getPatron(player));
