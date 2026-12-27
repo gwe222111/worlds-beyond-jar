@@ -207,7 +207,6 @@ public final class WorldsBeyondNetwork {
             buf.writeVarInt(message.pathLevel());
             buf.writeVarInt(message.points());
             buf.writeUtf(message.patronId(), 64);
-            buf.writeUtf(message.patronId(), 64);
             buf.writeUtf(message.patronName(), 128);
             buf.writeVarInt(message.unlocked().size());
             for (String id : message.unlocked()) buf.writeUtf(id, 64);
@@ -218,7 +217,6 @@ public final class WorldsBeyondNetwork {
         private static DivineTreeState decode(FriendlyByteBuf buf) {
             int pathLevel = Math.max(1, Math.min(40, buf.readVarInt()));
             int points = Math.max(0, Math.min(10000, buf.readVarInt()));
-            String patronId = buf.readUtf(64);
             String patronId = buf.readUtf(64);
             String patronName = buf.readUtf(128);
             int unlockedCount = Math.max(0, Math.min(32, buf.readVarInt()));
