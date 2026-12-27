@@ -219,7 +219,7 @@ VANILLA_HANDHELD_DISPLAY = {
         "scale": [0.85, 0.85, 0.85],
     },
     "firstperson_righthand": {
-        "rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13],
+        "rotation": [0, -90, 25], "translation": [1.2, 2.5, 0.7],
         "scale": [0.68, 0.68, 0.68],
     },
     "firstperson_lefthand": {
@@ -240,11 +240,11 @@ EPICFIGHT_ITEM_DISPLAY = {
             "rotation": [0, 90, -45],
         },
         "firstperson_righthand": {
-            "translation": [2, 2.5, 0], "rotation": [50, 90, 0],
+            "translation": [1.3, 2.2, 0.5], "rotation": [50, 90, 0],
             "scale": [1.0, 1.0, 0.7],
         },
         "firstperson_lefthand": {
-            "translation": [2, 2.5, 0], "rotation": [45, -90, 0],
+            "translation": [1.3, 2.2, 0.5], "rotation": [45, -90, 0],
             "scale": [1.0, 1.0, 0.7],
         },
     },
@@ -269,8 +269,8 @@ EPICFIGHT_ITEM_DISPLAY = {
     },
     "GREATSWORD": {
         "thirdperson_righthand": {
-            "rotation": [0, -90, 45], "translation": [0, 11.25, 0],
-            "scale": [2, 2, 1],
+            "rotation": [0, -90, 45], "translation": [0, 7.5, 0.3],
+            "scale": [1.4, 1.4, 0.9],
         },
         "thirdperson_lefthand": {
             "rotation": [0, 90, -45], "translation": [0, 11.25, 0],
@@ -278,7 +278,7 @@ EPICFIGHT_ITEM_DISPLAY = {
         },
         "firstperson_righthand": {
             "rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13],
-            "scale": [1.2, 1.2, 0.85],
+            "scale": [1.05, 1.05, 0.8],
         },
         "firstperson_lefthand": {
             "rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13],
@@ -291,8 +291,8 @@ EPICFIGHT_ITEM_DISPLAY = {
     },
     "LONGSWORD": {
         "thirdperson_righthand": {
-            "rotation": [0, -90, 45], "translation": [0, 8.0, 2.0],
-            "scale": [1.5, 1.5, 1],
+            "rotation": [0, -90, 45], "translation": [0, 5.5, 0.8],
+            "scale": [1.2, 1.2, 0.9],
         },
         "thirdperson_lefthand": {
             "rotation": [0, 90, -45], "translation": [0, 8.0, 2.0],
@@ -313,7 +313,7 @@ EPICFIGHT_ITEM_DISPLAY = {
     },
     "SPEAR": {
         "thirdperson_righthand": {
-            "scale": [2.5, 2.5, 1.0], "translation": [0.0, 2, 1.5],
+            "scale": [1.25, 1.25, 0.9], "translation": [0.0, 3.0, 0.8],
             "rotation": [0, -90, 35],
         },
         "thirdperson_lefthand": {
@@ -335,16 +335,16 @@ EPICFIGHT_ITEM_DISPLAY = {
     },
     "UCHIGATANA": {
         "thirdperson_righthand": {
-            "rotation": [0, -90, 55], "translation": [0, 14, -1.5],
-            "scale": [2, 2, 0.85],
+            "rotation": [0, -90, 55], "translation": [0, 5.5, 0.5],
+            "scale": [1.2, 1.2, 0.85],
         },
         "thirdperson_lefthand": {
-            "rotation": [0, 90, -55], "translation": [0, 14, -1.75],
+            "rotation": [0, 90, -55], "translation": [0, 5.5, 0.5],
             "scale": [2, 2, 0.85],
         },
         "firstperson_righthand": {
-            "rotation": [0, -90, 25], "translation": [1.13, 9.2, 1.13],
-            "scale": [1.7, 1.7, 0.85],
+            "rotation": [0, -90, 25], "translation": [1.2, 3.0, 0.7],
+            "scale": [1.2, 1.2, 0.85],
         },
         "firstperson_lefthand": {
             "rotation": [0, 90, -25], "translation": [1.13, 9.2, 1.13],
@@ -353,8 +353,8 @@ EPICFIGHT_ITEM_DISPLAY = {
     },
     "TACHI": {
         "thirdperson_righthand": {
-            "rotation": [20, -90, 55], "translation": [0, 11.5, 2.5],
-            "scale": [1.875, 1.875, 0.85],
+            "rotation": [20, -90, 55], "translation": [0, 5.0, 0.6],
+            "scale": [1.15, 1.15, 0.85],
         },
         "thirdperson_lefthand": {
             "rotation": [20, 90, -55], "translation": [0, 11.5, 2.5],
@@ -574,70 +574,70 @@ def rgba_icon(weapon_id, archetype, index):
         pixel(16, handle_bottom, steel_glint)
 
     def blade_sword(kind):
+        # Push the crossguard lower and lengthen the blade toward the tip.
+        # The grip is repositioned as a real handle, not merely scaled with the blade.
         if kind == "GREATSWORD":
-            blade = [(14, 21), (12, 12), (13, 5), (16, 1), (19, 5), (20, 12), (18, 21)]
-            bevel_left, bevel_right = 14, 18
+            blade = [(14, 24), (12, 14), (13, 6), (16, 0), (19, 6), (20, 14), (18, 24)]
         elif kind in {"UCHIGATANA", "TACHI"}:
-            blade = [(15, 21), (13, 14), (14, 8), (16, 2), (18, 7), (18, 13), (17, 21)]
-            bevel_left, bevel_right = 15, 17
+            blade = [(15, 24), (12, 15), (13, 8), (16, 0), (19, 7), (19, 14), (17, 24)]
         elif kind == "DAGGER":
-            blade = [(15, 22), (14, 13), (16, 5), (18, 13), (17, 22)]
-            bevel_left, bevel_right = 15, 17
+            blade = [(15, 24), (13, 14), (15, 4), (18, 13), (17, 24)]
         else:
-            blade = [(14, 21), (13, 13), (14, 6), (16, 2), (18, 6), (19, 13), (18, 21)]
-            bevel_left, bevel_right = 14, 18
+            blade = [(14, 24), (12, 14), (13, 6), (16, 0), (19, 6), (20, 14), (18, 24)]
 
         outlined_polygon(blade, steel_shadow)
-        # Broad silver face, a dark bevel, a bright cutting edge and a narrow fuller.
         if kind in {"UCHIGATANA", "TACHI"}:
-            polygon([(15, 19), (14, 13), (15, 8), (16, 4), (17, 9), (16, 15), (16, 20)], steel)
-            line(15, 18, 15, 8, steel_light)
-            line(16, 7, 16, 4, steel_glint)
-            line(17, 10, 16, 17, steel_shadow)
+            polygon([(15, 22), (13, 15), (14, 8), (16, 2), (18, 9), (17, 16), (16, 23)], steel)
+            line(15, 21, 14, 9, steel_light)
+            line(16, 7, 16, 2, steel_glint)
+            line(17, 10, 16, 20, steel_shadow)
+        elif kind == "DAGGER":
+            polygon([(15, 22), (14, 14), (15, 6), (16, 5), (17, 14), (17, 22)], steel)
+            line(15, 21, 15, 8, steel_light)
+            line(16, 6, 16, 4, steel_glint)
+            line(17, 10, 17, 20, steel_shadow)
         else:
-            polygon([(15, 20), (14, 13), (15, 7), (16, 3), (17, 7), (18, 13), (17, 20)], steel)
-            line(15, 19, 15, 7, steel_light)
-            line(16, 6, 16, 3, steel_glint)
-            line(17, 8, 18, 14, steel_shadow)
+            polygon([(15, 23), (14, 14), (15, 7), (16, 2), (17, 7), (18, 14), (17, 23)], steel)
+            line(15, 22, 14, 8, steel_light)
+            line(16, 6, 16, 1, steel_glint)
+            line(17, 8, 18, 17, steel_shadow)
             if kind == "GREATSWORD":
-                line(16, 8, 16, 17, steel_light)
-        # Small rune/energy inset gives the weapon its patron-specific identity.
-        pixel(16, 11, accent)
-        pixel(16, 12, gold_light)
+                line(16, 9, 16, 21, steel_light)
+        pixel(16, 12, accent)
+        pixel(16, 13, gold_light)
 
         if kind in {"UCHIGATANA", "TACHI"}:
-            # Tsuba and ray-skin handle.
-            outlined_polygon([(13, 20), (14, 19), (18, 19), (19, 20),
-                              (18, 22), (14, 22)], gold)
-            line(14, 20, 18, 20, gold_light)
-            grip(22, 29, 1)
-            gem(16, 20, accent)
+            outlined_polygon([(12, 23), (14, 22), (18, 22), (20, 23),
+                              (18, 25), (14, 25)], gold)
+            line(14, 23, 18, 23, gold_light)
+            grip(25, 31, 2)
+            gem(16, 23, accent)
         elif kind == "GREATSWORD":
-            outlined_polygon([(11, 21), (13, 19), (19, 19), (21, 21),
-                              (20, 23), (12, 23)], gold)
-            line(13, 21, 19, 21, gold_light)
-            grip(23, 29, 2)
-            gem(16, 21, accent)
+            outlined_polygon([(10, 24), (13, 22), (19, 22), (22, 24),
+                              (20, 26), (12, 26)], gold)
+            line(13, 24, 19, 24, gold_light)
+            grip(26, 31, 3)
+            gem(16, 24, accent)
         elif kind == "DAGGER":
-            outlined_polygon([(13, 22), (14, 20), (18, 20), (19, 22),
-                              (18, 24), (14, 24)], gold)
-            grip(24, 29, 1)
-            gem(16, 22, accent)
+            outlined_polygon([(13, 24), (14, 23), (18, 23), (19, 24),
+                              (18, 26), (14, 26)], gold)
+            grip(27, 31, 1)
+            gem(16, 24, accent)
         else:
-            outlined_polygon([(12, 21), (14, 19), (18, 19), (20, 21),
-                              (19, 23), (13, 23)], gold)
-            line(14, 21, 18, 21, gold_light)
-            grip(23, 29, 1)
-            gem(16, 21, accent)
+            outlined_polygon([(11, 24), (14, 22), (18, 22), (21, 24),
+                              (19, 26), (13, 26)], gold)
+            line(14, 24, 18, 24, gold_light)
+            grip(26, 31, 2)
+            gem(16, 24, accent)
 
     if archetype in {"SWORD", "LONGSWORD", "UCHIGATANA", "TACHI", "GREATSWORD", "DAGGER"}:
         blade_sword(archetype)
     elif archetype == "SCYTHE":
         # Dark haft with a steel crescent blade and a glowing socket.
-        line(17, 30, 17, 9, outline, 2)
-        line(17, 29, 17, 10, grip_dark, 1)
-        line(17, 27, 17, 12, gold, 1)
-        crescent = [(16, 10), (19, 5), (24, 2), (29, 3), (27, 7),
+        line(17, 31, 17, 8, outline, 2)
+        line(17, 30, 17, 9, grip_dark, 1)
+        line(17, 28, 17, 11, gold, 1)
+        crescent = [(16, 9), (19, 4), (24, 0), (29, 1), (27, 6),
                     (23, 8), (20, 12), (17, 14)]
         outlined_polygon(crescent, steel_shadow)
         polygon([(18, 9), (21, 5), (25, 3), (28, 4),
@@ -647,25 +647,25 @@ def rgba_icon(weapon_id, archetype, index):
         rect(14, 25, 6, 2, gold)
         pixel(16, 26, gold_light)
     elif archetype in {"SPEAR", "STAFF", "TRIDENT"}:
-        line(16, 30, 16, 7, outline, 2)
-        line(16, 29, 16, 8, grip_dark, 1)
-        line(16, 27, 16, 9, gold, 1)
+        line(16, 31, 16, 6, outline, 2)
+        line(16, 30, 16, 7, grip_dark, 1)
+        line(16, 28, 16, 8, gold, 1)
         if archetype == "STAFF":
-            outlined_polygon([(12, 8), (12, 4), (16, 1), (20, 4), (20, 8),
+            outlined_polygon([(12, 8), (12, 4), (16, 0), (20, 4), (20, 8),
                               (18, 11), (14, 11)], gold)
             polygon([(14, 6), (16, 3), (18, 6), (16, 9)], accent)
             gem(16, 6, accent)
             pixel(16, 1, steel_glint)
         elif archetype == "TRIDENT":
             outlined_polygon([(13, 8), (10, 2), (13, 1), (16, 5),
-                              (19, 1), (22, 2), (19, 8), (18, 11),
+                              (19, 0), (22, 1), (19, 8), (18, 11),
                               (14, 11)], gold)
             line(11, 3, 14, 8, steel_light)
             line(16, 4, 16, 9, steel_glint)
             line(21, 3, 18, 8, steel_light)
             gem(16, 10, accent)
         else:
-            outlined_polygon([(15, 10), (12, 5), (16, 1), (20, 5), (17, 10)], steel_shadow)
+            outlined_polygon([(15, 10), (12, 5), (16, 0), (20, 5), (17, 10)], steel_shadow)
             polygon([(15, 7), (16, 2), (18, 6), (17, 9)], steel_light)
             line(16, 2, 16, 8, steel_glint)
             gem(16, 11, accent)
@@ -678,7 +678,7 @@ def rgba_icon(weapon_id, archetype, index):
         line(16, 29, 16, 8, grip_dark, 1)
         for y in range(12, 27, 4):
             line(14, y, 17, y + 1, accent, 1)
-        axe_head = [(16, 8), (19, 4), (24, 3), (27, 7), (26, 13),
+        axe_head = [(16, 8), (19, 3), (24, 1), (27, 6), (26, 13),
                     (22, 15), (18, 12), (16, 12)]
         outlined_polygon(axe_head, steel_shadow)
         polygon([(18, 8), (21, 5), (25, 6), (24, 11),
@@ -691,16 +691,16 @@ def rgba_icon(weapon_id, archetype, index):
         rect(13, 28, 6, 2, gold)
     elif archetype == "BOW":
         # Pixel-art recurved bow with a taut string, grip, and metal tips.
-        line(16, 3, 16, 29, steel_glint)
-        line(16, 4, 22, 7, outline, 2)
+        line(16, 1, 16, 31, steel_glint)
+        line(16, 1, 22, 5, outline, 2)
         line(22, 7, 25, 13, base, 2)
         line(25, 13, 23, 20, base, 2)
         line(23, 20, 17, 28, outline, 2)
-        line(16, 4, 11, 8, outline, 2)
+        line(16, 1, 11, 6, outline, 2)
         line(11, 8, 8, 14, base, 2)
         line(8, 14, 10, 21, base, 2)
         line(10, 21, 16, 28, outline, 2)
-        line(16, 4, 16, 28, steel_light)
+        line(16, 2, 16, 30, steel_light)
         line(16, 14, 21, 16, gold, 2)
         rect(14, 14, 4, 5, grip_dark)
         gem(16, 16, accent)
@@ -767,7 +767,7 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
     # Refine the cutting edge and bevel. Work only inside the existing silhouette
     # so the weapon's length, outline and hand anchor do not change.
     if archetype in {"SWORD", "GREATSWORD", "LONGSWORD", "UCHIGATANA", "TACHI", "DAGGER"}:
-        for y in range(5, 42):
+        for y in range(2, 50):
             row = [x for x in range(25, 40) if opaque(x, y)]
             if not row:
                 continue
@@ -778,8 +778,8 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
             if 12 <= y <= 35 and opaque(32, y) and y % 3 != 0:
                 put(32, y, steel_mid)
         # Recessed central fuller and short bevel glints, leaving room for the rune.
-        stroke([(31, 12), (31, 20)], steel_light)
-        stroke([(33, 34), (34, 39)], steel_glint)
+        stroke([(31, 12), (31, 28)], steel_light)
+        stroke([(33, 39), (34, 47)], steel_glint)
 
     elif archetype in {"SPEAR", "TRIDENT", "STAFF"}:
         # Bright forged edges and a narrow central ridge on the head.
@@ -847,7 +847,7 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
                 put(x + 1, y + 1, rune_shadow)
 
     # Higher-resolution leather grain and hand-wrapped binding on the grip.
-    for y in range(47, 59):
+    for y in range(50, 64):
         grip_row = [x for x in range(27, 38) if opaque(x, y)]
         if not grip_row:
             continue
