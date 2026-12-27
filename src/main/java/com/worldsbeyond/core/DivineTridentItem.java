@@ -21,6 +21,10 @@ public final class DivineTridentItem extends TridentItem {
         this.definition = definition;
     }
 
+    public DivineWeaponCatalog.Definition definition() {
+        return definition;
+    }
+
     @Override
     public Multimap<Attribute, AttributeModifier> getDefaultAttributeModifiers(EquipmentSlot slot) {
         return DivineWeaponItemSupport.attributes(definition, slot);
