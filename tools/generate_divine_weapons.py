@@ -868,6 +868,56 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
                 put(x - 1, y - 1, steel_glint)
                 put(x + 1, y + 1, rune_shadow)
 
+    # Directional edge lighting: a restrained upper-left rim and a dark lower-right
+    # bevel make the sprite read as forged metal instead of a flat coloured cutout.
+    original = [row[:] for row in canvas]
+    for y in range(size):
+        for x in range(size):
+            r, g, b, a = original[y][x]
+            if not a:
+                continue
+            exposed = (
+                not (0 <= x - 1 < size and original[y][x - 1][3]) or
+                not (0 <= y - 1 < size and original[y - 1][x][3])
+            )
+            shadow_edge = (
+                not (0 <= x + 1 < size and original[y][x + 1][3]) or
+                not (0 <= y + 1 < size and original[y + 1][x][3])
+            )
+            luminance = (r * 3 + g * 6 + b) // 10
+            if exposed and luminance > 48:
+                put(x, y, mix((r, g, b), steel_light, 0.24))
+            elif shadow_edge and luminance > 48:
+                put(x, y, mix((r, g, b), outline, 0.22))
+
+    # Fine engraved maker-lines sit inside the blade face. Their geometry is
+    # derived from the deity hash, so each patron gets a stable, distinct etching.
+    if archetype in {"SWORD", "GREATSWORD", "LONGSWORD", "UCHIGATANA", "TACHI", "DAGGER"}:
+        etch_seed = int.from_bytes(digest[4:6], "big")
+        etch_y = 25 + (etch_seed % 5)
+        etch_len = 4 + ((etch_seed >> 3) % 4)
+        etch_color = mix(accent, steel_light, 0.58)
+        for offset in range(etch_len):
+            yy = etch_y + offset * 2
+            xx = 30 + ((etch_seed >> (offset % 8)) & 1)
+            if opaque(xx, yy):
+                put(xx, yy, etch_color)
+            if offset % 2 == 0 and opaque(xx + 1, yy):
+                put(xx + 1, yy, rune_shadow)
+
+    # Reinforce gem facets with a bright crown and a shaded lower point. This
+    # only touches pixels already carrying the patron accent, preserving the
+    # transparent silhouette and the original item dimensions.
+    for y in range(1, size - 1):
+        for x in range(1, size - 1):
+            if not opaque(x, y):
+                continue
+            if canvas[y][x][:3] == accent:
+                if opaque(x - 1, y - 1):
+                    put(x - 1, y - 1, steel_glint)
+                if opaque(x + 1, y + 1):
+                    put(x + 1, y + 1, rune_shadow)
+
     return canvas
 
 # Keep Epic Fight's authored display transforms intact. They are calibrated against
