@@ -25,6 +25,7 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> SILVER_COIN = ITEMS.register("silver_coin", () -> new LoreItem("silver_coin"));
     public static final RegistryObject<Item> GOLD_COIN = ITEMS.register("gold_coin", () -> new LoreItem("gold_coin"));
     public static final RegistryObject<Item> EXPLORER_ATLAS = ITEMS.register("explorer_atlas", () -> new ExplorerAtlasItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> WEAPON_SHEATH = ITEMS.register("weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
     public static final RegistryObject<Item> ROUND_TABLE_TALENT_BOOK = ITEMS.register(
         "round_table_talent_book", () -> new TalentBookItem(new Item.Properties(),
             "round_table", "round_table", 1));
@@ -133,6 +134,7 @@ public final class WorldsBeyondItems {
             .icon(() -> EXPLORER_ATLAS.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 output.accept(EXPLORER_ATLAS.get());
+                output.accept(WEAPON_SHEATH.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());
