@@ -55,26 +55,15 @@ public final class WeaponSheathService {
                 player.sendSystemMessage(Component.literal("Повреждённая запись оружия удалена из ножен."));
                 return 0;
             }
-            if (!held.isEmpty() && !isWeapon(held)) {
+            if (!held.isEmpty()) {
                 player.sendSystemMessage(Component.literal(
-                    "Освободи основную руку или возьми другое оружие, чтобы поменять его с оружием в ножнах."));
+                    "Освободи основную руку перед тем, как доставать оружие из ножен."));
                 return 0;
             }
             animatedWeapon = stored.copy();
             animationType = "DRAW";
-
-            if (held.isEmpty()) {
-                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stored);
-                tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
-                player.sendSystemMessage(Component.literal(
-                    "Ты достал из ножен: " + stored.getHoverName().getString() + "."));
-            } else {
-                tag.put(WeaponSheathItem.STORED_WEAPON_TAG, held.save(new CompoundTag()));
-                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stored);
-                player.sendSystemMessage(Component.literal(
-                    "Ты поменял оружие: " + stored.getHoverName().getString() + " извлечено, "
-                        + held.getHoverName().getString() + " убрано в ножны."));
-            }
+            player.sendSystemMessage(Component.literal(
+                "Ты достаёшь из ножен: " + stored.getHoverName().getString() + "."));
             player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON,
                 SoundSource.PLAYERS, 0.85F, 1.15F);
         } else {
