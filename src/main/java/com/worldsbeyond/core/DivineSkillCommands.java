@@ -63,7 +63,7 @@ public final class DivineSkillCommands {
                             attribute.displayName() + " повышена до " + (current + 1)
                                 + ". Потрачено " + cost + " очков прокачки. Уровень пути: "
                                 + DivineProgress.getPathLevel(player) + "/"
-                                + DivineProgress.MAX_LEVEL + ", очки навыков: "
+                                + DivineProgress.MAX_LEVEL + ", очки прокачки: "
                                 + DivineProgress.getPoints(player) + "."),
                             false);
                         WorldsBeyondNetwork.syncDivineSkillTree(player);
@@ -80,7 +80,7 @@ public final class DivineSkillCommands {
                             + DivineProgress.MAX_LEVEL + " | опыт: "
                             + DivineProgress.getTrainingXP(player) + " XP всего получено, "
                             + DivineProgress.getPathProgressXP(player) + "/"
-                            + DivineProgress.getXPForNextPathLevel(player) + " XP до уровня | очки навыков: "
+                            + DivineProgress.getXPForNextPathLevel(player) + " XP до уровня | очки прокачки: "
                             + DivineProgress.getPoints(player) + "/" + DivineProgress.MAX_UPGRADE_POINTS
                             + " (всего заработано " + DivineProgress.getPointsEarned(player)
                             + ") | бесплатные сбросы: "
