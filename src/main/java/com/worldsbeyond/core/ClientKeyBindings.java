@@ -17,10 +17,18 @@ public final class ClientKeyBindings {
         "key.categories.worldsbeyond"
     );
 
+    public static final KeyMapping TOGGLE_WEAPON_SHEATH = new KeyMapping(
+        "key.worldsbeyond.toggle_weapon_sheath",
+        InputConstants.Type.KEYSYM,
+        GLFW.GLFW_KEY_H,
+        "key.categories.worldsbeyond"
+    );
+
     private ClientKeyBindings() {}
 
     @SubscribeEvent
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(SHOW_FLOOR);
+        event.register(TOGGLE_WEAPON_SHEATH);
     }
 }
