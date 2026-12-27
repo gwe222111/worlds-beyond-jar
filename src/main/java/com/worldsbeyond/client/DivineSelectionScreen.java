@@ -516,8 +516,10 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(left + panelW - 11, top + 59, left + panelW - 10, top + 258, theme.border());
         g.drawCenteredString(font, selectedDeity.name(), infoX + 76, top + 76, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", infoX + 76, top + 93, theme.accent());
-        g.drawString(font, "Специализация: " + focusName(selectedDeity.focus()),
-            infoX, top + 109, theme.accent());
+        g.fill(infoX + 27, top + 101, infoX + 125, top + 102, theme.glow());
+        g.drawString(font, "СПЕЦИАЛИЗАЦИЯ", infoX, top + 109, theme.accent());
+        g.drawString(font, focusName(selectedDeity.focus()),
+            infoX, top + 119, theme.title());
         g.drawString(font, "БЛАГОСЛОВЕНИЕ", infoX, top + 127, theme.accent());
         drawWrappedLimited(g, selectedDeity.blessingSummary(),
             infoX, top + 139, 158, 2, theme.text());
@@ -683,14 +685,19 @@ public final class DivineSelectionScreen extends Screen {
         net.minecraft.world.item.ItemStack symbol = new net.minecraft.world.item.ItemStack(look.offhand());
         long time = System.currentTimeMillis();
         float angle = (time % 6000L) * 0.06F;
-        float orbit = (float) Math.sin(time / 650.0D) * 3.0F;
+        float orbit = (float) Math.sin(time / 650.0D) * 4.0F;
+        float sideOrbit = (float) Math.cos(time / 900.0D) * 3.0F;
         float itemScale = scale >= 60 ? 2.5F : 1.7F;
+        float relicBreath = 1.0F + (float) Math.sin(time / 520.0D) * 0.035F;
 
-        // Three signature objects form a small pantheon-specific reliquary.
-        renderFloatingItem(graphics, artifact, centerX, bottomY - 28, 0, 0, itemScale, angle);
-        renderFloatingItem(graphics, crown, centerX, bottomY - 28, -34, (int) (-17 + orbit),
+        // The patron's relic breathes gently while its two insignia follow separate orbits.
+        renderFloatingItem(graphics, artifact, centerX, bottomY - 28, 0, 0,
+            itemScale * relicBreath, angle);
+        renderFloatingItem(graphics, crown, centerX, bottomY - 28,
+            -34 - Math.round(sideOrbit), (int) (-17 + orbit),
             scale >= 60 ? 1.15F : 0.8F, -angle * 0.55F);
-        renderFloatingItem(graphics, symbol, centerX, bottomY - 28, 34, (int) (-17 - orbit),
+        renderFloatingItem(graphics, symbol, centerX, bottomY - 28,
+            34 + Math.round(sideOrbit), (int) (-17 - orbit),
             scale >= 60 ? 1.15F : 0.8F, angle * 0.45F);
     }
 
@@ -771,10 +778,14 @@ public final class DivineSelectionScreen extends Screen {
                 centerX + dx + 2, centerY - 42, glow);
         }
         long tick = System.currentTimeMillis() / 35L;
+        double phase = tick * 0.012D;
+        double breath = 1.0D + Math.sin(tick * 0.035D) * 0.035D;
+
+        // Inner rotating ring: long marks identify the four sacred directions.
         for (int i = 0; i < 16; i++) {
-            double angle = (Math.PI * 2.0D * i / 16.0D) + tick * 0.012D;
+            double angle = (Math.PI * 2.0D * i / 16.0D) + phase;
             int inner = 48;
-            int outer = i % 4 == 0 ? 57 : 52;
+            int outer = i % 4 == 0 ? 58 : 53;
             int x1 = centerX + (int) (Math.cos(angle) * inner);
             int y1 = centerY + (int) (Math.sin(angle) * inner);
             int x2 = centerX + (int) (Math.cos(angle) * outer);
@@ -783,6 +794,26 @@ public final class DivineSelectionScreen extends Screen {
                 : i % 2 == 0 ? deityPrimary : border;
             g.fill(Math.min(x1, x2), Math.min(y1, y2),
                 Math.max(x1, x2) + 2, Math.max(y1, y2) + 2, sigilColor);
+        }
+
+        // Outer orbit has a slower independent rotation and a soft breathing radius.
+        for (int i = 0; i < 24; i++) {
+            double angle = (Math.PI * 2.0D * i / 24.0D) - phase * 0.42D;
+            int inner = (int) (60.0D * breath);
+            int outer = inner + (i % 6 == 0 ? 7 : 3);
+            int x1 = centerX + (int) (Math.cos(angle) * inner);
+            int y1 = centerY + (int) (Math.sin(angle) * inner);
+            int x2 = centerX + (int) (Math.cos(angle) * outer);
+            int y2 = centerY + (int) (Math.sin(angle) * outer);
+            int runeColor = i % 6 == 0 ? deitySecondary
+                : i % 2 == 0 ? deityPrimary : glow;
+            g.fill(Math.min(x1, x2), Math.min(y1, y2),
+                Math.max(x1, x2) + 2, Math.max(y1, y2) + 2, runeColor);
+            if (i % 6 == 0) {
+                int sx = centerX + (int) (Math.cos(angle) * (outer + 3));
+                int sy = centerY + (int) (Math.sin(angle) * (outer + 3));
+                g.fill(sx - 1, sy - 1, sx + 2, sy + 2, deitySecondary);
+            }
         }
         g.fill(centerX - 48, centerY + 30, centerX + 48, centerY + 32, border);
         g.fill(centerX - 38, centerY + 33, centerX + 38, centerY + 35, accent);
