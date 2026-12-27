@@ -361,6 +361,14 @@ public final class DivineSelectionScreen extends Screen {
         int y = top + 38;
         g.drawString(font, "ПАНТЕОНЫ  •  " + (pantheonPage + 1) + "/2", left + 12, y, theme.accent());
         List<DivineCatalog.Deity> visible = filteredDeities();
+        if (panelH < 260) {
+            g.drawString(font, "ВЫБРАНО: " + selectedDeity.name() + " • "
+                + focusShortName(selectedDeity.focus()), left + 12, y + 61, theme.accent());
+            if (visible.isEmpty()) {
+                g.drawCenteredString(font, "Ничего не найдено", left + panelW / 2, y + 150, theme.text());
+            }
+            return;
+        }
         g.drawString(font, "БОЖЕСТВА  •  " + visible.size() + " найдено", left + 12, y + 61, theme.accent());
         if (visible.isEmpty()) {
             g.drawCenteredString(font, "Ничего не найдено", left + panelW / 2, y + 150, theme.text());
