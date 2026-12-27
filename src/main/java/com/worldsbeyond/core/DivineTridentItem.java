@@ -17,7 +17,7 @@ public final class DivineTridentItem extends TridentItem {
     private final DivineWeaponCatalog.Definition definition;
 
     public DivineTridentItem(DivineWeaponCatalog.Definition definition) {
-        super(new Properties().durability(3200));
+        super(new Properties().stacksTo(1).durability(definition.durability()));
         this.definition = definition;
     }
 
