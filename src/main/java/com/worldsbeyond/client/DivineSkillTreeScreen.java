@@ -33,7 +33,7 @@ public final class DivineSkillTreeScreen extends Screen {
     private static final int PAGE_W = 520;
     private static final int PAGE_H = 350;
     private static final int[] COLUMN_X = {88, 260, 432};
-    private static final int FIRST_NODE_Y = 108;
+    private static final int FIRST_NODE_Y = 112;
     private static final int ROW_GAP = 39;
 
     private int playerPathLevel = 1;
@@ -104,12 +104,12 @@ public final class DivineSkillTreeScreen extends Screen {
         if (button == 0) {
             int left = width / 2 - PAGE_W / 2;
             int top = height / 2 - PAGE_H / 2;
-            int buttonY = top + PAGE_H - 27;
-            if (inside(mouseX, mouseY, left + 12, buttonY, 104, 20)) {
+            int buttonY = top + PAGE_H - 24;
+            if (inside(mouseX, mouseY, left + 12, buttonY, 104, 18)) {
                 AtlasSession.returnToAtlas();
                 return true;
             }
-            if (inside(mouseX, mouseY, left + PAGE_W - 154, buttonY, 142, 20)) {
+            if (inside(mouseX, mouseY, left + PAGE_W - 154, buttonY, 142, 18)) {
                 sendCommand("worldsbeyond skills invoke");
                 return true;
             }
@@ -214,11 +214,11 @@ public final class DivineSkillTreeScreen extends Screen {
     }
 
     private void drawBranchPanels(GuiGraphics graphics, int left, int top) {
-        drawBranchPanel(graphics, left + 15, top + 72, 146, 237,
+        drawBranchPanel(graphics, left + 15, top + 72, 146, 230,
             "ВОИНСКИЕ ИСКУССТВА", "КЛИНОК  •  ЗАЩИТА", 0xFF9B5948);
-        drawBranchPanel(graphics, left + 187, top + 72, 146, 237,
+        drawBranchPanel(graphics, left + 187, top + 72, 146, 230,
             "ПУТЬ И МАСТЕРСТВО", "ДВИЖЕНИЕ  •  МАГИЯ", 0xFF648B65);
-        drawBranchPanel(graphics, left + 359, top + 72, 146, 237,
+        drawBranchPanel(graphics, left + 359, top + 72, 146, 230,
             "БОЖЕСТВЕННЫЙ ДАР", "ПРОБУЖДЕНИЕ  •  РОСТ", 0xFFC09243);
     }
 
