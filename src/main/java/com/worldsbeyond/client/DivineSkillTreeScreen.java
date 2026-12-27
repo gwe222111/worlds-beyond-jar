@@ -117,7 +117,7 @@ public final class DivineSkillTreeScreen extends Screen {
                                          int skillRefunds, List<Integer> attributeValues,
                                          List<Integer> attributeCosts) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof DivineSkillTreeScreen screen) {
-            screen.playerPathLevel = Math.max(1, Math.min(40, pathLevel));
+            screen.playerPathLevel = Math.max(1, Math.min(129, pathLevel));
             screen.playerPoints = Math.max(0, points);
             screen.selectedPatronId = patronId == null ? "" : patronId;
             screen.selectedPatron = patronName == null ? "" : patronName;
@@ -391,10 +391,10 @@ public final class DivineSkillTreeScreen extends Screen {
             graphics.renderTooltip(font, List.of(
                 Component.literal(ATTRIBUTE_NAMES.get(hoveredAttribute)).getVisualOrderText(),
                 Component.literal("Уровень характеристики: " + value + "/99").getVisualOrderText(),
-                Component.literal(value >= 99 ? "Достигнут максимум" : "Следующее вложение: " + cost + " XP").getVisualOrderText(),
+                Component.literal(value >= 99 ? "Достигнут максимум" : "Следующее вложение: " + cost + " очк. прокачки").getVisualOrderText(),
                 Component.literal(ATTRIBUTE_EFFECTS.get(hoveredAttribute)).getVisualOrderText(),
-                Component.literal("Запас божественного опыта: " + trainingXpBank + " XP").getVisualOrderText(),
-                Component.literal("ЛКМ — вложить XP и повысить характеристику").getVisualOrderText()
+                Component.literal("Всего получено божественного XP: " + trainingXpBank).getVisualOrderText(),
+                Component.literal("ЛКМ — потратить очки прокачки и повысить характеристику").getVisualOrderText()
             ), mouseX, mouseY);
         }
     }
@@ -440,7 +440,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 x + 56, y + 13, 0xFFFFE6B0);
             graphics.drawCenteredString(font, "УРОВЕНЬ " + value + "/99",
                 x + 56, y + 31, 0xFFD5D7E0);
-            graphics.drawCenteredString(font, value >= 99 ? "МАКСИМУМ" : cost + " XP",
+            graphics.drawCenteredString(font, value >= 99 ? "МАКСИМУМ" : cost + " ОЧ.",
                 x + 56, y + 48, value >= 99 ? 0xFF9EE3A8 : 0xFFFFD27A);
             graphics.drawCenteredString(font, value >= 99 ? "Уже развито" : "НАЖМИ ДЛЯ ТРЕНИРОВКИ",
                 x + 56, y + 63, 0xFFB7A58A);
@@ -449,7 +449,7 @@ public final class DivineSkillTreeScreen extends Screen {
             if (barWidth > 0) graphics.fill(x + 8, y + 72, x + 8 + barWidth, y + 74, accent);
         }
 
-        String levelText = playerPathLevel >= 40 ? "МАКСИМАЛЬНЫЙ УРОВЕНЬ ПУТИ"
+        String levelText = playerPathLevel >= 129 ? "МАКСИМАЛЬНЫЙ УРОВЕНЬ ПУТИ"
             : "ПРОГРЕСС УРОВНЯ: " + levelXpProgress + " / " + levelXpRequired + " XP";
         graphics.drawCenteredString(font, levelText, width / 2, top + 287, 0xFFFFE6B0);
         int barX = left + 32;
@@ -463,8 +463,8 @@ public final class DivineSkillTreeScreen extends Screen {
             if (filled > 0) graphics.fill(barX + 1, barY + 1, barX + 1 + filled, barY + 6, 0xFFD0A45D);
         }
         graphics.drawCenteredString(font, trainingTab
-                ? "Наведи на характеристику, чтобы посмотреть её бонусы."
-                : "Вложенный XP повышает уровень; каждый уровень даёт 2 очка навыков.",
+                ? "Каждый прирост характеристики покупается за очки прокачки."
+                : "Боевой XP автоматически повышает уровень и выдаёт до 250 очков прокачки.",
             width / 2, top + 314, 0xFFB7A58A);
     }
 
@@ -510,8 +510,8 @@ public final class DivineSkillTreeScreen extends Screen {
             width / 2, top + 22, 0xFFFFE6B0);
         String progressText = !serverStateLoaded ? "СИНХРОНИЗАЦИЯ С ХРАНИТЕЛЕМ АТЛАСА…"
             : PatronSigil.forPatron(selectedPatronId).glyph() + "  " + selectedPatron
-                + "  •  ПУТЬ " + playerPathLevel + "/40  •  XP " + trainingXpBank
-                + "  •  ОЧКИ " + playerPoints;
+                + "  •  ПУТЬ " + playerPathLevel + "/129  •  XP " + trainingXpBank
+                + "  •  ОЧКИ " + playerPoints + "/250";
         graphics.drawCenteredString(font, font.plainSubstrByWidth(progressText, PAGE_W - 48),
             width / 2, top + 48, 0xFFB7A58A);
         graphics.fill(left + 96, top + 61, left + PAGE_W - 96, top + 62, 0x997D5A34);
@@ -899,9 +899,10 @@ public final class DivineSkillTreeScreen extends Screen {
         graphics.fill(left + 20, top + PAGE_H - 44, left + PAGE_W - 20, top + PAGE_H - 43, 0x997D5A34);
         String summary = !serverStateLoaded ? "ПОЛУЧАЕМ ДАННЫЕ ПРОГРЕССА…"
             : (trainingTab
-                ? "ЗАПАС XP " + trainingXpBank + "  •  БЕСПЛАТНЫЕ СБРОСЫ " + freeSkillRefunds
+                ? "XP ПОЛУЧЕНО " + trainingXpBank + "  •  ОЧКИ " + playerPoints + "/250"
+                + "  •  СБРОСЫ " + freeSkillRefunds
                 : "ОТКРЫТО " + unlockedNodes.size() + "/" + SKILLS.size()
-                    + "  •  ОЧКИ " + playerPoints + "  •  СБРОСЫ " + freeSkillRefunds);
+                    + "  •  ОЧКИ " + playerPoints + "/250  •  СБРОСЫ " + freeSkillRefunds);
         graphics.drawCenteredString(font, font.plainSubstrByWidth(summary, PAGE_W - 36),
             width / 2, top + PAGE_H - 39, 0xFFB7A58A);
 
