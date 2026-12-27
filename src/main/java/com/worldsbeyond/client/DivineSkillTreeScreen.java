@@ -229,6 +229,10 @@ public final class DivineSkillTreeScreen extends Screen {
         int top = height / 2 - PAGE_H / 2;
 
         drawParchment(graphics, left, top);
+        if (!selectedPatronId.isBlank()) {
+            drawPatronAura(graphics, left + COLUMN_X[2],
+                top + FIRST_NODE_Y, PatronSigil.forPatron(selectedPatronId));
+        }
         drawHeader(graphics, left, top);
         drawBranchPanels(graphics, left, top);
         drawConnections(graphics, left, top);
@@ -363,7 +367,6 @@ public final class DivineSkillTreeScreen extends Screen {
         int rim = unlocked ? 0xFFFFE4A0 : available
             ? (patronRoot ? sigil.secondary() : 0xFFC49A58) : 0xFF76664E;
 
-        if (patronRoot) drawPatronAura(graphics, x, y, sigil);
         if (hovered || available) {
             fillDiamond(graphics, x, y,
                 hovered ? new int[] {18, 27, 34, 39, 42, 39, 34, 27, 18}
