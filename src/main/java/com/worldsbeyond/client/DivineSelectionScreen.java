@@ -431,9 +431,17 @@ public final class DivineSelectionScreen extends Screen {
         int left = (width - panelW) / 2;
         int top = (height - panelH) / 2;
         g.fillGradient(0, 0, width, height, theme.backgroundTop(), theme.backgroundBottom());
-        for (int i = 0; i < 7; i++) {
-            int x = (i * 137 + 41) % Math.max(1, width);
-            g.fill(x, 0, x + 2, height, theme.glow());
+        long visualTick = System.currentTimeMillis() / 180L;
+        for (int i = 0; i < 34; i++) {
+            int sx = Math.floorMod(i * 97 + 31, Math.max(1, width));
+            int sy = Math.floorMod(i * 53 + 17, Math.max(1, height));
+            int pulse = (int) (Math.sin((visualTick + i * 7L) * 0.12D) * 2.0D);
+            int size = i % 7 == 0 ? 3 : 1;
+            g.fill(sx, sy, sx + size, sy + size, i % 3 == 0 ? theme.glow() : 0x557F9BB8);
+            if (pulse > 0 && i % 4 == 0) {
+                g.fill(sx - 2, sy, sx + size + 2, sy + 1, theme.accent());
+                g.fill(sx, sy - 2, sx + 1, sy + 3, theme.accent());
+            }
         }
         g.fill(left, top, left + panelW, top + panelH, theme.panel());
         drawPantheonFrame(g, left, top, panelW, panelH);
@@ -459,28 +467,42 @@ public final class DivineSelectionScreen extends Screen {
             g.drawCenteredString(font, emptyTitle, left + 253, top + 116, theme.text());
             g.drawCenteredString(font, "Измени фильтры или отметь бога звездой", left + 253, top + 130, theme.text());
         }
+        // Separate portrait and information cards give the selected patron a clear hierarchy.
+        int portraitX = left + 354;
+        int portraitY = top + 54;
+        g.fill(portraitX + 3, portraitY + 4, portraitX + 168, portraitY + 205, 0x77000000);
+        g.fill(portraitX, portraitY, portraitX + 168, portraitY + 201, 0xB8141A27);
+        g.fill(portraitX, portraitY, portraitX + 168, portraitY + 2, theme.border());
+        g.fill(portraitX, portraitY + 199, portraitX + 168, portraitY + 201, theme.border());
+        g.fill(portraitX + 5, portraitY + 5, portraitX + 163, portraitY + 6, theme.accent());
         drawPantheonArchitecture(g, left + 350, top + 47);
-        // Center the deity inside the dedicated left half of the preview pane.
         int deityCenterX = left + 438;
         renderGodAura(g, deityCenterX, top + 148);
         renderGodModel(g, deityCenterX, top + 222, 72, mouseX, mouseY);
-        g.drawCenteredString(font, selectedDeity.name(), left + 580, top + 91, theme.title());
+        g.drawCenteredString(font, theme.emblem() + "  " + selectedDeity.name() + "  " + theme.emblem(),
+            deityCenterX, top + 73, theme.title());
+        g.drawCenteredString(font, "РЕЛИКВИЯ • ЗНАК ПОКРОВИТЕЛЯ",
+            deityCenterX, top + 247, theme.accent());
+        int infoX = left + 529;
+        g.fill(infoX - 7, top + 59, left + panelW - 10, top + 258, 0x66101622);
+        g.fill(infoX - 7, top + 59, infoX - 5, top + 258, theme.border());
+        g.drawCenteredString(font, selectedDeity.name(), infoX + 76, top + 76, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 580, top + 108, theme.accent());
         g.drawString(font, "Специализация: " + focusName(selectedDeity.focus()),
-            left + 535, top + 124, theme.accent());
-        g.drawString(font, "БЛАГОСЛОВЕНИЕ", left + 535, top + 141, theme.accent());
+            infoX, top + 109, theme.accent());
+        g.drawString(font, "БЛАГОСЛОВЕНИЕ", infoX, top + 127, theme.accent());
         drawWrappedLimited(g, selectedDeity.blessingSummary(),
-            left + 535, top + 153, 145, 2, theme.text());
+            infoX, top + 139, 158, 2, theme.text());
         DivineAbilityCatalog.Ability ability =
             DivineAbilityCatalog.byDeityId(selectedDeity.id());
         if (ability != null) {
-            g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", left + 535, top + 178, theme.accent());
-            drawWrappedLimited(g, ability.name(), left + 535, top + 190, 145, 2, theme.title());
-            drawWrappedLimited(g, ability.description(), left + 535, top + 212, 145, 3, theme.text());
+            g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", infoX, top + 165, theme.accent());
+            drawWrappedLimited(g, ability.name(), infoX, top + 177, 158, 2, theme.title());
+            drawWrappedLimited(g, ability.description(), infoX, top + 199, 158, 3, theme.text());
             String target = ability.hostileEffect() == null ? "Только на себя"
                 : "Радиус: " + String.format(java.util.Locale.ROOT, "%.1f", ability.radius()) + " бл.";
             g.drawString(font, target + " • " + (ability.cooldownTicks() / 20) + " сек.",
-                left + 535, top + 247, theme.accent());
+                infoX, top + 237, theme.accent());
         }
 
     }
@@ -505,7 +527,11 @@ public final class DivineSelectionScreen extends Screen {
             g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Ничего не найдено",
                 left + panelW / 2, top + 213, theme.text());
         }
-        renderGodModel(g, left + panelW - 58, top + 138, 24, mouseX, mouseY);
+        int compactPreviewX = left + panelW - 58;
+        renderGodAura(g, compactPreviewX, top + 131);
+        renderGodModel(g, compactPreviewX, top + 151, 34, mouseX, mouseY);
+        g.drawCenteredString(font, theme.emblem() + " " + theme.motif(),
+            compactPreviewX, top + 171, theme.accent());
     }
 
     /** Pantheon palette and deity-specific relics identify each patron. */
@@ -608,20 +634,34 @@ public final class DivineSelectionScreen extends Screen {
 
     private void renderGodModel(GuiGraphics graphics, int centerX, int bottomY, int scale,
                                 int mouseX, int mouseY) {
-        // The deity's signature artifact replaces the player/skin preview and slowly spins in place.
+        DeityLook look = DeityLook.forDeity(selectedDeity.id(), selectedPantheon);
         Item uniqueRelic = WorldsBeyondItems.deityRelic(selectedDeity.id());
         net.minecraft.world.item.ItemStack artifact = uniqueRelic != null
-            ? uniqueRelic.getDefaultInstance()
-            : new net.minecraft.world.item.ItemStack(
-                DeityLook.forDeity(selectedDeity.id(), selectedPantheon).relic());
-        float angle = (System.currentTimeMillis() % 6000L) * 0.06F;
+            ? uniqueRelic.getDefaultInstance() : new net.minecraft.world.item.ItemStack(look.relic());
+        net.minecraft.world.item.ItemStack crown = new net.minecraft.world.item.ItemStack(look.headgear());
+        net.minecraft.world.item.ItemStack symbol = new net.minecraft.world.item.ItemStack(look.offhand());
+        long time = System.currentTimeMillis();
+        float angle = (time % 6000L) * 0.06F;
+        float orbit = (float) Math.sin(time / 650.0D) * 3.0F;
+        float itemScale = scale >= 60 ? 2.5F : 1.7F;
+
+        // Three signature objects form a small pantheon-specific reliquary.
+        renderFloatingItem(graphics, artifact, centerX, bottomY - 28, 0, 0, itemScale, angle);
+        renderFloatingItem(graphics, crown, centerX, bottomY - 28, -34, (int) (-17 + orbit),
+            scale >= 60 ? 1.15F : 0.8F, -angle * 0.55F);
+        renderFloatingItem(graphics, symbol, centerX, bottomY - 28, 34, (int) (-17 - orbit),
+            scale >= 60 ? 1.15F : 0.8F, angle * 0.45F);
+    }
+
+    private void renderFloatingItem(GuiGraphics graphics, net.minecraft.world.item.ItemStack stack,
+                                    int centerX, int centerY, int offsetX, int offsetY,
+                                    float scale, float angle) {
         var pose = graphics.pose();
         pose.pushPose();
-        pose.translate(centerX, bottomY - 28, 0.0F);
+        pose.translate(centerX + offsetX, centerY + offsetY, 0.0F);
         pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(angle));
-        float itemScale = scale >= 60 ? 2.5F : 1.7F;
-        pose.scale(itemScale, itemScale, 1.0F);
-        graphics.renderItem(artifact, -8, -8);
+        pose.scale(scale, scale, 1.0F);
+        graphics.renderItem(stack, -8, -8);
         pose.popPose();
     }
 
@@ -677,12 +717,25 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(centerX - 36, centerY - 30, centerX - 34, centerY + 22, accent);
         g.fill(centerX + 34, centerY - 30, centerX + 36, centerY + 22, accent);
 
-        // Crown-like rays, kept outside the rendered model silhouette.
+        // Crown-like rays and a rotating segmented sigil.
         for (int i = 0; i < 7; i++) {
             int dx = (i - 3) * 11;
             int rayHeight = 8 + (3 - Math.abs(i - 3)) * 4;
             g.fill(centerX + dx - 1, centerY - 44 - rayHeight,
                 centerX + dx + 2, centerY - 42, glow);
+        }
+        long tick = System.currentTimeMillis() / 35L;
+        for (int i = 0; i < 16; i++) {
+            double angle = (Math.PI * 2.0D * i / 16.0D) + tick * 0.012D;
+            int inner = 48;
+            int outer = i % 4 == 0 ? 57 : 52;
+            int x1 = centerX + (int) (Math.cos(angle) * inner);
+            int y1 = centerY + (int) (Math.sin(angle) * inner);
+            int x2 = centerX + (int) (Math.cos(angle) * outer);
+            int y2 = centerY + (int) (Math.sin(angle) * outer);
+            g.fill(Math.min(x1, x2), Math.min(y1, y2),
+                Math.max(x1, x2) + 2, Math.max(y1, y2) + 2,
+                i % 4 == 0 ? accent : border);
         }
         g.fill(centerX - 48, centerY + 30, centerX + 48, centerY + 32, border);
         g.fill(centerX - 38, centerY + 33, centerX + 38, centerY + 35, accent);
