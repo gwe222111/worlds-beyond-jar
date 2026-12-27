@@ -1055,6 +1055,32 @@ def main():
 
     if len(compat_weapons) != 65:
         raise SystemExit(f"Expected 65 CompatLink entries, found {len(compat_weapons)}")
+
+    def png_dimensions(path):
+        with path.open("rb") as image_file:
+            header = image_file.read(24)
+        if len(header) != 24 or header[:8] != b"\\x89PNG\\r\\n\\x1a\\n" or header[12:16] != b"IHDR":
+            raise SystemExit(f"Invalid PNG header: {path}")
+        return struct.unpack(">2I", header[16:24])
+
+    generated_texture_paths = [
+        assets / "textures/item" / f"{deity_id}_divine_weapon.png"
+        for deity_id, _, _ in weapons
+    ]
+    generated_texture_paths += [
+        assets / "textures/item/weapon_sheath.png",
+        assets / "textures/entity/weapon_sheath.png",
+    ]
+    texture_hashes = set()
+    for texture_path in generated_texture_paths:
+        if png_dimensions(texture_path) != (64, 64):
+            raise SystemExit(f"{texture_path.name} must be a 64x64 detailed weapon texture")
+        digest = hashlib.sha256(texture_path.read_bytes()).hexdigest()
+        if texture_path.name.endswith("_divine_weapon.png") and digest in texture_hashes:
+            raise SystemExit(f"Duplicate divine weapon texture detected: {texture_path.name}")
+        if texture_path.name.endswith("_divine_weapon.png"):
+            texture_hashes.add(digest)
+
     generated_skins = list((assets / "item_skins").glob("*.json"))
     expected_skin_ids = {f"{deity_id}_divine_weapon" for deity_id, _, _ in weapons}
     actual_skin_ids = {skin_file.stem for skin_file in generated_skins}
