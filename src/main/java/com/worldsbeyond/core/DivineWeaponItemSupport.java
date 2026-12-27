@@ -73,5 +73,4 @@ public final class DivineWeaponItemSupport {
     private static String format(double value) {
         return String.format(Locale.ROOT, "%.1f", value);
     }
-    }
 }
