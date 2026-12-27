@@ -32,6 +32,7 @@ public final class AtlasScreen extends Screen {
     private final String patronName;
     private final int favor;
     private final int points;
+    private final int pathLevel;
     private final int playerX;
     private final int playerZ;
     private byte[] terrainBiomes;
@@ -65,7 +66,8 @@ public final class AtlasScreen extends Screen {
     private boolean antiqueMapViewRestored;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
-                       int floor, int playerX, int playerZ, int highestUnlockedFloor, int explorationPercent,
+                       int pathLevel, int floor, int playerX, int playerZ,
+                       int highestUnlockedFloor, int explorationPercent,
                        byte[] terrainBiomes, byte[] terrainHeights,
                        List<AdditionalStoryCatalog.Story> stories,
                        List<AdditionalStoryProgress.State> storyStates, String transitionAnimation) {
@@ -73,7 +75,8 @@ public final class AtlasScreen extends Screen {
         this.markers = List.copyOf(markers);
         this.patronName = patronName;
         this.favor = favor;
-        this.points = points;
+        this.points = Math.max(0, Math.min(250, points));
+        this.pathLevel = Math.max(1, Math.min(129, pathLevel));
         this.floor = Math.max(1, Math.min(100, floor));
         this.highestUnlockedFloor = Math.max(this.floor, Math.min(100, highestUnlockedFloor));
         this.explorationPercent = Math.max(0, Math.min(100, explorationPercent));
@@ -88,14 +91,16 @@ public final class AtlasScreen extends Screen {
     }
 
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points, int floor, int playerX, int playerZ,
+                            int favor, int points, int pathLevel, int floor,
+                            int playerX, int playerZ,
                             int highestUnlockedFloor, int explorationPercent,
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         boolean existingSession = AtlasSession.hasAtlas();
         boolean returningToOpenAtlas = AtlasSession.isAtlasVisible();
-        AtlasScreen screen = new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
+        AtlasScreen screen = new AtlasScreen(markers, patronName, favor, points, pathLevel,
+            floor, playerX, playerZ,
             highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates,
             returningToOpenAtlas ? "page_turn" : "open");
 
@@ -247,11 +252,9 @@ public final class AtlasScreen extends Screen {
         graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 49, 0xFF76502D, false);
         graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 49, 0xFF76502D, false);
         if (!patronName.isBlank()) {
-            int divineLevel = Math.min(40, 1 + Math.max(0, favor) / 250);
-            String divineProgress = divineLevel >= 40 ? "MAX"
-                : (Math.max(0, favor) % 250) + "/250";
-            graphics.drawString(font, patronName + " • Путь " + divineLevel
-                + " (" + divineProgress + ") • " + favor + " благ. • " + points + " оч.",
+            String divineProgress = pathLevel >= 129 ? "MAX" : pathLevel + "/129";
+            graphics.drawString(font, patronName + " • Путь " + divineProgress
+                + " • " + points + "/250 оч. • " + favor + " благ.",
                 left + 12, top + 30, 0xFF8A967F, false);
         } else {
             graphics.drawString(font, "Покровитель не выбран", left + 12, top + 30, 0xFF8A967F, false);
