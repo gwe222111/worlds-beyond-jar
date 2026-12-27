@@ -26,6 +26,51 @@ if len(weapons) != 65:
 
 deity_source = (ROOT / "src/main/java/com/worldsbeyond/core/DivineCatalog.java").read_text(encoding="utf-8")
 deity_ids = set(re.findall(r'deity\("([^"]+)"', deity_source))
+deity_pantheon_pattern = re.compile(
+    r'deity\("([^"]+)",\s*"[^"]+",\s*Pantheon\.([A-Z_]+)'
+)
+DEITY_PANTHEONS = dict(deity_pantheon_pattern.findall(deity_source))
+if set(DEITY_PANTHEONS) != deity_ids:
+    raise SystemExit("Every deity must map to exactly one recognized pantheon before generating its weapon art")
+
+# The base leather/wrap tint, gemstone colour and fittings now follow the canonical
+# pantheon identity rather than an unrelated random hue. A small deity-specific
+# variation is layered over these families so all 65 weapons remain individual.
+PANTHEON_ART_PALETTES = {
+    "GREEK": {
+        "base": (40, 78, 124), "accent": (72, 185, 222), "gold": (205, 157, 65),
+    },
+    "NORSE": {
+        "base": (47, 76, 91), "accent": (120, 222, 226), "gold": (178, 197, 194),
+    },
+    "EGYPTIAN": {
+        "base": (115, 77, 42), "accent": (52, 205, 183), "gold": (221, 170, 61),
+    },
+    "JAPANESE": {
+        "base": (76, 30, 43), "accent": (211, 57, 69), "gold": (225, 176, 88),
+    },
+    "SLAVIC": {
+        "base": (43, 76, 49), "accent": (210, 165, 63), "gold": (188, 135, 57),
+    },
+    "CELTIC": {
+        "base": (35, 83, 63), "accent": (83, 202, 130), "gold": (190, 132, 75),
+    },
+    "CHINESE": {
+        "base": (34, 91, 77), "accent": (210, 58, 55), "gold": (232, 187, 67),
+    },
+    "HINDU": {
+        "base": (74, 47, 103), "accent": (244, 153, 55), "gold": (226, 177, 69),
+    },
+    "AZTEC": {
+        "base": (42, 69, 58), "accent": (54, 194, 171), "gold": (215, 143, 49),
+    },
+    "MESOPOTAMIAN": {
+        "base": (41, 58, 105), "accent": (214, 174, 77), "gold": (218, 180, 90),
+    },
+    "POLYNESIAN": {
+        "base": (27, 85, 121), "accent": (233, 112, 88), "gold": (219, 171, 90),
+    },
+}
 weapon_ids = [entry[0] for entry in weapons]
 if len(deity_ids) != 65 or set(weapon_ids) != deity_ids or len(set(weapon_ids)) != len(weapon_ids):
     missing = sorted(deity_ids - set(weapon_ids))
@@ -356,8 +401,8 @@ def weapon_sheath_icon():
     leather_dark = (43, 26, 22)
     steel = (118, 135, 151)
     steel_light = (202, 211, 218)
-    gold = (202, 151, 59)
-    gold_light = (255, 220, 126)
+    gold = palette["gold"]
+    gold_light = mix(gold, (255, 238, 183), 0.52)
 
     def put(x, y, color):
         if 0 <= x < 32 and 0 <= y < 32:
@@ -436,9 +481,12 @@ def rgba_icon(weapon_id, archetype, index):
     """Create detailed Epic Fight-inspired pixel-art equipment sprites."""
     digest = hashlib.sha256(weapon_id.encode("utf-8")).digest()
     hue = int.from_bytes(digest[:2], "big") / 65535.0
-    base = tuple(round(v * 255) for v in colorsys.hsv_to_rgb(hue, 0.72, 0.86))
-    accent_hue = (hue + 0.11 + (index % 5) * 0.018) % 1.0
-    accent = tuple(round(v * 255) for v in colorsys.hsv_to_rgb(accent_hue, 0.82, 0.96))
+    deity_id = weapon_id.removesuffix("_divine_weapon")
+    pantheon = DEITY_PANTHEONS[deity_id]
+    palette = PANTHEON_ART_PALETTES[pantheon]
+    personal_tint = tuple(round(v * 255) for v in colorsys.hsv_to_rgb(hue, 0.72, 0.96))
+    base = mix(palette["base"], personal_tint, 0.16)
+    accent = mix(palette["accent"], personal_tint, 0.20)
     dark = (19, 20, 29)
     outline = (9, 11, 18)
     steel_shadow = (63, 76, 96)
