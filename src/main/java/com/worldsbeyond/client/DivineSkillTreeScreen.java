@@ -140,8 +140,27 @@ public final class DivineSkillTreeScreen extends Screen {
             primary = tint(primary, variation * 3);
             secondary = tint(secondary, -variation * 2);
             return new PatronSigil(glyph, primary, secondary,
-                Math.floorMod(id == null ? 0 : id.hashCode(), 6),
+                auraStyleFor(id),
                 4 + Math.floorMod(id == null ? 0 : id.hashCode(), 5));
+        }
+
+        /** One signature animation per canonical pantheon. */
+        private static int auraStyleFor(String id) {
+            if (id == null) return 0;
+            return switch (id) {
+                case "zeus", "athena", "ares", "poseidon", "apollo", "hephaestus", "hermes", "hades", "hecate" -> 0;
+                case "odin", "thor", "freya", "tyr", "heimdall", "loki", "baldr", "hel" -> 1;
+                case "ra", "anubis", "isis", "set", "horus", "thoth", "hathor", "sobek" -> 2;
+                case "amaterasu", "susanoo", "tsukuyomi", "izanagi", "izanami", "inari", "raijin", "fuujin" -> 3;
+                case "perun", "veles", "mokosh", "svarog", "dazhbog", "stribog", "mara", "yarilo" -> 4;
+                case "dagda", "morrigan", "lugh", "cernunnos" -> 5;
+                case "jade_emperor", "nezha", "dragon_king", "sun_wukong" -> 6;
+                case "shiva", "vishnu", "durga", "ganesha" -> 7;
+                case "quetzalcoatl", "huitzilopochtli", "tezcatlipoca", "tlaloc" -> 8;
+                case "marduk", "ishtar", "enki", "shamash" -> 9;
+                case "maui", "pele", "tangaroa", "tane" -> 10;
+                default -> Math.floorMod(id.hashCode(), 11);
+            };
         }
 
         private static int tint(int color, int amount) {
@@ -414,7 +433,7 @@ public final class DivineSkillTreeScreen extends Screen {
             withAlpha(sigil.primary(), pulse));
 
         // Orbiting sparks follow an individual rotation direction and cadence.
-        int particles = 5 + sigil.auraStyle();
+        int particles = 5 + sigil.auraStyle() % 4;
         double radiusX = 22.0D + sigil.auraStyle() % 3;
         double radiusY = 17.0D + sigil.auraStyle() % 4;
         for (int i = 0; i < particles; i++) {
@@ -428,33 +447,91 @@ public final class DivineSkillTreeScreen extends Screen {
                 withAlpha(color, alpha));
         }
 
-        // Six distinct aura behaviours make the same patron mark feel alive in different ways.
+        // Distinct visual motifs identify the selected deity's pantheon.
         switch (sigil.auraStyle()) {
-            case 0 -> {
+            case 0 -> { // Greek lightning.
                 drawSparkLine(graphics, x - 24, y - 15, x - 31, y - 23, sigil.secondary());
                 drawSparkLine(graphics, x + 24, y + 15, x + 31, y + 23, sigil.primary());
+                drawSparkLine(graphics, x - 2, y - 30, x + 3, y - 23, sigil.primary());
             }
-            case 1 -> {
-                graphics.fill(x - 29, y - 2, x - 25, y + 2, withAlpha(sigil.secondary(), 190));
-                graphics.fill(x + 25, y - 2, x + 29, y + 2, withAlpha(sigil.primary(), 190));
+            case 1 -> { // Norse runes.
+                for (int s : new int[] {-1, 1}) {
+                    int rx = x + s * 29, color = s < 0 ? sigil.secondary() : sigil.primary();
+                    drawSparkLine(graphics, rx, y - 8, rx, y + 8, color);
+                    drawSparkLine(graphics, rx, y - 2, rx - s * 6, y - 8, color);
+                    drawSparkLine(graphics, rx, y + 2, rx + s * 6, y + 8, color);
+                }
             }
-            case 2 -> {
-                drawSparkLine(graphics, x - 19, y - 24, x - 13, y - 31, sigil.primary());
-                drawSparkLine(graphics, x + 19, y - 24, x + 13, y - 31, sigil.secondary());
+            case 2 -> { // Egyptian solar rays.
+                for (int i = 0; i < 8; i++) {
+                    double a = Math.PI * 2.0D * i / 8.0D;
+                    drawSparkLine(graphics, x + (int)(Math.cos(a) * 25), y + (int)(Math.sin(a) * 21),
+                        x + (int)(Math.cos(a) * 32), y + (int)(Math.sin(a) * 27),
+                        (i & 1) == 0 ? sigil.primary() : sigil.secondary());
+                }
             }
-            case 3 -> {
-                graphics.fill(x - 2, y - 31, x + 2, y - 27, withAlpha(sigil.primary(), 190));
-                graphics.fill(x - 2, y + 27, x + 2, y + 31, withAlpha(sigil.secondary(), 190));
+            case 3 -> { // Japanese petals.
+                int[][] p = {{-25,-17},{25,-17},{-25,17},{25,17}};
+                for (int i = 0; i < p.length; i++)
+                    fillDiamond(graphics, x + p[i][0], y + p[i][1], new int[] {1,3,5,3,1},
+                        withAlpha((i & 1) == 0 ? sigil.primary() : sigil.secondary(), 205));
             }
-            case 4 -> {
-                drawSparkLine(graphics, x - 28, y + 9, x - 33, y + 15, sigil.secondary());
-                drawSparkLine(graphics, x + 28, y - 9, x + 33, y - 15, sigil.primary());
+            case 4 -> { // Slavic protective knot.
+                drawSparkLine(graphics,x-30,y,x,y-27,sigil.primary());
+                drawSparkLine(graphics,x,y-27,x+30,y,sigil.secondary());
+                drawSparkLine(graphics,x+30,y,x,y+27,sigil.primary());
+                drawSparkLine(graphics,x,y+27,x-30,y,sigil.secondary());
+                drawSparkLine(graphics,x-16,y,x,y-14,sigil.secondary());
+                drawSparkLine(graphics,x,y-14,x+16,y,sigil.primary());
+                drawSparkLine(graphics,x+16,y,x,y+14,sigil.secondary());
+                drawSparkLine(graphics,x,y+14,x-16,y,sigil.primary());
             }
-            default -> {
-                graphics.fill(x - 30, y - 1, x - 27, y + 2, withAlpha(sigil.primary(), 190));
-                graphics.fill(x + 27, y - 2, x + 30, y + 1, withAlpha(sigil.secondary(), 190));
-                graphics.fill(x - 1, y - 32, x + 2, y - 29, withAlpha(sigil.secondary(), 190));
+            case 5 -> { // Celtic branches.
+                drawSparkLine(graphics,x-30,y+16,x+30,y-16,sigil.primary());
+                drawSparkLine(graphics,x-18,y+9,x-27,y-2,sigil.secondary());
+                drawSparkLine(graphics,x-7,y+3,x-12,y-10,sigil.primary());
+                drawSparkLine(graphics,x+8,y-4,x+13,y+9,sigil.secondary());
+                drawSparkLine(graphics,x+19,y-10,x+28,y+1,sigil.primary());
             }
+            case 6 -> { // Chinese dragon pearls.
+                int drift=(int)Math.round(Math.sin(phase*0.7D)*4.0D);
+                fillDiamond(graphics,x-29,y+drift-5,new int[]{2,5,7,5,2},withAlpha(sigil.secondary(),225));
+                fillDiamond(graphics,x+29,y+drift+5,new int[]{2,5,7,5,2},withAlpha(sigil.primary(),225));
+                drawSparkLine(graphics,x-25,y-13,x-17,y-20,sigil.primary());
+                drawSparkLine(graphics,x+17,y+20,x+25,y+13,sigil.secondary());
+            }
+            case 7 -> { // Hindu mandala.
+                for (int i=0;i<12;i++) {
+                    double a=Math.PI*2.0D*i/12.0D+phase*0.08D;
+                    drawSparkLine(graphics,x+(int)(Math.cos(a)*25),y+(int)(Math.sin(a)*21),
+                        x+(int)(Math.cos(a)*31),y+(int)(Math.sin(a)*27),
+                        i%3==0?sigil.secondary():sigil.primary());
+                }
+            }
+            case 8 -> { // Aztec stepped feathers.
+                for (int row=0;row<3;row++) {
+                    int off=row*4, yy=row*5-5;
+                    graphics.fill(x-31+off,y+yy,x-23+off,y+yy+2,withAlpha(sigil.primary(),205-row*25));
+                    graphics.fill(x+23-off,y-yy,x+31-off,y-yy+2,withAlpha(sigil.secondary(),205-row*25));
+                }
+            }
+            case 9 -> { // Mesopotamian constellation.
+                int[][] star={{0,-31},{5,-8},{30,0},{5,8},{0,31},{-5,8},{-30,0},{-5,-8},{0,-31}};
+                for(int i=0;i<star.length-1;i++)
+                    drawSparkLine(graphics,x+star[i][0],y+star[i][1],x+star[i+1][0],y+star[i+1][1],
+                        (i&1)==0?sigil.primary():sigil.secondary());
+            }
+            case 10 -> { // Polynesian waves and volcanic crest.
+                drawSparkLine(graphics,x-30,y+9,x-20,y+4,sigil.primary());
+                drawSparkLine(graphics,x-20,y+4,x-10,y+9,sigil.secondary());
+                drawSparkLine(graphics,x-10,y+9,x,y+4,sigil.primary());
+                drawSparkLine(graphics,x,y+4,x+10,y+9,sigil.secondary());
+                drawSparkLine(graphics,x+10,y+9,x+20,y+4,sigil.primary());
+                drawSparkLine(graphics,x+20,y+4,x+30,y+9,sigil.secondary());
+                drawSparkLine(graphics,x-7,y-20,x,y-31,sigil.primary());
+                drawSparkLine(graphics,x,y-31,x+7,y-20,sigil.secondary());
+            }
+            default -> { }
         }
     }
 
