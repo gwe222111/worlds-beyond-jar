@@ -37,7 +37,10 @@ public final class DivineSkillIntegrations {
         try {
             // Post fires after the spell's effects have been resolved successfully.
             Class<?> eventType = Class.forName("com.hollingsworth.arsnouveau.api.event.SpellResolveEvent$Post");
-            Method addListener = MinecraftForge.EVENT_BUS.getClass().getMethod(
+            // Resolve the public IEventBus interface rather than reflecting on the
+            // concrete EventBus implementation class, which may be non-public.
+            Class<?> eventBusType = Class.forName("net.minecraftforge.eventbus.api.IEventBus");
+            Method addListener = eventBusType.getMethod(
                 "addListener", EventPriority.class, boolean.class, Class.class, Consumer.class);
             Consumer<Object> listener = DivineSkillIntegrations::onArsSpellResolved;
             addListener.invoke(MinecraftForge.EVENT_BUS, EventPriority.NORMAL, false, eventType, listener);
