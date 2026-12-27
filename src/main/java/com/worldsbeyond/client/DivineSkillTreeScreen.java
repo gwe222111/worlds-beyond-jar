@@ -405,40 +405,42 @@ public final class DivineSkillTreeScreen extends Screen {
             int cost = attributeCosts.get(i);
             int accent = 0xFFB88A4D + (i % 3) * 0x00090909;
 
-            graphics.fill(x - 1, y - 1, x + 114, y + 79, 0xFF6A4B2D);
-            graphics.fill(x, y, x + 113, y + 78, selected ? 0xFFE9D7B3 : 0xFFDCC69C);
-            graphics.fill(x + 3, y + 3, x + 110, y + 75, selected ? 0xFFF6E9CC : 0xFFEBDDbd);
-            graphics.fill(x + 6, y + 6, x + 107, y + 7, accent);
+            graphics.fill(x - 1, y - 1, x + 114, y + 79, 0xFF080A10);
+            graphics.fill(x, y, x + 113, y + 78, selected ? 0xFFFFD98A : 0xFF79603B);
+            graphics.fill(x + 2, y + 2, x + 111, y + 76,
+                selected ? 0xFF343541 : 0xFF1C202A);
+            graphics.fill(x + 5, y + 5, x + 108, y + 6, accent);
+            graphics.fill(x + 5, y + 5, x + 6, y + 73, accent);
             graphics.drawCenteredString(font, ATTRIBUTE_NAMES.get(i),
-                x + 56, y + 13, 0xFF53391F);
+                x + 56, y + 13, 0xFFFFE6B0);
             graphics.drawCenteredString(font, "УРОВЕНЬ " + value + "/99",
-                x + 56, y + 31, 0xFF72502C);
+                x + 56, y + 31, 0xFFD5D7E0);
             graphics.drawCenteredString(font, value >= 99 ? "МАКСИМУМ" : cost + " XP",
-                x + 56, y + 48, value >= 99 ? 0xFF52744A : 0xFF8B5C2D);
+                x + 56, y + 48, value >= 99 ? 0xFF9EE3A8 : 0xFFFFD27A);
             graphics.drawCenteredString(font, value >= 99 ? "Уже развито" : "НАЖМИ ДЛЯ ТРЕНИРОВКИ",
-                x + 56, y + 63, 0xFF806744);
+                x + 56, y + 63, 0xFFB7A58A);
             int barWidth = 97 * value / 99;
-            graphics.fill(x + 8, y + 72, x + 105, y + 74, 0x887D6848);
-            if (barWidth > 0) graphics.fill(x + 8, y + 72, x + 8 + barWidth, y + 74, 0xFFB58A45);
+            graphics.fill(x + 8, y + 72, x + 105, y + 74, 0xFF414653);
+            if (barWidth > 0) graphics.fill(x + 8, y + 72, x + 8 + barWidth, y + 74, accent);
         }
 
         String levelText = playerPathLevel >= 40 ? "МАКСИМАЛЬНЫЙ УРОВЕНЬ ПУТИ"
             : "ПРОГРЕСС УРОВНЯ: " + levelXpProgress + " / " + levelXpRequired + " XP";
-        graphics.drawCenteredString(font, levelText, width / 2, top + 287, 0xFF76502D);
+        graphics.drawCenteredString(font, levelText, width / 2, top + 287, 0xFFFFE6B0);
         int barX = left + 32;
         int barY = top + 302;
         int barW = PAGE_W - 64;
-        graphics.fill(barX, barY, barX + barW, barY + 7, 0xFF6E5738);
-        graphics.fill(barX + 1, barY + 1, barX + barW - 1, barY + 6, 0xFFBDA77A);
+        graphics.fill(barX, barY, barX + barW, barY + 7, 0xFF080A10);
+        graphics.fill(barX + 1, barY + 1, barX + barW - 1, barY + 6, 0xFF343A47);
         if (levelXpRequired > 0) {
             int filled = Math.max(0, Math.min(barW - 2,
                 (barW - 2) * levelXpProgress / levelXpRequired));
-            if (filled > 0) graphics.fill(barX + 1, barY + 1, barX + 1 + filled, barY + 6, 0xFF8A9B58);
+            if (filled > 0) graphics.fill(barX + 1, barY + 1, barX + 1 + filled, barY + 6, 0xFFD0A45D);
         }
         graphics.drawCenteredString(font, trainingTab
                 ? "Наведи на характеристику, чтобы посмотреть её бонусы."
                 : "Вложенный XP повышает уровень; каждый уровень даёт 2 очка навыков.",
-            width / 2, top + 314, 0xFF806744);
+            width / 2, top + 314, 0xFFB7A58A);
     }
 
     /** Layered leather, gilt edging and a lightly mottled paper surface. */
@@ -868,10 +870,10 @@ public final class DivineSkillTreeScreen extends Screen {
 
     private void drawInscribedButton(GuiGraphics graphics, int x, int y, int w, int h,
                                      String label, boolean hovered, int accent) {
-        graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF49311E);
-        graphics.fill(x, y, x + w, y + h, hovered ? 0xFFFFE5A0 : 0xFFC39A5B);
-        graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, hovered ? 0xFF70502D : 0xFF49331F);
-        graphics.fill(x + 4, y + 3, x + w - 4, y + 4, 0x66FFFFFF);
+        graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF8C693D);
+        graphics.fill(x, y, x + w, y + h, hovered ? 0xFFE3C17B : 0xFF9B773E);
+        graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, hovered ? 0xFF51432F : 0xFF201D25);
+        graphics.fill(x + 4, y + 3, x + w - 4, y + 4, 0x55FFFFFF);
         graphics.fill(x + 5, y + h - 4, x + w - 5, y + h - 3, accent);
         graphics.drawCenteredString(font, label, x + w / 2, y + 6,
             hovered ? 0xFFFFFFFF : 0xFFFFE6B0);
@@ -887,7 +889,7 @@ public final class DivineSkillTreeScreen extends Screen {
         double c2x = x1 + dx * 2.0D / 3.0D - bend;
         double c2y = y2 - dy * 0.12D;
         int steps = Math.max(36, Math.max(Math.abs(dx), Math.abs(dy)));
-        for (int step = 0; step <= steps; step++) {
+        for (int step = 0; step <= steps; step += 2) {
             double t = (double) step / steps;
             double inv = 1.0D - t;
             double x = inv * inv * inv * x1 + 3.0D * inv * inv * t * c1x
@@ -897,8 +899,8 @@ public final class DivineSkillTreeScreen extends Screen {
             int px = (int) Math.round(x);
             int py = (int) Math.round(y);
             graphics.fill(px - 2, py - 2, px + 3, py + 3, shadow);
-            if (step % 3 == 0) graphics.fill(px - 1, py - 1, px + 2, py + 2, highlight);
-            if (step % 7 == 0) graphics.fill(px, py, px + 1, py + 1, 0x66F4D9A0);
+            graphics.fill(px - 1, py - 1, px + 2, py + 2, highlight);
+            if (step % 6 == 0) graphics.fill(px, py, px + 1, py + 1, 0x66F4D9A0);
         }
     }
 
