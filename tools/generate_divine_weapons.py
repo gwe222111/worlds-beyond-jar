@@ -78,21 +78,21 @@ if len(deity_ids) != 65 or set(weapon_ids) != deity_ids or len(set(weapon_ids)) 
     raise SystemExit(f"Divine weapon catalog must match the 65 gods exactly; missing={missing}, unknown={unknown}")
 
 # Physical baseline dimensions are expressed in metres (1 metre ~= 1 Minecraft block).
-# Collider sizes and rendered sprite proportions are derived from these same profiles.
+# Epic Fight collider size values are HALF-EXTENTS, not full width/height/length.
 # strike_m is the active cutting/thrusting length measured from the weapon grip joint.
 REAL_WEAPON_DIMENSIONS = {
-    "SWORD":       {"overall_m": 0.84, "visual_width_m": 0.24, "strike_m": 0.72, "collider_width_m": 0.20, "collider_height_m": 0.16, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
-    "GREATSWORD":  {"overall_m": 1.45, "visual_width_m": 0.35, "strike_m": 1.10, "collider_width_m": 0.26, "collider_height_m": 0.20, "samples": 4, "visual_mode": "blade", "anchor_y": 24},
-    "LONGSWORD":   {"overall_m": 1.15, "visual_width_m": 0.26, "strike_m": 0.88, "collider_width_m": 0.22, "collider_height_m": 0.16, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
-    "UCHIGATANA":  {"overall_m": 1.20, "visual_width_m": 0.20, "strike_m": 0.80, "collider_width_m": 0.16, "collider_height_m": 0.12, "samples": 5, "visual_mode": "blade", "anchor_y": 24},
-    "TACHI":       {"overall_m": 1.20, "visual_width_m": 0.24, "strike_m": 0.95, "collider_width_m": 0.20, "collider_height_m": 0.15, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
-    "SPEAR":       {"overall_m": 2.15, "visual_width_m": 0.20, "strike_m": 1.05, "collider_width_m": 0.18, "collider_height_m": 0.18, "samples": 4, "visual_mode": "center", "anchor_y": 20},
-    "STAFF":       {"overall_m": 1.85, "visual_width_m": 0.26, "strike_m": 0.85, "collider_width_m": 0.22, "collider_height_m": 0.18, "samples": 3, "visual_mode": "center", "anchor_y": 20},
-    "DAGGER":      {"overall_m": 0.42, "visual_width_m": 0.14, "strike_m": 0.30, "collider_width_m": 0.12, "collider_height_m": 0.10, "samples": 3, "visual_mode": "blade", "anchor_y": 25},
-    "SCYTHE":      {"overall_m": 2.00, "visual_width_m": 0.55, "strike_m": 1.05, "collider_width_m": 0.28, "collider_height_m": 0.20, "samples": 4, "visual_mode": "center", "anchor_y": 20},
-    "AXE":         {"overall_m": 0.82, "visual_width_m": 0.36, "strike_m": 0.58, "collider_width_m": 0.24, "collider_height_m": 0.18, "samples": 3, "visual_mode": "center", "anchor_y": 20},
-    "BOW":         {"overall_m": 0.85, "visual_width_m": 0.42, "strike_m": None, "collider_width_m": None, "collider_height_m": None, "samples": 1, "visual_mode": "none", "anchor_y": 16},
-    "TRIDENT":     {"overall_m": 2.00, "visual_width_m": 0.30, "strike_m": 0.95, "collider_width_m": 0.20, "collider_height_m": 0.16, "samples": 4, "visual_mode": "center", "anchor_y": 20},
+    "SWORD":       {"overall_m": 0.84, "visual_width_m": 0.24, "strike_m": 0.72, "collider_half_width_m": 0.10, "collider_half_height_m": 0.08, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
+    "GREATSWORD":  {"overall_m": 1.45, "visual_width_m": 0.35, "strike_m": 1.10, "collider_half_width_m": 0.13, "collider_half_height_m": 0.10, "samples": 4, "visual_mode": "blade", "anchor_y": 24},
+    "LONGSWORD":   {"overall_m": 1.15, "visual_width_m": 0.26, "strike_m": 0.88, "collider_half_width_m": 0.11, "collider_half_height_m": 0.08, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
+    "UCHIGATANA":  {"overall_m": 1.20, "visual_width_m": 0.20, "strike_m": 0.80, "collider_half_width_m": 0.08, "collider_half_height_m": 0.06, "samples": 5, "visual_mode": "blade", "anchor_y": 24},
+    "TACHI":       {"overall_m": 1.20, "visual_width_m": 0.24, "strike_m": 0.95, "collider_half_width_m": 0.10, "collider_half_height_m": 0.075, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
+    "SPEAR":       {"overall_m": 2.15, "visual_width_m": 0.20, "strike_m": 1.05, "collider_half_width_m": 0.09, "collider_half_height_m": 0.09, "samples": 4, "visual_mode": "center", "anchor_y": 20},
+    "STAFF":       {"overall_m": 1.85, "visual_width_m": 0.26, "strike_m": 0.85, "collider_half_width_m": 0.11, "collider_half_height_m": 0.09, "samples": 3, "visual_mode": "center", "anchor_y": 20},
+    "DAGGER":      {"overall_m": 0.42, "visual_width_m": 0.14, "strike_m": 0.30, "collider_half_width_m": 0.06, "collider_half_height_m": 0.05, "samples": 3, "visual_mode": "blade", "anchor_y": 25},
+    "SCYTHE":      {"overall_m": 2.00, "visual_width_m": 0.55, "strike_m": 1.05, "collider_half_width_m": 0.14, "collider_half_height_m": 0.10, "samples": 4, "visual_mode": "center", "anchor_y": 20},
+    "AXE":         {"overall_m": 0.82, "visual_width_m": 0.36, "strike_m": 0.58, "collider_half_width_m": 0.12, "collider_half_height_m": 0.09, "samples": 3, "visual_mode": "center", "anchor_y": 20},
+    "BOW":         {"overall_m": 0.85, "visual_width_m": 0.42, "strike_m": None, "collider_half_width_m": None, "collider_half_height_m": None, "samples": 1, "visual_mode": "none", "anchor_y": 16},
+    "TRIDENT":     {"overall_m": 2.00, "visual_width_m": 0.30, "strike_m": 0.95, "collider_half_width_m": 0.10, "collider_half_height_m": 0.08, "samples": 4, "visual_mode": "center", "anchor_y": 20},
 }
 
 def weapon_collider(archetype):
@@ -103,7 +103,7 @@ def weapon_collider(archetype):
     half_length = round(strike_length / 2.0, 4)
     return (
         profile["samples"],
-        (profile["collider_width_m"], profile["collider_height_m"], strike_length),
+        (profile["collider_half_width_m"], profile["collider_half_height_m"], half_length),
         (0.0, 0.0, -half_length),
     )
 
