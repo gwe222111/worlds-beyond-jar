@@ -16,7 +16,7 @@ The optional adapter is loaded reflectively only when mod id `epicfight` is pres
 
 - `MODIFY_DAMAGE_EVENT`: `combat_edge` (+8%) and `combat_flow` (+7%) modify the attacker's Epic Fight damage.
 - Strength adds up to +11.88% physical damage and Agility adds up to +5.94% attack precision scaling.
-- Holding the selected patron's relic adds +0.75% damage per relic rank (up to +6% at rank 8).
+- Holding the selected patron's relic adds +0.75% damage per relic rank (up to +6% at rank 8); combined offensive bonuses are capped at +40%.
 - `TAKE_DAMAGE_EVENT_HURT`: `divine_guard` and `unyielding_soul` reduce incoming damage multiplicatively; Physique adds up to 11.88% damage reduction and a held relic adds 0.5% per rank.
 - Stacked Epic Fight defense is capped at 45% damage reduction so it cannot make the player invulnerable.
 - The adapter does not register weapons, skills, movesets, animations or combat styles.
