@@ -17,7 +17,7 @@ public class DivineWeaponItem extends Item {
     private final DivineWeaponCatalog.Definition definition;
 
     public DivineWeaponItem(DivineWeaponCatalog.Definition definition) {
-        super(new Item.Properties().stacksTo(1).durability(3200));
+        super(new Item.Properties().stacksTo(1).durability(definition.durability()));
         this.definition = definition;
     }
 
