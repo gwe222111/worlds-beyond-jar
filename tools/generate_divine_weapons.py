@@ -365,6 +365,10 @@ def rgba_icon(weapon_id, archetype, index):
     canvas = [[(0, 0, 0, 0) for _ in range(32)] for _ in range(32)]
 
     def pixel(x, y, color):
+        # Compact every silhouette around the pommel/butt end so the hand-grip
+        # stays at the same anchor while blades, shafts and handles become shorter.
+        x = round(16 + (x - 16) * 0.82)
+        y = round(30 + (y - 30) * 0.82)
         if 0 <= x < 32 and 0 <= y < 32:
             canvas[y][x] = (*color, 255)
 
@@ -577,6 +581,38 @@ def rgba_icon(weapon_id, archetype, index):
 
     return canvas
 
+# Flat 2D silhouettes need less model-space scale than Epic Fight's original
+# oversized category sprites. Scale and translation together so the grip stays
+# anchored to the hand joint instead of drifting away from it.
+DISPLAY_SIZE_FACTORS = {
+    "SWORD": 0.90,
+    "GREATSWORD": 0.78,
+    "LONGSWORD": 0.84,
+    "UCHIGATANA": 0.82,
+    "TACHI": 0.82,
+    "SPEAR": 0.78,
+    "STAFF": 0.78,
+    "DAGGER": 0.90,
+    "SCYTHE": 0.78,
+    "AXE": 0.88,
+    "BOW": 0.90,
+    "TRIDENT": 0.78,
+}
+
+def compact_display_transforms(display, archetype):
+    factor = DISPLAY_SIZE_FACTORS[archetype]
+    compact = {}
+    for context, transform in display.items():
+        compact[context] = {}
+        for component, values in transform.items():
+            if component in {"scale", "translation"}:
+                compact[context][component] = [
+                    round(value * factor, 3) for value in values
+                ]
+            else:
+                compact[context][component] = values
+    return compact
+
 def weapon_capability(definition, archetype):
     if archetype == "BOW":
         ef_type = "epicfight:bow"
@@ -616,6 +652,7 @@ def main():
             EPICFIGHT_ITEM_DISPLAY["SPEAR"] if archetype in {"STAFF", "SCYTHE", "TRIDENT"}
             else VANILLA_HANDHELD_DISPLAY
         )
+        item_display = compact_display_transforms(item_display, archetype)
         item_model = {
             "parent": parent_model,
             "textures": {"layer0": f"worldsbeyond:item/{weapon_id}"},
