@@ -34,8 +34,8 @@ public final class DivineSkillTreeScreen extends Screen {
     private static final int PAGE_W = 520;
     private static final int PAGE_H = 350;
     private static final int[] COLUMN_X = {86, 250, 414};
-    private static final int FIRST_NODE_Y = 88;
-    private static final int ROW_GAP = 49;
+    private static final int FIRST_NODE_Y = 82;
+    private static final int ROW_GAP = 43;
 
     public DivineSkillTreeScreen() {
         super(Component.literal("Древо навыков покровителя"));
