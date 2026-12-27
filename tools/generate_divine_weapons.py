@@ -1059,7 +1059,7 @@ def main():
     def png_dimensions(path):
         with path.open("rb") as image_file:
             header = image_file.read(24)
-        if len(header) != 24 or header[:8] != b"\\x89PNG\\r\\n\\x1a\\n" or header[12:16] != b"IHDR":
+        if len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n" or header[12:16] != b"IHDR":
             raise SystemExit(f"Invalid PNG header: {path}")
         return struct.unpack(">2I", header[16:24])
 
