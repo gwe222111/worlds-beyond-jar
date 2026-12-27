@@ -318,11 +318,12 @@ public final class DivineSelectionScreen extends Screen {
         int detailsY = top + panelH - 59;
         g.fill(left + 8, detailsY - 5, left + panelW - 8, detailsY - 4, theme.border());
         g.drawString(font, selectedDeity.name(), left + 12, detailsY, theme.title());
-        drawWrapped(g, selectedDeity.blessingSummary(), left + 12, detailsY + 11, panelW - 24, theme.text());
-        g.drawString(font, theme.emblem() + "  " + theme.motif(), left + 12, detailsY + 24, theme.accent());
-        int modelX = left + panelW / 2;
-        renderGodAura(g, modelX, top + 176);
-        renderGodModel(g, modelX, top + 205, 34, mouseX, mouseY);
+        drawWrapped(g, selectedDeity.blessingSummary(), left + 12, detailsY + 11,
+            Math.max(100, panelW - 72), theme.text());
+        g.drawString(font, theme.emblem() + "  " + theme.motif()
+            + " • " + focusName(selectedDeity.focus()), left + 12, detailsY + 24, theme.accent());
+        // Keep the compact preview beside the details instead of covering the deity list.
+        renderGodModel(g, left + panelW - 28, detailsY + 36, 24, mouseX, mouseY);
     }
 
     /** Pantheon palette and deity-specific relics identify each patron. */
