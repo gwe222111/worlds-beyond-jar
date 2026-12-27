@@ -15,20 +15,20 @@ public final class DivineSkillTreeScreen extends Screen {
 
     // Keep this presentation in sync with DivineSkillTree.BASE_NODES on the server.
     private static final List<Skill> SKILLS = List.of(
-        new Skill("combat_edge", "Клинок покровителя", "БОЙ", "Урон в бою Epic Fight +8%", 1, 2, "", 0, 0, 0xFFB65B45),
-        new Skill("combat_flow", "Поток битвы", "БОЙ", "Урон в бою Epic Fight ещё +7%", 1, 7, "combat_edge", 1, 0, 0xFFB65B45),
-        new Skill("divine_guard", "Божественный заслон", "ЗАЩИТА", "Получаемый урон −8%", 1, 2, "", 0, 1, 0xFF648C9A),
-        new Skill("unyielding_soul", "Несгибаемая душа", "ЗАЩИТА", "Получаемый урон ещё −7%", 2, 8, "divine_guard", 1, 1, 0xFF648C9A),
-        new Skill("swift_step", "Шаг избранного", "ПУТЬ", "Периодическое ускорение", 1, 3, "", 0, 2, 0xFF70A66D),
-        new Skill("wind_dancer", "Танец ветра", "ПУТЬ", "Усиление скорости и прыжка", 2, 9, "swift_step", 1, 2, 0xFF70A66D),
-        new Skill("arcane_resonance", "Магический резонанс", "ARS NOUVEAU", "Синергия с Ars Nouveau", 1, 2, "", 0, 3, 0xFF9875C2),
-        new Skill("arcane_mastery", "Мастерство глифов", "ARS NOUVEAU", "Усиленный магический резонанс", 2, 9, "arcane_resonance", 1, 3, 0xFF9875C2),
-        new Skill("vital_spark", "Искра жизни", "ВОССТАНОВЛЕНИЕ", "Периодическое восстановление", 1, 4, "", 0, 4, 0xFFB18A42),
-        new Skill("patron_awakening", "Пробуждение покровителя", "БОЖЕСТВЕННОЕ", "Открывает активную способность выбранного бога", 10, 2, "combat_edge", 2, 0, 0xFFFFD36A),
-        new Skill("divine_resonance", "Резонанс божества", "БОЖЕСТВЕННОЕ", "Увеличивает длительность и радиус умения", 2, 5, "patron_awakening", 2, 1, 0xFFFFD36A),
-        new Skill("divine_mastery", "Мастерство божества", "БОЖЕСТВЕННОЕ", "Усиливает эффекты способности", 3, 12, "divine_resonance", 2, 2, 0xFFFFD36A),
-        new Skill("divine_transcendence", "Божественное превосходство", "БОЖЕСТВЕННОЕ", "Сокращает перезарядку способности", 4, 24, "divine_mastery", 2, 3, 0xFFFFD36A),
-        new Skill("divine_avatar", "Аватар покровителя", "БОЖЕСТВЕННОЕ", "Максимальное усиление и исцеление при активации", 6, 36, "divine_transcendence", 2, 4, 0xFFFFD36A)
+        new Skill("combat_edge", "Клинок покровителя", "БОЙ", "Урон в бою Epic Fight +8%", 1, 2, "", 2, 2, 0xFFB65B45),
+        new Skill("combat_flow", "Поток битвы", "БОЙ", "Урон в бою Epic Fight ещё +7%", 1, 7, "combat_edge", 1, 1, 0xFFB65B45),
+        new Skill("divine_guard", "Божественный заслон", "ЗАЩИТА", "Получаемый урон −8%", 1, 2, "", 3, 1, 0xFF648C9A),
+        new Skill("unyielding_soul", "Несгибаемая душа", "ЗАЩИТА", "Получаемый урон ещё −7%", 2, 8, "divine_guard", 4, 0, 0xFF648C9A),
+        new Skill("swift_step", "Шаг избранного", "ПУТЬ", "Периодическое ускорение", 1, 3, "", 1, 3, 0xFF70A66D),
+        new Skill("wind_dancer", "Танец ветра", "ПУТЬ", "Усиление скорости и прыжка", 2, 9, "swift_step", 0, 4, 0xFF70A66D),
+        new Skill("arcane_resonance", "Магический резонанс", "ARS NOUVEAU", "Синергия с Ars Nouveau", 1, 2, "", 3, 3, 0xFF9875C2),
+        new Skill("arcane_mastery", "Мастерство глифов", "ARS NOUVEAU", "Усиленный магический резонанс", 2, 9, "arcane_resonance", 4, 4, 0xFF9875C2),
+        new Skill("vital_spark", "Искра жизни", "ВОССТАНОВЛЕНИЕ", "Периодическое восстановление", 1, 4, "", 2, 4, 0xFFB18A42),
+        new Skill("patron_awakening", "Пробуждение покровителя", "БОЖЕСТВЕННОЕ", "Открывает активную способность выбранного бога", 10, 2, "combat_edge", 2, 1, 0xFFFFD36A),
+        new Skill("divine_resonance", "Резонанс божества", "БОЖЕСТВЕННОЕ", "Увеличивает длительность и радиус умения", 2, 5, "patron_awakening", 2, 0, 0xFFFFD36A),
+        new Skill("divine_mastery", "Мастерство божества", "БОЖЕСТВЕННОЕ", "Усиливает эффекты способности", 3, 12, "divine_resonance", 3, 0, 0xFFFFD36A),
+        new Skill("divine_transcendence", "Божественное превосходство", "БОЖЕСТВЕННОЕ", "Сокращает перезарядку способности", 4, 24, "divine_mastery", 4, 1, 0xFFFFD36A),
+        new Skill("divine_avatar", "Аватар покровителя", "БОЖЕСТВЕННОЕ", "Максимальное усиление и исцеление при активации", 6, 36, "divine_transcendence", 4, 2, 0xFFFFD36A)
     );
 
     private static final List<String> ATTRIBUTE_IDS = List.of(
@@ -50,11 +50,11 @@ public final class DivineSkillTreeScreen extends Screen {
         "Ускоряет добычу: ранги эффекта на 25, 50 и 75 очках."
     );
 
-    private static final int PAGE_W = 520;
-    private static final int PAGE_H = 350;
-    private static final int[] COLUMN_X = {88, 260, 432};
-    private static final int FIRST_NODE_Y = 127;
-    private static final int ROW_GAP = 34;
+    private static final int PAGE_W = 700;
+    private static final int PAGE_H = 430;
+    private static final int[] COLUMN_X = {82, 216, 350, 484, 618};
+    private static final int FIRST_NODE_Y = 145;
+    private static final int ROW_GAP = 54;
 
     private int playerPathLevel = 1;
     private int playerPoints;
@@ -442,25 +442,25 @@ public final class DivineSkillTreeScreen extends Screen {
 
     /** Layered leather, gilt edging and a lightly mottled paper surface. */
     private void drawParchment(GuiGraphics graphics, int left, int top) {
-        graphics.fill(left - 5, top - 4, left + PAGE_W + 5, top + PAGE_H + 6, 0xAA100A06);
-        graphics.fill(left - 3, top - 3, left + PAGE_W + 3, top + PAGE_H + 3, 0xFF342215);
-        graphics.fill(left - 1, top - 1, left + PAGE_W + 1, top + PAGE_H + 1, 0xFFB78A4D);
-        graphics.fill(left + 3, top + 3, left + PAGE_W - 3, top + PAGE_H - 3, 0xFFE7D6B2);
-        graphics.fill(left + 6, top + 6, left + PAGE_W - 6, top + PAGE_H - 6, 0xFFEEDFBF);
+        graphics.fill(left - 5, top - 4, left + PAGE_W + 5, top + PAGE_H + 6, 0xDD050609);
+        graphics.fill(left - 3, top - 3, left + PAGE_W + 3, top + PAGE_H + 3, 0xFF17151A);
+        graphics.fill(left - 1, top - 1, left + PAGE_W + 1, top + PAGE_H + 1, 0xFF8C693D);
+        graphics.fill(left + 2, top + 2, left + PAGE_W - 2, top + PAGE_H - 2, 0xFF111116);
+        graphics.fill(left + 6, top + 6, left + PAGE_W - 6, top + PAGE_H - 6, 0xFF15141A);
 
         // A double engraved border with small corner studs.
         graphics.fill(left + 8, top + 8, left + PAGE_W - 8, top + 9, 0xFF8C693D);
         graphics.fill(left + 8, top + PAGE_H - 9, left + PAGE_W - 8, top + PAGE_H - 8, 0xFF8C693D);
         graphics.fill(left + 8, top + 8, left + 9, top + PAGE_H - 8, 0xFF8C693D);
         graphics.fill(left + PAGE_W - 9, top + 8, left + PAGE_W - 8, top + PAGE_H - 8, 0xFF8C693D);
-        graphics.fill(left + 11, top + 11, left + PAGE_W - 11, top + 12, 0x66FFFFFF);
+        graphics.fill(left + 11, top + 11, left + PAGE_W - 11, top + 12, 0x44FFFFFF);
         graphics.fill(left + 11, top + PAGE_H - 12, left + PAGE_W - 11, top + PAGE_H - 11, 0x55805B32);
 
         // Fixed flecks give the paper a subtle handmade texture without external assets.
         for (int i = 0; i < 54; i++) {
             int x = left + 15 + (i * 73 + i * i * 11) % (PAGE_W - 30);
             int y = top + 15 + (i * 47 + i * i * 7) % (PAGE_H - 30);
-            int color = (i % 3 == 0) ? 0x22815D34 : 0x18FFFFFF;
+            int color = (i % 3 == 0) ? 0x337F6845 : 0x228D9AB8;
             graphics.fill(x, y, x + (i % 4 == 0 ? 3 : 1), y + 1, color);
         }
 
@@ -475,28 +475,29 @@ public final class DivineSkillTreeScreen extends Screen {
     }
 
     private void drawHeader(GuiGraphics graphics, int left, int top) {
-        graphics.fill(left + 13, top + 13, left + PAGE_W - 13, top + 42, 0xFF49311E);
+        graphics.fill(left + 13, top + 13, left + PAGE_W - 13, top + 42, 0xFF201D25);
         graphics.fill(left + 16, top + 16, left + PAGE_W - 16, top + 17, 0xFFB68A4E);
         graphics.fill(left + 16, top + 38, left + PAGE_W - 16, top + 39, 0xFFB68A4E);
-        graphics.drawCenteredString(font, "✦  ДРЕВО БОЖЕСТВЕННОГО ПУТИ  ✦",
+        graphics.drawCenteredString(font, "✦  АТЛАС БОЖЕСТВЕННЫХ НАВЫКОВ  ✦",
             width / 2, top + 22, 0xFFFFE6B0);
         String progressText = !serverStateLoaded ? "СИНХРОНИЗАЦИЯ С ХРАНИТЕЛЕМ АТЛАСА…"
             : PatronSigil.forPatron(selectedPatronId).glyph() + "  " + selectedPatron
                 + "  •  ПУТЬ " + playerPathLevel + "/40  •  XP " + trainingXpBank
                 + "  •  ОЧКИ " + playerPoints;
         graphics.drawCenteredString(font, font.plainSubstrByWidth(progressText, PAGE_W - 48),
-            width / 2, top + 48, 0xFF76502D);
+            width / 2, top + 48, 0xFFB7A58A);
         graphics.fill(left + 96, top + 61, left + PAGE_W - 96, top + 62, 0x997D5A34);
         graphics.fill(width / 2 - 3, top + 59, width / 2 + 3, top + 64, 0xFFD8B16A);
     }
 
     private void drawBranchPanels(GuiGraphics graphics, int left, int top) {
-        drawBranchPanel(graphics, left + 15, top + 94, 146, 208,
-            "ВОИНСКИЕ ИСКУССТВА", "КЛИНОК  •  ЗАЩИТА", 0xFF9B5948);
-        drawBranchPanel(graphics, left + 187, top + 94, 146, 208,
-            "ПУТЬ И МАСТЕРСТВО", "ДВИЖЕНИЕ  •  МАГИЯ", 0xFF648B65);
-        drawBranchPanel(graphics, left + 359, top + 94, 146, 208,
-            "БОЖЕСТВЕННЫЙ ДАР", "ПРОБУЖДЕНИЕ  •  РОСТ", 0xFFC09243);
+        graphics.fill(left + 20, top + 91, left + 226, top + 366, 0x101A354B);
+        graphics.fill(left + 228, top + 91, left + 470, top + 366, 0x0F80652F);
+        graphics.fill(left + 472, top + 91, left + PAGE_W - 20, top + 366, 0x101D493B);
+        graphics.drawString(font, "БОЕВОЙ ПУТЬ", left + 32, top + 96, 0xFF9B7662);
+        graphics.drawCenteredString(font, "БОЖЕСТВЕННОЕ ПРОБУЖДЕНИЕ",
+            left + PAGE_W / 2, top + 96, 0xFFCDAA65);
+        graphics.drawString(font, "МАГИЯ И ЖИЗНЬ", left + PAGE_W - 145, top + 96, 0xFF789D91);
     }
 
     private void drawBranchPanel(GuiGraphics graphics, int x, int y, int w, int h,
@@ -760,7 +761,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 : "ОТКРЫТО " + unlockedNodes.size() + "/14  •  ОЧКИ " + playerPoints
                     + "  •  СБРОСЫ " + freeSkillRefunds);
         graphics.drawCenteredString(font, font.plainSubstrByWidth(summary, PAGE_W - 36),
-            width / 2, top + PAGE_H - 39, 0xFF806744);
+            width / 2, top + PAGE_H - 39, 0xFFB7A58A);
 
         int buttonY = top + PAGE_H - 24;
         drawInscribedButton(graphics, left + 12, buttonY, 104, 18,
