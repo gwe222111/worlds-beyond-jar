@@ -184,6 +184,25 @@ VANILLA_HANDHELD_DISPLAY = {
 }
 
 EPICFIGHT_ITEM_DISPLAY = {
+    # Epic Fight's short-grip hand alignment, lengthened by our full-length sword sprite.
+    "SWORD": {
+        "thirdperson_righthand": {
+            "scale": [1.0, 1.0, 1.0], "translation": [0.0, 2, 0.3],
+            "rotation": [0, -90, 45],
+        },
+        "thirdperson_lefthand": {
+            "scale": [1.0, 1.0, 1.0], "translation": [0.0, 2, 0.3],
+            "rotation": [0, 90, -45],
+        },
+        "firstperson_righthand": {
+            "translation": [2, 2.5, 0], "rotation": [50, 90, 0],
+            "scale": [1.0, 1.0, 0.7],
+        },
+        "firstperson_lefthand": {
+            "translation": [2, 2.5, 0], "rotation": [45, -90, 0],
+            "scale": [1.0, 1.0, 0.7],
+        },
+    },
     "DAGGER": {
         "thirdperson_righthand": {
             "scale": [1, 1, 1], "translation": [0.0, 2, 0.3],
