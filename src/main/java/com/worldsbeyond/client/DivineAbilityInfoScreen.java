@@ -181,7 +181,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         }
         if (footerH > 72) {
             int railY = footerTop + footerH - 8;
-            g.drawString(font, "ПРОБУЖДЕНИЕ АРТЕФАКТА  •  УРОВНИ 5 / 10 / 15 / 20 / 25 / 30 / 35 / 40",
+            g.drawString(font, "ЭТАПЫ • 5 / 10 / 15 / 20 / 25 / 30 / 35 / 40",
                 innerX + 9, railY - 10, secondary);
             int railX = innerX + 56;
             int railWidth = innerW - 68;
@@ -230,15 +230,18 @@ public final class DivineAbilityInfoScreen extends Screen {
                 .append(amplifierLevel(spec.amplifier())).append(" (")
                 .append(spec.durationTicks() / 20).append("с)");
         }
+        int effectLines = bodyH >= 58 ? 2 : 1;
         drawWrapped(g, effects.toString(), innerX + 8, bodyY + 20,
-            innerW - 16, 2, 0xFFFFE7AF);
+            innerW - 16, effectLines, 0xFFFFE7AF);
 
-        int statY = bodyY + bodyH - 12;
-        String target = ability.hostileEffect() == null ? "ДЕЙСТВУЕТ НА ТЕБЯ"
-            : "РАДИУС " + String.format(Locale.ROOT, "%.1f", ability.radius()) + " БЛОКА";
-        g.drawString(font, target + "  •  ПЕРЕЗАРЯДКА "
-            + (ability.cooldownTicks() / 20) + "С",
-            innerX + 8, statY, secondary);
+        if (bodyH >= 58) {
+            int statY = bodyY + bodyH - 12;
+            String target = ability.hostileEffect() == null ? "НА СЕБЯ"
+                : "РАДИУС " + String.format(Locale.ROOT, "%.1f", ability.radius()) + " БЛОКА";
+            g.drawString(font, target + "  •  CD "
+                + (ability.cooldownTicks() / 20) + "С",
+                innerX + 8, statY, secondary);
+        }
     }
 
     private void drawCard(GuiGraphics g, int x, int y, int w, int h,
