@@ -613,6 +613,51 @@ def compact_display_transforms(display, archetype):
                 compact[context][component] = values
     return compact
 
+# Native Epic Fight sound events: sharp blade swishes, heavier sweeps and
+# distinct blade/blunt impact feedback. These only load with Epic Fight installed.
+WEAPON_SOUND_PROFILES = {
+    "SWORD": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_sharp",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+    "GREATSWORD": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_hard",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+    "LONGSWORD": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_sharp",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+    "UCHIGATANA": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_sharp",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+    "TACHI": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_sharp",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+    "SPEAR": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_rod",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+    "STAFF": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_rod",
+        "hit_sound": "epicfight:entity.hit.blunt",
+    },
+    "DAGGER": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_small",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+    "SCYTHE": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_sharp",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+    "AXE": {
+        "swing_sound": "epicfight:entity.weapon.whoosh_hard",
+        "hit_sound": "epicfight:entity.hit.blade",
+    },
+}
+
 def weapon_capability(definition, archetype):
     if archetype == "BOW":
         ef_type = "epicfight:bow"
@@ -697,6 +742,8 @@ def main():
             "collider": {"number": number, "size": list(size), "center": list(center)},
             "usable_in_offhand": spec["style"] == "one_hand",
             "can_lead_from_offhand": False,
+            "swing_sound": WEAPON_SOUND_PROFILES[archetype]["swing_sound"],
+            "hit_sound": WEAPON_SOUND_PROFILES[archetype]["hit_sound"],
             "styles": {"default": spec["style"], "cases": []},
             "combos": {spec["style"]: spec["combos"]}
             # Deliberately omit innate_skills: books own techniques and special moves.
