@@ -71,18 +71,20 @@ public final class DivineAbilityInfoScreen extends Screen {
         g.drawString(font, "УСИЛЕНИЯ НА ИГРОКЕ", x, y, accent);
         y += 13;
         String selfEffects = ability.selfEffects().stream()
-            .map(spec -> effectName(spec.effect()) + " (" + (spec.durationTicks() / 20) + " сек.)")
+            .map(spec -> effectName(spec.effect()) + " " + amplifierLevel(spec.amplifier())
+                + " (" + (spec.durationTicks() / 20) + " сек.)")
             .collect(Collectors.joining(", "));
         y += drawWrapped(g, selfEffects, x, y, maxWidth, height < 390 ? 2 : 3, 0xFFDCE8F7) * 10 + 5;
 
         g.drawString(font, "ВОЗДЕЙСТВИЕ НА ПРОТИВНИКОВ", x, y, accent);
         y += 13;
         if (ability.hostileEffect() == null) {
-            g.drawString(font, "Прямого ослабления врагов нет — способность усиливает самого игрока.",
-                x, y, 0xFFDCE8F7);
-            y += 13;
+            y += drawWrapped(g,
+                "Прямого ослабления врагов нет — способность усиливает самого игрока.",
+                x, y, maxWidth, 2, 0xFFDCE8F7) * 10 + 3;
         } else {
-            String hostile = effectName(ability.hostileEffect()) + " • "
+            String hostile = effectName(ability.hostileEffect()) + " "
+                + amplifierLevel(ability.hostileAmplifier()) + " • "
                 + (ability.hostileDurationTicks() / 20) + " сек. • радиус "
                 + String.format(Locale.ROOT, "%.1f", ability.radius()) + " блока";
             y += drawWrapped(g, hostile, x, y, maxWidth, 2, 0xFFDCE8F7) * 10 + 3;
@@ -91,9 +93,9 @@ public final class DivineAbilityInfoScreen extends Screen {
         String cooldown = "Базовая перезарядка: " + (ability.cooldownTicks() / 20) + " сек.";
         g.drawString(font, cooldown, x, y, 0xFFFFD27A);
         y += 13;
-        g.drawString(font, "Артефакт усиливает мощность, длительность и радиус; ранг также сокращает перезарядку.",
-            x, y, 0xFFBFCBE0);
-        y += 15;
+        y += drawWrapped(g,
+            "Артефакт усиливает мощность, длительность и радиус; ранг также сокращает перезарядку.",
+            x, y, maxWidth, 2, 0xFFBFCBE0) * 10 + 4;
 
         g.drawString(font, "ОБЫЧНОЕ БЛАГОСЛОВЕНИЕ", x, y, accent);
         y += 13;
@@ -129,6 +131,15 @@ public final class DivineAbilityInfoScreen extends Screen {
             lines++;
         }
         return lines;
+    }
+
+    private static String amplifierLevel(int amplifier) {
+        return switch (amplifier) {
+            case 0 -> "I";
+            case 1 -> "II";
+            case 2 -> "III";
+            default -> "IV";
+        };
     }
 
     private static String effectName(MobEffect effect) {
