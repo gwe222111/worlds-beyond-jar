@@ -150,3 +150,27 @@ The project build can validate Java compilation, item registration source, gener
 - Added separate back-rig silhouettes for eight practical carrying profiles. Katana saya, broad greatsword scabbards, short dagger sheaths, polearm retention straps, trident collars, axe head guards and bow slings no longer share one generic sheath overlay.
 - The Curios renderer reads the stored weapon archetype and selects its matching sprite and silhouette dimensions, so short weapons, wide weapons and long weapons do not all render inside the same narrow rectangle.
 - These are still flat 2D inventory/back sprites, not 3D scabbard meshes. The live player-back placement and draw animation need in-game visual review.
+
+## Physical dimensions and in-use hitboxes
+
+- The generated 64×64 sprite is fitted to a physical baseline for each weapon class, using the third-person model scale as the reference. Blade weapons keep the guard/grip anchor fixed while the exposed blade is resized; polearms are shortened around their normal two-hand grip point. The silhouette is also narrowed to avoid oversized flat blades.
+- Dimensions below are realistic gameplay baselines in metres (approximately Minecraft blocks), not claims that every historical weapon had one exact standard size:
+
+| Archetype | Overall length | Active strike length |
+| --- | ---: | ---: |
+| Dagger | 0.42 m | 0.30 m |
+| One-handed sword | 0.84 m | 0.72 m |
+| Axe | 0.82 m | 0.58 m |
+| Longsword | 1.15 m | 0.88 m |
+| Uchigatana | 1.20 m | 0.80 m |
+| Tachi | 1.20 m | 0.95 m |
+| Greatsword | 1.45 m | 1.10 m |
+| Staff | 1.85 m | 0.85 m |
+| Scythe | 2.00 m | 1.05 m |
+| Trident | 2.00 m | 0.95 m |
+| Spear | 2.15 m | 1.05 m |
+| Bow | 0.85 m | Native ranged handling |
+
+- Epic Fight 1.20.1 supports a collider override in each item capability. The generator now writes the matching collider to all 65 melee weapon entries, including a dedicated trident collider instead of relying only on the shared spear type. Collider width, height, strike length and interpolation count are derived from the same dimension profile as the weapon type defaults.
+- Swing-trail endpoints now terminate at the defined strike length. Generator validation compares each item's collider and trail against its physical profile, so a future texture, hitbox or trail edit cannot silently drift away from the others.
+- The separate Forge reach attribute remains a balance value; it is not used as a substitute for the physical hitbox. The live combat feel, hand contact and collision accuracy still require an in-game Minecraft + Epic Fight check.
