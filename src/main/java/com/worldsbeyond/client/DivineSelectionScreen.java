@@ -1000,4 +1000,59 @@ public final class DivineSelectionScreen extends Screen {
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN
-            || (!searchFocused && getFocused() == null && keyCode == GLFW.GLFW_KEY_RIGHT)) {
+            || (!searchFocused && getFocused() == null && keyCode == GLFW.GLFW_KEY_RIGHT)) {            List<DivineCatalog.Deity> entries = filteredDeities();
+            int pages = Math.max(1, (entries.size() + visibleDeityPageSize - 1) / visibleDeityPageSize);
+            deityPage = Math.min(pages - 1, deityPage + 1);
+            updateDeityButtons(visibleDeityPageSize);
+            return true;
+        }
+        if (!searchFocused && keyCode == GLFW.GLFW_KEY_F) {
+            toggleFavorite(selectedDeity);
+            return true;
+        }
+        if (!searchFocused && keyCode == GLFW.GLFW_KEY_V) {
+            showFavoritesOnly = !showFavoritesOnly;
+            deityPage = 0;
+            updateDeityButtons(visibleDeityPageSize);
+            if (favoritesFilterButton != null) {
+                favoritesFilterButton.setMessage(Component.literal(favoritesFilterLabel()));
+            }
+            return true;
+        }
+        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+            if (searchFocused) {
+                List<DivineCatalog.Deity> entries = filteredDeities();
+                if (!entries.isEmpty()) selectDeity(entries.get(0));
+                return true;
+            }
+            if (getFocused() != null) return super.keyPressed(keyCode, scanCode, modifiers);
+            WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
+            onClose();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override public boolean shouldCloseOnEsc() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
+
+    private record PantheonTheme(int backgroundTop, int backgroundBottom, int panel, int accent,
+                                 int border, int glow, int title, int text, String subtitle,
+                                 String emblem, String motif, String pathDescription) {
+        static PantheonTheme of(DivineCatalog.Pantheon p) {
+            return switch (p) {
+                case GREEK -> new PantheonTheme(0xFF172B50,0xFF080D1C,0xE8262635,0xFFFFD36A,0xFFB88A42,0x443F9BFF,0xFFFFE6A0,0xFFE8E8F0,"Олимп и мраморные храмы","♜","МОЛНИИ • ОЛИМП","Путь силы, мудрости и небесного порядка.");
+                case NORSE -> new PantheonTheme(0xFF17344B,0xFF080F1A,0xE8202C38,0xFF9BCDE8,0xFF7898B4,0x4437BCEB,0xFFE2F5FF,0xFFD8E5EF,"Асгард и рунические залы","ᚱ","РУНЫ • ИГГДРАСИЛЬ","Путь стойкости, судьбы и древних рун.");
+                case EGYPTIAN -> new PantheonTheme(0xFF68451F,0xFF1D130D,0xE834281C,0xFFFFD36B,0xFFB68A42,0x44F5B942,0xFFFFE9A8,0xFFF0DFC0,"Пески и храмы Ра","☼","СОЛНЦЕ • ПЕСКИ","Путь солнца, загробных тайн и вечной жизни.");
+                case JAPANESE -> new PantheonTheme(0xFF542B43,0xFF160F20,0xE82B1C2A,0xFFFF777D,0xFFC44D59,0x44FF658B,0xFFFFD9D9,0xFFF4E4E8,"Сакура и святилища ками","鳥","САКУРА • ДУХИ","Путь гармонии, стихий и духовного равновесия.");
+                case SLAVIC -> new PantheonTheme(0xFF29452E,0xFF101A14,0xE8223023,0xFFFFC45C,0xFF9B7138,0x4446C56B,0xFFFFE1A0,0xFFE3EBD9,"Священные леса и капища","☀","ЛЕС • ГРОМ","Путь природы, ремесла и сил древнего мира.");
+                case CELTIC -> new PantheonTheme(0xFF1D493C,0xFF091A17,0xE8203029,0xFF9EE3A8,0xFF6FA77B,0x4439D18B,0xFFD7FFE0,0xFFE0EEE3,"Туманные рощи друидов","✥","РУНЫ • ДРЕВЕСА","Путь природы, магии и древних клятв.");
+                case CHINESE -> new PantheonTheme(0xFF632B2A,0xFF1B1018,0xE82E1C20,0xFFFFD36A,0xFFC75A42,0x44F04C36,0xFFFFE5A1,0xFFF4E2D6,"Небесные дворцы и драконы","龍","ДРАКОНЫ • НЕБО","Путь небесного порядка, удачи и драконьей силы.");
+                case HINDU -> new PantheonTheme(0xFF54316A,0xFF160E22,0xE82B1D36,0xFFFFB45C,0xFFB77AD8,0x447F45D6,0xFFFFD9A2,0xFFEFE1F4,"Небесные мандалы и лотосы","ॐ","МАНДАЛЫ • ЛОТОС","Путь созидания, сохранения и преображения.");
+                case AZTEC -> new PantheonTheme(0xFF18504D,0xFF0A171B,0xE820302D,0xFFFFB65C,0xFFB66B3C,0x4435D6C1,0xFFFFD99C,0xFFE6E9D8,"Храмы солнца в джунглях","◉","СОЛНЦЕ • КАМЕНЬ","Путь солнца, жертвенной отваги и стихий.");
+                case MESOPOTAMIAN -> new PantheonTheme(0xFF263F69,0xFF0B1221,0xE8222938,0xFF80C8E8,0xFFB68A55,0x444C8CE0,0xFFE1F4FF,0xFFE0E6EF,"Вавилон и древние зиккураты","𒀭","ЗВЁЗДЫ • КЛИНОПИСЬ","Путь древней мудрости, закона и царской силы.");
+                case POLYNESIAN -> new PantheonTheme(0xFF14505A,0xFF071820,0xE81B3035,0xFFFF9872,0xFF65B9B0,0x4437D5D0,0xFFFFD7C6,0xFFE0F3EF,"Океанические острова и вулканы","◈","ОКЕАН • ВУЛКАН","Путь океана, огня и первозданной природы.");
+            };
+        }
+    }
+}
