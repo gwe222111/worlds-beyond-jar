@@ -40,4 +40,4 @@ There is no second ZIP to download or copy into `datapacks`. If the Core library
 
 The Core library is authored by RobertOn and contains animation resources with per-file author credits. Worlds Beyond references the library's resource identifiers only and leaves the original animation files in the user's separately installed Core JAR. See the [SimplySwords Epicfied Core project](https://www.curseforge.com/minecraft/mc-mods/simplyswords-epicfied-core).
 
-CI validates that the referenced resource files exist and packages the optional datapack ZIP. This is not a substitute for in-game testing: the final animation timing, collider alignment, client/server synchronization and weapon feel still need to be tested in a Forge instance with the full dependency set.
+CI validates that the referenced resource files exist and that the built-in datapack resources are staged into the main mod JAR. This is not a substitute for in-game testing: the final animation timing, collider alignment, client/server synchronization and weapon feel still need to be tested in a Forge instance with the full dependency set.
