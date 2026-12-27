@@ -88,7 +88,7 @@ public final class DivineSelectionScreen extends Screen {
         DivineCatalog.Pantheon[] pantheons = DivineCatalog.Pantheon.values();
         addPagedButtons(pantheons.length, PAGE_SIZE, pantheonPage,
             left + 10, listY, 142, 20, 22,
-            i -> (pantheons[i] == selectedPantheon ? "✦ " : "") + pantheonName(pantheons[i]),
+            i -> pantheonName(pantheons[i]),
             i -> selectPantheon(pantheons[i]),
             page -> { pantheonPage = page; init(); });
 
@@ -125,11 +125,13 @@ public final class DivineSelectionScreen extends Screen {
             int x = left + 38 + (slot % 2) * (colW + 4);
             int by = y + (slot / 2) * 17;
             DivineCatalog.Pantheon p = pantheons[index];
-            String label = (p == selectedPantheon ? "✦ " : "") + pantheonName(p);
+            String label = pantheonName(p);
+            PantheonTheme pantheonTheme = PantheonTheme.of(p);
             Button pantheonButton = Button.builder(Component.literal(label),
                 b -> selectPantheon(p)).bounds(x, by, colW, 16)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
-                    pantheonName(p) + " • " + DivineCatalog.byPantheon(p).size() + " божеств")))
+                    pantheonTheme.subtitle() + " • " + pantheonTheme.pathDescription()
+                    + " • " + DivineCatalog.byPantheon(p).size() + " божеств")))
                 .build();
             pantheonButtons.add(pantheonButton);
             addRenderableWidget(pantheonButton);
@@ -387,7 +389,9 @@ public final class DivineSelectionScreen extends Screen {
         for (int slot = 0; slot < pageSize && start + slot < count; slot++) {
             int index = start + slot;
             Button pantheonButton = Button.builder(Component.literal(labels.label(index)),
-                b -> action.run(index)).bounds(x, y + slot * step, w, h).build();
+                b -> action.run(index)).bounds(x, y + slot * step, w, h)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                    labels.label(index) + " • выбери пантеон"))).build();
             pantheonButtons.add(pantheonButton);
             addRenderableWidget(pantheonButton);
         }
@@ -487,7 +491,32 @@ public final class DivineSelectionScreen extends Screen {
         if (!compact) renderWideDetails(g, left, top, panelW, mouseX, mouseY);
         else renderCompactDetails(g, left, top, panelW, panelH, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
+        renderPantheonButtonSeals(g);
         renderSelectionBorders(g);
+    }
+
+    /** Paint each pantheon button with its own emblem and color, including compact mode. */
+    private void renderPantheonButtonSeals(GuiGraphics g) {
+        int pageSize = compact ? 6 : PAGE_SIZE;
+        DivineCatalog.Pantheon[] pantheons = DivineCatalog.Pantheon.values();
+        int start = pantheonPage * pageSize;
+        for (int i = 0; i < pantheonButtons.size() && start + i < pantheons.length; i++) {
+            Button button = pantheonButtons.get(i);
+            if (!button.visible) continue;
+            DivineCatalog.Pantheon pantheon = pantheons[start + i];
+            PantheonTheme pantheonTheme = PantheonTheme.of(pantheon);
+            int x = button.getX() + 5;
+            int y = button.getY() + (button.getHeight() - 8) / 2;
+            g.fill(x - 2, y - 2, x + 10, y + 10, 0x77202A36);
+            g.fill(x - 2, y - 2, x + 10, y - 2, pantheonTheme.border());
+            g.fill(x - 2, y + 9, x + 10, y + 10, pantheonTheme.border());
+            g.drawString(font, pantheonTheme.emblem(), x, y, pantheonTheme.accent());
+            int count = DivineCatalog.byPantheon(pantheon).size();
+            int barWidth = Math.min(20, count * 2);
+            g.fill(button.getX() + 5, button.getY() + button.getHeight() - 2,
+                button.getX() + 5 + barWidth, button.getY() + button.getHeight() - 1,
+                pantheonTheme.accent());
+        }
     }
 
     /** Draw crisp pantheon-colored rails over the selected vanilla buttons. */
@@ -515,6 +544,10 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(x, bottom - 1, right, bottom, color);
         g.fill(x, y, x + 1, bottom, color);
         g.fill(right - 1, y, right, bottom, color);
+        g.fill(x + 2, y + 2, x + 4, y + 4, color);
+        g.fill(right - 4, y + 2, right - 2, y + 4, color);
+        g.fill(x + 2, bottom - 4, x + 4, bottom - 2, color);
+        g.fill(right - 4, bottom - 4, right - 2, bottom - 2, color);
     }
 
     private void renderWideDetails(GuiGraphics g, int left, int top, int panelW, int mouseX, int mouseY) {
@@ -584,6 +617,12 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, "БЛАГОСЛОВЕНИЕ", infoX, top + 127, theme.accent());
         drawWrappedLimited(g, selectedDeity.blessingSummary(),
             infoX, top + 139, 158, 2, theme.text());
+        int pantheonBadgeY = top + 153;
+        String pantheonBadge = theme.emblem() + "  " + DivineCatalog.byPantheon(selectedPantheon).size()
+            + " БОЖЕСТВ • " + theme.motif();
+        g.fill(infoX, pantheonBadgeY, infoX + 154, pantheonBadgeY + 10, 0x66313D50);
+        g.drawCenteredString(font, font.plainSubstrByWidth(pantheonBadge, 148),
+            infoX + 77, pantheonBadgeY + 1, theme.accent());
         DivineAbilityCatalog.Ability ability =
             DivineAbilityCatalog.byDeityId(selectedDeity.id());
         if (ability != null) {
