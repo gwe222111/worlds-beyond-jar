@@ -77,43 +77,73 @@ if len(deity_ids) != 65 or set(weapon_ids) != deity_ids or len(set(weapon_ids)) 
     unknown = sorted(set(weapon_ids) - deity_ids)
     raise SystemExit(f"Divine weapon catalog must match the 65 gods exactly; missing={missing}, unknown={unknown}")
 
+# Physical baseline dimensions are expressed in metres (1 metre ~= 1 Minecraft block).
+# Collider sizes and rendered sprite proportions are derived from these same profiles.
+# strike_m is the active cutting/thrusting length measured from the weapon grip joint.
+REAL_WEAPON_DIMENSIONS = {
+    "SWORD":       {"overall_m": 0.84, "visual_width_m": 0.24, "strike_m": 0.72, "collider_width_m": 0.20, "collider_height_m": 0.16, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
+    "GREATSWORD":  {"overall_m": 1.45, "visual_width_m": 0.35, "strike_m": 1.10, "collider_width_m": 0.26, "collider_height_m": 0.20, "samples": 4, "visual_mode": "blade", "anchor_y": 24},
+    "LONGSWORD":   {"overall_m": 1.15, "visual_width_m": 0.26, "strike_m": 0.88, "collider_width_m": 0.22, "collider_height_m": 0.16, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
+    "UCHIGATANA":  {"overall_m": 1.20, "visual_width_m": 0.20, "strike_m": 0.80, "collider_width_m": 0.16, "collider_height_m": 0.12, "samples": 5, "visual_mode": "blade", "anchor_y": 24},
+    "TACHI":       {"overall_m": 1.20, "visual_width_m": 0.24, "strike_m": 0.95, "collider_width_m": 0.20, "collider_height_m": 0.15, "samples": 3, "visual_mode": "blade", "anchor_y": 24},
+    "SPEAR":       {"overall_m": 2.15, "visual_width_m": 0.20, "strike_m": 1.05, "collider_width_m": 0.18, "collider_height_m": 0.18, "samples": 4, "visual_mode": "center", "anchor_y": 20},
+    "STAFF":       {"overall_m": 1.85, "visual_width_m": 0.26, "strike_m": 0.85, "collider_width_m": 0.22, "collider_height_m": 0.18, "samples": 3, "visual_mode": "center", "anchor_y": 20},
+    "DAGGER":      {"overall_m": 0.42, "visual_width_m": 0.14, "strike_m": 0.30, "collider_width_m": 0.12, "collider_height_m": 0.10, "samples": 3, "visual_mode": "blade", "anchor_y": 25},
+    "SCYTHE":      {"overall_m": 2.00, "visual_width_m": 0.55, "strike_m": 1.05, "collider_width_m": 0.28, "collider_height_m": 0.20, "samples": 4, "visual_mode": "center", "anchor_y": 20},
+    "AXE":         {"overall_m": 0.82, "visual_width_m": 0.36, "strike_m": 0.58, "collider_width_m": 0.24, "collider_height_m": 0.18, "samples": 3, "visual_mode": "center", "anchor_y": 20},
+    "BOW":         {"overall_m": 0.85, "visual_width_m": 0.42, "strike_m": None, "collider_width_m": None, "collider_height_m": None, "samples": 1, "visual_mode": "none", "anchor_y": 16},
+    "TRIDENT":     {"overall_m": 2.00, "visual_width_m": 0.30, "strike_m": 0.95, "collider_width_m": 0.20, "collider_height_m": 0.16, "samples": 4, "visual_mode": "center", "anchor_y": 20},
+}
+
+def weapon_collider(archetype):
+    profile = REAL_WEAPON_DIMENSIONS[archetype]
+    strike_length = profile["strike_m"]
+    if strike_length is None:
+        return None
+    half_length = round(strike_length / 2.0, 4)
+    return (
+        profile["samples"],
+        (profile["collider_width_m"], profile["collider_height_m"], strike_length),
+        (0.0, 0.0, -half_length),
+    )
+
 ARCHETYPES = {
     "SWORD": {
         "type": "divine_sword", "category": "sword", "style": "one_hand",
-        "collider": (3, (0.4, 0.4, 0.7), (0.0, 0.0, -0.35)),
+        "collider": weapon_collider("SWORD"),
         "combos": ["epicfight:biped/combat/sword_auto1", "epicfight:biped/combat/sword_auto2", "epicfight:biped/combat/sword_auto3",
                    "epicfight:biped/combat/sword_dash", "epicfight:biped/combat/sword_airslash"],
     },
     "GREATSWORD": {
         "type": "divine_greatsword", "category": "greatsword", "style": "two_hand",
-        "collider": (3, (0.3, 0.5, 1.0), (0.0, 0.0, -1.2)),
+        "collider": weapon_collider("GREATSWORD"),
         "combos": ["epicfight:biped/combat/greatsword_auto1", "epicfight:biped/combat/greatsword_auto2",
                    "epicfight:biped/combat/greatsword_dash", "epicfight:biped/combat/greatsword_airslash"],
     },
     "LONGSWORD": {
         "type": "divine_longsword", "category": "longsword", "style": "two_hand",
-        "collider": (3, (0.2, 0.4, 0.85), (0.0, 0.0, -0.85)),
+        "collider": weapon_collider("LONGSWORD"),
         "combos": ["epicfight:biped/combat/longsword_auto1", "epicfight:biped/combat/longsword_auto2",
                    "epicfight:biped/combat/longsword_auto3", "epicfight:biped/combat/longsword_dash",
                    "epicfight:biped/combat/longsword_airslash"],
     },
     "UCHIGATANA": {
         "type": "divine_uchigatana", "category": "uchigatana", "style": "two_hand",
-        "collider": (5, (0.4, 0.4, 0.7), (0.0, 0.0, -0.7)),
+        "collider": weapon_collider("UCHIGATANA"),
         "combos": ["epicfight:biped/combat/uchigatana_auto1", "epicfight:biped/combat/uchigatana_auto2",
                    "epicfight:biped/combat/uchigatana_auto3", "epicfight:biped/combat/uchigatana_dash",
                    "epicfight:biped/combat/uchigatana_airslash"],
     },
     "TACHI": {
         "type": "divine_tachi", "category": "tachi", "style": "two_hand",
-        "collider": (3, (0.2, 0.4, 1.05), (0.0, 0.0, -1.05)),
+        "collider": weapon_collider("TACHI"),
         "combos": ["epicfight:biped/combat/tachi_auto1", "epicfight:biped/combat/tachi_auto2",
                    "epicfight:biped/combat/tachi_auto3", "epicfight:biped/combat/tachi_dash",
                    "epicfight:biped/combat/longsword_airslash"],
     },
     "SPEAR": {
         "type": "divine_spear", "category": "spear", "style": "two_hand",
-        "collider": (3, (0.6, 0.6, 1.0), (0.0, 0.0, -1.0)),
+        "collider": weapon_collider("SPEAR"),
         "combos": ["epicfight:biped/combat/spear_twohand_auto1", "epicfight:biped/combat/spear_twohand_auto2",
                    "epicfight:biped/combat/spear_dash", "epicfight:biped/combat/spear_twohand_airslash"],
     },
@@ -125,14 +155,14 @@ ARCHETYPES = {
     },
     "DAGGER": {
         "type": "divine_dagger", "category": "dagger", "style": "one_hand",
-        "collider": (3, (0.4, 0.4, 0.6), (0.0, 0.0, -0.1)),
+        "collider": weapon_collider("DAGGER"),
         "combos": ["epicfight:biped/combat/dagger_auto1", "epicfight:biped/combat/dagger_auto2",
                    "epicfight:biped/combat/dagger_auto3", "epicfight:biped/combat/dagger_dash",
                    "epicfight:biped/combat/dagger_airslash"],
     },
     "SCYTHE": {
         "type": "divine_scythe", "category": "spear", "style": "two_hand",
-        "collider": (3, (0.65, 0.65, 1.15), (0.0, 0.0, -1.05)),
+        "collider": weapon_collider("SCYTHE"),
         # Use the neutral Epic Fight spear family until the Extra scythe animation
         # can be used without its built-in innate skill.
         "combos": ["epicfight:biped/combat/spear_twohand_auto1",
@@ -142,7 +172,7 @@ ARCHETYPES = {
     },
     "AXE": {
         "type": "divine_axe", "category": "axe", "style": "one_hand",
-        "collider": (3, (0.4, 0.4, 0.55), (0.0, 0.0, -0.25)),
+        "collider": weapon_collider("AXE"),
         "combos": ["epicfight:biped/combat/axe_auto1", "epicfight:biped/combat/axe_auto2",
                    "epicfight:biped/combat/axe_dash", "epicfight:biped/combat/axe_airslash"],
     },
@@ -790,7 +820,8 @@ def rgba_icon(weapon_id, archetype, index):
                          "SCYTHE", "SPEAR", "STAFF", "TRIDENT", "AXE", "BOW"}:
         gem(16, 17, accent)
 
-    return finish_icon(canvas, weapon_id, archetype, index, base, accent)
+    finished = finish_icon(canvas, weapon_id, archetype, index, base, accent)
+    return fit_weapon_art_to_real_dimensions(finished, archetype)
 
 def finish_icon(source, weapon_id, archetype, index, base, accent):
     """Upscale the silhouette and add crisp 64px material, engraving and rune detail."""
@@ -1098,6 +1129,98 @@ def finish_icon(source, weapon_id, archetype, index, base, accent):
 
     return canvas
 
+def weapon_display_scale(archetype):
+    display = EPICFIGHT_ITEM_DISPLAY.get(
+        archetype,
+        EPICFIGHT_ITEM_DISPLAY["SPEAR"] if archetype in {"STAFF", "SCYTHE", "TRIDENT"}
+        else VANILLA_HANDHELD_DISPLAY
+    )
+    return float(display["thirdperson_righthand"]["scale"][0])
+
+def fit_weapon_art_to_real_dimensions(source, archetype):
+    """Fit the visible 2D silhouette to its real-world size while retaining the hand/grip anchor."""
+    profile = REAL_WEAPON_DIMENSIONS[archetype]
+    if profile["visual_mode"] == "none":
+        return source
+
+    height = len(source)
+    width = len(source[0])
+    opaque = [
+        (x, y)
+        for y, row in enumerate(source)
+        for x, pixel in enumerate(row)
+        if pixel[3] > 0
+    ]
+    if not opaque:
+        raise SystemExit(f"{archetype} generated an empty weapon sprite")
+
+    min_x = min(x for x, _ in opaque)
+    max_x = max(x for x, _ in opaque)
+    min_y = min(y for _, y in opaque)
+    max_y = max(y for _, y in opaque)
+    scale = weapon_display_scale(archetype)
+
+    target_width_px = profile["visual_width_m"] * width / scale
+    current_width_px = max_x - min_x + 1
+    # Keep a readable minimum for the 64px pixel-art texture; the in-game
+    # silhouette is still materially slimmer than the earlier full-width sprite.
+    width_factor = max(0.28, min(1.0, target_width_px / current_width_px))
+    center_x = (min_x + max_x) / 2.0
+
+    mode = profile["visual_mode"]
+    if mode == "blade":
+        anchor_y = profile["anchor_y"] * 2
+        fixed_lower_span = max_y - anchor_y + 1
+        desired_span_px = profile["overall_m"] * height / scale
+        upper_span = anchor_y - min_y + 1
+        desired_upper_span = max(2.0, desired_span_px - fixed_lower_span)
+        upper_factor = min(1.0, desired_upper_span / upper_span)
+
+        def map_y(y):
+            if y < anchor_y:
+                return anchor_y - round((anchor_y - y) * upper_factor)
+            return y
+    else:
+        anchor_y = profile["anchor_y"] * 2
+        current_span_px = max_y - min_y + 1
+        desired_span_px = profile["overall_m"] * height / scale
+        length_factor = min(1.0, desired_span_px / current_span_px)
+
+        def map_y(y):
+            return round(anchor_y + (y - anchor_y) * length_factor)
+
+    fitted = [[(0, 0, 0, 0) for _ in range(width)] for _ in range(height)]
+    for y, row in enumerate(source):
+        mapped_y = map_y(y)
+        if not 0 <= mapped_y < height:
+            continue
+        for x, pixel in enumerate(row):
+            if pixel[3] == 0:
+                continue
+            mapped_x = round(center_x + (x - center_x) * width_factor)
+            if 0 <= mapped_x < width:
+                fitted[mapped_y][mapped_x] = pixel
+
+    fitted_pixels = [
+        (x, y)
+        for y, row in enumerate(fitted)
+        for x, pixel in enumerate(row)
+        if pixel[3] > 0
+    ]
+    if not fitted_pixels:
+        raise SystemExit(f"{archetype} dimension fitting removed the entire weapon sprite")
+    fitted_span = max(y for _, y in fitted_pixels) - min(y for _, y in fitted_pixels) + 1
+    fitted_width = max(x for x, _ in fitted_pixels) - min(x for x, _ in fitted_pixels) + 1
+    target_height = round(profile["overall_m"] * height / scale)
+    target_width = round(profile["visual_width_m"] * width / scale)
+    if abs(fitted_span - target_height) > max(3, round(target_height * 0.18)):
+        raise SystemExit(
+            f"{archetype} visual length is outside tolerance: {fitted_span}px vs {target_height}px target"
+        )
+    if fitted_width < 2:
+        raise SystemExit(f"{archetype} visual width collapsed below 2 pixels")
+    return fitted
+
 # The revised Epic Fight display transforms are calibrated per archetype around
 # the newly moved grip anchors; do not blanket-scale translations across item types.
 
@@ -1165,17 +1288,17 @@ REACH_PROFILES = {
 # endpoint lengths follow the stock 1.20.1 sword, dagger, longsword and spear
 # trail conventions so effects line up with the 2D sprite's cutting edge.
 WEAPON_TRAIL_PROFILES = {
-    "SWORD":       ([0.0, 0.10, -0.10], [0.0, -0.05, -0.95], 4, 5),
-    "GREATSWORD":  ([0.0, 0.00, -0.20], [0.0, -0.24, -2.20], 6, 4),
-    "LONGSWORD":   ([0.0, 0.00, -0.20], [0.0,  0.20, -1.80], 5, 5),
-    "UCHIGATANA":  ([0.0, 0.10, -0.15], [0.0,  0.20, -1.55], 5, 5),
-    "TACHI":       ([0.0, 0.10, -0.20], [0.0,  0.18, -1.85], 5, 5),
-    "SPEAR":       ([0.0, 0.20, -0.90], [0.0,  0.25, -2.00], 6, 4),
-    "STAFF":       ([0.0, 0.10, -0.25], [0.0,  0.15, -1.45], 5, 4),
-    "DAGGER":      ([0.0, 0.00, -0.10], [0.0,  0.05, -0.72], 3, 5),
-    "SCYTHE":      ([0.0, 0.25, -0.20], [0.0,  0.55, -1.95], 6, 5),
-    "AXE":         ([0.0, 0.05, -0.15], [0.0, -0.18, -1.10], 5, 4),
-    "TRIDENT":     ([0.0, 0.20, -0.80], [0.0,  0.25, -1.95], 6, 4),
+    "SWORD":       ([0.0, 0.10, -0.06], [0.0, -0.05, -0.72], 4, 5),
+    "GREATSWORD":  ([0.0, 0.00, -0.10], [0.0, -0.18, -1.10], 6, 4),
+    "LONGSWORD":   ([0.0, 0.00, -0.08], [0.0,  0.16, -0.88], 5, 5),
+    "UCHIGATANA":  ([0.0, 0.10, -0.08], [0.0,  0.16, -0.80], 5, 5),
+    "TACHI":       ([0.0, 0.10, -0.10], [0.0,  0.15, -0.95], 5, 5),
+    "SPEAR":       ([0.0, 0.20, -0.10], [0.0,  0.20, -1.05], 6, 4),
+    "STAFF":       ([0.0, 0.10, -0.08], [0.0,  0.15, -0.85], 5, 4),
+    "DAGGER":      ([0.0, 0.00, -0.03], [0.0,  0.05, -0.30], 3, 5),
+    "SCYTHE":      ([0.0, 0.25, -0.10], [0.0,  0.45, -1.05], 6, 5),
+    "AXE":         ([0.0, 0.05, -0.05], [0.0, -0.16, -0.58], 5, 4),
+    "TRIDENT":     ([0.0, 0.20, -0.08], [0.0,  0.20, -0.95], 6, 4),
 }
 
 def deity_trail_color(weapon_id):
@@ -1225,7 +1348,7 @@ def weapon_capability(definition, archetype):
         "TACHI": 3, "SPEAR": 3, "STAFF": 2, "DAGGER": 2, "SCYTHE": 3, "AXE": 3,
         "BOW": 1, "TRIDENT": 3
     }[archetype]
-    return {
+    capability = {
         "type": ef_type,
         "attributes": {
             "common": {
@@ -1236,6 +1359,15 @@ def weapon_capability(definition, archetype):
             }
         }
     }
+    collider = weapon_collider(archetype)
+    if collider is not None:
+        number, size, center = collider
+        capability["collider"] = {
+            "number": number,
+            "size": list(size),
+            "center": list(center),
+        }
+    return capability
 
 def generate_weapon_sheath(assets):
     # The inventory item keeps a clean universal icon, while the player-back
@@ -1409,6 +1541,20 @@ def main():
         for attribute in ("armor_negation", "impact", "max_strikes", "reach"):
             if attribute not in common:
                 raise SystemExit(f"{weapon_id} is missing Epic Fight attribute {attribute}")
+
+        expected_collider = weapon_collider(archetype)
+        actual_collider = capability_data.get("collider")
+        if expected_collider is None:
+            if actual_collider is not None:
+                raise SystemExit(f"{weapon_id} must not define a melee collider")
+        else:
+            number, size, center = expected_collider
+            expected_json = {"number": number, "size": list(size), "center": list(center)}
+            if actual_collider != expected_json:
+                raise SystemExit(f"{weapon_id} collider does not match its physical dimension profile")
+            trail = skin_data.get("trail")
+            if trail and abs(abs(trail["end_pos"][2]) - REAL_WEAPON_DIMENSIONS[archetype]["strike_m"]) > 0.02:
+                raise SystemExit(f"{weapon_id} swing trail does not match its physical strike length")
 
     compat_doc = {
         "format": 1,
