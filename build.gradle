@@ -121,6 +121,36 @@ def worldsBeyondItemIds = [
     'deep_heart', 'ash_shard', 'rift_shard', 'archon_crown', 'architect_heart'
 ]
 
+def worldsBeyondRelicsByPantheon = {
+    greek: ['zeus', 'athena', 'ares', 'poseidon', 'apollo', 'hephaestus', 'hermes', 'hades', 'hecate'],
+    norse: ['odin', 'thor', 'freya', 'tyr', 'heimdall', 'loki', 'baldr', 'hel'],
+    egyptian: ['ra', 'anubis', 'isis', 'set', 'horus', 'thoth', 'hathor', 'sobek'],
+    japanese: ['amaterasu', 'susanoo', 'tsukuyomi', 'izanagi', 'izanami', 'inari', 'raijin', 'fuujin'],
+    slavic: ['perun', 'veles', 'mokosh', 'svarog', 'dazhbog', 'stribog', 'mara', 'yarilo'],
+    celtic: ['dagda', 'morrigan', 'lugh', 'cernunnos'],
+    chinese: ['jade_emperor', 'nezha', 'dragon_king', 'sun_wukong'],
+    hindu: ['shiva', 'vishnu', 'durga', 'ganesha'],
+    aztec: ['quetzalcoatl', 'huitzilopochtli', 'tezcatlipoca', 'tlaloc'],
+    mesopotamian: ['marduk', 'ishtar', 'enki', 'shamash'],
+    polynesian: ['maui', 'pele', 'tangaroa', 'tane']
+}
+def worldsBeyondRelicIds = worldsBeyondRelicsByPantheon.values().flatten().collect { it + '_relic' }
+worldsBeyondItemIds.addAll(worldsBeyondRelicIds)
+
+def worldsBeyondPantheonPalettes = [
+    greek: [0x4561A8, 0xC4DBFF, 0x19264F, 0xF5D278],
+    norse: [0x4B7790, 0xD5F3F4, 0x172D3B, 0xC58B55],
+    egyptian: [0xA97C27, 0xFFE9A0, 0x503414, 0x54C7B4],
+    japanese: [0xA63A4B, 0xFFD5C8, 0x401B37, 0xF2C45B],
+    slavic: [0x386C4B, 0xC0E8A6, 0x193C2B, 0xD9B16D],
+    celtic: [0x3C785B, 0xC7E8A6, 0x1A3A32, 0xD2B66B],
+    chinese: [0xA64235, 0xFFD98A, 0x4C1E24, 0x60C7B4],
+    hindu: [0x8148A6, 0xF3C1FF, 0x30184F, 0xE7B85A],
+    aztec: [0x32877C, 0xC2F3D4, 0x123C3E, 0xF0C052],
+    mesopotamian: [0x92633D, 0xF0D39C, 0x3F281F, 0x7FC7C0],
+    polynesian: [0x287D9B, 0xBCEEFF, 0x12394D, 0xF0B75C]
+]
+
 def worldsBeyondTexturePalettes = [
     bronze_coin: [0xA85D24, 0xF2B45D, 0x60351F, 0xFFE0A0],
     silver_coin: [0x9BAAB5, 0xF0F6FA, 0x4A5967, 0xFFFFFF],
@@ -159,6 +189,17 @@ tasks.register('generateItemTextures') {
         root.mkdirs()
         worldsBeyondItemIds.each { itemId ->
             def palette = worldsBeyondTexturePalettes[itemId]
+            if (palette == null && itemId.endsWith('_relic')) {
+                def pantheon = worldsBeyondRelicsByPantheon.find { key, ids -> ids.contains(itemId.substring(0, itemId.length() - 6)) }?.key
+                def basePalette = worldsBeyondPantheonPalettes[pantheon]
+                int variation = Math.floorMod(itemId.hashCode(), 28)
+                def baseColor = new java.awt.Color(basePalette[0])
+                def variedColor = new java.awt.Color(
+                    Math.min(255, baseColor.red + variation),
+                    Math.max(0, baseColor.green - variation / 3),
+                    Math.min(255, baseColor.blue + variation / 2))
+                palette = [variedColor.getRGB() & 0xFFFFFF, basePalette[1], basePalette[2], basePalette[3]]
+            }
             def image = new java.awt.image.BufferedImage(32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB)
             def g = image.createGraphics()
             g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF)
@@ -179,6 +220,33 @@ tasks.register('generateItemTextures') {
                 g.setColor(light); g.fillRect(10, 6, 13, 19)
                 g.setColor(dark); g.fillRect(8, 4, 3, 24)
                 g.setColor(accent); g.fillRect(13, 10, 9, 2); g.fillRect(13, 15, 8, 1); g.fillRect(13, 19, 7, 1)
+            } else if (itemId.endsWith('_relic')) {
+                g.fillOval(3, 3, 26, 26)
+                g.setColor(base); g.fillOval(5, 5, 22, 22)
+                g.setColor(light)
+                int motif = Math.floorMod(itemId.hashCode(), 6)
+                if (motif == 0) {
+                    g.fillPolygon(new java.awt.Polygon([16, 20, 28, 20, 16, 12, 4, 12] as int[],
+                        [3, 12, 16, 20, 29, 20, 16, 12] as int[], 8))
+                } else if (motif == 1) {
+                    g.drawOval(8, 10, 16, 12); g.fillOval(13, 12, 6, 8)
+                    g.setColor(accent); g.fillOval(14, 14, 4, 4)
+                } else if (motif == 2) {
+                    g.fillPolygon(new java.awt.Polygon([16, 23, 21, 27, 16, 9, 11, 5] as int[],
+                        [4, 12, 17, 22, 28, 22, 17, 12] as int[], 8))
+                } else if (motif == 3) {
+                    g.drawOval(7, 7, 18, 18); g.drawOval(11, 11, 10, 10)
+                    g.drawLine(16, 5, 16, 27); g.drawLine(5, 16, 27, 16)
+                } else if (motif == 4) {
+                    g.fillRect(14, 6, 4, 20); g.fillRect(7, 14, 18, 4)
+                    g.fillRect(10, 9, 4, 4); g.fillRect(18, 19, 4, 4)
+                } else {
+                    g.drawArc(6, 8, 20, 17, 195, 150)
+                    g.drawArc(6, 13, 20, 17, 195, 150)
+                    g.drawLine(8, 16, 24, 16)
+                }
+                g.setColor(accent); g.fillOval(13, 13, 6, 6)
+                g.setColor(dark); g.fillRect(14, 14, 4, 4)
             } else {
                 def diamond = new java.awt.Polygon([16, 27, 16, 5] as int[], [3, 16, 29, 16] as int[], 4)
                 g.fillPolygon(diamond)

@@ -109,7 +109,15 @@ public final class DivineSkillIntegrations {
      * duration, power, area and cooldown without changing talent-book ranks.
      */
     public static boolean invokePatronAbility(ServerPlayer player) {
-        return invokePatronAbility(player, DivineArtifactSystem.getGrantedTier(player));
+        if (!DivineProgress.hasPatron(player)) return false;
+        net.minecraft.world.item.Item relic =
+            WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+        if (relic == null) return false;
+        net.minecraft.world.item.ItemStack held = player.getMainHandItem().is(relic)
+            ? player.getMainHandItem()
+            : (player.getOffhandItem().is(relic) ? player.getOffhandItem() : net.minecraft.world.item.ItemStack.EMPTY);
+        return !held.isEmpty() && invokePatronAbility(player,
+            DivineArtifactSystem.synchronizeHeldStack(player, held));
     }
 
     public static boolean invokePatronAbility(ServerPlayer player, int artifactTier) {
