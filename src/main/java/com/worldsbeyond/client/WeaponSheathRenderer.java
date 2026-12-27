@@ -60,13 +60,13 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         ICurioRenderer.rotateIfSneaking(poseStack, wearer);
 
         if (!animating.isEmpty() && ticks > 0) {
-            drawSheath(poseStack, buffers, light, false);
+            drawSheath(poseStack, buffers, light);
             renderTransitionWeapon(animating, tag.getString(WeaponSheathItem.ANIMATION_TYPE_TAG),
                 ticks, wearer, poseStack, buffers, light);
         } else if (!stored.isEmpty()) {
             renderStoredWeapon(stored, wearer, poseStack, buffers, light);
         } else {
-            drawSheath(poseStack, buffers, light, true);
+            drawSheath(poseStack, buffers, light);
         }
         poseStack.popPose();
     }
@@ -139,13 +139,13 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
     }
 
     private static void drawSheath(
-        PoseStack poseStack, MultiBufferSource buffers, int light, boolean empty
+        PoseStack poseStack, MultiBufferSource buffers, int light
     ) {
         poseStack.pushPose();
         poseStack.translate(0.0F, -0.5F, 2.35F);
         poseStack.mulPose(Axis.ZP.rotationDegrees(-24.0F));
         drawSheathTexture(poseStack, buffers, light,
-            -2.0F, empty ? -7.0F : -7.0F, 2.0F, 7.0F);
+            -2.0F, -7.0F, 2.0F, 7.0F);
         poseStack.popPose();
     }
 
