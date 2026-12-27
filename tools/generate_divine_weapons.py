@@ -376,8 +376,8 @@ def write_png(path: Path, rgba_rows):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(png)
 
-def weapon_sheath_icon():
-    """Create the reusable leather-and-steel 2D scabbard sprite."""
+def weapon_sheath_icon(style="sword"):
+    """Build a 64px archetype-specific back rig / scabbard sprite."""
     canvas = [[(0, 0, 0, 0) for _ in range(32)] for _ in range(32)]
     outline = (15, 13, 17)
     leather = (77, 42, 27)
@@ -392,41 +392,131 @@ def weapon_sheath_icon():
         if 0 <= x < 32 and 0 <= y < 32:
             canvas[y][x] = (*color, 255)
 
-    # Narrow tapering scabbard body, with a dark edge and leather grain.
-    for y in range(5, 29):
-        half = 4 if y < 24 else max(1, 4 - (y - 24))
-        for x in range(16 - half, 17 + half):
-            put(x, y, outline)
-        for x in range(16 - half + 1, 16 + half):
-            put(x, y, leather_dark if x == 16 - half + 1 else leather)
-        put(16 - half + 2, y, leather_light)
-    # Mouth, throat and reinforced bands.
-    for y in (4, 5, 6):
-        for x in range(10, 23):
-            put(x, y, outline)
-        for x in range(11, 22):
-            put(x, y, gold if y < 6 else steel)
-    for y in (10, 11, 25, 26):
-        for x in range(12, 21):
-            put(x, y, outline)
-        for x in range(13, 20):
-            put(x, y, gold if y in (10, 25) else gold_light)
-    # Small throat jewel and end cap.
-    for x, y in ((15, 8), (16, 7), (17, 8), (16, 9)):
-        put(x, y, gold_light)
-    for x in range(14, 19):
-        put(x, 28, outline)
-    for x in range(15, 18):
-        put(x, 27, steel)
-    put(16, 27, steel_light)
+    def line(x0, y0, x1, y1, color, width=1):
+        dx, dy = abs(x1 - x0), -abs(y1 - y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        err = dx + dy
+        while True:
+            for yy in range(y0 - width + 1, y0 + width):
+                for xx in range(x0 - width + 1, x0 + width):
+                    put(xx, yy, color)
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * err
+            if e2 >= dy:
+                err += dy
+                x0 += sx
+            if e2 <= dx:
+                err += dx
+                y0 += sy
 
-    # Convert the sheath to a crisp 64px texture and add stitching, leather grain,
-    # polished throat fittings and a small compass-like maker's ornament.
+    def rect(x0, y0, x1, y1, color):
+        for yy in range(y0, y1 + 1):
+            for xx in range(x0, x1 + 1):
+                put(xx, yy, color)
+
+    def body(y0, y1, half, curve=0, taper=0):
+        for y in range(y0, y1 + 1):
+            local_half = max(1, half - max(0, y - (y1 - taper)) if taper else half)
+            shift = round(curve * (y - y0) / max(1, y1 - y0))
+            cx = 16 + shift
+            for x in range(cx - local_half - 1, cx + local_half + 2):
+                put(x, y, outline)
+            for x in range(cx - local_half, cx + local_half + 1):
+                put(x, y, leather_dark if x <= cx - local_half + 1 else leather)
+            put(cx - 1, y, leather_light)
+
+    def band(y, width=5, colour=gold):
+        rect(16 - width, y - 1, 16 + width, y + 1, outline)
+        rect(16 - width + 1, y, 16 + width - 1, y, colour)
+        put(16 - width + 1, y - 1, gold_light)
+        put(16 + width - 1, y + 1, steel)
+
+    if style == "katana":
+        # Curved lacquered saya with a wide mouth, cord and guard stop.
+        body(5, 29, 3, curve=2, taper=5)
+        for y in (6, 8, 24, 27):
+            x = 16 + round(2 * (y - 5) / 24)
+            line(x - 4, y, x + 4, y, outline, 1)
+            line(x - 3, y, x + 3, y, gold if y in (6, 27) else leather_light)
+        line(10, 5, 22, 5, outline, 2)
+        line(11, 5, 21, 5, gold_light, 1)
+        line(20, 7, 24, 12, gold, 1)
+        line(24, 12, 21, 16, gold, 1)
+    elif style == "greatsword":
+        # Broad reinforced scabbard with paired straps and heavy throat plates.
+        body(3, 30, 5, taper=4)
+        band(8, 7, steel)
+        band(21, 7, gold)
+        rect(10, 4, 12, 7, outline)
+        rect(11, 5, 11, 6, gold)
+        line(11, 12, 20, 12, leather_light, 1)
+        line(11, 17, 20, 17, leather_dark, 1)
+    elif style == "dagger":
+        # Short compact sheath with a broad throat and a belt clip.
+        body(11, 28, 2, taper=4)
+        band(13, 5, steel)
+        band(24, 4, gold)
+        rect(9, 6, 13, 10, outline)
+        rect(10, 7, 12, 9, steel)
+        line(12, 8, 20, 4, gold_light, 1)
+    elif style == "polearm":
+        # Long shaft sling, two locking loops and a padded shoulder strap.
+        body(2, 30, 2)
+        band(5, 5, steel)
+        band(14, 4, gold)
+        band(26, 5, steel)
+        line(9, 7, 22, 12, outline, 2)
+        line(10, 7, 22, 11, leather_light, 1)
+        line(10, 22, 22, 27, outline, 2)
+        line(10, 22, 21, 26, gold, 1)
+    elif style == "trident":
+        # Forked head cover and long leather retention bands.
+        body(7, 30, 2, taper=3)
+        band(13, 4, gold)
+        band(24, 4, steel)
+        line(12, 8, 9, 3, outline, 2)
+        line(16, 8, 16, 1, outline, 2)
+        line(20, 8, 23, 3, outline, 2)
+        line(12, 7, 10, 3, gold_light, 1)
+        line(20, 7, 22, 3, steel_light, 1)
+    elif style == "axe":
+        # Head hood with a separate grip loop; the cutting edge remains visible.
+        line(8, 5, 23, 5, outline, 2)
+        line(8, 5, 12, 16, outline, 2)
+        line(12, 16, 23, 19, outline, 2)
+        line(23, 19, 27, 8, outline, 2)
+        line(10, 6, 13, 14, leather, 2)
+        line(13, 15, 22, 17, leather_light, 2)
+        line(24, 8, 22, 17, steel, 1)
+        line(15, 17, 16, 30, outline, 2)
+        line(15, 18, 16, 29, leather, 1)
+        band(21, 4, gold)
+        band(27, 3, steel)
+    elif style == "bow":
+        # Wide bow sling: curved limb guards, bridge strap and string channel.
+        line(11, 3, 16, 2, outline, 2)
+        line(16, 2, 22, 5, outline, 2)
+        line(22, 5, 25, 13, outline, 2)
+        line(25, 13, 22, 21, outline, 2)
+        line(22, 21, 16, 29, outline, 2)
+        line(11, 3, 8, 11, outline, 2)
+        line(8, 11, 9, 20, outline, 2)
+        line(9, 20, 16, 29, outline, 2)
+        line(16, 3, 16, 28, steel_light, 1)
+        line(8, 11, 24, 21, leather, 2)
+        line(9, 11, 23, 20, gold, 1)
+        band(15, 7, steel)
+    else:
+        body(5, 29, 3, taper=5)
+        band(6, 5, gold)
+        band(11, 4, steel)
+        band(25, 4, gold)
+
+    # Common crafted finish: saddle stitches, rivets and a compact compass crest.
     scale = 2
-    detailed = [
-        [canvas[y // scale][x // scale] for x in range(64)]
-        for y in range(64)
-    ]
+    detailed = [[canvas[y // scale][x // scale] for x in range(64)] for y in range(64)]
 
     def detail_put(x, y, color):
         if 0 <= x < 64 and 0 <= y < 64 and detailed[y][x][3] > 0:
@@ -434,28 +524,31 @@ def weapon_sheath_icon():
 
     stitch = (210, 165, 88)
     stitch_shadow = (74, 42, 28)
-    leather_grain = (154, 96, 55)
-    leather_glint = (188, 132, 82)
-    # Fine saddle stitching follows the two scabbard edges.
-    for y in range(18, 54, 4):
-        for x in (25, 38):
+    grain = (154, 96, 55)
+    glint = (188, 132, 82)
+    for y in range(14, 58, 5):
+        for x in (23, 40):
             detail_put(x, y, stitch)
             detail_put(x + 1, y + 1, stitch_shadow)
-    # Subtle grain and pressed leather panels along the body.
-    for y in range(24, 50, 5):
-        detail_put(29, y, leather_grain)
-        detail_put(34, y + 2, leather_glint)
-    # Bright steel mouth and throat hardware, plus small rivets.
-    for x in range(23, 42):
-        detail_put(x, 12, gold_light)
-        detail_put(x, 13, steel_light)
-    for x in (26, 38):
-        detail_put(x, 22, gold_light)
-        detail_put(x, 23, steel)
-    # Tiny four-point compass mark pressed into the leather.
-    for x, y in ((32, 30), (31, 31), (33, 31), (32, 32),
-                 (32, 33), (31, 34), (33, 34), (32, 35)):
+    for y in range(21, 54, 7):
+        detail_put(29, y, grain)
+        detail_put(35, y + 2, glint)
+    for x, y in ((32, 29), (31, 30), (33, 30), (32, 31),
+                 (32, 32), (31, 33), (33, 33), (32, 34)):
         detail_put(x, y, gold_light)
+    for x, y in ((25, 17), (38, 17), (25, 45), (38, 45)):
+        detail_put(x, y, steel_light)
+    # Style-specific fine trim avoids making every scabbard look like a recolour.
+    if style in {"katana", "greatsword"}:
+        for y in range(22, 48, 4):
+            detail_put(31 + (2 if style == "katana" else 0), y, gold_light)
+    elif style in {"polearm", "trident"}:
+        for y in (12, 28, 44, 56):
+            for x in range(27, 38, 3):
+                detail_put(x, y, gold_light)
+    elif style == "bow":
+        for x, y in ((21, 13), (25, 18), (29, 23), (33, 28), (37, 33), (41, 38)):
+            detail_put(x, y, gold_light)
     return detailed
 
 def mix(color, other, factor):
@@ -1101,9 +1194,15 @@ def weapon_capability(definition, archetype):
     }
 
 def generate_weapon_sheath(assets):
-    sheath_texture = weapon_sheath_icon()
-    write_png(assets / "textures/item/weapon_sheath.png", sheath_texture)
-    write_png(assets / "textures/entity/weapon_sheath.png", sheath_texture)
+    # The inventory item keeps a clean universal icon, while the player-back
+    # renderer selects a silhouette matched to the carried weapon archetype.
+    styles = ("sword", "greatsword", "katana", "dagger", "polearm", "trident", "axe", "bow")
+    for style in styles:
+        sheath_texture = weapon_sheath_icon(style)
+        write_png(assets / f"textures/entity/weapon_sheath_{style}.png", sheath_texture)
+    default_texture = weapon_sheath_icon("sword")
+    write_png(assets / "textures/item/weapon_sheath.png", default_texture)
+    write_png(assets / "textures/entity/weapon_sheath.png", default_texture)
     model_file = assets / "models/item/weapon_sheath.json"
     model_file.parent.mkdir(parents=True, exist_ok=True)
     model_file.write_text(json.dumps({
