@@ -133,3 +133,12 @@ The project build can validate Java compilation, item registration source, gener
 - Rebuild Epic Fight third-person and first-person display transforms per archetype around the revised grip anchors. Left/right hand pairs use matched scale and translation values with mirrored rotations instead of inheriting oversized offsets from unrelated weapon classes.
 - Add braided leather grip texture, brass pommel rivets, engraved guard details, segmented polearm collars and bow-limb inlays. All added marks are clipped to the sprite alpha silhouette.
 - These are generated 2D item-sprite and display-transform revisions. Their final palm alignment and motion still need a real Minecraft + Epic Fight in-game check; the CI build does not prove runtime pose alignment.
+
+
+## Hand placement correction
+
+- Revert the earlier invented per-class offsets that had drifted away from the Epic Fight 1.20.1 reference item models. Sword and axe sprites use the vanilla handheld profile; dagger, greatsword, longsword, spear, uchigatana and tachi use the corresponding upstream Epic Fight 1.20.1 model display transforms.
+- Staff, scythe and trident reuse the spear display baseline while retaining their own sprite profiles and item renderer choices. Bows keep the vanilla bow parent and handheld display baseline.
+- Add generator checks that prevent ordinary swords, axes and bows from accidentally inheriting the dagger pose, and ensure the Epic Fight-specific archetypes keep their canonical profiles.
+- Epic Fight's hand renderer attaches to the Tool_R / Tool_L armature joints and applies item-skin correction transforms before rendering the selected third-person item model. This is why the item-model display profile must match the sprite's physical grip point.
+- In-game palm contact still needs direct visual confirmation in Minecraft with the target Epic Fight build; successful CI verifies generated resources and compilation, not the live hand pose.
