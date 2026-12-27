@@ -12,15 +12,25 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraftforge.fml.loading.FMLPaths;
 import org.lwjgl.glfw.GLFW;
 
 
 import java.util.List;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Properties;
+import java.util.Set;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.io.IOException;
 
 /** Responsive patron selection screen with a rotating signature artifact. The server validates and stores the final choice. */
 public final class DivineSelectionScreen extends Screen {
     private static final int PAGE_SIZE = 6;
+    private static final Path FAVORITES_FILE = FMLPaths.CONFIGDIR.get()
+        .resolve("worldsbeyond-divine-favorites.properties");
+    private static final Set<String> FAVORITE_DEITIES = loadFavoriteDeities();
     private DivineCatalog.Pantheon selectedPantheon = DivineCatalog.Pantheon.GREEK;
     private DivineCatalog.Deity selectedDeity = DivineCatalog.byPantheon(DivineCatalog.Pantheon.GREEK).get(0);
     private PantheonTheme theme = PantheonTheme.of(DivineCatalog.Pantheon.GREEK);
@@ -33,7 +43,10 @@ public final class DivineSelectionScreen extends Screen {
     private Button deityPreviousButton;
     private Button deityNextButton;
     private Button focusFilterButton;
+    private Button favoritesFilterButton;
+    private Button favoriteToggleButton;
     private DivineCatalog.Focus selectedFocusFilter;
+    private boolean showFavoritesOnly;
     private int visibleDeityPageSize = PAGE_SIZE;
 
     public DivineSelectionScreen() {
@@ -53,6 +66,8 @@ public final class DivineSelectionScreen extends Screen {
         deityPreviousButton = null;
         deityNextButton = null;
         focusFilterButton = null;
+        favoritesFilterButton = null;
+        favoriteToggleButton = null;
         compact = width < 720 || height < 360;
         int panelW = Math.min(710, width - 16);
         int panelH = Math.min(290, height - 16);
@@ -64,7 +79,7 @@ public final class DivineSelectionScreen extends Screen {
 
     private void buildWide(int left, int top, int panelW, int panelH) {
         visibleDeityPageSize = PAGE_SIZE;
-        int listY = top + 98;
+        int listY = top + 120;
         DivineCatalog.Pantheon[] pantheons = DivineCatalog.Pantheon.values();
         addPagedButtons(pantheons.length, PAGE_SIZE, pantheonPage,
             left + 10, listY, 142, 20, 22,
@@ -74,7 +89,9 @@ public final class DivineSelectionScreen extends Screen {
 
         addSearchBox(left + 166, top + 54, 174, 18, PAGE_SIZE);
         addFocusFilterButton(left + 166, top + 76, 174, 18, PAGE_SIZE);
+        addFavoritesFilterButton(left + 166, top + 98, 174, 18, PAGE_SIZE);
         addDeityButtons(visibleDeityPageSize, left + 166, listY, 174, 20, 22);
+        addFavoriteToggleButton(left + panelW - 34, top + 84, 24, 18);
         addDeityPageControls(left + 166, listY + 6 * 22 + 2, 174);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
@@ -85,7 +102,6 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     private void buildCompact(int left, int top, int panelW, int panelH) {
-        visibleDeityPageSize = panelH < 260 ? 2 : 4;
         int colW = Math.max(40, (panelW - 76 - 4) / 2);
         int y = top + 43;
         int pCount = DivineCatalog.Pantheon.values().length;
@@ -109,19 +125,26 @@ public final class DivineSelectionScreen extends Screen {
                 b -> selectPantheon(p)).bounds(x, by, colW, 16).build());
         }
 
-        int deityY = y + 71;
-        int deityListY = deityY + 40;
+        int deityY = top + 120;
+        int deityListY = top + 181;
+        int confirmY = top + panelH - 27;
+        int pageControlY = confirmY - 21;
+        visibleDeityPageSize = Math.max(1,
+            Math.min(3, (pageControlY - deityListY + 1) / 17));
         addSearchBox(left + 38, deityY, Math.max(40, panelW - 76), 18, visibleDeityPageSize);
         addFocusFilterButton(left + 38, deityY + 20, Math.max(40, panelW - 76), 18,
             visibleDeityPageSize);
+        addFavoritesFilterButton(left + 38, deityY + 40, Math.max(40, panelW - 76), 18,
+            visibleDeityPageSize);
         addDeityButtons(visibleDeityPageSize, left + 38, deityListY,
             Math.max(40, panelW - 76), 16, 17);
-        addDeityPageControls(left + 10, top + panelH - 24, panelW - 20);
+        addDeityPageControls(left + 10, pageControlY, panelW - 20);
+        addFavoriteToggleButton(left + panelW - 38, top + 101, 28, 18);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
             onClose();
-        }).bounds(left + Math.max(10, panelW - 190) / 2, top + panelH - 27,
+        }).bounds(left + Math.max(10, panelW - 190) / 2, confirmY,
             Math.min(190, panelW - 20), 20).build());
         updateDeityButtons(visibleDeityPageSize);
     }
@@ -161,6 +184,74 @@ public final class DivineSelectionScreen extends Screen {
         return selectedFocusFilter == null ? "Все специализации" : focusName(selectedFocusFilter);
     }
 
+    private void addFavoritesFilterButton(int x, int y, int width, int height, int pageSize) {
+        favoritesFilterButton = Button.builder(
+            Component.literal(favoritesFilterLabel()), button -> {
+                showFavoritesOnly = !showFavoritesOnly;
+                deityPage = 0;
+                updateDeityButtons(pageSize);
+                favoritesFilterButton.setMessage(Component.literal(favoritesFilterLabel()));
+            }).bounds(x, y, width, height).build();
+        addRenderableWidget(favoritesFilterButton);
+    }
+
+    private String favoritesFilterLabel() {
+        return showFavoritesOnly ? "★ Только избранные" : "☆ Все боги";
+    }
+
+    private void addFavoriteToggleButton(int x, int y, int width, int height) {
+        favoriteToggleButton = Button.builder(
+            Component.literal(isFavorite(selectedDeity) ? "★" : "☆"),
+            button -> toggleFavorite(selectedDeity))
+            .bounds(x, y, width, height).build();
+        addRenderableWidget(favoriteToggleButton);
+    }
+
+    private boolean isFavorite(DivineCatalog.Deity deity) {
+        return FAVORITE_DEITIES.contains(deity.id());
+    }
+
+    private void toggleFavorite(DivineCatalog.Deity deity) {
+        if (!FAVORITE_DEITIES.add(deity.id())) FAVORITE_DEITIES.remove(deity.id());
+        saveFavoriteDeities();
+        if (favoriteToggleButton != null) {
+            favoriteToggleButton.setMessage(Component.literal(isFavorite(deity) ? "★" : "☆"));
+        }
+        updateDeityButtons(visibleDeityPageSize);
+    }
+
+    private static Set<String> loadFavoriteDeities() {
+        Set<String> favorites = new LinkedHashSet<>();
+        if (!Files.isRegularFile(FAVORITES_FILE)) return favorites;
+        Properties properties = new Properties();
+        try (var reader = Files.newBufferedReader(FAVORITES_FILE)) {
+            properties.load(reader);
+            for (String id : properties.getProperty("deities", "").split(",")) {
+                String candidate = id.trim();
+                if (!candidate.isEmpty() && DivineCatalog.byId(candidate) != null) {
+                    favorites.add(candidate);
+                }
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // A damaged or read-only local preferences file must not block deity selection.
+        }
+        return favorites;
+    }
+
+    private static void saveFavoriteDeities() {
+        Properties properties = new Properties();
+        properties.setProperty("deities",
+            String.join(",", FAVORITE_DEITIES.stream().sorted().toList()));
+        try {
+            Files.createDirectories(FAVORITES_FILE.getParent());
+            try (var writer = Files.newBufferedWriter(FAVORITES_FILE)) {
+                properties.store(writer, "Worlds Beyond favourite divine patrons");
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // The screen remains usable when the config directory cannot be written.
+        }
+    }
+
     private void addDeityButtons(int count, int x, int y, int width, int height, int step) {
         for (int slot = 0; slot < count; slot++) {
             final int buttonIndex = slot;
@@ -195,7 +286,11 @@ public final class DivineSelectionScreen extends Screen {
         java.util.stream.Stream<DivineCatalog.Deity> candidates = query.isEmpty()
             ? DivineCatalog.byPantheon(selectedPantheon).stream()
             : DivineCatalog.all().stream();
+        if (showFavoritesOnly) {
+            candidates = DivineCatalog.all().stream();
+        }
         return candidates
+            .filter(deity -> !showFavoritesOnly || FAVORITE_DEITIES.contains(deity.id()))
             .filter(deity -> selectedFocusFilter == null || deity.focus() == selectedFocusFilter)
             .filter(deity -> {
                 if (query.isEmpty()) return true;
@@ -216,7 +311,8 @@ public final class DivineSelectionScreen extends Screen {
             if (index < entries.size()) {
                 DivineCatalog.Deity deity = entries.get(index);
                 String marker = deity.id().equals(selectedDeity.id()) ? "▶ " : "";
-                button.setMessage(Component.literal(marker + deity.name() + " · "
+                String star = FAVORITE_DEITIES.contains(deity.id()) ? "★ " : "";
+                button.setMessage(Component.literal(marker + star + deity.name() + " · "
                     + focusShortName(deity.focus())));
                 button.visible = true;
                 button.active = true;
@@ -340,16 +436,17 @@ public final class DivineSelectionScreen extends Screen {
         g.drawString(font, deitySearch.isBlank() ? "ПРЕДМЕТ ПОКРОВИТЕЛЯ" : "ПОИСК ПО ВСЕМ ПАНТЕОНАМ",
             left + 366, top + 38, theme.accent());
         if (visible.isEmpty()) {
-            g.drawCenteredString(font, "Божества не найдены", left + 253, top + 116, theme.text());
-            g.drawCenteredString(font, "Измени запрос или выбери пантеон", left + 253, top + 130, theme.text());
+            String emptyTitle = showFavoritesOnly ? "Нет избранных богов" : "Божества не найдены";
+            g.drawCenteredString(font, emptyTitle, left + 253, top + 116, theme.text());
+            g.drawCenteredString(font, "Измени фильтры или отметь бога звездой", left + 253, top + 130, theme.text());
         }
         drawPantheonArchitecture(g, left + 350, top + 47);
         // Center the deity inside the dedicated left half of the preview pane.
         int deityCenterX = left + 438;
         renderGodAura(g, deityCenterX, top + 148);
         renderGodModel(g, deityCenterX, top + 222, 72, mouseX, mouseY);
-        g.drawCenteredString(font, selectedDeity.name(), left + 585, top + 91, theme.title());
-        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 585, top + 108, theme.accent());
+        g.drawCenteredString(font, selectedDeity.name(), left + 580, top + 91, theme.title());
+        g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", left + 580, top + 108, theme.accent());
         g.drawString(font, "Специализация: " + focusName(selectedDeity.focus()),
             left + 535, top + 124, theme.accent());
         g.drawString(font, "Благословение", left + 535, top + 141, theme.accent());
@@ -362,27 +459,23 @@ public final class DivineSelectionScreen extends Screen {
         int y = top + 38;
         g.drawString(font, "ПАНТЕОНЫ  •  " + (pantheonPage + 1) + "/2", left + 12, y, theme.accent());
         List<DivineCatalog.Deity> visible = filteredDeities();
+        String selectedLabel = (isFavorite(selectedDeity) ? "★ " : "")
+            + selectedDeity.name() + " • " + focusShortName(selectedDeity.focus());
         if (panelH < 260) {
-            g.drawString(font, "ВЫБРАНО: " + selectedDeity.name() + " • "
-                + focusShortName(selectedDeity.focus()), left + 12, y + 61, theme.accent());
+            g.drawString(font, "ВЫБРАНО: " + selectedLabel, left + 12, y + 61, theme.accent());
             if (visible.isEmpty()) {
-                g.drawCenteredString(font, "Ничего не найдено", left + panelW / 2, y + 150, theme.text());
+                g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Ничего не найдено",
+                    left + panelW / 2, y + 150, theme.text());
             }
             return;
         }
-        g.drawString(font, "БОЖЕСТВА  •  " + visible.size() + " найдено", left + 12, y + 61, theme.accent());
+        g.drawString(font, "БОЖЕСТВА  •  " + visible.size() + " найдено", left + 12, top + 96, theme.accent());
+        g.drawString(font, "ВЫБРАНО: " + selectedLabel, left + 12, top + 108, theme.accent());
         if (visible.isEmpty()) {
-            g.drawCenteredString(font, "Ничего не найдено", left + panelW / 2, y + 150, theme.text());
+            g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Ничего не найдено",
+                left + panelW / 2, top + 213, theme.text());
         }
-        int detailsY = top + panelH - 59;
-        g.fill(left + 8, detailsY - 5, left + panelW - 8, detailsY - 4, theme.border());
-        g.drawString(font, selectedDeity.name(), left + 12, detailsY, theme.title());
-        drawWrapped(g, selectedDeity.blessingSummary(), left + 12, detailsY + 11,
-            Math.max(100, panelW - 72), theme.text());
-        g.drawString(font, theme.emblem() + "  " + theme.motif()
-            + " • " + focusName(selectedDeity.focus()), left + 12, detailsY + 24, theme.accent());
-        // Keep the compact preview beside the details instead of covering the deity list.
-        renderGodModel(g, left + panelW - 28, detailsY + 36, 24, mouseX, mouseY);
+        renderGodModel(g, left + panelW - 30, top + 138, 24, mouseX, mouseY);
     }
 
     /** Pantheon palette and deity-specific relics identify each patron. */
@@ -591,6 +684,19 @@ public final class DivineSelectionScreen extends Screen {
             int pages = Math.max(1, (entries.size() + visibleDeityPageSize - 1) / visibleDeityPageSize);
             deityPage = Math.min(pages - 1, deityPage + 1);
             updateDeityButtons(visibleDeityPageSize);
+            return true;
+        }
+        if (!searchFocused && keyCode == GLFW.GLFW_KEY_F) {
+            toggleFavorite(selectedDeity);
+            return true;
+        }
+        if (!searchFocused && keyCode == GLFW.GLFW_KEY_V) {
+            showFavoritesOnly = !showFavoritesOnly;
+            deityPage = 0;
+            updateDeityButtons(visibleDeityPageSize);
+            if (favoritesFilterButton != null) {
+                favoritesFilterButton.setMessage(Component.literal(favoritesFilterLabel()));
+            }
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
