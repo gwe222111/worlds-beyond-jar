@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
 
 /** Atlas chapter for the server-authoritative Divine Path skill tree. */
 public final class DivineSkillTreeScreen extends Screen {
@@ -39,20 +40,115 @@ public final class DivineSkillTreeScreen extends Screen {
     private int playerPathLevel = 1;
     private int playerPoints;
     private String selectedPatron = "";
+    private String selectedPatronId = "";
     private Set<String> unlockedNodes = Set.of();
     private Set<String> availableNodes = Set.of();
     private boolean serverStateLoaded;
 
-    /** Called by the client packet handler after the server validates player progress. */
+    /** Backward-compatible state hook; the network packet now supplies the patron ID as well. */
     public static void updateServerState(int pathLevel, int points, String patronName,
+                                         List<String> unlocked, List<String> available) {
+        updateServerState(pathLevel, points, "", patronName, unlocked, available);
+    }
+
+    /** Called by the client packet handler after the server validates player progress. */
+    public static void updateServerState(int pathLevel, int points, String patronId, String patronName,
                                          List<String> unlocked, List<String> available) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof DivineSkillTreeScreen screen) {
             screen.playerPathLevel = Math.max(1, Math.min(40, pathLevel));
             screen.playerPoints = Math.max(0, points);
+            screen.selectedPatronId = patronId == null ? "" : patronId;
             screen.selectedPatron = patronName == null ? "" : patronName;
             screen.unlockedNodes = Set.copyOf(unlocked);
             screen.availableNodes = Set.copyOf(available);
             screen.serverStateLoaded = true;
+        }
+    }
+
+    private record PatronSigil(String glyph, int primary, int secondary, int auraStyle, int speed) {
+        private static final Map<String, String> GLYPHS = Map.ofEntries(
+            Map.entry("zeus", "⚡"), Map.entry("athena", "♜"), Map.entry("ares", "⚔"),
+            Map.entry("poseidon", "♆"), Map.entry("apollo", "☼"), Map.entry("hephaestus", "⚒"),
+            Map.entry("hermes", "☤"), Map.entry("hades", "♇"), Map.entry("hecate", "☾"),
+            Map.entry("odin", "ᚨ"), Map.entry("thor", "ᚦ"), Map.entry("freya", "ᚠ"),
+            Map.entry("tyr", "ᛏ"), Map.entry("heimdall", "ᛉ"), Map.entry("loki", "ᛚ"),
+            Map.entry("baldr", "ᛒ"), Map.entry("hel", "ᚺ"),
+            Map.entry("ra", "☀"), Map.entry("anubis", "☥"), Map.entry("isis", "♡"),
+            Map.entry("set", "ϟ"), Map.entry("horus", "◉"), Map.entry("thoth", "ℵ"),
+            Map.entry("hathor", "♀"), Map.entry("sobek", "♧"),
+            Map.entry("amaterasu", "✺"), Map.entry("susanoo", "〰"), Map.entry("tsukuyomi", "☽"),
+            Map.entry("izanagi", "⛩"), Map.entry("izanami", "伊"), Map.entry("inari", "狐"),
+            Map.entry("raijin", "雷"), Map.entry("fuujin", "風"),
+            Map.entry("perun", "☇"), Map.entry("veles", "⟁"), Map.entry("mokosh", "✣"),
+            Map.entry("svarog", "♨"), Map.entry("dazhbog", "✷"), Map.entry("stribog", "≋"),
+            Map.entry("mara", "❄"), Map.entry("yarilo", "✹"),
+            Map.entry("dagda", "♣"), Map.entry("morrigan", "⚑"),
+            Map.entry("lugh", "✚"), Map.entry("cernunnos", "⍟"),
+            Map.entry("jade_emperor", "玉"), Map.entry("nezha", "哪"),
+            Map.entry("dragon_king", "龍"), Map.entry("sun_wukong", "猴"),
+            Map.entry("shiva", "ॐ"), Map.entry("vishnu", "श्री"),
+            Map.entry("durga", "दु"), Map.entry("ganesha", "ग"),
+            Map.entry("quetzalcoatl", "羽"), Map.entry("huitzilopochtli", "✴"),
+            Map.entry("tezcatlipoca", "◐"), Map.entry("tlaloc", "☂"),
+            Map.entry("marduk", "𒀭"), Map.entry("ishtar", "✶"),
+            Map.entry("enki", "∿"), Map.entry("shamash", "☉"),
+            Map.entry("maui", "⟟"), Map.entry("pele", "▲"),
+            Map.entry("tangaroa", "♒"), Map.entry("tane", "❧")
+        );
+
+        static PatronSigil forPatron(String id) {
+            String glyph = GLYPHS.getOrDefault(id, "✦");
+            int primary;
+            int secondary;
+            switch (id) {
+                case "zeus", "athena", "ares", "poseidon", "apollo", "hephaestus", "hermes", "hades", "hecate" -> {
+                    primary = 0xFFFFD36A; secondary = 0xFF3F9BFF;
+                }
+                case "odin", "thor", "freya", "tyr", "heimdall", "loki", "baldr", "hel" -> {
+                    primary = 0xFF9BCDE8; secondary = 0xFF315C83;
+                }
+                case "ra", "anubis", "isis", "set", "horus", "thoth", "hathor", "sobek" -> {
+                    primary = 0xFFFFD36B; secondary = 0xFF9B532C;
+                }
+                case "amaterasu", "susanoo", "tsukuyomi", "izanagi", "izanami", "inari", "raijin", "fuujin" -> {
+                    primary = 0xFFFF858A; secondary = 0xFF7C4C9B;
+                }
+                case "perun", "veles", "mokosh", "svarog", "dazhbog", "stribog", "mara", "yarilo" -> {
+                    primary = 0xFFB7D66B; secondary = 0xFF477B4C;
+                }
+                case "dagda", "morrigan", "lugh", "cernunnos" -> {
+                    primary = 0xFF9EE3A8; secondary = 0xFF397E64;
+                }
+                case "jade_emperor", "nezha", "dragon_king", "sun_wukong" -> {
+                    primary = 0xFFFFD36A; secondary = 0xFFC64F43;
+                }
+                case "shiva", "vishnu", "durga", "ganesha" -> {
+                    primary = 0xFFFFB45C; secondary = 0xFF8753B5;
+                }
+                case "quetzalcoatl", "huitzilopochtli", "tezcatlipoca", "tlaloc" -> {
+                    primary = 0xFF54C7B4; secondary = 0xFFB66B3C;
+                }
+                case "marduk", "ishtar", "enki", "shamash" -> {
+                    primary = 0xFF80C8E8; secondary = 0xFFB68A55;
+                }
+                case "maui", "pele", "tangaroa", "tane" -> {
+                    primary = 0xFF65B9B0; secondary = 0xFFFF9872;
+                }
+                default -> { primary = 0xFFFFD36A; secondary = 0xFF8A6A42; }
+            }
+            int variation = Math.floorMod(id == null ? 0 : id.hashCode(), 7) - 3;
+            primary = tint(primary, variation * 3);
+            secondary = tint(secondary, -variation * 2);
+            return new PatronSigil(glyph, primary, secondary,
+                Math.floorMod(id == null ? 0 : id.hashCode(), 6),
+                4 + Math.floorMod(id == null ? 0 : id.hashCode(), 5));
+        }
+
+        private static int tint(int color, int amount) {
+            int r = Math.max(0, Math.min(255, ((color >> 16) & 255) + amount));
+            int g = Math.max(0, Math.min(255, ((color >> 8) & 255) + amount));
+            int b = Math.max(0, Math.min(255, (color & 255) + amount));
+            return 0xFF000000 | (r << 16) | (g << 8) | b;
         }
     }
     private static final int[] GEM_OUTER = {10, 17, 23, 27, 30, 27, 23, 17, 10};
