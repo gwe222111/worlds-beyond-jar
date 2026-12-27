@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * Connected, server-authoritative patron skill tree.
- * Skill points arrive only from Divine Path level-ups through attribute training.
+ * The universal upgrade-point budget arrives from Divine Path level-ups (129 levels, 250 points).
  */
 public final class DivineSkillTree {
     private static final String ROOT = "WorldsBeyondPatronSkillTree";
