@@ -31,6 +31,7 @@ public final class DivineProgress {
     public static final int MAX_LEVEL = 129;
     public static final int MAX_ATTRIBUTE = 99;
     public static final int MAX_UPGRADE_POINTS = 250;
+    private static final int LEGACY_MAX_LEVEL = 40;
     private static final int MAX_TRAINING_XP = 10_000_000;
 
     public enum Attribute {
@@ -153,7 +154,7 @@ public final class DivineProgress {
         CompoundTag tag = data(player);
         if (tag.getBoolean(TRAINING_INITIALIZED_KEY)) return;
 
-        int legacyLevel = Math.min(MAX_LEVEL,
+        int legacyLevel = Math.min(LEGACY_MAX_LEVEL,
             1 + Math.max(0, tag.getInt(FAVOR_KEY)) / 250);
         tag.putInt(LEVEL_KEY, Math.max(1, legacyLevel));
         tag.putInt(LEVEL_XP_KEY, 0);
