@@ -68,6 +68,34 @@ public final class DivineProgress {
         return (int) (((long) amount * (100 + bonusPercent) + 50L) / 100L);
     }
 
+    /** Strength improves physical damage by up to 11.88% at the attribute cap. */
+    public static float strengthDamageMultiplier(int strength) {
+        return 1.0F + Math.min(0.1188F, Math.max(0, strength) * 0.0012F);
+    }
+
+    /** Agility improves precision and follow-through in Epic Fight by up to 5.94%. */
+    public static float agilityDamageMultiplier(int agility) {
+        return 1.0F + Math.min(0.0594F, Math.max(0, agility) * 0.0006F);
+    }
+
+    /** Physique reduces incoming damage by up to 11.88%, before skill-tree bonuses. */
+    public static float physiqueDamageTakenMultiplier(int physique) {
+        return 1.0F - Math.min(0.1188F, Math.max(0, physique) * 0.0012F);
+    }
+
+    /** Intelligence increases Iron's spell damage by up to 19.8%. */
+    public static float intelligenceSpellDamageMultiplier(int intelligence) {
+        return 1.0F + Math.min(0.198F, Math.max(0, intelligence) * 0.002F);
+    }
+
+    /** Energy reduces Iron's spell mana cost by up to 15%, never making a cast free. */
+    public static int applyEnergyManaCostReduction(int manaCost, int energy) {
+        if (manaCost <= 0) return Math.max(0, manaCost);
+        int reductionPercent = Math.min(15, Math.max(0, energy) / 6);
+        long adjusted = ((long) manaCost * (100 - reductionPercent) + 99L) / 100L;
+        return Math.max(1, (int) Math.min(Integer.MAX_VALUE, adjusted));
+    }
+
     /** Charisma improves substantial favor rewards, not the tiny favor from routine kills (up to +15%). */
     public static int withCharismaFavorBonus(int amount, int charisma) {
         if (amount <= 0 || amount < 25) return Math.max(0, amount);
