@@ -113,6 +113,18 @@ public final class DivineArtifactSystem {
         return tier;
     }
 
+    /** Returns the authoritative rank only while the selected patron's relic is held. */
+    public static int getHeldArtifactTier(ServerPlayer player) {
+        if (!DivineProgress.hasPatron(player)) return 0;
+        Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
+        if (relic == null) return 0;
+        ItemStack mainHand = player.getMainHandItem();
+        if (mainHand.is(relic)) return synchronizeHeldStack(player, mainHand);
+        ItemStack offHand = player.getOffhandItem();
+        if (offHand.is(relic)) return synchronizeHeldStack(player, offHand);
+        return 0;
+    }
+
     public static boolean hasArtifactInInventory(ServerPlayer player) {
         if (!DivineProgress.hasPatron(player)) return false;
         Item relic = WorldsBeyondItems.deityRelic(DivineProgress.getPatron(player));
