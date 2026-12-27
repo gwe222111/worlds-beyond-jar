@@ -341,6 +341,51 @@ def write_png(path: Path, rgba_rows):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(png)
 
+def weapon_sheath_icon():
+    """Create the reusable leather-and-steel 2D scabbard sprite."""
+    canvas = [[(0, 0, 0, 0) for _ in range(32)] for _ in range(32)]
+    outline = (15, 13, 17)
+    leather = (77, 42, 27)
+    leather_light = (127, 74, 42)
+    leather_dark = (43, 26, 22)
+    steel = (118, 135, 151)
+    steel_light = (202, 211, 218)
+    gold = (202, 151, 59)
+    gold_light = (255, 220, 126)
+
+    def put(x, y, color):
+        if 0 <= x < 32 and 0 <= y < 32:
+            canvas[y][x] = (*color, 255)
+
+    # Narrow tapering scabbard body, with a dark edge and leather grain.
+    for y in range(5, 29):
+        half = 4 if y < 24 else max(1, 4 - (y - 24))
+        for x in range(16 - half, 17 + half):
+            put(x, y, outline)
+        for x in range(16 - half + 1, 16 + half):
+            put(x, y, leather_dark if x == 16 - half + 1 else leather)
+        put(16 - half + 2, y, leather_light)
+    # Mouth, throat and reinforced bands.
+    for y in (4, 5, 6):
+        for x in range(10, 23):
+            put(x, y, outline)
+        for x in range(11, 22):
+            put(x, y, gold if y < 6 else steel)
+    for y in (10, 11, 25, 26):
+        for x in range(12, 21):
+            put(x, y, outline)
+        for x in range(13, 20):
+            put(x, y, gold if y in (10, 25) else gold_light)
+    # Small throat jewel and end cap.
+    for x, y in ((15, 8), (16, 7), (17, 8), (16, 9)):
+        put(x, y, gold_light)
+    for x in range(14, 19):
+        put(x, 28, outline)
+    for x in range(15, 18):
+        put(x, 27, steel)
+    put(16, 27, steel_light)
+    return canvas
+
 def mix(color, other, factor):
     return tuple(round(color[i] * (1-factor) + other[i] * factor) for i in range(3))
 
@@ -719,9 +764,22 @@ def weapon_capability(definition, archetype):
         }
     }
 
+def generate_weapon_sheath(assets):
+    sheath_texture = weapon_sheath_icon()
+    write_png(assets / "textures/item/weapon_sheath.png", sheath_texture)
+    write_png(assets / "textures/entity/weapon_sheath.png", sheath_texture)
+    model_file = assets / "models/item/weapon_sheath.json"
+    model_file.parent.mkdir(parents=True, exist_ok=True)
+    model_file.write_text(json.dumps({
+        "parent": "item/generated",
+        "textures": {"layer0": "worldsbeyond:item/weapon_sheath"}
+    }, indent=2) + "\n", encoding="utf-8")
+
+
 def main():
     assets = OUT / "assets/worldsbeyond"
     data = OUT / "data/worldsbeyond"
+    generate_weapon_sheath(assets)
 
     compat_weapons = []
     archetypes_used = set()
