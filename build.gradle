@@ -213,6 +213,7 @@ tasks.register('generateDivineWeapons', Exec) {
     inputs.file('src/main/java/com/worldsbeyond/core/DivineWeaponCatalog.java')
     inputs.file('src/main/java/com/worldsbeyond/core/DivineCatalog.java')
     outputs.dir(generatedDivineWeapons)
+    outputs.dir(layout.buildDirectory.dir('generated/epicfied-compat'))
     commandLine 'python3', 'tools/generate_divine_weapons.py'
 }
 tasks.named('processResources') {
@@ -424,9 +425,8 @@ tasks.named('processResources') {
 }
 
 
-// Temporary asset audit for the optional SimplySwords Epicfied Core library.
-// The library is resolved into a detached configuration: it is not bundled into
-// Worlds Beyond and is not added to the development game's runtime classpath.
+// Verify the exact third-party animation identifiers used by the optional datapack.
+// The Core JAR is resolved only for verification; it is not placed on the mod runtime classpath.
 configurations {
     epicfiedCoreAudit
 }
@@ -435,50 +435,53 @@ dependencies {
     epicfiedCoreAudit 'curse.maven:simplyswords-epicfied-core-1563039:8859706'
 }
 
+def epicfiedAnimationAssets = [
+    'asanginxst_old_sword_auto1', 'asanginxst_old_sword_auto2', 'asanginxst_sword_airslash',
+    'asanginxst_greatsword_auto1', 'asanginxst_greatsword_twohand_auto_2',
+    'asanginxst_greatsword_dash', 'asanginxst_greatsword_airslash',
+    'asanginxst_longsword_airslash',
+    'cdmoveset_uchigatana_heavy1', 'cdmoveset_uchigatana_heavy2',
+    'cdmoveset_uchigatana_dash', 'asanginxst_katana_airslash',
+    'asanginxst_tachi_dash', 'asanginxst_heartpiercer',
+    'reascer_old_ruine_counterattack', 'asanginxst_spear_twohand_airslash',
+    'reascer_old_staff_auto_1', 'reascer_old_staff_auto_2', 'reascer_old_staff_auto_3',
+    'asanginxst_dagger_auto1', 'asanginxst_dagger_auto2', 'asanginxst_dagger_auto3',
+    'asanginxst_dagger_airslash',
+    'asanginxst_axe_auto1', 'asanginxst_axe_auto2', 'asanginxst_axe_dash',
+    'asanginxst_axe_airslash'
+]
+
 tasks.register('inspectEpicfiedCoreAssets') {
     group = 'verification'
-    description = 'Lists the published SimplySwords Epicfied Core animation and datapack resource identifiers.'
+    description = 'Checks the animation assets referenced by the optional SimplySwords Epicfied datapack.'
     doLast {
         def coreJar = configurations.epicfiedCoreAudit.singleFile
         def zip = new java.util.zip.ZipFile(coreJar)
         try {
-            def entries = Collections.list(zip.entries())
-            def relevant = entries.findAll { entry ->
-                def n = entry.name.toLowerCase(java.util.Locale.ROOT)
-                !entry.directory && (
-                    n.endsWith('.json') || n.endsWith('.anim') ||
-                    n.endsWith('.animation') || n.endsWith('mods.toml')
-                )
+            def missing = epicfiedAnimationAssets.findAll { asset ->
+                zip.getEntry("assets/reimportrob/animmodels/animations/biped/${asset}.json") == null
             }
-            logger.lifecycle("EPICFIED_CORE_AUDIT file=${coreJar.name} resources=${relevant.size()}")
-            relevant.each { entry ->
-                logger.lifecycle("EPICFIED_CORE_RESOURCE ${entry.name}")
+            if (!missing.isEmpty()) {
+                throw new GradleException("SimplySwords Epicfied Core is missing animation assets: ${missing.join(', ')}")
             }
-            def definitions = relevant.findAll { entry ->
-                def n = entry.name.toLowerCase(java.util.Locale.ROOT)
-                n.endsWith('.json') && (
-                    n.contains('weapon') || n.contains('style') ||
-                    n.contains('animation') || n.contains('combo') ||
-                    n.contains('skill')
-                )
-            }
-            definitions.each { entry ->
-                def stream = zip.getInputStream(entry)
-                try {
-                    def body = stream.getText('UTF-8')
-                    logger.lifecycle("EPICFIED_CORE_DEFINITION_BEGIN ${entry.name}")
-                    body.readLines().take(100).each { logger.lifecycle(it) }
-                    logger.lifecycle("EPICFIED_CORE_DEFINITION_END ${entry.name}")
-                } finally {
-                    stream.close()
-                }
-            }
+            logger.lifecycle("Verified ${epicfiedAnimationAssets.size()} SimplySwords Epicfied Core animation assets in ${coreJar.name}.")
         } finally {
             zip.close()
         }
     }
 }
 
+def epicfiedCompatPack = layout.buildDirectory.dir('generated/epicfied-compat')
+tasks.register('packageEpicfiedCompat', Zip) {
+    group = 'distribution'
+    description = 'Packages the optional SimplySwords Epicfied Core animation datapack.'
+    dependsOn tasks.named('generateDivineWeapons')
+    from(epicfiedCompatPack)
+    archiveFileName = 'worldsbeyond-simplyswords-epicfied-compat-1.20.1.zip'
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+}
+
 tasks.named('build') {
     dependsOn tasks.named('inspectEpicfiedCoreAssets')
+    dependsOn tasks.named('packageEpicfiedCompat')
 }
