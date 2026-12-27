@@ -31,6 +31,9 @@ public final class DivineSelectionScreen extends Screen {
     private EditBox searchBox;
     private Button deityPreviousButton;
     private Button deityNextButton;
+    private Button focusFilterButton;
+    private DivineCatalog.Focus selectedFocusFilter;
+    private int visibleDeityPageSize = PAGE_SIZE;
 
     public DivineSelectionScreen() {
         super(Component.literal("Выбор божественного покровителя"));
@@ -48,6 +51,7 @@ public final class DivineSelectionScreen extends Screen {
         searchBox = null;
         deityPreviousButton = null;
         deityNextButton = null;
+        focusFilterButton = null;
         compact = width < 720 || height < 360;
         int panelW = Math.min(710, width - 16);
         int panelH = Math.min(290, height - 16);
@@ -58,7 +62,8 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     private void buildWide(int left, int top, int panelW, int panelH) {
-        int listY = top + 78;
+        visibleDeityPageSize = PAGE_SIZE;
+        int listY = top + 98;
         DivineCatalog.Pantheon[] pantheons = DivineCatalog.Pantheon.values();
         addPagedButtons(pantheons.length, PAGE_SIZE, pantheonPage,
             left + 10, listY, 142, 20, 22,
@@ -67,17 +72,19 @@ public final class DivineSelectionScreen extends Screen {
             page -> { pantheonPage = page; init(); });
 
         addSearchBox(left + 166, top + 54, 174, 18, PAGE_SIZE);
-        addDeityButtons(6, left + 166, listY, 174, 20, 22);
+        addFocusFilterButton(left + 166, top + 76, 174, 18, PAGE_SIZE);
+        addDeityButtons(visibleDeityPageSize, left + 166, listY, 174, 20, 22);
         addDeityPageControls(left + 166, listY + 6 * 22 + 2, 174);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
             onClose();
         }).bounds(left + panelW - 200, top + panelH - 34, 190, 24).build());
-        updateDeityButtons(PAGE_SIZE);
+        updateDeityButtons(visibleDeityPageSize);
     }
 
     private void buildCompact(int left, int top, int panelW, int panelH) {
+        visibleDeityPageSize = panelH < 260 ? 2 : 4;
         int colW = Math.max(40, (panelW - 76 - 4) / 2);
         int y = top + 43;
         int pCount = DivineCatalog.Pantheon.values().length;
@@ -102,23 +109,27 @@ public final class DivineSelectionScreen extends Screen {
         }
 
         int deityY = y + 71;
-        addSearchBox(left + 38, deityY, Math.max(40, panelW - 76), 18, 4);
-        addDeityButtons(4, left + 38, deityY + 20, Math.max(40, panelW - 76), 16, 17);
-        addDeityPageControls(left + 10, deityY + 20 + 4 * 17 + 1, panelW - 20);
+        int deityListY = deityY + 40;
+        addSearchBox(left + 38, deityY, Math.max(40, panelW - 76), 18, visibleDeityPageSize);
+        addFocusFilterButton(left + 38, deityY + 20, Math.max(40, panelW - 76), 18,
+            visibleDeityPageSize);
+        addDeityButtons(visibleDeityPageSize, left + 38, deityListY,
+            Math.max(40, panelW - 76), 16, 17);
+        addDeityPageControls(left + 10, top + panelH - 24, panelW - 20);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
             onClose();
         }).bounds(left + Math.max(10, panelW - 190) / 2, top + panelH - 27,
             Math.min(190, panelW - 20), 20).build());
-        updateDeityButtons(4);
+        updateDeityButtons(visibleDeityPageSize);
     }
 
     private void addSearchBox(int x, int y, int width, int height, int pageSize) {
         searchBox = new EditBox(font, x, y, width, height,
             Component.literal("Поиск божества"));
         searchBox.setMaxLength(40);
-        searchBox.setHint(Component.literal("Имя, бог или способность"));
+        searchBox.setHint(Component.literal("Имя, пантеон или благословение"));
         searchBox.setValue(deitySearch);
         searchBox.setResponder(value -> {
             deitySearch = value;
@@ -128,12 +139,33 @@ public final class DivineSelectionScreen extends Screen {
         addRenderableWidget(searchBox);
     }
 
+    private void addFocusFilterButton(int x, int y, int width, int height, int pageSize) {
+        focusFilterButton = Button.builder(
+            Component.literal("Направление: " + focusFilterLabel()), button -> {
+                DivineCatalog.Focus[] focuses = DivineCatalog.Focus.values();
+                if (selectedFocusFilter == null) {
+                    selectedFocusFilter = focuses[0];
+                } else {
+                    int next = selectedFocusFilter.ordinal() + 1;
+                    selectedFocusFilter = next >= focuses.length ? null : focuses[next];
+                }
+                deityPage = 0;
+                updateDeityButtons(pageSize);
+                focusFilterButton.setMessage(Component.literal("Направление: " + focusFilterLabel()));
+            }).bounds(x, y, width, height).build();
+        addRenderableWidget(focusFilterButton);
+    }
+
+    private String focusFilterLabel() {
+        return selectedFocusFilter == null ? "Все специализации" : focusName(selectedFocusFilter);
+    }
+
     private void addDeityButtons(int count, int x, int y, int width, int height, int step) {
         for (int slot = 0; slot < count; slot++) {
             final int buttonIndex = slot;
             Button button = Button.builder(Component.empty(), b -> {
                 List<DivineCatalog.Deity> entries = filteredDeities();
-                int index = deityPage * (compact ? 4 : PAGE_SIZE) + buttonIndex;
+                int index = deityPage * visibleDeityPageSize + buttonIndex;
                 if (index >= 0 && index < entries.size()) selectDeity(entries.get(index));
             }).bounds(x, y + slot * step, width, height).build();
             deityButtons.add(button);
@@ -144,11 +176,11 @@ public final class DivineSelectionScreen extends Screen {
     private void addDeityPageControls(int x, int y, int width) {
         deityPreviousButton = Button.builder(Component.literal("‹"), b -> {
             deityPage = Math.max(0, deityPage - 1);
-            updateDeityButtons(compact ? 4 : PAGE_SIZE);
+            updateDeityButtons(visibleDeityPageSize);
         }).bounds(x, y, 28, 18).build();
         deityNextButton = Button.builder(Component.literal("›"), b -> {
             List<DivineCatalog.Deity> entries = filteredDeities();
-            int pageSize = compact ? 4 : PAGE_SIZE;
+            int pageSize = visibleDeityPageSize;
             int pages = Math.max(1, (entries.size() + pageSize - 1) / pageSize);
             deityPage = Math.min(pages - 1, deityPage + 1);
             updateDeityButtons(pageSize);
@@ -159,12 +191,17 @@ public final class DivineSelectionScreen extends Screen {
 
     private List<DivineCatalog.Deity> filteredDeities() {
         String query = deitySearch.trim().toLowerCase(java.util.Locale.ROOT);
-        if (query.isEmpty()) return DivineCatalog.byPantheon(selectedPantheon);
-        return DivineCatalog.all().stream().filter(deity -> {
-            String searchable = deity.name() + " " + deity.id().replace('_', ' ')
-                + " " + deity.blessingSummary() + " " + pantheonName(deity.pantheon());
-            return searchable.toLowerCase(java.util.Locale.ROOT).contains(query);
-        }).toList();
+        java.util.stream.Stream<DivineCatalog.Deity> candidates = query.isEmpty()
+            ? DivineCatalog.byPantheon(selectedPantheon).stream()
+            : DivineCatalog.all().stream();
+        return candidates
+            .filter(deity -> selectedFocusFilter == null || deity.focus() == selectedFocusFilter)
+            .filter(deity -> {
+                if (query.isEmpty()) return true;
+                String searchable = deity.name() + " " + deity.id().replace('_', ' ')
+                    + " " + deity.blessingSummary() + " " + pantheonName(deity.pantheon());
+                return searchable.toLowerCase(java.util.Locale.ROOT).contains(query);
+            }).toList();
     }
 
     private void updateDeityButtons(int pageSize) {
@@ -178,7 +215,8 @@ public final class DivineSelectionScreen extends Screen {
             if (index < entries.size()) {
                 DivineCatalog.Deity deity = entries.get(index);
                 String marker = deity.id().equals(selectedDeity.id()) ? "▶ " : "";
-                button.setMessage(Component.literal(marker + deity.name()));
+                button.setMessage(Component.literal(marker + deity.name() + " · "
+                    + focusShortName(deity.focus())));
                 button.visible = true;
                 button.active = true;
             } else {
@@ -235,6 +273,18 @@ public final class DivineSelectionScreen extends Screen {
         deityPage = 0;
         deitySearch = "";
         init();
+    }
+
+    private static String focusShortName(DivineCatalog.Focus focus) {
+        return switch (focus) {
+            case COMBAT -> "БОЙ";
+            case MAGIC -> "МАГ";
+            case DEFENSE -> "ЗАЩ";
+            case RECOVERY -> "ЛЕЧ";
+            case EXPLORATION -> "ИСС";
+            case ELEMENTAL -> "СТИХ";
+            case BALANCED -> "БАЛ";
+        };
     }
 
     private static String focusName(DivineCatalog.Focus focus) {
