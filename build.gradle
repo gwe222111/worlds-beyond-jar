@@ -208,6 +208,8 @@ tasks.named('processResources') {
 // Generate all 65 personal divine weapons, their item textures/models, and Epic Fight/CompatLink datapack mappings.
 def generatedDivineWeapons = layout.buildDirectory.dir('generated/divine-weapons')
 sourceSets.main.resources.srcDir(generatedDivineWeapons)
+// Package the optional Epicfied animation profile inside the mod JAR as a built-in datapack.
+sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/epicfied-resourcepack'))
 tasks.register('generateDivineWeapons', Exec) {
     inputs.file('tools/generate_divine_weapons.py')
     inputs.file('src/main/java/com/worldsbeyond/core/DivineWeaponCatalog.java')
@@ -471,17 +473,6 @@ tasks.register('inspectEpicfiedCoreAssets') {
     }
 }
 
-def epicfiedCompatPack = layout.buildDirectory.dir('generated/epicfied-compat')
-tasks.register('packageEpicfiedCompat', Zip) {
-    group = 'distribution'
-    description = 'Packages the optional SimplySwords Epicfied Core animation datapack.'
-    dependsOn tasks.named('generateDivineWeapons')
-    from(epicfiedCompatPack)
-    archiveFileName = 'worldsbeyond-simplyswords-epicfied-compat-1.20.1.zip'
-    destinationDirectory = layout.buildDirectory.dir('distributions')
-}
-
 tasks.named('build') {
     dependsOn tasks.named('inspectEpicfiedCoreAssets')
-    dependsOn tasks.named('packageEpicfiedCompat')
 }
