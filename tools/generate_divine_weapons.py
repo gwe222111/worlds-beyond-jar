@@ -149,7 +149,7 @@ ARCHETYPES = {
     },
     "STAFF": {
         "type": "divine_staff", "category": "spear", "style": "two_hand",
-        "collider": (3, (0.6, 0.6, 1.0), (0.0, 0.0, -1.0)),
+        "collider": weapon_collider("STAFF"),
         "combos": ["epicfight:biped/combat/spear_twohand_auto1", "epicfight:biped/combat/spear_twohand_auto2",
                    "epicfight:biped/combat/spear_dash", "epicfight:biped/combat/spear_twohand_airslash"],
     },
