@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Generate 65 divine weapon item models, pixel textures and optional Epic Fight datapack mappings."""
+from pathlib import Path
+import colorsys
+import hashlib
+import json
+import re
+import struct
+import zlib
+
+ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "src/main/java/com/worldsbeyond/core/DivineWeaponCatalog.java"
+OUT = ROOT / "build/generated/divine-weapons"
+
+# Keep this parser intentionally narrow: Java catalog is the single source of truth.
+pattern = re.compile(
+    r'new Definition\("([^"]+)",\s*"([^"]+)",\s*Archetype\.([A-Z_]+)\)'
+)
+source = CATALOG.read_text(encoding="utf-8")
+weapons = pattern.findall(source)
+if len(weapons) != 65:
+    raise SystemExit(f"Expected 65 divine weapon definitions, found {len(weapons)}")
+
+ARCHETYPES = {
+    "SWORD": {
+        "type": "divine_sword", "category": "sword", "style": "one_hand",
+        "collider": (3, (0.4, 0.4, 0.7), (0.0, 0.0, -0.35)),
+        "combos": ["epicfight:sword_auto1", "epicfight:sword_auto2", "epicfight:sword_auto3",
+                   "epicfight:sword_dash", "epicfight:sword_air_slash"],
+    },
+    "GREATSWORD": {
+        "type": "divine_greatsword", "category": "greatsword", "style": "two_hand",
+        "collider": (3, (0.3, 0.5, 1.0), (0.0, 0.0, -1.2)),
+        "combos": ["epicfight:greatsword_auto1", "epicfight:greatsword_auto2",
+                   "epicfight:greatsword_dash", "epicfight:greatsword_air_slash"],
+    },
+    "LONGSWORD": {
+        "type": "divine_longsword", "category": "longsword", "style": "two_hand",
+        "collider": (3, (0.2, 0.4, 0.85), (0.0, 0.0, -0.85)),
+        "combos": ["epicfight:longsword_auto1", "epicfight:longsword_auto2",
+                   "epicfight:longsword_auto3", "epicfight:longsword_dash",
+                   "epicfight:longsword_air_slash"],
+    },
+    "UCHIGATANA": {
+        "type": "divine_uchigatana", "category": "uchigatana", "style": "two_hand",
+        "collider": (5, (0.4, 0.4, 0.7), (0.0, 0.0, -0.7)),
+        "combos": ["epicfight:uchigatana_auto1", "epicfight:uchigatana_auto2",
+                   "epicfight:uchigatana_auto3", "epicfight:uchigatana_dash",
+                   "epicfight:uchigatana_air_slash"],
+    },
+    "TACHI": {
+        "type": "divine_tachi", "category": "tachi", "style": "two_hand",
+        "collider": (3, (0.2, 0.4, 1.05), (0.0, 0.0, -1.05)),
+        "combos": ["epicfight:tachi_auto1", "epicfight:tachi_auto2",
+                   "epicfight:tachi_auto3", "epicfight:tachi_dash",
+                   "epicfight:longsword_air_slash"],
+    },
+    "SPEAR": {
+        "type": "divine_spear", "category": "spear", "style": "two_hand",
+        "collider": (3, (0.6, 0.6, 1.0), (0.0, 0.0, -1.0)),
+        "combos": ["epicfight:spear_twohand_auto1", "epicfight:spear_twohand_auto2",
+                   "epicfight:spear_dash", "epicfight:spear_twohand_air_slash"],
+    },
+    "STAFF": {
+        "type": "divine_staff", "category": "spear", "style": "two_hand",
+        "collider": (3, (0.6, 0.6, 1.0), (0.0, 0.0, -1.0)),
+        "combos": ["epicfight:spear_twohand_auto1", "epicfight:spear_twohand_auto2",
+                   "epicfight:spear_dash", "epicfight:spear_twohand_air_slash"],
+    },
+    "DAGGER": {
+        "type": "divine_dagger", "category": "dagger", "style": "one_hand",
+        "collider": (3, (0.4, 0.4, 0.6), (0.0, 0.0, -0.1)),
+        "combos": ["epicfight:dagger_auto1", "epicfight:dagger_auto2",
+                   "epicfight:dagger_auto3", "epicfight:dagger_dash",
+                   "epicfight:dagger_air_slash"],
+    },
+    "AXE": {
+        "type": "divine_axe", "category": "axe", "style": "one_hand",
+        "collider": (3, (0.4, 0.4, 0.55), (0.0, 0.0, -0.25)),
+        "combos": ["epicfight:axe_auto1", "epicfight:axe_auto2",
+                   "epicfight:axe_dash", "epicfight:axe_airslash"],
+    },
+}
+
+def write_png(path: Path, rgba_rows):
+    raw = b"".join(b"\x00" + bytes(channel for pixel in row for channel in pixel) for row in rgba_rows)
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    png = b"\x89PNG\r\n\x1a\n"
+    png += chunk(b"IHDR", struct.pack(">2I5B", 32, 32, 8, 6, 0, 0, 0))
+    png += chunk(b"IDAT", zlib.compress(raw, 9))
+    png += chunk(b"IEND", b"")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(png)
+
+def mix(color, other, factor):
+    return tuple(round(color[i] * (1-factor) + other[i] * factor) for i in range(3))
+
+def rgba_icon(weapon_id, archetype, index):
+    digest = hashlib.sha256(weapon_id.encode("utf-8")).digest()
+    hue = int.from_bytes(digest[:2], "big") / 65535.0
+    base = tuple(round(v * 255) for v in colorsys.hsv_to_rgb(hue, 0.66, 0.78))
+    dark = mix(base, (14, 17, 26), 0.56)
+    light = mix(base, (255, 242, 188), 0.56)
+    metal = (215, 191, 126)
+    canvas = [[(0, 0, 0, 0) for _ in range(32)] for _ in range(32)]
+
+    def pixel(x, y, color):
+        if 0 <= x < 32 and 0 <= y < 32:
+            canvas[y][x] = (*color, 255)
+
+    def rect(x, y, w, h, color):
+        for yy in range(y, y+h):
+            for xx in range(x, x+w):
+                pixel(xx, yy, color)
+
+    def line(x0, y0, x1, y1, color, width=1):
+        dx, dy = abs(x1-x0), -abs(y1-y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        err = dx + dy
+        while True:
+            for yy in range(y0-width+1, y0+width):
+                for xx in range(x0-width+1, x0+width):
+                    pixel(xx, yy, color)
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * err
+            if e2 >= dy:
+                err += dy
+                x0 += sx
+            if e2 <= dx:
+                err += dx
+                y0 += sy
+
+    # Gold pommel and grip.
+    rect(14, 25, 4, 3, metal)
+    rect(15, 20, 2, 6, dark)
+    rect(14, 22, 4, 1, light)
+
+    if archetype in {"SWORD", "LONGSWORD", "UCHIGATANA", "TACHI", "GREATSWORD"}:
+        width = 3 if archetype == "GREATSWORD" else 2
+        line(16, 20, 16, 5, light, width)
+        line(15, 20, 15, 6, base, 1)
+        if archetype == "UCHIGATANA":
+            line(11, 19, 21, 19, metal, 1)
+            line(12, 18, 12, 20, light, 1)
+        elif archetype == "TACHI":
+            line(10, 19, 22, 19, metal, 1)
+            pixel(16, 3, light)
+        else:
+            line(10, 19, 22, 19, metal, 1)
+        line(16, 5, 16, 2, light, 1)
+    elif archetype in {"SPEAR", "STAFF"}:
+        line(16, 27, 16, 3, dark, 2 if archetype == "STAFF" else 1)
+        if archetype == "STAFF":
+            rect(13, 2, 6, 3, metal)
+            rect(14, 1, 4, 1, light)
+            rect(13, 7, 6, 1, base)
+        else:
+            line(16, 1, 12, 7, light, 2)
+            line(16, 1, 20, 7, light, 2)
+            line(16, 1, 16, 10, metal, 1)
+    elif archetype == "AXE":
+        line(16, 27, 16, 5, dark, 2)
+        rect(10, 5, 10, 3, metal)
+        rect(8, 7, 4, 6, base)
+        rect(10, 5, 2, 8, light)
+        pixel(20, 6, light)
+    elif archetype == "DAGGER":
+        line(16, 23, 16, 7, dark, 2)
+        line(16, 7, 12, 11, light, 2)
+        line(16, 7, 20, 11, light, 2)
+        line(16, 7, 16, 3, metal, 1)
+    elif archetype == "BOW":
+        line(16, 4, 22, 9, light, 1)
+        line(22, 9, 22, 21, base, 2)
+        line(22, 21, 16, 27, light, 1)
+        line(16, 4, 16, 27, metal, 1)
+        line(16, 16, 25, 16, light, 1)
+    elif archetype == "TRIDENT":
+        line(16, 28, 16, 6, dark, 2)
+        line(16, 6, 9, 2, light, 2)
+        line(16, 6, 23, 2, light, 2)
+        line(16, 6, 16, 1, metal, 2)
+        line(9, 2, 9, 10, base, 1)
+        line(23, 2, 23, 10, base, 1)
+
+    # Small deity-coloured jewel keeps same archetype silhouettes visually distinct.
+    rect(14, 14 + (index % 3), 4, 3, light)
+    pixel(15, 15 + (index % 3), base)
+    return canvas
+
+def weapon_capability(definition, archetype):
+    if archetype in ("BOW", "TRIDENT"):
+        ef_type = "epicfight:bow" if archetype == "BOW" else "epicfight:trident"
+    else:
+        ef_type = "worldsbeyond:" + ARCHETYPES[archetype]["type"]
+    impact = {
+        "SWORD": 2.2, "GREATSWORD": 3.8, "LONGSWORD": 2.7,
+        "UCHIGATANA": 2.2, "TACHI": 2.5, "SPEAR": 2.6,
+        "STAFF": 2.0, "DAGGER": 1.4, "AXE": 3.2,
+        "BOW": 0.5, "TRIDENT": 3.0
+    }[archetype]
+    max_strikes = {
+        "SWORD": 3, "GREATSWORD": 4, "LONGSWORD": 3, "UCHIGATANA": 3,
+        "TACHI": 3, "SPEAR": 3, "STAFF": 2, "DAGGER": 2, "AXE": 3,
+        "BOW": 1, "TRIDENT": 3
+    }[archetype]
+    return {"type": ef_type, "attributes": {"common": {"impact": impact, "max_strikes": max_strikes}}}
+
+def main():
+    assets = OUT / "assets/worldsbeyond"
+    data = OUT / "data/worldsbeyond"
+
+    compat_weapons = []
+    archetypes_used = set()
+
+    for index, (deity_id, display_name, archetype) in enumerate(weapons):
+        weapon_id = deity_id + "_divine_weapon"
+        item_model = {
+            "parent": "item/handheld",
+            "textures": {"layer0": f"worldsbeyond:item/{weapon_id}"}
+        }
+        model_file = assets / "models/item" / f"{weapon_id}.json"
+        model_file.parent.mkdir(parents=True, exist_ok=True)
+        model_file.write_text(json.dumps(item_model, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        write_png(assets / "textures/item" / f"{weapon_id}.png", rgba_icon(weapon_id, archetype, index))
+
+        capability = weapon_capability(weapon_id, archetype)
+        cap_file = data / "capabilities/weapons" / f"{weapon_id}.json"
+        cap_file.parent.mkdir(parents=True, exist_ok=True)
+        cap_file.write_text(json.dumps(capability, indent=2) + "\n", encoding="utf-8")
+        compat_weapons.append({
+            "target": f"worldsbeyond:{weapon_id}",
+            "preset": capability["type"]
+        })
+
+        if archetype in ARCHETYPES:
+            archetypes_used.add(archetype)
+
+    for archetype in sorted(archetypes_used):
+        spec = ARCHETYPES[archetype]
+        number, size, center = spec["collider"]
+        type_json = {
+            "category": spec["category"],
+            "collider": {"number": number, "size": list(size), "center": list(center)},
+            "usable_in_offhand": spec["style"] == "one_hand",
+            "can_lead_from_offhand": False,
+            "styles": {"default": spec["style"], "cases": []},
+            "combos": {spec["style"]: spec["combos"]}
+            # Deliberately omit innate_skills: books own techniques and special moves.
+        }
+        type_file = data / "capabilities/weapons/types" / f"{spec['type'].split(':', 1)[1]}.json"
+        type_file.parent.mkdir(parents=True, exist_ok=True)
+        type_file.write_text(json.dumps(type_json, indent=2) + "\n", encoding="utf-8")
+
+    compat_doc = {
+        "format": 1,
+        "backend": "epicfight",
+        "weapons": compat_weapons
+    }
+    compat_file = data / "compatlink/mappings/divine_weapons.json"
+    compat_file.parent.mkdir(parents=True, exist_ok=True)
+    compat_file.write_text(json.dumps(compat_doc, indent=2) + "\n", encoding="utf-8")
+
+    print(f"Generated {len(weapons)} divine weapons, {len(archetypes_used)} neutral Epic Fight weapon types, "
+          f"{len(compat_weapons)} CompatLink mappings.")
+if __name__ == "__main__":
+    main()
