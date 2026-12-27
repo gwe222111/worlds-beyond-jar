@@ -6,8 +6,18 @@ import java.util.Map;
 
 /** One bound artifact for each canonical deity. */
 public final class DivineArtifactCatalog {
-    public record Artifact(String deityId, String itemId, String name, String origin,
-                           String abilityName, String abilityDescription) {}
+    public record Artifact(String deityId, String itemId, String name, String origin) {
+        /** Resolved lazily so catalogue and progression tests do not bootstrap Minecraft effects. */
+        public String abilityName() {
+            DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deityId);
+            return ability == null ? "Пробуждение покровителя" : ability.name();
+        }
+
+        public String abilityDescription() {
+            DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deityId);
+            return ability == null ? "Сила божества ещё не раскрыта." : ability.description();
+        }
+    }
 
     private static final Map<String, Artifact> ARTIFACTS = create();
 
@@ -16,8 +26,6 @@ public final class DivineArtifactCatalog {
     private static Map<String, Artifact> create() {
         Map<String, Artifact> result = new LinkedHashMap<>();
         for (DivineCatalog.Deity deity : DivineCatalog.all()) {
-            DivineAbilityCatalog.Ability ability =
-                DivineAbilityCatalog.byDeityId(deity.id());
             String epithet = switch (deity.focus()) {
                 case COMBAT -> "Печать доблести";
                 case MAGIC -> "Око тайного знания";
@@ -43,9 +51,7 @@ public final class DivineArtifactCatalog {
             String name = epithet + " " + deity.name();
             String origin = "Связана с пантеоном: " + pantheon + ". "
                 + deity.blessingSummary() + ".";
-            Artifact artifact = new Artifact(deity.id(), deity.id() + "_relic", name,
-                origin, ability == null ? "Пробуждение покровителя" : ability.name(),
-                ability == null ? "Сила божества ещё не раскрыта." : ability.description());
+            Artifact artifact = new Artifact(deity.id(), deity.id() + "_relic", name, origin);
             if (result.putIfAbsent(deity.id(), artifact) != null) {
                 throw new IllegalStateException("Duplicate deity artifact: " + deity.id());
             }
