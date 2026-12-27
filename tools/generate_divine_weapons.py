@@ -401,8 +401,8 @@ def weapon_sheath_icon():
     leather_dark = (43, 26, 22)
     steel = (118, 135, 151)
     steel_light = (202, 211, 218)
-    gold = palette["gold"]
-    gold_light = mix(gold, (255, 238, 183), 0.52)
+    gold = (202, 151, 59)
+    gold_light = (255, 220, 126)
 
     def put(x, y, color):
         if 0 <= x < 32 and 0 <= y < 32:
@@ -493,8 +493,8 @@ def rgba_icon(weapon_id, archetype, index):
     steel = (143, 161, 181)
     steel_light = (214, 226, 235)
     steel_glint = (250, 248, 224)
-    gold = (202, 151, 59)
-    gold_light = (255, 220, 126)
+    gold = palette["gold"]
+    gold_light = mix(gold, (255, 238, 183), 0.52)
     grip_dark = mix(base, dark, 0.66)
     grip_light = mix(base, (230, 205, 157), 0.34)
 
