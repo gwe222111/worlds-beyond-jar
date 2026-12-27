@@ -15,6 +15,10 @@ import java.util.List;
 /** Curios back-slot sheath that stores one weapon ItemStack without losing its NBT or durability. */
 public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String STORED_WEAPON_TAG = "StoredWeapon";
+    public static final String ANIMATING_WEAPON_TAG = "AnimatingWeapon";
+    public static final String ANIMATION_TYPE_TAG = "AnimationType";
+    public static final String ANIMATION_TICKS_TAG = "AnimationTicks";
+    public static final int ANIMATION_DURATION_TICKS = 8;
 
     public WeaponSheathItem(Properties properties) {
         super(properties.stacksTo(1));
@@ -28,6 +32,22 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     @Override
     public boolean canSync(SlotContext slotContext, ItemStack stack) {
         return true;
+    }
+
+    @Override
+    public void curioTick(SlotContext slotContext, ItemStack stack) {
+        if (slotContext.entity().level().isClientSide()) return;
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(ANIMATION_TICKS_TAG)) return;
+
+        int ticks = tag.getInt(ANIMATION_TICKS_TAG) - 1;
+        if (ticks <= 0) {
+            tag.remove(ANIMATING_WEAPON_TAG);
+            tag.remove(ANIMATION_TYPE_TAG);
+            tag.remove(ANIMATION_TICKS_TAG);
+        } else {
+            tag.putInt(ANIMATION_TICKS_TAG, ticks);
+        }
     }
 
     @Override
