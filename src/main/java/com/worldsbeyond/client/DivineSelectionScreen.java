@@ -670,13 +670,17 @@ public final class DivineSelectionScreen extends Screen {
         // The right column is a separate patron card; neither area paints over the other.
         int listWidth = compactListWidth(panelW);
         int cardX = left + 38 + listWidth + 12;
+        List<DivineCatalog.Deity> visible = filteredDeities();
+        g.fill(left + 30, top + 108, left + 42 + listWidth, top + panelH - 38, 0x44101622);
+        g.fill(left + 30, top + 108, left + 42 + listWidth, top + 110, theme.border());
+        g.fill(cardX - 7, top + 116, cardX - 6, top + panelH - 38, theme.border());
+        g.drawString(font, "БОЖЕСТВА  •  " + visible.size(),
+            left + 38, top + 111, theme.accent());
         int cardRight = left + panelW - 10;
         int cardTop = top + 120;
         int cardBottom = Math.max(cardTop + 34, top + panelH - 38);
         int cardWidth = Math.max(40, cardRight - cardX);
         int cardHeight = cardBottom - cardTop;
-        List<DivineCatalog.Deity> visible = filteredDeities();
-
         g.fill(cardX, cardTop, cardRight, cardBottom, 0xCC101622);
         g.fill(cardX, cardTop, cardRight, cardTop + 2, theme.border());
         g.fill(cardX, cardBottom - 2, cardRight, cardBottom, theme.border());
