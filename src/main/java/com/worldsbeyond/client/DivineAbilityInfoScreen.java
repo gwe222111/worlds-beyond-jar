@@ -42,6 +42,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         int left = (width - panelW) / 2;
         int top = Math.max(6, (height - panelH - 28) / 2);
         int accent = accentFor(deity.pantheon());
+        int secondary = secondaryFor(deity.pantheon());
         int pale = 0xFFE7EAF2;
 
         g.fillGradient(0, 0, width, height, 0xFF080D18, 0xFF111827);
@@ -80,16 +81,25 @@ public final class DivineAbilityInfoScreen extends Screen {
         int innerX = left + 12;
         int innerW = panelW - 24;
         int headerTop = top + 36;
-        drawCard(g, innerX, headerTop, innerW, 68, accent);
+        drawCard(g, innerX, headerTop, innerW, 68, accent, secondary);
         net.minecraft.world.item.Item relic = com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
         if (relic != null) {
-            g.fill(innerX + 10, headerTop + 12, innerX + 54, headerTop + 56, 0x663B3020);
-            g.renderItem(relic.getDefaultInstance(), innerX + 22, headerTop + 20);
+            drawRelicSeal(g, innerX + 10, headerTop + 12, accent, secondary);
+            var pose = g.pose();
+            pose.pushPose();
+            pose.translate(innerX + 32, headerTop + 34, 0.0F);
+            float relicPulse = 1.0F + (float) Math.sin(System.currentTimeMillis() / 520.0D) * 0.035F;
+            pose.scale(relicPulse, relicPulse, 1.0F);
+            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(
+                (float) Math.sin(System.currentTimeMillis() / 1300.0D) * 2.0F));
+            g.renderItem(relic.getDefaultInstance(), -8, -8);
+            pose.popPose();
         }
         g.drawString(font, "УНИКАЛЬНАЯ СПОСОБНОСТЬ", innerX + 62, headerTop + 9, accent);
-        drawWrapped(g, ability.name(), innerX + 62, headerTop + 22,
+        g.fill(innerX + 62, headerTop + 20, innerX + innerW - 12, headerTop + 21, secondary);
+        drawWrapped(g, ability.name(), innerX + 62, headerTop + 25,
             innerW - 74, 1, 0xFFFFE7AF);
-        drawWrapped(g, ability.description(), innerX + 62, headerTop + 37,
+        drawWrapped(g, ability.description(), innerX + 62, headerTop + 40,
             innerW - 74, 2, pale);
 
         int gap = 8;
@@ -99,8 +109,8 @@ public final class DivineAbilityInfoScreen extends Screen {
         int bodyTop = top + 112;
         int cardBottom = Math.min(top + 230, top + panelH - 104);
         int cardH = cardBottom - bodyTop;
-        drawCard(g, leftX, bodyTop, colW, cardH, accent);
-        drawCard(g, rightX, bodyTop, colW, cardH, accent);
+        drawCard(g, leftX, bodyTop, colW, cardH, accent, secondary);
+        drawCard(g, rightX, bodyTop, colW, cardH, accent, secondary);
 
         g.drawString(font, "УСИЛЕНИЯ НА ТЕБЕ", leftX + 9, bodyTop + 9, accent);
         int effectY = bodyTop + 25;
@@ -137,7 +147,7 @@ public final class DivineAbilityInfoScreen extends Screen {
 
         int footerTop = bodyTop + cardH + 7;
         int footerH = top + panelH - 12 - footerTop;
-        drawCard(g, innerX, footerTop, innerW, footerH, accent);
+        drawCard(g, innerX, footerTop, innerW, footerH, accent, secondary);
         int halfY = footerTop + 9;
         g.drawString(font, "БЛАГОСЛОВЕНИЕ", innerX + 9, halfY, accent);
         drawWrapped(g, deity.blessingSummary(), innerX + 9, halfY + 12,
@@ -150,17 +160,52 @@ public final class DivineAbilityInfoScreen extends Screen {
                 "Артефакт открывается на 5-м уровне пути. Для способности нужен узел «Пробуждение покровителя» с 10-го уровня; держи артефакт в руке.",
                 innerX + 9, awakenY + 12, innerW - 18, 2, 0xFFBFCBE0);
         }
+        if (footerH > 72) {
+            int railY = footerTop + footerH - 8;
+            g.drawString(font, "ЭТАПЫ", innerX + 9, railY - 10, secondary);
+            int railX = innerX + 56;
+            int railWidth = innerW - 68;
+            int gapWidth = 3;
+            int segmentWidth = Math.max(5, (railWidth - gapWidth * 7) / 8);
+            for (int i = 0; i < 8; i++) {
+                int sx = railX + i * (segmentWidth + gapWidth);
+                g.fill(sx, railY - 2, sx + segmentWidth, railY + 2,
+                    i == 7 ? secondary : (i % 2 == 0 ? accent : 0x887F9BB8));
+            }
+        }
 
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    private void drawCard(GuiGraphics g, int x, int y, int w, int h, int accent) {
+    private void drawCard(GuiGraphics g, int x, int y, int w, int h,
+                          int accent, int secondary) {
         g.fill(x + 2, y + 3, x + w + 2, y + h + 3, 0x44000000);
         g.fill(x, y, x + w, y + h, 0xAA202A3A);
-        g.fill(x, y, x + w, y + 1, 0x557F9BB8);
-        g.fill(x, y + h - 1, x + w, y + h, 0x557F9BB8);
+        g.fill(x + 5, y, x + w - 5, y + 1, secondary);
+        g.fill(x + 5, y + h - 1, x + w - 5, y + h, 0x557F9BB8);
         g.fill(x, y, x + 2, y + h, accent);
         g.fill(x + w - 1, y, x + w, y + h, 0x557F9BB8);
+        int corner = Math.min(8, Math.max(3, h / 5));
+        g.fill(x + 2, y + 2, x + 2 + corner, y + 3, secondary);
+        g.fill(x + 2, y + 2, x + 3, y + 2 + corner, secondary);
+        g.fill(x + w - 2 - corner, y + 2, x + w - 2, y + 3, secondary);
+        g.fill(x + w - 3, y + 2, x + w - 2, y + 2 + corner, secondary);
+    }
+
+    private void drawRelicSeal(GuiGraphics g, int x, int y, int accent, int secondary) {
+        g.fill(x, y, x + 44, y + 44, 0xAA111927);
+        g.fill(x + 2, y + 2, x + 42, y + 3, secondary);
+        g.fill(x + 2, y + 41, x + 42, y + 42, secondary);
+        g.fill(x + 2, y + 2, x + 3, y + 42, accent);
+        g.fill(x + 41, y + 2, x + 42, y + 42, accent);
+        g.fill(x + 7, y + 7, x + 37, y + 8, 0x557F9BB8);
+        g.fill(x + 7, y + 36, x + 37, y + 37, 0x557F9BB8);
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * 2.0D * i / 8.0D;
+            int sx = x + 22 + (int) (Math.cos(angle) * 19.0D);
+            int sy = y + 22 + (int) (Math.sin(angle) * 19.0D);
+            g.fill(sx - 1, sy - 1, sx + 2, sy + 2, i % 2 == 0 ? secondary : accent);
+        }
     }
 
     private static String themeEmblem(DivineCatalog.Pantheon pantheon) {
@@ -240,6 +285,22 @@ public final class DivineAbilityInfoScreen extends Screen {
             case AZTEC -> 0xFFFFB65C;
             case MESOPOTAMIAN -> 0xFF80C8E8;
             case POLYNESIAN -> 0xFFFF9872;
+        };
+    }
+
+    private static int secondaryFor(DivineCatalog.Pantheon pantheon) {
+        return switch (pantheon) {
+            case GREEK -> 0xFF8ED1FF;
+            case NORSE -> 0xFFE3F2FF;
+            case EGYPTIAN -> 0xFFFFEEA0;
+            case JAPANESE -> 0xFFFFC4CD;
+            case SLAVIC -> 0xFFD9F2B8;
+            case CELTIC -> 0xFFBDECC7;
+            case CHINESE -> 0xFFFFE4A1;
+            case HINDU -> 0xFFFFD1A8;
+            case AZTEC -> 0xFFFFD29A;
+            case MESOPOTAMIAN -> 0xFFB8E9FC;
+            case POLYNESIAN -> 0xFFFFCCB3;
         };
     }
 
