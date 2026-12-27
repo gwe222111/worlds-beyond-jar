@@ -50,6 +50,7 @@ public final class EpicFightCompat {
                 float multiplier = 1.0F;
                 if (DivineSkillTree.hasNode(player, "combat_edge")) multiplier += 0.08F;
                 if (DivineSkillTree.hasNode(player, "combat_flow")) multiplier += 0.07F;
+                if (DivineSkillTree.hasNode(player, "warrior_heart")) multiplier *= 1.05F;
                 if (DivineProgress.hasPatron(player)) {
                     multiplier *= DivineProgress.strengthDamageMultiplier(
                         DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH));
@@ -74,6 +75,14 @@ public final class EpicFightCompat {
                 float multiplier = 1.0F;
                 if (DivineSkillTree.hasNode(player, "divine_guard")) multiplier *= 0.92F;
                 if (DivineSkillTree.hasNode(player, "unyielding_soul")) multiplier *= 0.93F;
+                if (DivineSkillTree.hasNode(player, "bastion_skin")) multiplier *= 0.95F;
+                if (DivineSkillTree.hasNode(player, "last_stand")
+                    && player.getHealth() <= player.getMaxHealth() * 0.30F) {
+                    multiplier *= 0.88F;
+                }
+                if (DivineSkillTree.hasNode(player, "evasive_instinct") && player.isSprinting()) {
+                    multiplier *= 0.94F;
+                }
                 if (DivineProgress.hasPatron(player)) {
                     multiplier *= DivineProgress.physiqueDamageTakenMultiplier(
                         DivineProgress.getAttributeValue(player, DivineProgress.Attribute.PHYSIQUE));
