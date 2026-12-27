@@ -54,8 +54,6 @@ dependencies {
     compileOnly fg.deobf('curse.maven:epic-fight-mod-405076:8049910')
     runtimeOnly fg.deobf('curse.maven:epic-fight-mod-405076:8049910')
     // Optional Epic Fight animation and modded-weapon mapping add-ons; development runtime only.
-    runtimeOnly fg.deobf('curse.maven:epicfight-extra-1434276:8681446')
-    runtimeOnly fg.deobf('curse.maven:compatlink-epic-fight-weapons-compat-1607536:8486806')
     // Iron's Spells 'n Spellbooks 3.16.5 is runtime-only; the bridge uses reflection to keep it optional.
     runtimeOnly fg.deobf('curse.maven:irons-spells-n-spellbooks-855414:10427296')
     // Antique Atlas 8.0.1 for Forge 1.20.1. The Explorer Atlas extends its AtlasItem API.
@@ -205,23 +203,17 @@ tasks.named('processResources') {
     dependsOn tasks.named('generateItemTextures')
 }
 
-// Generate all 65 personal divine weapons, their item textures/models, and Epic Fight/CompatLink datapack mappings.
-def generatedDivineWeapons = layout.buildDirectory.dir('generated/divine-weapons')
-sourceSets.main.resources.srcDir(generatedDivineWeapons)
-// Package the optional Epicfied animation profile inside the mod JAR as a built-in datapack.
-sourceSets.main.resources.srcDir(layout.buildDirectory.dir('generated/epicfied-resourcepack'))
-tasks.register('generateDivineWeapons', Exec) {
-    inputs.file('tools/generate_divine_weapons.py')
-    inputs.file('src/main/java/com/worldsbeyond/core/DivineWeaponCatalog.java')
-    inputs.file('src/main/java/com/worldsbeyond/core/DivineCatalog.java')
-    outputs.dir(generatedDivineWeapons)
-    outputs.dir(layout.buildDirectory.dir('generated/epicfied-compat'))
-    commandLine 'python3', 'tools/generate_divine_weapons.py'
+// Generate the generic 2D sheath item and back-rig textures, independently of weapon registries.
+def generatedWeaponSheaths = layout.buildDirectory.dir('generated/weapon-sheaths')
+sourceSets.main.resources.srcDir(generatedWeaponSheaths)
+tasks.register('generateWeaponSheaths', Exec) {
+    inputs.file('tools/generate_weapon_sheaths.py')
+    outputs.dir(generatedWeaponSheaths)
+    commandLine 'python3', 'tools/generate_weapon_sheaths.py'
 }
 tasks.named('processResources') {
-    dependsOn tasks.named('generateDivineWeapons')
+    dependsOn tasks.named('generateWeaponSheaths')
 }
-
 
 test {
     useJUnitPlatform()
@@ -427,52 +419,3 @@ tasks.named('processResources') {
 }
 
 
-// Verify the exact third-party animation identifiers used by the optional datapack.
-// The Core JAR is resolved only for verification; it is not placed on the mod runtime classpath.
-configurations {
-    epicfiedCoreAudit
-}
-
-dependencies {
-    epicfiedCoreAudit 'curse.maven:simplyswords-epicfied-core-1563039:8859706'
-}
-
-def epicfiedAnimationAssets = [
-    'asanginxst_old_sword_auto1', 'asanginxst_old_sword_auto2', 'asanginxst_sword_airslash',
-    'asanginxst_greatsword_auto1', 'asanginxst_greatsword_twohand_auto_2',
-    'asanginxst_greatsword_dash', 'asanginxst_greatsword_airslash',
-    'asanginxst_longsword_airslash',
-    'cdmoveset_uchigatana_heavy1', 'cdmoveset_uchigatana_heavy2',
-    'cdmoveset_uchigatana_dash', 'asanginxst_katana_airslash',
-    'asanginxst_tachi_dash', 'asanginxst_heartpiercer',
-    'reascer_old_ruine_counterattack', 'asanginxst_spear_twohand_airslash',
-    'reascer_old_staff_auto_1', 'reascer_old_staff_auto_2', 'reascer_old_staff_auto_3',
-    'asanginxst_dagger_auto1', 'asanginxst_dagger_auto2', 'asanginxst_dagger_auto3',
-    'asanginxst_dagger_airslash',
-    'asanginxst_axe_auto1', 'asanginxst_axe_auto2', 'asanginxst_axe_dash',
-    'asanginxst_axe_airslash'
-]
-
-tasks.register('inspectEpicfiedCoreAssets') {
-    group = 'verification'
-    description = 'Checks the animation assets referenced by the optional SimplySwords Epicfied datapack.'
-    doLast {
-        def coreJar = configurations.epicfiedCoreAudit.singleFile
-        def zip = new java.util.zip.ZipFile(coreJar)
-        try {
-            def missing = epicfiedAnimationAssets.findAll { asset ->
-                zip.getEntry("assets/reimportrob/animmodels/animations/biped/${asset}.json") == null
-            }
-            if (!missing.isEmpty()) {
-                throw new GradleException("SimplySwords Epicfied Core is missing animation assets: ${missing.join(', ')}")
-            }
-            logger.lifecycle("Verified ${epicfiedAnimationAssets.size()} SimplySwords Epicfied Core animation assets in ${coreJar.name}.")
-        } finally {
-            zip.close()
-        }
-    }
-}
-
-tasks.named('build') {
-    dependsOn tasks.named('inspectEpicfiedCoreAssets')
-}
