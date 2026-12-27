@@ -109,6 +109,66 @@ public final class DivineWeaponCatalog {
             this.maxStrikes = maxStrikes;
         }
 
+        public double armorNegation() {
+            return switch (this) {
+                case SWORD -> 8.0D;
+                case GREATSWORD -> 16.0D;
+                case LONGSWORD -> 12.0D;
+                case UCHIGATANA -> 10.0D;
+                case TACHI -> 12.0D;
+                case SPEAR -> 9.0D;
+                case STAFF -> 4.0D;
+                case DAGGER -> 5.0D;
+                case SCYTHE -> 14.0D;
+                case AXE -> 15.0D;
+                case BOW -> 2.0D;
+                case TRIDENT -> 11.0D;
+            };
+        }
+        public double reachBonus() {
+            return switch (this) {
+                case SWORD -> 0.10D;
+                case GREATSWORD -> 0.20D;
+                case LONGSWORD -> 0.18D;
+                case UCHIGATANA -> 0.12D;
+                case TACHI -> 0.18D;
+                case SPEAR -> 0.50D;
+                case STAFF -> 0.35D;
+                case DAGGER -> 0.02D;
+                case SCYTHE -> 0.48D;
+                case AXE -> 0.12D;
+                case BOW -> 0.0D;
+                case TRIDENT -> 0.38D;
+            };
+        }
+        public int durability() {
+            return switch (this) {
+                case DAGGER -> 2100;
+                case UCHIGATANA -> 2500;
+                case SWORD -> 2800;
+                case TACHI, LONGSWORD -> 3000;
+                case SPEAR, STAFF -> 3200;
+                case AXE -> 3400;
+                case SCYTHE, GREATSWORD, TRIDENT -> 3600;
+                case BOW -> 2400;
+            };
+        }
+        public String displayName() {
+            return switch (this) {
+                case SWORD -> "Одноручный меч";
+                case GREATSWORD -> "Двуручный меч";
+                case LONGSWORD -> "Длинный меч";
+                case UCHIGATANA -> "Утигатана";
+                case TACHI -> "Тати";
+                case SPEAR -> "Копьё";
+                case STAFF -> "Посох";
+                case DAGGER -> "Кинжал";
+                case SCYTHE -> "Коса";
+                case AXE -> "Топор";
+                case BOW -> "Лук";
+                case TRIDENT -> "Трезубец";
+            };
+        }
         public String epicFightType() { return epicFightType; }
         public String weaponCategory() { return weaponCategory; }
         public String defaultStyle() { return defaultStyle; }
@@ -133,6 +193,10 @@ public final class DivineWeaponCatalog {
         public String epicFightType() { return archetype.epicFightType(); }
         public float attackDamage() { return archetype.attackDamage(); }
         public float attackSpeed() { return archetype.attackSpeed(); }
+        public double armorNegation() { return archetype.armorNegation(); }
+        public double reachBonus() { return archetype.reachBonus(); }
+        public int durability() { return archetype.durability(); }
+        public String weaponTypeName() { return archetype.displayName(); }
         public float impact() { return archetype.impact(); }
         public int maxStrikes() { return archetype.maxStrikes(); }
         public DivineCatalog.Deity deity() { return DivineCatalog.byId(deityId); }
