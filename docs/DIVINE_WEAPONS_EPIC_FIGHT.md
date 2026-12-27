@@ -8,14 +8,14 @@ Target: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.17+.
 - The older `*_relic` items remain untouched quest/lore artifacts. The new `*_divine_weapon` items are separate equipment.
 - Worlds Beyond owns the weapon's identity, name, item stats, durability, acquisition and divine-patron association.
 - Epic Fight owns attack animation execution, hitboxes/colliders, combat mode and weapon capability handling.
-- EpicFight-Extra is an optional runtime addon that adds more animation content to Epic Fight.
+- EpicFight-Extra is an optional runtime addon that adds more animation content to Epic Fight. The supplied Extra Scythe preset carries an innate skill, so Hel and Mara use a separate neutral custom scythe type until a skill-free Extra animation adapter is verified.
 - CompatLink is an optional runtime addon. A generated datapack mapping connects each item to its Epic Fight weapon type.
 - No `innate_skills` are written into the custom Epic Fight types. Advanced techniques, stances, special moves and weapon mastery remain controlled by the player's skill books.
 - Optional Epic Fight dependencies are not mandatory for the Worlds Beyond mod to load; the item registry and vanilla item behavior still exist.
 
 ## Weapon archetypes
 
-The 65 weapon designs are currently grouped into basic Epic Fight-compatible archetypes. Every individual item has separate registry ID, display name, color-accented pixel texture and model. The type controls the baseline wield category, collider and neutral combo animation chain. Deity-specific supernatural effects will be developed as Divine Path abilities rather than hidden weapon innate skills.
+The 65 weapon designs are currently grouped into basic Epic Fight-compatible archetypes. Every individual item has separate registry ID, display name, color-accented pixel texture and model. The type controls the baseline wield category, collider and neutral combo animation chain. The scythe type uses the Epic Fight spear-family neutral animations for now; it does not inherit the Extra preset's innate skill. Deity-specific supernatural effects will be developed as Divine Path abilities rather than hidden weapon innate skills.
 
 | Archetype | Epic Fight category | Base behavior |
 |---|---|---|
@@ -27,6 +27,7 @@ The 65 weapon designs are currently grouped into basic Epic Fight-compatible arc
 | Spear | `spear` | Two-handed reach / thrust chain |
 | Staff | `spear` | Neutral staff baseline using spear handling |
 | Dagger | `dagger` | One-handed quick chain |
+| Scythe | `spear` | Two-handed neutral polearm chain; no Extra innate skill |
 | Axe | `axe` | One-handed heavy tool chain |
 | Bow | `bow` | Native BowItem + Epic Fight ranged preset |
 | Trident | `trident` | Native TridentItem + Epic Fight ranged preset |
@@ -51,7 +52,7 @@ The 65 weapon designs are currently grouped into basic Epic Fight-compatible arc
 | Хофунд | `heimdall` | longsword | `heimdall_divine_weapon` |
 | Посох обмана | `loki` | staff | `loki_divine_weapon` |
 | Солнечный клинок | `baldr` | sword | `baldr_divine_weapon` |
-| Коса вечной тьмы | `hel` | greatsword | `hel_divine_weapon` |
+| Коса вечной тьмы | `hel` | scythe | `hel_divine_weapon` |
 | Посох солнечного диска | `ra` | staff | `ra_divine_weapon` |
 | Клинок загробного суда | `anubis` | sword | `anubis_divine_weapon` |
 | Скипетр магии жизни | `isis` | staff | `isis_divine_weapon` |
@@ -74,7 +75,7 @@ The 65 weapon designs are currently grouped into basic Epic Fight-compatible arc
 | Молот небесного кузнеца | `svarog` | axe | `svarog_divine_weapon` |
 | Солнечный диск | `dazhbog` | trident | `dazhbog_divine_weapon` |
 | Копьё ветров | `stribog` | spear | `stribog_divine_weapon` |
-| Коса зимы | `mara` | greatsword | `mara_divine_weapon` |
+| Коса зимы | `mara` | scythe | `mara_divine_weapon` |
 | Серповидный клинок весны | `yarilo` | tachi | `yarilo_divine_weapon` |
 | Палица изобилия | `dagda` | axe | `dagda_divine_weapon` |
 | Копьё ворона | `morrigan` | spear | `morrigan_divine_weapon` |
