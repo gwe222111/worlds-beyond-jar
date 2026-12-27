@@ -3,7 +3,6 @@ package com.worldsbeyond.core;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
@@ -52,11 +51,7 @@ public final class WeaponSheathService {
             ItemStack stored = ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
             if (stored.isEmpty()) {
                 tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
-                tag.put(WeaponSheathItem.ANIMATING_WEAPON_TAG, animatedWeapon.save(new CompoundTag()));
-        tag.putString(WeaponSheathItem.ANIMATION_TYPE_TAG, animationType);
-        tag.putInt(WeaponSheathItem.ANIMATION_TICKS_TAG,
-            WeaponSheathItem.ANIMATION_DURATION_TICKS);
-        handler.setEquippedCurio(context.identifier(), context.index(), replacement);
+                handler.setEquippedCurio(context.identifier(), context.index(), replacement);
                 player.sendSystemMessage(Component.literal("Повреждённая запись оружия удалена из ножен."));
                 return 0;
             }
@@ -98,6 +93,10 @@ public final class WeaponSheathService {
                 "Ты убрал в ножны: " + held.getHoverName().getString() + "."));
         }
 
+        tag.put(WeaponSheathItem.ANIMATING_WEAPON_TAG, animatedWeapon.save(new CompoundTag()));
+        tag.putString(WeaponSheathItem.ANIMATION_TYPE_TAG, animationType);
+        tag.putInt(WeaponSheathItem.ANIMATION_TICKS_TAG,
+            WeaponSheathItem.ANIMATION_DURATION_TICKS);
         handler.setEquippedCurio(context.identifier(), context.index(), replacement);
         return 1;
     }
