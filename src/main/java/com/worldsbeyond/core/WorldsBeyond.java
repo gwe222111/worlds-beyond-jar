@@ -155,6 +155,12 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("weapon")
+                    .then(Commands.literal("toggle")
+                        .executes(ctx -> WeaponSheathService.toggle(
+                            ctx.getSource().getPlayerOrException()))
+                    )
+                )
                 .then(Commands.literal("enter")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
