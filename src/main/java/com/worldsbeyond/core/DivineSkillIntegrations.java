@@ -143,7 +143,7 @@ public final class DivineSkillIntegrations {
         }
 
         if (DivineSkillTree.hasNode(player, "divine_avatar")) {
-            player.heal(2.0F);
+            player.heal(4.0F);
         }
         return true;
     }
