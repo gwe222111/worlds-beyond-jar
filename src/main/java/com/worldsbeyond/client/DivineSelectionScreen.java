@@ -513,6 +513,7 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(infoX - 7, top + 59, left + panelW - 10, top + 61, theme.border());
         g.fill(infoX - 7, top + 256, left + panelW - 10, top + 258, theme.border());
         g.fill(infoX - 7, top + 59, infoX - 5, top + 258, theme.border());
+        g.fill(left + panelW - 11, top + 59, left + panelW - 10, top + 258, theme.border());
         g.drawCenteredString(font, selectedDeity.name(), infoX + 76, top + 76, theme.title());
         g.drawCenteredString(font, "✦ " + theme.motif() + " ✦", infoX + 76, top + 93, theme.accent());
         g.drawString(font, "Специализация: " + focusName(selectedDeity.focus()),
@@ -747,9 +748,12 @@ public final class DivineSelectionScreen extends Screen {
 
     /** Pantheon halo frames the selected deity's rotating artifact. */
     private void renderGodAura(GuiGraphics g, int centerX, int centerY) {
+        DeityLook look = DeityLook.forDeity(selectedDeity.id(), selectedPantheon);
         int accent = theme.accent();
         int border = theme.border();
         int glow = theme.glow();
+        int deityPrimary = 0xFF000000 | look.primaryColor();
+        int deitySecondary = 0xFF000000 | look.secondaryColor();
 
         // Layered halo behind the head and shoulders.
         g.fill(centerX - 34, centerY - 42, centerX + 34, centerY - 40, border);
@@ -775,9 +779,10 @@ public final class DivineSelectionScreen extends Screen {
             int y1 = centerY + (int) (Math.sin(angle) * inner);
             int x2 = centerX + (int) (Math.cos(angle) * outer);
             int y2 = centerY + (int) (Math.sin(angle) * outer);
+            int sigilColor = i % 4 == 0 ? deitySecondary
+                : i % 2 == 0 ? deityPrimary : border;
             g.fill(Math.min(x1, x2), Math.min(y1, y2),
-                Math.max(x1, x2) + 2, Math.max(y1, y2) + 2,
-                i % 4 == 0 ? accent : border);
+                Math.max(x1, x2) + 2, Math.max(y1, y2) + 2, sigilColor);
         }
         g.fill(centerX - 48, centerY + 30, centerX + 48, centerY + 32, border);
         g.fill(centerX - 38, centerY + 33, centerX + 38, centerY + 35, accent);
