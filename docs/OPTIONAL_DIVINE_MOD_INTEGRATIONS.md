@@ -1,4 +1,4 @@
-# Optional divine integrations: Epic Fight and Ars Nouveau
+# Optional divine integrations: Epic Fight and Iron's Spells 'n Spellbooks
 
 Target: Minecraft 1.20.1, Forge 47.x.
 
@@ -6,7 +6,7 @@ Target: Minecraft 1.20.1, Forge 47.x.
 
 - Worlds Beyond owns patron selection, Divine Path progression, node unlocks, cooldowns and rewards.
 - Epic Fight owns combat mode, animation, weapon capability, stamina and combat style.
-- Ars Nouveau owns spell construction, validation, mana costs and spell effects.
+- Iron's Spells 'n Spellbooks owns spellbooks, spell casting, mana costs, spell schools and spell effects.
 - Skill books remain the only source of player weapon techniques, stances, combos and fighting styles.
 - A player can complete the Divine Path without installing either optional mod.
 
@@ -20,23 +20,23 @@ The optional adapter is loaded reflectively only when mod id `epicfight` is pres
 
 The Epic Fight 20.14.14 Forge 1.20.1 main artifact is used as a compile-only API source and as a development-only runtime dependency. It is not bundled into the Worlds Beyond jar. The production mod dependency remains optional in `mods.toml`.
 
-## Ars Nouveau
+## Iron's Spells 'n Spellbooks
 
-The bridge listens to `SpellResolveEvent.Post`, not the pre-cast `SpellCastEvent`. This means the resonance reward is granted after Ars Nouveau has resolved the spell effects, rather than merely when a cast is attempted.
+The bridge listens reflectively to `io.redspace.ironsspellbooks.api.events.SpellOnCastEvent` on Forge's event bus. This event is fired for an accepted spell cast (after the spell's pre-cast checks), so the Divine Path reward is not granted for a rejected cast.
 
-- `arcane_resonance`: after a resolved Ars Nouveau spell, grants a short absorption ward and 1 Divine Favor, with a 200-tick cooldown tracked using persistent world game time.
+- `arcane_resonance`: after an accepted Iron's spell cast, grants a short absorption ward and 1 Divine Favor, with a 200-tick cooldown tracked using persistent world game time.
 - `arcane_mastery`: strengthens the ward (longer duration and higher amplifier).
-- The bridge reads the public `shooter` field from the 1.20.1 event and does not change spell components, mana cost or spell behavior.
+- The bridge reads the event's `getPlayer()` accessor reflectively and does not change spell level, mana cost, spell school or spell behavior.
 
-Ars Nouveau 4.12.7 is included only in the development runtime. Production dependency remains optional.
+Iron's Spells 'n Spellbooks 3.16.5 for Forge 1.20.1 is included only in the development runtime. Production dependency remains optional.
 
 ## Safe loading
 
 - Optional mod classes are not referenced by the main mod constructor or common event subscribers.
 - The Epic Fight adapter is loaded with `Class.forName` only after checking `ModList`.
-- Ars Nouveau event registration is reflective and is attempted only when the mod is installed.
+- Iron's Spells event registration is reflective and is attempted only when the mod is installed.
 - Missing optional mods leave their corresponding skill nodes dormant without preventing Worlds Beyond from loading.
 
 ## Validation still required
 
-The source/API contract was checked against the 1.20.1 branches and published Forge artifacts. CI compilation and in-game testing with (1) neither mod, (2) Epic Fight only, (3) Ars Nouveau only, and (4) both mods are still required before calling the integration fully verified.
+The source/API contract was checked against the 1.20.1 branches and published Forge artifacts. CI compilation and in-game testing with (1) neither mod, (2) Epic Fight only, (3) Iron's Spells only, and (4) both mods are still required before calling the integration fully verified.
