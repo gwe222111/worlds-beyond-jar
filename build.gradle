@@ -51,8 +51,11 @@ dependencies {
     // GeckoLib 4.8.6: animated 3D atlas/book models and GUI item rendering (Forge 1.20.1).
     implementation fg.deobf('curse.maven:geckolib-388172:9842853')
     // Optional Epic Fight 1.20.1 integration: compile against the published Forge jar; include only in dev runtime.
-    compileOnly fg.deobf('curse.maven:epic-fight-mod-405076:7878000')
-    runtimeOnly fg.deobf('curse.maven:epic-fight-mod-405076:7878000')
+    compileOnly fg.deobf('curse.maven:epic-fight-mod-405076:8049910')
+    runtimeOnly fg.deobf('curse.maven:epic-fight-mod-405076:8049910')
+    // Optional Epic Fight animation and modded-weapon mapping add-ons; development runtime only.
+    runtimeOnly fg.deobf('curse.maven:epicfight-extra-1434276:8681446')
+    runtimeOnly fg.deobf('curse.maven:compatlink-epic-fight-weapons-compat-1607536:8486806')
     // Ars Nouveau is runtime-only; the bridge uses reflection to keep it optional.
     runtimeOnly fg.deobf('curse.maven:ars-nouveau-401955:6688854')
     // Antique Atlas 8.0.1 for Forge 1.20.1. The Explorer Atlas extends its AtlasItem API.
@@ -200,6 +203,19 @@ tasks.register('generateItemTextures') {
 
 tasks.named('processResources') {
     dependsOn tasks.named('generateItemTextures')
+}
+
+// Generate all 65 personal divine weapons, their item textures/models, and Epic Fight/CompatLink datapack mappings.
+def generatedDivineWeapons = layout.buildDirectory.dir('generated/divine-weapons')
+sourceSets.main.resources.srcDir(generatedDivineWeapons)
+tasks.register('generateDivineWeapons', Exec) {
+    inputs.file('tools/generate_divine_weapons.py')
+    inputs.file('src/main/java/com/worldsbeyond/core/DivineWeaponCatalog.java')
+    outputs.dir(generatedDivineWeapons)
+    commandLine 'python3', 'tools/generate_divine_weapons.py'
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateDivineWeapons')
 }
 
 
