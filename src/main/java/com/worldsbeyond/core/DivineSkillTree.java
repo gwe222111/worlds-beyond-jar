@@ -73,8 +73,9 @@ public final class DivineSkillTree {
     public static boolean canUnlock(ServerPlayer player, String id) {
         Node node = BASE_NODES.stream().filter(n -> n.id().equals(id)).findFirst().orElse(null);
         if (node == null || !DivineProgress.hasPatron(player) || hasNode(player, id)) return false;
-        if (DivineProgress.getPathLevel(player) < node.requiredLevel()
-            || DivineProgress.getPoints(player) < node.cost()) return false;
+        int availablePoints = DivineProgress.getPoints(player);
+        int pathLevel = DivineProgress.getPathLevel(player);
+        if (pathLevel < node.requiredLevel() || availablePoints < node.cost()) return false;
         return node.prerequisite().isBlank() || hasNode(player, node.prerequisite());
     }
 
