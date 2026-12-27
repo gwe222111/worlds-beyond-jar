@@ -65,9 +65,10 @@ public final class DivineSkillIntegrations {
             Object entity = event.getClass().getField("shooter").get(event);
             if (!(entity instanceof ServerPlayer player)
                 || !DivineSkillTree.hasNode(player, "arcane_resonance")) return;
+            long now = player.level().getGameTime();
             long last = player.getPersistentData().getLong(ARS_RESONANCE_KEY);
-            if (last != 0L && player.tickCount - last < 200) return;
-            player.getPersistentData().putLong(ARS_RESONANCE_KEY, player.tickCount);
+            if (last != 0L && now - last < 200L) return;
+            player.getPersistentData().putLong(ARS_RESONANCE_KEY, now);
             // A successful Ars Nouveau cast feeds the patron's arcane ward.
             boolean mastery = DivineSkillTree.hasNode(player, "arcane_mastery");
             player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, mastery ? 160 : 100,
