@@ -3,12 +3,9 @@ package com.worldsbeyond.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.worldsbeyond.core.DivineBowItem;
-import com.worldsbeyond.core.DivineTridentItem;
-import com.worldsbeyond.core.DivineWeaponCatalog;
-import com.worldsbeyond.core.DivineWeaponItem;
 import com.worldsbeyond.core.WeaponSheathItem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -31,6 +28,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.client.ICurioRenderer;
+import java.util.Locale;
 
 /**
  * Draws a weapon-specific back rig instead of forcing every carried weapon into
@@ -106,21 +104,35 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         return ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
     }
 
+    /**
+     * Select a back rig from vanilla item classes and common registry-name patterns.
+     * This deliberately has no dependency on Worlds Beyond's removed divine weapons,
+     * so weapons from other mods can still be carried in the same sheath.
+     */
     private static SheathVisual visualFor(ItemStack weapon) {
-        String style = "sword";
-        if (weapon.getItem() instanceof DivineWeaponItem divine) {
-            style = divine.definition().archetype().sheathStyle();
-        } else if (weapon.getItem() instanceof DivineBowItem divineBow) {
-            style = divineBow.definition().archetype().sheathStyle();
-        } else if (weapon.getItem() instanceof DivineTridentItem divineTrident) {
-            style = divineTrident.definition().archetype().sheathStyle();
-        } else if (weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem) {
+        String path = BuiltInRegistries.ITEM.getKey(weapon.getItem())
+            .getPath().toLowerCase(Locale.ROOT);
+        String style;
+
+        if (weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem
+            || containsAny(path, "bow", "crossbow")) {
             style = "bow";
-        } else if (weapon.getItem() instanceof TridentItem) {
+        } else if (weapon.getItem() instanceof TridentItem || containsAny(path, "trident")) {
             style = "trident";
-        } else if (weapon.getItem() instanceof AxeItem) {
+        } else if (containsAny(path, "greatsword", "great_sword", "claymore", "zweihander", "two_handed_sword")) {
+            style = "greatsword";
+        } else if (containsAny(path, "katana", "uchigatana", "tachi", "odachi")) {
+            style = "katana";
+        } else if (containsAny(path, "dagger", "knife", "kunai")) {
+            style = "dagger";
+        } else if (containsAny(path, "spear", "staff", "polearm", "halberd", "glaive", "lance", "pike", "scythe")) {
+            style = "polearm";
+        } else if (weapon.getItem() instanceof AxeItem || containsAny(path, "axe", "hatchet", "warhammer")) {
             style = "axe";
-        } else if (weapon.getItem() instanceof SwordItem) {
+        } else if (weapon.getItem() instanceof SwordItem || containsAny(path, "sword", "blade")) {
+            style = "sword";
+        } else {
+            // Generic modded weapons with attack damage but an unfamiliar ID still fit a standard sheath.
             style = "sword";
         }
 
@@ -134,6 +146,13 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
             case "bow" -> visual("bow", 7.5F, 13.0F, 8.0F, 13.5F, -22.0F, -0.1F);
             default -> visual("sword", 3.2F, 13.8F, 4.4F, 14.4F, -24.0F, -0.5F);
         };
+    }
+
+    private static boolean containsAny(String value, String... fragments) {
+        for (String fragment : fragments) {
+            if (value.contains(fragment)) return true;
+        }
+        return false;
     }
 
     private static SheathVisual visual(
