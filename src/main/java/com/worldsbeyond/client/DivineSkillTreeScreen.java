@@ -300,8 +300,8 @@ public final class DivineSkillTreeScreen extends Screen {
         graphics.drawCenteredString(font, "✦  ДРЕВО БОЖЕСТВЕННОГО ПУТИ  ✦",
             width / 2, top + 22, 0xFFFFE6B0);
         String progressText = !serverStateLoaded ? "СИНХРОНИЗАЦИЯ С ХРАНИТЕЛЕМ АТЛАСА…"
-            : selectedPatron.isBlank() ? "ПОКРОВИТЕЛЬ НЕ ВЫБРАН • ВЫБЕРИ БОГА В АТЛАСЕ"
-            : selectedPatron + "  •  ПУТЬ " + playerPathLevel + "  •  ОЧКИ " + playerPoints
+            : PatronSigil.forPatron(selectedPatronId).glyph() + "  " + selectedPatron
+                + "  •  ПУТЬ " + playerPathLevel + "  •  ОЧКИ " + playerPoints
                 + "  •  ОТКРЫТО " + unlockedNodes.size() + "/14";
         graphics.drawCenteredString(font, font.plainSubstrByWidth(progressText, PAGE_W - 48),
             width / 2, top + 48, 0xFF76502D);
@@ -355,9 +355,15 @@ public final class DivineSkillTreeScreen extends Screen {
     private void drawGemNode(GuiGraphics graphics, Skill skill, int x, int y, boolean hovered) {
         boolean unlocked = unlockedNodes.contains(skill.id());
         boolean available = availableNodes.contains(skill.id());
-        int enamel = unlocked ? 0xFFE1B95F : available ? skill.color() : muted(skill.color());
-        int rim = unlocked ? 0xFFFFE4A0 : available ? 0xFFC49A58 : 0xFF76664E;
+        boolean patronRoot = skill.id().equals("patron_awakening") && !selectedPatronId.isBlank();
+        PatronSigil sigil = PatronSigil.forPatron(selectedPatronId);
+        int branchColor = skill.branch().equals("БОЖЕСТВЕННОЕ") && !selectedPatronId.isBlank()
+            ? blendColor(skill.color(), sigil.primary(), 0.48F) : skill.color();
+        int enamel = unlocked ? 0xFFE1B95F : available ? branchColor : muted(branchColor);
+        int rim = unlocked ? 0xFFFFE4A0 : available
+            ? (patronRoot ? sigil.secondary() : 0xFFC49A58) : 0xFF76664E;
 
+        if (patronRoot) drawPatronAura(graphics, x, y, sigil);
         if (hovered || available) {
             fillDiamond(graphics, x, y,
                 hovered ? new int[] {18, 27, 34, 39, 42, 39, 34, 27, 18}
@@ -365,16 +371,24 @@ public final class DivineSkillTreeScreen extends Screen {
                 unlocked ? 0x66F4D27D : 0x447F9B75);
         }
 
-        // Unlocked gems shine gold; affordable gems retain their branch hue; locked gems rest dormant.
+        // Unlocked gems shine gold; affordable gems inherit the chosen patron's colours.
         fillDiamond(graphics, x, y, GEM_OUTER, hovered ? 0xFFFFE8A6 : rim);
         fillDiamond(graphics, x, y, new int[] {7, 13, 19, 23, 25, 23, 19, 13, 7},
             unlocked ? 0xFFFFF0B8 : 0xFFD9B66F);
         fillDiamond(graphics, x, y, GEM_INNER, enamel);
-        graphics.fill(x - 4, y - 5, x + 4, y - 4, unlocked || available ? 0x88FFFFFF : 0x338C8069);
+        graphics.fill(x - 4, y - 5, x + 4, y - 4,
+            unlocked || available || patronRoot ? 0x88FFFFFF : 0x338C8069);
         graphics.fill(x - 2, y - 1, x + 3, y + 2, 0x44502D1A);
-        String glyph = unlocked ? "✓" : available ? "✦" : "·";
-        graphics.drawCenteredString(font, glyph, x, y - 4,
-            unlocked ? 0xFFFFF8D8 : available ? 0xFFFFF3D0 : 0xFFB6A88D);
+
+        // The awakened-patron node bears the selected god's individual heraldic mark.
+        String glyph = patronRoot ? sigil.glyph() : unlocked ? "✓" : available ? "✦" : "·";
+        int glyphColor = patronRoot ? 0xFFFFF8E2
+            : unlocked ? 0xFFFFF8D8 : available ? 0xFFFFF3D0 : 0xFFB6A88D;
+        graphics.drawCenteredString(font, glyph, x, y - 4, glyphColor);
+        if (patronRoot && unlocked) {
+            graphics.fill(x + 11, y + 7, x + 15, y + 11, 0xFFFFF2B1);
+            graphics.drawString(font, "✓", x + 10, y + 3, 0xFF503619, false);
+        }
 
         int nameColor = unlocked ? 0xFF75501F : available ? 0xFF382719 : 0xFF786A54;
         graphics.drawCenteredString(font, font.plainSubstrByWidth(skill.name(), 158),
@@ -384,6 +398,82 @@ public final class DivineSkillTreeScreen extends Screen {
 
         if (hovered) {
             graphics.fill(x - 18, y + 35, x + 18, y + 36, 0x887B5A34);
+        }
+    }
+
+    /** Pantheon-coloured animated halo, unique glyph, orbit speed and particle pattern per god. */
+    private void drawPatronAura(GuiGraphics graphics, int x, int y, PatronSigil sigil) {
+        double time = System.currentTimeMillis() / 1000.0D;
+        double phase = time * sigil.speed() * 0.42D;
+        int pulse = 42 + (int) Math.round((Math.sin(phase) + 1.0D) * 18.0D);
+        fillDiamond(graphics, x, y,
+            new int[] {4, 9, 14, 18, 21, 22, 21, 18, 14, 9, 4},
+            withAlpha(sigil.primary(), pulse));
+
+        // Orbiting sparks follow an individual rotation direction and cadence.
+        int particles = 5 + sigil.auraStyle();
+        double radiusX = 22.0D + sigil.auraStyle() % 3;
+        double radiusY = 17.0D + sigil.auraStyle() % 4;
+        for (int i = 0; i < particles; i++) {
+            double angle = phase + (Math.PI * 2.0D * i / particles);
+            int px = x + (int) Math.round(Math.cos(angle) * radiusX);
+            int py = y + (int) Math.round(Math.sin(angle) * radiusY);
+            int size = (i + sigil.auraStyle()) % 3 == 0 ? 2 : 1;
+            int color = (i & 1) == 0 ? sigil.primary() : sigil.secondary();
+            int alpha = 150 + (int) Math.round((Math.sin(angle * 2.0D) + 1.0D) * 48.0D);
+            graphics.fill(px - size, py - size, px + size + 1, py + size + 1,
+                withAlpha(color, alpha));
+        }
+
+        // Six distinct aura behaviours make the same patron mark feel alive in different ways.
+        switch (sigil.auraStyle()) {
+            case 0 -> {
+                drawSparkLine(graphics, x - 24, y - 15, x - 31, y - 23, sigil.secondary());
+                drawSparkLine(graphics, x + 24, y + 15, x + 31, y + 23, sigil.primary());
+            }
+            case 1 -> {
+                graphics.fill(x - 29, y - 2, x - 25, y + 2, withAlpha(sigil.secondary(), 190));
+                graphics.fill(x + 25, y - 2, x + 29, y + 2, withAlpha(sigil.primary(), 190));
+            }
+            case 2 -> {
+                drawSparkLine(graphics, x - 19, y - 24, x - 13, y - 31, sigil.primary());
+                drawSparkLine(graphics, x + 19, y - 24, x + 13, y - 31, sigil.secondary());
+            }
+            case 3 -> {
+                graphics.fill(x - 2, y - 31, x + 2, y - 27, withAlpha(sigil.primary(), 190));
+                graphics.fill(x - 2, y + 27, x + 2, y + 31, withAlpha(sigil.secondary(), 190));
+            }
+            case 4 -> {
+                drawSparkLine(graphics, x - 28, y + 9, x - 33, y + 15, sigil.secondary());
+                drawSparkLine(graphics, x + 28, y - 9, x + 33, y - 15, sigil.primary());
+            }
+            default -> {
+                graphics.fill(x - 30, y - 1, x - 27, y + 2, withAlpha(sigil.primary(), 190));
+                graphics.fill(x + 27, y - 2, x + 30, y + 1, withAlpha(sigil.secondary(), 190));
+                graphics.fill(x - 1, y - 32, x + 2, y - 29, withAlpha(sigil.secondary(), 190));
+            }
+        }
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
+    }
+
+    private static int blendColor(int first, int second, float amount) {
+        float t = Math.max(0.0F, Math.min(1.0F, amount));
+        int r = Math.round(((first >> 16) & 255) * (1.0F - t) + ((second >> 16) & 255) * t);
+        int g = Math.round(((first >> 8) & 255) * (1.0F - t) + ((second >> 8) & 255) * t);
+        int b = Math.round((first & 255) * (1.0F - t) + (second & 255) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private static void drawSparkLine(GuiGraphics graphics, int x1, int y1, int x2, int y2, int color) {
+        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        for (int step = 0; step <= steps; step++) {
+            double progress = steps == 0 ? 0.0D : (double) step / steps;
+            int px = (int) Math.round(x1 + (x2 - x1) * progress);
+            int py = (int) Math.round(y1 + (y2 - y1) * progress);
+            graphics.fill(px, py, px + 2, py + 2, withAlpha(color, 210));
         }
     }
 
