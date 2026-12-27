@@ -146,18 +146,21 @@ public final class DivineSelectionScreen extends Screen {
         int deityListY = top + 181;
         int confirmY = top + panelH - 27;
         int pageControlY = confirmY - 21;
+        int listWidth = compactListWidth(panelW);
+        int rightX = left + 38 + listWidth + 12;
+        int rightWidth = Math.max(40, left + panelW - 10 - rightX);
         visibleDeityPageSize = Math.max(1,
             Math.min(3, (pageControlY - deityListY + 1) / 17));
-        addSearchBox(left + 38, deityY, Math.max(40, panelW - 76), 18, visibleDeityPageSize);
-        addFocusFilterButton(left + 38, deityY + 20, Math.max(40, panelW - 76), 18,
+        addSearchBox(left + 38, deityY, listWidth, 18, visibleDeityPageSize);
+        addFocusFilterButton(left + 38, deityY + 20, listWidth, 18,
             visibleDeityPageSize);
-        addFavoritesFilterButton(left + 38, deityY + 40, Math.max(40, panelW - 76), 18,
+        addFavoritesFilterButton(left + 38, deityY + 40, listWidth, 18,
             visibleDeityPageSize);
         addDeityButtons(visibleDeityPageSize, left + 38, deityListY,
-            Math.max(40, panelW - 76), 16, 17);
-        addDeityPageControls(left + 10, pageControlY, panelW - 20);
-        addFavoriteToggleButton(left + panelW - 38, top + 101, 28, 18);
-        addAbilityInfoButton(left + panelW - 70, top + 101, 28, 18);
+            listWidth, 16, 17);
+        addDeityPageControls(left + 38, pageControlY, listWidth);
+        addFavoriteToggleButton(rightX + rightWidth - 58, top + 101, 26, 18);
+        addAbilityInfoButton(rightX + rightWidth - 28, top + 101, 26, 18);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
             WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
@@ -247,8 +250,7 @@ public final class DivineSelectionScreen extends Screen {
         if (!FAVORITE_DEITIES.add(deity.id())) FAVORITE_DEITIES.remove(deity.id());
         saveFavoriteDeities();
         if (favoriteToggleButton != null) {
-            favoriteToggleButton.setMessage(Component.literal(isFavorite(deity) ? "★" : "☆"));
-        }
+            favoriteToggleButton.setMessage(Component.literal(isFavorite(deity) ? "★" : "☆"));        }
         updateDeityButtons(visibleDeityPageSize);
     }
 
@@ -498,7 +500,6 @@ public final class DivineSelectionScreen extends Screen {
             + DivineCatalog.all().size() + " • " + pantheonName(selectedPantheon);
         g.drawCenteredString(font, compact ? roster : roster + " • " + theme.subtitle(),
             width / 2, top + 25, theme.text());
-
         if (!compact) renderWideDetails(g, left, top, panelW, mouseX, mouseY);
         else renderCompactDetails(g, left, top, panelW, panelH, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
@@ -656,57 +657,60 @@ public final class DivineSelectionScreen extends Screen {
 
     }
 
+    private int compactListWidth(int panelW) {
+        return Math.max(40, Math.min(280, (panelW - 112) / 2));
+    }
+
     private void renderCompactDetails(GuiGraphics g, int left, int top, int panelW, int panelH, int mouseX, int mouseY) {
-        int y = top + 38;
-        g.drawString(font, "ПАНТЕОНЫ  •  " + (pantheonPage + 1) + "/2", left + 12, y, theme.accent());
+        g.drawString(font, "ПАНТЕОНЫ  •  " + (pantheonPage + 1) + "/2",
+            left + 12, top + 38, theme.accent());
+        int listWidth = compactListWidth(panelW);
+        int cardX = left + 38 + listWidth + 12;
+        int cardRight = left + panelW - 10;
+        int cardTop = top + 120;
+        int cardBottom = Math.max(cardTop + 34, top + panelH - 38);
+        int cardWidth = Math.max(40, cardRight - cardX);
+        int cardHeight = cardBottom - cardTop;
         List<DivineCatalog.Deity> visible = filteredDeities();
         String selectedLabel = (isFavorite(selectedDeity) ? "★ " : "")
             + selectedDeity.name() + " • " + focusShortName(selectedDeity.focus());
-        if (panelH < 260) {
-            int cardTop = top + 105;
-            int cardBottom = Math.max(cardTop + 28, top + panelH - 34);
-            int cardHeight = cardBottom - cardTop;
-            g.fill(left + 8, cardTop, left + panelW - 8, cardBottom, 0x66101622);
-            g.fill(left + 8, cardTop, left + panelW - 8, cardTop + 2, theme.border());
-            g.drawString(font, "ВЫБРАННЫЙ ПОКРОВИТЕЛЬ", left + 14, cardTop + 8, theme.accent());
-            g.drawString(font, font.plainSubstrByWidth(selectedLabel, panelW - 30),
-                left + 14, cardTop + 21, theme.title());
-            DivineAbilityCatalog.Ability shortAbility =
-                DivineAbilityCatalog.byDeityId(selectedDeity.id());
-            if (shortAbility != null && cardHeight >= 54) {
-                g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", left + 14, cardTop + 35, theme.accent());
-                g.drawString(font, font.plainSubstrByWidth(shortAbility.name(), panelW - 30),
-                    left + 14, cardTop + 47, theme.title());
-            }
-            if (shortAbility != null && cardHeight >= 72) {
-                drawWrappedLimited(g, shortAbility.description(),
-                    left + 14, cardTop + 60, panelW - 28, 1, theme.text());
-            }
-            if (visible.isEmpty()) {
-                g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Ничего не найдено",
-                    left + panelW / 2, top + panelH - 44, theme.text());
-            }
-            return;
+        g.fill(cardX, cardTop, cardRight, cardBottom, 0x99101622);
+        g.fill(cardX, cardTop, cardRight, cardTop + 2, theme.border());
+        g.fill(cardX, cardBottom - 2, cardRight, cardBottom, theme.border());
+        g.fill(cardX, cardTop, cardX + 2, cardBottom, theme.accent());
+        g.drawString(font, "ПОКРОВИТЕЛЬ", cardX + 9, cardTop + 8, theme.accent());
+        g.drawString(font, font.plainSubstrByWidth(selectedLabel, cardWidth - 20),
+            cardX + 9, cardTop + 20, theme.title());
+
+        DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(selectedDeity.id());
+        int textWidth = cardWidth - 18;
+        if (cardWidth >= 230 && cardHeight >= 100) {
+            int artX = cardRight - 66;
+            int artY = cardTop + Math.min(86, cardHeight - 38);
+            renderGodAura(g, artX, artY - 14);
+            renderGodModel(g, artX, artY + 5, 28, mouseX, mouseY);
+            textWidth = Math.max(70, cardWidth - 145);
+        } else if (cardHeight >= 80) {
+            int artX = cardX + cardWidth / 2;
+            renderGodModel(g, artX, cardBottom - 20, 22, mouseX, mouseY);
         }
-        g.fill(left + 8, top + 91, left + panelW - 8, top + 174, 0x55101622);
-        g.fill(left + 8, top + 91, left + panelW - 8, top + 93, theme.border());
-        g.drawString(font, "БОЖЕСТВА  •  " + visible.size() + " найдено", left + 12, top + 96, theme.accent());
-        g.drawString(font, "ВЫБРАНО: " + selectedLabel, left + 12, top + 108, theme.accent());
+
+        if (ability != null && cardHeight >= 52) {
+            g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", cardX + 9, cardTop + 36, theme.accent());
+            g.drawString(font, font.plainSubstrByWidth(ability.name(), textWidth),
+                cardX + 9, cardTop + 48, theme.title());
+            if (cardHeight >= 72) {
+                drawWrappedLimited(g, ability.description(), cardX + 9,
+                    cardTop + 61, textWidth, cardHeight >= 105 ? 3 : 1, theme.text());
+            }
+        }
+        if (cardHeight >= 94) {
+            g.drawString(font, theme.emblem() + "  " + theme.motif(),
+                cardX + 9, cardBottom - 14, theme.accent());
+        }
         if (visible.isEmpty()) {
-            g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Ничего не найдено",
-                left + panelW / 2, top + 213, theme.text());
-        }
-        int compactPreviewX = left + panelW - 58;
-        renderGodAura(g, compactPreviewX, top + 131);
-        renderGodModel(g, compactPreviewX, top + 151, 34, mouseX, mouseY);
-        g.drawCenteredString(font, theme.emblem() + " " + theme.motif(),
-            compactPreviewX, top + 171, theme.accent());
-        DivineAbilityCatalog.Ability compactAbility =
-            DivineAbilityCatalog.byDeityId(selectedDeity.id());
-        if (compactAbility != null) {
-            g.drawString(font, compactAbility.name(), left + 14, top + 128, theme.title());
-            drawWrappedLimited(g, compactAbility.description(),
-                left + 14, top + 141, Math.max(100, panelW - 105), 3, theme.text());
+            g.drawCenteredString(font, showFavoritesOnly ? "Нет избранных богов" : "Боги не найдены",
+                left + 38 + listWidth / 2, top + 173, theme.text());
         }
     }
 
@@ -747,8 +751,7 @@ public final class DivineSelectionScreen extends Screen {
                 case "susanoo", "izanagi", "izanami", "tsukuyomi" -> Items.IRON_HELMET;
                 case "nezha", "sun_wukong" -> Items.GOLDEN_HELMET;
                 case "dragon_king", "quetzalcoatl" -> Items.DRAGON_HEAD;
-                case "ganesha" -> Items.PIGLIN_HEAD;
-                case "shiva", "vishnu", "marduk" -> Items.GOLDEN_HELMET;
+                case "ganesha" -> Items.PIGLIN_HEAD;                case "shiva", "vishnu", "marduk" -> Items.GOLDEN_HELMET;
                 case "huitzilopochtli" -> Items.GOLDEN_HELMET;
                 case "tlaloc" -> Items.TURTLE_HELMET;
                 case "maui", "pele", "tane" -> Items.LEATHER_HELMET;
@@ -998,59 +1001,3 @@ public final class DivineSelectionScreen extends Screen {
         }
         if (keyCode == GLFW.GLFW_KEY_PAGE_DOWN
             || (!searchFocused && getFocused() == null && keyCode == GLFW.GLFW_KEY_RIGHT)) {
-            List<DivineCatalog.Deity> entries = filteredDeities();
-            int pages = Math.max(1, (entries.size() + visibleDeityPageSize - 1) / visibleDeityPageSize);
-            deityPage = Math.min(pages - 1, deityPage + 1);
-            updateDeityButtons(visibleDeityPageSize);
-            return true;
-        }
-        if (!searchFocused && keyCode == GLFW.GLFW_KEY_F) {
-            toggleFavorite(selectedDeity);
-            return true;
-        }
-        if (!searchFocused && keyCode == GLFW.GLFW_KEY_V) {
-            showFavoritesOnly = !showFavoritesOnly;
-            deityPage = 0;
-            updateDeityButtons(visibleDeityPageSize);
-            if (favoritesFilterButton != null) {
-                favoritesFilterButton.setMessage(Component.literal(favoritesFilterLabel()));
-            }
-            return true;
-        }
-        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
-            if (searchFocused) {
-                List<DivineCatalog.Deity> entries = filteredDeities();
-                if (!entries.isEmpty()) selectDeity(entries.get(0));
-                return true;
-            }
-            if (getFocused() != null) return super.keyPressed(keyCode, scanCode, modifiers);
-            WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
-            onClose();
-            return true;
-        }
-        return super.keyPressed(keyCode, scanCode, modifiers);
-    }
-
-    @Override public boolean shouldCloseOnEsc() { return false; }
-    @Override public boolean isPauseScreen() { return false; }
-
-    private record PantheonTheme(int backgroundTop, int backgroundBottom, int panel, int accent,
-                                 int border, int glow, int title, int text, String subtitle,
-                                 String emblem, String motif, String pathDescription) {
-        static PantheonTheme of(DivineCatalog.Pantheon p) {
-            return switch (p) {
-                case GREEK -> new PantheonTheme(0xFF172B50,0xFF080D1C,0xE8262635,0xFFFFD36A,0xFFB88A42,0x443F9BFF,0xFFFFE6A0,0xFFE8E8F0,"Олимп и мраморные храмы","♜","МОЛНИИ • ОЛИМП","Путь силы, мудрости и небесного порядка.");
-                case NORSE -> new PantheonTheme(0xFF17344B,0xFF080F1A,0xE8202C38,0xFF9BCDE8,0xFF7898B4,0x4437BCEB,0xFFE2F5FF,0xFFD8E5EF,"Асгард и рунические залы","ᚱ","РУНЫ • ИГГДРАСИЛЬ","Путь стойкости, судьбы и древних рун.");
-                case EGYPTIAN -> new PantheonTheme(0xFF68451F,0xFF1D130D,0xE834281C,0xFFFFD36B,0xFFB68A42,0x44F5B942,0xFFFFE9A8,0xFFF0DFC0,"Пески и храмы Ра","☼","СОЛНЦЕ • ПЕСКИ","Путь солнца, загробных тайн и вечной жизни.");
-                case JAPANESE -> new PantheonTheme(0xFF542B43,0xFF160F20,0xE82B1C2A,0xFFFF777D,0xFFC44D59,0x44FF658B,0xFFFFD9D9,0xFFF4E4E8,"Сакура и святилища ками","鳥","САКУРА • ДУХИ","Путь гармонии, стихий и духовного равновесия.");
-                case SLAVIC -> new PantheonTheme(0xFF29452E,0xFF101A14,0xE8223023,0xFFFFC45C,0xFF9B7138,0x4446C56B,0xFFFFE1A0,0xFFE3EBD9,"Священные леса и капища","☀","ЛЕС • ГРОМ","Путь природы, ремесла и сил древнего мира.");
-                case CELTIC -> new PantheonTheme(0xFF1D493C,0xFF091A17,0xE8203029,0xFF9EE3A8,0xFF6FA77B,0x4439D18B,0xFFD7FFE0,0xFFE0EEE3,"Туманные рощи друидов","✥","РУНЫ • ДРЕВЕСА","Путь природы, магии и древних клятв.");
-                case CHINESE -> new PantheonTheme(0xFF632B2A,0xFF1B1018,0xE82E1C20,0xFFFFD36A,0xFFC75A42,0x44F04C36,0xFFFFE5A1,0xFFF4E2D6,"Небесные дворцы и драконы","龍","ДРАКОНЫ • НЕБО","Путь небесного порядка, удачи и драконьей силы.");
-                case HINDU -> new PantheonTheme(0xFF54316A,0xFF160E22,0xE82B1D36,0xFFFFB45C,0xFFB77AD8,0x447F45D6,0xFFFFD9A2,0xFFEFE1F4,"Небесные мандалы и лотосы","ॐ","МАНДАЛЫ • ЛОТОС","Путь созидания, сохранения и преображения.");
-                case AZTEC -> new PantheonTheme(0xFF18504D,0xFF0A171B,0xE820302D,0xFFFFB65C,0xFFB66B3C,0x4435D6C1,0xFFFFD99C,0xFFE6E9D8,"Храмы солнца в джунглях","◉","СОЛНЦЕ • КАМЕНЬ","Путь солнца, жертвенной отваги и стихий.");
-                case MESOPOTAMIAN -> new PantheonTheme(0xFF263F69,0xFF0B1221,0xE8222938,0xFF80C8E8,0xFFB68A55,0x444C8CE0,0xFFE1F4FF,0xFFE0E6EF,"Вавилон и древние зиккураты","𒀭","ЗВЁЗДЫ • КЛИНОПИСЬ","Путь древней мудрости, закона и царской силы.");
-                case POLYNESIAN -> new PantheonTheme(0xFF14505A,0xFF071820,0xE81B3035,0xFFFF9872,0xFF65B9B0,0x4437D5D0,0xFFFFD7C6,0xFFE0F3EF,"Океанические острова и вулканы","◈","ОКЕАН • ВУЛКАН","Путь океана, огня и первозданной природы.");
-            };
-        }
-    }
-}
