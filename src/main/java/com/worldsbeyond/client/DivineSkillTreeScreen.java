@@ -523,12 +523,9 @@ public final class DivineSkillTreeScreen extends Screen {
         drawOrbitEllipse(graphics, cx, cy, 94, 44, 0x387F6845, 8);
 
         // A quiet central meridian and paired horizontal rails organise the whole map.
-        drawConnection(graphics, cx, top + 110, cx, top + PAGE_H - 56,
-            0x224C6683, 0x335E738A);
-        drawConnection(graphics, left + 28, cy - 9, left + PAGE_W - 28, cy - 9,
-            0x334D596A, 0x226E8195);
-        drawConnection(graphics, left + 28, cy + 9, left + PAGE_W - 28, cy + 9,
-            0x334D596A, 0x226E8195);
+        drawFineLine(graphics, cx, top + 110, cx, top + PAGE_H - 56, 0x335E738A);
+        drawFineLine(graphics, left + 28, cy - 9, left + PAGE_W - 28, cy - 9, 0x226E8195);
+        drawFineLine(graphics, left + 28, cy + 9, left + PAGE_W - 28, cy + 9, 0x226E8195);
 
         // Fine radial spokes and little metal markers are decorative only.
         for (int i = 0; i < 28; i++) {
@@ -538,8 +535,7 @@ public final class DivineSkillTreeScreen extends Screen {
             int outerX = cx + (int) Math.round(Math.cos(angle) * 320.0D);
             int outerY = cy + (int) Math.round(Math.sin(angle) * 106.0D);
             if ((i & 1) == 0) {
-                drawConnection(graphics, innerX, innerY, outerX, outerY,
-                    0x1B74869A, 0x1F9D895F);
+                drawFineLine(graphics, innerX, innerY, outerX, outerY, 0x1F9D895F);
             }
             int markerX = cx + (int) Math.round(Math.cos(angle) * 324.0D);
             int markerY = cy + (int) Math.round(Math.sin(angle) * 109.0D);
@@ -562,8 +558,8 @@ public final class DivineSkillTreeScreen extends Screen {
         int satelliteIndex = 0;
         for (int[][] path : satellitePaths) {
             for (int i = 1; i < path.length; i++) {
-                drawConnection(graphics, left + path[i - 1][0], top + path[i - 1][1],
-                    left + path[i][0], top + path[i][1], 0x33404A5A, 0x557A8797);
+                drawFineLine(graphics, left + path[i - 1][0], top + path[i - 1][1],
+                    left + path[i][0], top + path[i][1], 0x557A8797);
             }
             for (int[] point : path) {
                 int sx = left + point[0];
@@ -573,6 +569,20 @@ public final class DivineSkillTreeScreen extends Screen {
                 graphics.fill(sx - 2, sy - 2, sx + 3, sy + 3, color);
                 graphics.fill(sx - 1, sy - 1, sx + 2, sy + 2, 0x99D5BE8A);
             }
+        }
+    }
+
+    /** Sparse pixel line for background decoration; keeps the dense map inexpensive to render. */
+    private static void drawFineLine(GuiGraphics graphics, int x1, int y1, int x2, int y2,
+                                     int color) {
+        int dx = x2 - x1;
+        int dy = y2 - y1;
+        int steps = Math.max(Math.abs(dx), Math.abs(dy));
+        for (int step = 0; step <= steps; step += 3) {
+            double progress = steps == 0 ? 0.0D : (double) step / steps;
+            int x = (int) Math.round(x1 + dx * progress);
+            int y = (int) Math.round(y1 + dy * progress);
+            graphics.fill(x, y, x + 1, y + 1, color);
         }
     }
 
