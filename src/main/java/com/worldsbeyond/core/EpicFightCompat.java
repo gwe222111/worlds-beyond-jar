@@ -50,10 +50,12 @@ public final class EpicFightCompat {
                 float multiplier = 1.0F;
                 if (DivineSkillTree.hasNode(player, "combat_edge")) multiplier += 0.08F;
                 if (DivineSkillTree.hasNode(player, "combat_flow")) multiplier += 0.07F;
-                multiplier *= DivineProgress.strengthDamageMultiplier(
-                    DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH));
-                multiplier *= DivineProgress.agilityDamageMultiplier(
-                    DivineProgress.getAttributeValue(player, DivineProgress.Attribute.AGILITY));
+                if (DivineProgress.hasPatron(player)) {
+                    multiplier *= DivineProgress.strengthDamageMultiplier(
+                        DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH));
+                    multiplier *= DivineProgress.agilityDamageMultiplier(
+                        DivineProgress.getAttributeValue(player, DivineProgress.Attribute.AGILITY));
+                }
                 // Holding the awakened relic channels a small extra bonus into Epic Fight hits.
                 multiplier *= 1.0F + DivineArtifactSystem.getHeldArtifactTier(player) * 0.0075F;
                 // Keep the combined node, attribute and relic bonuses below +40%.
@@ -72,8 +74,10 @@ public final class EpicFightCompat {
                 float multiplier = 1.0F;
                 if (DivineSkillTree.hasNode(player, "divine_guard")) multiplier *= 0.92F;
                 if (DivineSkillTree.hasNode(player, "unyielding_soul")) multiplier *= 0.93F;
-                multiplier *= DivineProgress.physiqueDamageTakenMultiplier(
-                    DivineProgress.getAttributeValue(player, DivineProgress.Attribute.PHYSIQUE));
+                if (DivineProgress.hasPatron(player)) {
+                    multiplier *= DivineProgress.physiqueDamageTakenMultiplier(
+                        DivineProgress.getAttributeValue(player, DivineProgress.Attribute.PHYSIQUE));
+                }
                 multiplier *= 1.0F - DivineArtifactSystem.getHeldArtifactTier(player) * 0.005F;
                 // Keep stacked defenses meaningful without allowing damage to become zero.
                 multiplier = Math.max(0.55F, multiplier);
