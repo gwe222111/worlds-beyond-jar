@@ -84,6 +84,42 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void passiveManaEfficiencyStacksAfterEnergyButNeverMakesSpellsFree() {
+        assertEquals(100, DivineProgress.applyArcaneEfficiencyDiscount(100, false));
+        assertEquals(95, DivineProgress.applyArcaneEfficiencyDiscount(100, true));
+        assertEquals(1, DivineProgress.applyArcaneEfficiencyDiscount(1, true));
+        assertEquals(0, DivineProgress.applyArcaneEfficiencyDiscount(0, true));
+    }
+
+    @Test
+    void celestialReserveShortensCooldownButKeepsFiveSecondMinimum() {
+        assertEquals(1000, DivineProgress.applyCelestialCooldownReduction(1000, false));
+        assertEquals(950, DivineProgress.applyCelestialCooldownReduction(1000, true));
+        assertEquals(300, DivineProgress.applyCelestialCooldownReduction(300, true));
+    }
+
+    @Test
+    void divineBountyOnlyImprovesMeaningfulFavorRewards() {
+        assertEquals(1, DivineProgress.withDivineBountyBonus(1, true));
+        assertEquals(100, DivineProgress.withDivineBountyBonus(100, false));
+        assertEquals(110, DivineProgress.withDivineBountyBonus(100, true));
+    }
+
+    @Test
+    void divineSkillTreeContainsTwentySixUniqueNodesIncludingTwelvePassives() {
+        assertEquals(26, DivineSkillTree.nodes().size());
+        Set<String> ids = new HashSet<>();
+        for (DivineSkillTree.Node node : DivineSkillTree.nodes()) {
+            assertTrue(ids.add(node.id()), "Duplicate skill node: " + node.id());
+        }
+        assertTrue(ids.containsAll(Set.of(
+            "warrior_heart", "predator_instinct", "bastion_skin", "last_stand",
+            "pathfinder_stride", "evasive_instinct", "arcane_efficiency", "spell_echo",
+            "vital_surge", "sanctuary_pulse", "divine_bounty", "celestial_reserve"
+        )));
+    }
+
+    @Test
     void everyCanonicalDeityHasOneDistinctArtifact() {
         assertEquals(65, DivineCatalog.all().size());
         assertEquals(65, DivineArtifactCatalog.all().size());
