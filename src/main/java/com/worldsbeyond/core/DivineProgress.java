@@ -198,6 +198,10 @@ public final class DivineProgress {
         int unspent = Math.max(0, tag.getInt(POINTS_KEY));
         tag.putInt(POINTS_KEY, Math.min(MAX_UPGRADE_POINTS, unspent + award));
         tag.putInt(POINTS_EARNED_KEY, Math.max(earned, target));
+        if (newLevel > 1) {
+            tag.putInt(SKILL_REFUNDS_KEY, Math.min(1000,
+                tag.getInt(SKILL_REFUNDS_KEY) + 1));
+        }
     }
 
     public static String getPatron(ServerPlayer player) {
