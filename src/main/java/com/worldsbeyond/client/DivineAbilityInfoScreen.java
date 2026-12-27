@@ -78,6 +78,12 @@ public final class DivineAbilityInfoScreen extends Screen {
             return;
         }
 
+        if (panelH < 270) {
+            renderCompactAbility(g, left, top, panelW, panelH, accent, secondary, pale, ability);
+            super.render(g, mouseX, mouseY, partialTick);
+            return;
+        }
+
         int innerX = left + 12;
         int innerW = panelW - 24;
         int headerTop = top + 36;
@@ -125,6 +131,9 @@ public final class DivineAbilityInfoScreen extends Screen {
                 leftX + 14, rowY + 2, 0xFFFFE7AF);
             g.drawString(font, (spec.durationTicks() / 20) + " сек.",
                 leftX + 14, rowY + 10, 0xFFBFCBE0);
+            int durationW = Math.max(8, Math.min(colW - 30,
+                (int) ((colW - 30) * Math.min(1.0D, spec.durationTicks() / 2400.0D))));
+            g.fill(leftX + 14, rowY + 17, leftX + 14 + durationW, rowY + 18, secondary);
         }
 
         g.drawString(font, "НА ПРОТИВНИКАХ", rightX + 9, bodyTop + 9, accent);
@@ -144,6 +153,16 @@ public final class DivineAbilityInfoScreen extends Screen {
         g.drawString(font, "ПЕРЕЗАРЯДКА", rightX + 13, cooldownY + 2, 0xFFFFD27A);
         g.drawString(font, (ability.cooldownTicks() / 20) + " секунд",
             rightX + 13, cooldownY + 10, 0xFFFFE7AF);
+        int meterX = rightX + Math.max(72, colW - 62);
+        int meterW = Math.max(28, rightX + colW - 14 - meterX);
+        int litSegments = Math.max(1, Math.min(6,
+            (int) Math.ceil(ability.cooldownTicks() / 400.0D)));
+        for (int i = 0; i < 6; i++) {
+            int sx = meterX + i * (meterW / 6);
+            int sw = Math.max(2, (meterW / 6) - 2);
+            g.fill(sx, cooldownY + 7, sx + sw, cooldownY + 10,
+                i < litSegments ? secondary : 0x554C596B);
+        }
 
         int footerTop = bodyTop + cardH + 7;
         int footerH = top + panelH - 12 - footerTop;
@@ -162,7 +181,8 @@ public final class DivineAbilityInfoScreen extends Screen {
         }
         if (footerH > 72) {
             int railY = footerTop + footerH - 8;
-            g.drawString(font, "ЭТАПЫ", innerX + 9, railY - 10, secondary);
+            g.drawString(font, "ПРОБУЖДЕНИЕ АРТЕФАКТА  •  УРОВНИ 5 / 10 / 15 / 20 / 25 / 30 / 35 / 40",
+                innerX + 9, railY - 10, secondary);
             int railX = innerX + 56;
             int railWidth = innerW - 68;
             int gapWidth = 3;
@@ -175,6 +195,50 @@ public final class DivineAbilityInfoScreen extends Screen {
         }
 
         super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    private void renderCompactAbility(GuiGraphics g, int left, int top, int panelW,
+                                       int panelH, int accent, int secondary, int pale,
+                                       DivineAbilityCatalog.Ability ability) {
+        int innerX = left + 12;
+        int innerW = panelW - 24;
+        int headerTop = top + 36;
+        drawCard(g, innerX, headerTop, innerW, 58, accent, secondary);
+
+        net.minecraft.world.item.Item relic =
+            com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
+        if (relic != null) {
+            drawRelicSeal(g, innerX + 8, headerTop + 7, accent, secondary);
+            g.renderItem(relic.getDefaultInstance(), innerX + 24, headerTop + 23);
+        }
+        g.drawString(font, "АКТИВНАЯ СПОСОБНОСТЬ", innerX + 56, headerTop + 8, accent);
+        g.drawString(font, font.plainSubstrByWidth(ability.name(), innerW - 68),
+            innerX + 56, headerTop + 22, 0xFFFFE7AF);
+        drawWrapped(g, ability.description(), innerX + 56, headerTop + 35,
+            innerW - 68, 2, pale);
+
+        int bodyY = headerTop + 68;
+        int bottomY = top + panelH - 34;
+        int bodyH = Math.max(34, bottomY - bodyY);
+        drawCard(g, innerX, bodyY, innerW, bodyH, accent, secondary);
+        g.drawString(font, "ТВОИ УСИЛЕНИЯ", innerX + 8, bodyY + 7, accent);
+
+        StringBuilder effects = new StringBuilder();
+        for (DivineAbilityCatalog.EffectSpec spec : ability.selfEffects()) {
+            if (effects.length() > 0) effects.append(" • ");
+            effects.append(effectName(spec.effect())).append(" ")
+                .append(amplifierLevel(spec.amplifier())).append(" (")
+                .append(spec.durationTicks() / 20).append("с)");
+        }
+        drawWrapped(g, effects.toString(), innerX + 8, bodyY + 20,
+            innerW - 16, 2, 0xFFFFE7AF);
+
+        int statY = bodyY + bodyH - 12;
+        String target = ability.hostileEffect() == null ? "ДЕЙСТВУЕТ НА ТЕБЯ"
+            : "РАДИУС " + String.format(Locale.ROOT, "%.1f", ability.radius()) + " БЛОКА";
+        g.drawString(font, target + "  •  ПЕРЕЗАРЯДКА "
+            + (ability.cooldownTicks() / 20) + "С",
+            innerX + 8, statY, secondary);
     }
 
     private void drawCard(GuiGraphics g, int x, int y, int w, int h,
@@ -200,11 +264,19 @@ public final class DivineAbilityInfoScreen extends Screen {
         g.fill(x + 41, y + 2, x + 42, y + 42, accent);
         g.fill(x + 7, y + 7, x + 37, y + 8, 0x557F9BB8);
         g.fill(x + 7, y + 36, x + 37, y + 37, 0x557F9BB8);
+        long time = System.currentTimeMillis();
+        double phase = time / 1150.0D;
         for (int i = 0; i < 8; i++) {
-            double angle = Math.PI * 2.0D * i / 8.0D;
+            double angle = Math.PI * 2.0D * i / 8.0D + phase;
             int sx = x + 22 + (int) (Math.cos(angle) * 19.0D);
             int sy = y + 22 + (int) (Math.sin(angle) * 19.0D);
             g.fill(sx - 1, sy - 1, sx + 2, sy + 2, i % 2 == 0 ? secondary : accent);
+        }
+        for (int i = 0; i < 4; i++) {
+            double angle = Math.PI * 2.0D * i / 4.0D - phase * 0.55D;
+            int sx = x + 22 + (int) (Math.cos(angle) * 14.0D);
+            int sy = y + 22 + (int) (Math.sin(angle) * 14.0D);
+            g.fill(sx - 1, sy - 1, sx + 2, sy + 2, 0xFFEEE5C8);
         }
     }
 
