@@ -219,7 +219,7 @@ VANILLA_HANDHELD_DISPLAY = {
         "scale": [0.85, 0.85, 0.85],
     },
     "firstperson_righthand": {
-        "rotation": [0, -90, 25], "translation": [1.2, 2.5, 0.7],
+        "rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13],
         "scale": [0.68, 0.68, 0.68],
     },
     "firstperson_lefthand": {
@@ -229,149 +229,74 @@ VANILLA_HANDHELD_DISPLAY = {
 }
 
 EPICFIGHT_ITEM_DISPLAY = {
-    # Epic Fight's short-grip hand alignment, lengthened by our full-length sword sprite.
+    # All transforms are now tuned around the lower hilt pivot in the revised sprites.
+    # Right/left pairs share scale and translation so mirrored grips do not drift.
     "SWORD": {
-        "thirdperson_righthand": {
-            "scale": [1.0, 1.0, 1.0], "translation": [0.0, 2, 0.3],
-            "rotation": [0, -90, 45],
-        },
-        "thirdperson_lefthand": {
-            "scale": [1.0, 1.0, 1.0], "translation": [0.0, 2, 0.3],
-            "rotation": [0, 90, -45],
-        },
-        "firstperson_righthand": {
-            "translation": [1.3, 2.2, 0.5], "rotation": [50, 90, 0],
-            "scale": [1.0, 1.0, 0.7],
-        },
-        "firstperson_lefthand": {
-            "translation": [1.3, 2.2, 0.5], "rotation": [45, -90, 0],
-            "scale": [1.0, 1.0, 0.7],
-        },
+        "thirdperson_righthand": {"rotation": [0, -90, 45], "translation": [0, 2.5, 0.2], "scale": [0.95, 0.95, 0.9]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -45], "translation": [0, 2.5, 0.2], "scale": [0.95, 0.95, 0.9]},
+        "firstperson_righthand": {"rotation": [50, 90, 0], "translation": [1.25, 2.0, 0.35], "scale": [0.92, 0.92, 0.72]},
+        "firstperson_lefthand": {"rotation": [45, -90, 0], "translation": [1.25, 2.0, 0.35], "scale": [0.92, 0.92, 0.72]},
     },
     "DAGGER": {
-        "thirdperson_righthand": {
-            "scale": [1, 1, 1], "translation": [0.0, 2, 0.3],
-            "rotation": [0, -90, 45],
-        },
-        "thirdperson_lefthand": {
-            "scale": [1, 1, 1], "translation": [0.0, 2, 0.3],
-            "rotation": [0, 90, -45],
-        },
-        "firstperson_righthand": {
-            "translation": [2, 2.5, 0], "rotation": [50, 90, 0],
-            "scale": [1.0, 1.0, 0.7],
-        },
-        "firstperson_lefthand": {
-            "translation": [2, 2.5, 0], "rotation": [45, -90, 0],
-            "scale": [1.0, 1.0, 0.7],
-        },
-        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0]},
+        "thirdperson_righthand": {"rotation": [0, -90, 45], "translation": [0, 1.8, 0.2], "scale": [0.78, 0.78, 0.8]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -45], "translation": [0, 1.8, 0.2], "scale": [0.78, 0.78, 0.8]},
+        "firstperson_righthand": {"rotation": [50, 90, 0], "translation": [1.15, 1.8, 0.3], "scale": [0.78, 0.78, 0.7]},
+        "firstperson_lefthand": {"rotation": [45, -90, 0], "translation": [1.15, 1.8, 0.3], "scale": [0.78, 0.78, 0.7]},
+        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0], "scale": [0.8, 0.8, 0.8]},
     },
     "GREATSWORD": {
-        "thirdperson_righthand": {
-            "rotation": [0, -90, 45], "translation": [0, 7.5, 0.3],
-            "scale": [1.4, 1.4, 0.9],
-        },
-        "thirdperson_lefthand": {
-            "rotation": [0, 90, -45], "translation": [0, 11.25, 0],
-            "scale": [2, 2, 1],
-        },
-        "firstperson_righthand": {
-            "rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13],
-            "scale": [1.05, 1.05, 0.8],
-        },
-        "firstperson_lefthand": {
-            "rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13],
-            "scale": [1.2, 1.2, 0.85],
-        },
-        "fixed": {
-            "rotation": [0, 0, 90], "translation": [0, 0, 0],
-            "scale": [1.25, 1.25, 1.0],
-        },
+        "thirdperson_righthand": {"rotation": [0, -90, 45], "translation": [0, 6.5, 0.2], "scale": [1.2, 1.2, 0.9]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -45], "translation": [0, 6.5, 0.2], "scale": [1.2, 1.2, 0.9]},
+        "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.2, 2.4, 0.5], "scale": [1.0, 1.0, 0.82]},
+        "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.2, 2.4, 0.5], "scale": [1.0, 1.0, 0.82]},
+        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0], "scale": [1.1, 1.1, 0.95]},
     },
     "LONGSWORD": {
-        "thirdperson_righthand": {
-            "rotation": [0, -90, 45], "translation": [0, 5.5, 0.8],
-            "scale": [1.2, 1.2, 0.9],
-        },
-        "thirdperson_lefthand": {
-            "rotation": [0, 90, -45], "translation": [0, 8.0, 2.0],
-            "scale": [1.5, 1.5, 1],
-        },
-        "firstperson_righthand": {
-            "rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13],
-            "scale": [1.5, 1.5, 1],
-        },
-        "firstperson_lefthand": {
-            "rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13],
-            "scale": [1.5, 1.5, 1],
-        },
-        "fixed": {
-            "translation": [0, 0, 0], "rotation": [0, 0, 90],
-            "scale": [1.2, 1.2, 1.0],
-        },
+        "thirdperson_righthand": {"rotation": [0, -90, 45], "translation": [0, 5.0, 0.5], "scale": [1.12, 1.12, 0.9]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -45], "translation": [0, 5.0, 0.5], "scale": [1.12, 1.12, 0.9]},
+        "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.2, 2.3, 0.55], "scale": [1.05, 1.05, 0.85]},
+        "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.2, 2.3, 0.55], "scale": [1.05, 1.05, 0.85]},
+        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0], "scale": [1.05, 1.05, 0.95]},
     },
     "SPEAR": {
-        "thirdperson_righthand": {
-            "scale": [1.25, 1.25, 0.9], "translation": [0.0, 3.0, 0.8],
-            "rotation": [0, -90, 35],
-        },
-        "thirdperson_lefthand": {
-            "scale": [2.5, 2.5, 1.0], "translation": [0.0, 2, 1.5],
-            "rotation": [0, 90, -35],
-        },
-        "firstperson_righthand": {
-            "translation": [2, 2.5, 0], "rotation": [50, 90, 0],
-            "scale": [1.0, 1.0, 0.7],
-        },
-        "firstperson_lefthand": {
-            "translation": [2, 2.5, 0], "rotation": [45, -90, 0],
-            "scale": [1.0, 1.0, 0.7],
-        },
-        "fixed": {
-            "translation": [0, 0, 0], "rotation": [0, 0, 90],
-            "scale": [1.1, 1.1, 1.0],
-        },
+        "thirdperson_righthand": {"rotation": [0, -90, 35], "translation": [0, 3.2, 0.7], "scale": [1.2, 1.2, 0.9]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -35], "translation": [0, 3.2, 0.7], "scale": [1.2, 1.2, 0.9]},
+        "firstperson_righthand": {"rotation": [50, 90, 0], "translation": [1.35, 2.4, 0.45], "scale": [1.0, 1.0, 0.75]},
+        "firstperson_lefthand": {"rotation": [45, -90, 0], "translation": [1.35, 2.4, 0.45], "scale": [1.0, 1.0, 0.75]},
+        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0], "scale": [1.05, 1.05, 0.9]},
+    },
+    "STAFF": {
+        "thirdperson_righthand": {"rotation": [0, -90, 35], "translation": [0, 2.8, 0.5], "scale": [1.0, 1.0, 0.88]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -35], "translation": [0, 2.8, 0.5], "scale": [1.0, 1.0, 0.88]},
+        "firstperson_righthand": {"rotation": [50, 90, 0], "translation": [1.25, 2.1, 0.4], "scale": [0.95, 0.95, 0.72]},
+        "firstperson_lefthand": {"rotation": [45, -90, 0], "translation": [1.25, 2.1, 0.4], "scale": [0.95, 0.95, 0.72]},
+        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0], "scale": [0.95, 0.95, 0.9]},
+    },
+    "SCYTHE": {
+        "thirdperson_righthand": {"rotation": [0, -90, 30], "translation": [0, 3.8, 0.6], "scale": [1.18, 1.18, 0.9]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -30], "translation": [0, 3.8, 0.6], "scale": [1.18, 1.18, 0.9]},
+        "firstperson_righthand": {"rotation": [45, 90, 0], "translation": [1.35, 2.4, 0.45], "scale": [1.05, 1.05, 0.78]},
+        "firstperson_lefthand": {"rotation": [45, -90, 0], "translation": [1.35, 2.4, 0.45], "scale": [1.05, 1.05, 0.78]},
+        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0], "scale": [1.1, 1.1, 0.9]},
+    },
+    "TRIDENT": {
+        "thirdperson_righthand": {"rotation": [0, -90, 35], "translation": [0, 2.8, 0.6], "scale": [1.05, 1.05, 0.88]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -35], "translation": [0, 2.8, 0.6], "scale": [1.05, 1.05, 0.88]},
+        "firstperson_righthand": {"rotation": [50, 90, 0], "translation": [1.25, 2.0, 0.4], "scale": [0.95, 0.95, 0.72]},
+        "firstperson_lefthand": {"rotation": [45, -90, 0], "translation": [1.25, 2.0, 0.4], "scale": [0.95, 0.95, 0.72]},
+        "fixed": {"rotation": [0, 0, 90], "translation": [0, 0, 0], "scale": [1.0, 1.0, 0.9]},
     },
     "UCHIGATANA": {
-        "thirdperson_righthand": {
-            "rotation": [0, -90, 55], "translation": [0, 5.5, 0.5],
-            "scale": [1.2, 1.2, 0.85],
-        },
-        "thirdperson_lefthand": {
-            "rotation": [0, 90, -55], "translation": [0, 5.5, 0.5],
-            "scale": [2, 2, 0.85],
-        },
-        "firstperson_righthand": {
-            "rotation": [0, -90, 25], "translation": [1.2, 3.0, 0.7],
-            "scale": [1.2, 1.2, 0.85],
-        },
-        "firstperson_lefthand": {
-            "rotation": [0, 90, -25], "translation": [1.13, 9.2, 1.13],
-            "scale": [1.7, 1.7, 0.85],
-        },
+        "thirdperson_righthand": {"rotation": [0, -90, 55], "translation": [0, 4.8, 0.35], "scale": [1.05, 1.05, 0.84]},
+        "thirdperson_lefthand": {"rotation": [0, 90, -55], "translation": [0, 4.8, 0.35], "scale": [1.05, 1.05, 0.84]},
+        "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.15, 2.7, 0.5], "scale": [1.05, 1.05, 0.82]},
+        "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.15, 2.7, 0.5], "scale": [1.05, 1.05, 0.82]},
     },
     "TACHI": {
-        "thirdperson_righthand": {
-            "rotation": [20, -90, 55], "translation": [0, 5.0, 0.6],
-            "scale": [1.15, 1.15, 0.85],
-        },
-        "thirdperson_lefthand": {
-            "rotation": [20, 90, -55], "translation": [0, 11.5, 2.5],
-            "scale": [1.875, 1.875, 0.85],
-        },
-        "firstperson_righthand": {
-            "rotation": [0, -90, 25], "translation": [1.13, 9.2, 1.13],
-            "scale": [1.875, 1.875, 0.85],
-        },
-        "firstperson_lefthand": {
-            "rotation": [0, 90, -25], "translation": [1.13, 9.2, 1.13],
-            "scale": [1.875, 1.875, 0.85],
-        },
-        "fixed": {
-            "translation": [0.0, 0.0, 0], "rotation": [0, 180, 0],
-            "scale": [1.2, 1.2, 1.0],
-        },
+        "thirdperson_righthand": {"rotation": [20, -90, 55], "translation": [0, 5.2, 0.5], "scale": [1.1, 1.1, 0.86]},
+        "thirdperson_lefthand": {"rotation": [20, 90, -55], "translation": [0, 5.2, 0.5], "scale": [1.1, 1.1, 0.86]},
+        "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.15, 2.8, 0.5], "scale": [1.1, 1.1, 0.84]},
+        "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.15, 2.8, 0.5], "scale": [1.1, 1.1, 0.84]},
     },
 }
 
