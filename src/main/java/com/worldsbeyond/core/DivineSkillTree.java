@@ -193,7 +193,24 @@ public final class DivineSkillTree {
         return List.copyOf(nodes);
     }
 
-    private static String branchPassiveEffect(Branch branch, int rank) {
+    private static int basePassiveRanks(Branch branch) {
+        return switch (branch) {
+            case COMBAT, DEFENSE, MOBILITY, MAGIC -> 4;
+            case RECOVERY -> 3;
+            case DIVINE -> 6;
+        };
+    }
+
+    private static int totalPassiveRanks(Branch branch) {
+        return switch (branch) {
+            case COMBAT, DEFENSE, MOBILITY, MAGIC -> 10;
+            case RECOVERY -> 9;
+            case DIVINE -> 11;
+        };
+    }
+
+    private static String branchPassiveEffect(Branch branch, int additionalRank) {
+        int totalRank = basePassiveRanks(branch) + additionalRank;
         String effect = switch (branch) {
             case COMBAT -> "+1% физического урона за ранг (до +10%)";
             case DEFENSE -> "−0,8% входящего урона за ранг (до −8%)";
@@ -202,34 +219,26 @@ public final class DivineSkillTree {
             case RECOVERY -> "+0,05 здоровья каждые 5 секунд за ранг (до +0,45)";
             case DIVINE -> "−1% перезарядки дара и рост его силы";
         };
-        String seal = switch (rank) {
-            case 3 -> switch (branch) {
-                case COMBAT -> " ПЕЧАТЬ I: +2% урона элитным врагам.";
-                case DEFENSE -> " ПЕЧАТЬ I: снаряды наносят на 5% меньше урона.";
-                case MOBILITY -> " ПЕЧАТЬ I: дополнительная скорость +0,5%.";
-                case MAGIC -> " ПЕЧАТЬ I: усиливает защиту после сотворения заклинаний.";
-                case RECOVERY -> " ПЕЧАТЬ I: дополнительное восстановление здоровья.";
-                case DIVINE -> " ПЕЧАТЬ I: усиливает активную способность покровителя.";
-            };
-            case 6 -> switch (branch) {
-                case COMBAT -> " ПЕЧАТЬ II: +3% урона раненым противникам.";
-                case DEFENSE -> " ПЕЧАТЬ II: урон от боссов снижается ещё на 5%.";
-                case MOBILITY -> " ПЕЧАТЬ II: дополнительная скорость +1%.";
-                case MAGIC -> " ПЕЧАТЬ II: регенерация после сотворения заклинаний.";
-                case RECOVERY -> " ПЕЧАТЬ II: очищает часть негативных эффектов при низком здоровье.";
-                case DIVINE -> " ПЕЧАТЬ II: увеличивает длительность и радиус дара.";
-            };
-            case 9 -> switch (branch) {
-                case COMBAT -> " ПЕЧАТЬ III: +3% урона боссам.";
-                case DEFENSE -> " ПЕЧАТЬ III: экстренный барьер при здоровье ниже 30% (перезарядка 60 сек.).";
-                case MOBILITY -> " ПЕЧАТЬ III: дополнительная скорость +1,5%.";
-                case MAGIC -> " ПЕЧАТЬ III: сокращает интервал магического резонанса.";
-                case RECOVERY -> " ПЕЧАТЬ III: исцеляет союзников поблизости.";
-                case DIVINE -> " ПЕЧАТЬ III: высшая ступень усиления дара покровителя.";
-            };
-            default -> "";
+        String seal = totalRank == 6 ? masterySealDescription(branch, 2)
+            : totalRank == 9 ? masterySealDescription(branch, 3) : "";
+        return "Ранг " + totalRank + "/" + totalPassiveRanks(branch) + ": " + effect + seal;
+    }
+
+    private static String masterySealDescription(Branch branch, int seal) {
+        return switch (branch) {
+            case COMBAT -> seal == 2 ? " ПЕЧАТЬ II: +3% урона раненым противникам."
+                : " ПЕЧАТЬ III: +3% урона боссам.";
+            case DEFENSE -> seal == 2 ? " ПЕЧАТЬ II: урон от боссов снижается ещё на 5%."
+                : " ПЕЧАТЬ III: экстренный барьер при здоровье ниже 30% (перезарядка 60 сек.).";
+            case MOBILITY -> seal == 2 ? " ПЕЧАТЬ II: дополнительная скорость +1%."
+                : " ПЕЧАТЬ III: дополнительная скорость +1,5%.";
+            case MAGIC -> seal == 2 ? " ПЕЧАТЬ II: регенерация после сотворения заклинаний."
+                : " ПЕЧАТЬ III: сокращает интервал магического резонанса.";
+            case RECOVERY -> seal == 2 ? " ПЕЧАТЬ II: очищает часть негативных эффектов при низком здоровье."
+                : " ПЕЧАТЬ III: исцеляет союзников поблизости.";
+            case DIVINE -> seal == 2 ? " ПЕЧАТЬ II: увеличивает длительность и радиус дара."
+                : " ПЕЧАТЬ III: высшая ступень усиления дара покровителя.";
         };
-        return "Ранг " + rank + ": " + effect + seal;
     }
 
     private static String branchLabel(Branch branch) {
