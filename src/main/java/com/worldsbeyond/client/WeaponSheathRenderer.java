@@ -5,14 +5,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.worldsbeyond.core.WeaponSheathItem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.nbt.CompoundTag;
@@ -22,6 +20,9 @@ import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import org.joml.Matrix3f;
@@ -110,7 +111,7 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
      * so weapons from other mods can still be carried in the same sheath.
      */
     private static SheathVisual visualFor(ItemStack weapon) {
-        String path = BuiltInRegistries.ITEM.getKey(weapon.getItem())
+        String path = ForgeRegistries.ITEMS.getKey(weapon.getItem())
             .getPath().toLowerCase(Locale.ROOT);
         String style;
 
@@ -219,7 +220,7 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
     ) {
         BakedModel model = Minecraft.getInstance().getItemRenderer()
             .getModel(weapon, wearer.level(), wearer, wearer.getId());
-        TextureAtlasSprite sprite = model.getParticleIcon();
+        TextureAtlasSprite sprite = model.getParticleIcon(ModelData.EMPTY);
         drawSprite(sprite, poseStack, buffers, light,
             -width / 2.0F, -height / 2.0F, width / 2.0F, height / 2.0F, invert);
     }
@@ -248,7 +249,7 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         boolean flipVertical
     ) {
         VertexConsumer consumer = buffers.getBuffer(
-            RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
+            RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
         Matrix3f normal = pose.normal();
