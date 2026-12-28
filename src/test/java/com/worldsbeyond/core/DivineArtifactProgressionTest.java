@@ -151,6 +151,9 @@ class DivineArtifactProgressionTest {
             "pathfinder_stride", "evasive_instinct", "arcane_efficiency", "spell_echo",
             "vital_surge", "sanctuary_pulse", "divine_bounty", "celestial_reserve",
             "patron_awakening", "divine_burst", "divine_ward",
+            "combat_edge", "combat_flow", "divine_guard", "unyielding_soul",
+            "swift_step", "wind_dancer", "arcane_resonance", "arcane_mastery", "vital_spark",
+            "divine_resonance", "divine_mastery", "divine_transcendence", "divine_avatar",
             "attribute_strength_01", "attribute_adventure_23"
         )));
     }
