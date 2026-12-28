@@ -63,7 +63,7 @@ public final class AtlasTerrainMap {
                 CompoundTag cell = terrain.getCompound(key);
                 if (!terrain.contains(key, 10)) {
                     BlockPos probe = new BlockPos(worldX, level.getMinBuildHeight(), worldZ);
-                    if (!level.hasChunkAt(probe)) continue;
+                    if (!level.getChunkSource().hasChunk(probe.getX() >> 4, probe.getZ() >> 4)) continue;
                     cell = sampleCell(level, worldX, worldZ);
                     terrain.put(key, cell);
                 }
@@ -95,7 +95,7 @@ public final class AtlasTerrainMap {
                 int z = (cellZ + dz) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
                 BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
                 // Only reveal chunks that are already loaded by normal player exploration.
-                if (!level.hasChunkAt(probe)) continue;
+                if (!level.getChunkSource().hasChunk(probe.getX() >> 4, probe.getZ() >> 4)) continue;
                 String key = cellKey(cellX + dx, cellZ + dz);
                 floorExplored.putBoolean(key, true);
                 if (!terrain.contains(key, 10)) terrain.put(key, sampleCell(level, x, z));
