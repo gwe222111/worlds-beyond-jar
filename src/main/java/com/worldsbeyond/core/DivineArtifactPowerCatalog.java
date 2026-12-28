@@ -5,7 +5,8 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 /** Unique passive blessing profiles for every deity-bound relic. */
 public final class DivineArtifactPowerCatalog {
@@ -274,23 +275,25 @@ public final class DivineArtifactPowerCatalog {
     }
 
     private static void applySelfBlessing(ServerPlayer player, Power power, int tier, int duration) {
-        int rankBonus = passiveRankBonusForTier(tier);
-        player.addEffect(new MobEffectInstance(power.primary(), duration,
+        int affinity = DivineSkillTree.patronMasteryTier(player);
+        int rankBonus = passiveRankBonusForTier(tier) + (affinity >= 2 ? 1 : 0);
+        int resonantDuration = duration + affinity * 20;
+        player.addEffect(new MobEffectInstance(power.primary(), resonantDuration,
             Math.min(3, power.primaryAmplifier() + rankBonus), true, false, false));
         if (power.secondary() != null) {
-            player.addEffect(new MobEffectInstance(power.secondary(), duration,
+            player.addEffect(new MobEffectInstance(power.secondary(), resonantDuration,
                 Math.min(3, power.secondaryAmplifier() + rankBonus), true, false, false));
         }
     }
 
     private static void applyAura(ServerPlayer player, Power power, int tier, int duration) {
         if (power.aura() == null) return;
-        double radius = power.auraRadius() + tier * 0.25D;
-        int rankBonus = passiveRankBonusForTier(tier);
-        for (Monster monster : player.level().getEntitiesOfClass(Monster.class,
-            player.getBoundingBox().inflate(radius),
-            mob -> mob.isAlive() && mob.distanceToSqr(player) <= radius * radius)) {
-            monster.addEffect(new MobEffectInstance(power.aura(), duration,
+        int affinity = DivineSkillTree.patronMasteryTier(player);
+        double radius = power.auraRadius() + tier * 0.25D + affinity * 0.35D;
+        int rankBonus = passiveRankBonusForTier(tier) + (affinity >= 2 ? 1 : 0);
+        int resonantDuration = duration + affinity * 15;
+        for (LivingEntity target : DivineTargeting.nearbyHostiles(player, radius)) {
+            target.addEffect(new MobEffectInstance(power.aura(), resonantDuration,
                 Math.min(2, power.auraAmplifier() + rankBonus), true, true, true));
         }
     }
@@ -308,19 +311,24 @@ public final class DivineArtifactPowerCatalog {
     public static float applyOnHit(ServerPlayer player, int tier, net.minecraft.world.entity.LivingEntity target) {
         String id = DivineProgress.getPatron(player);
         Trigger trigger = triggerForDeityId(id);
-        boolean bossTarget = target instanceof Mob mob && mob.getMaxHealth() >= 100.0F
-            && !player.isAlliedTo(target);
+        boolean bossTarget = !(target instanceof Player) && target.getMaxHealth() >= 100.0F
+            && target.isAlive() && !player.isAlliedTo(target);
         if (tier <= 0 || (trigger != Trigger.ON_HIT && trigger != Trigger.ON_BOSS_HIT)
             || (trigger == Trigger.ON_BOSS_HIT && !bossTarget)
             || !procReady(player, id, trigger == Trigger.ON_BOSS_HIT ? 140 : 100)) return 1.0F;
         Power power = byDeityId(id);
         if (power == null) return 1.0F;
         applySelfBlessing(player, power, tier, 100 + tier * 10);
-        if (target instanceof Monster monster && power.aura() != null) {
-            monster.addEffect(new MobEffectInstance(power.aura(), 80 + tier * 8,
-                Math.min(2, power.auraAmplifier() + passiveRankBonusForTier(tier)), true, true, true));
+        if (power.aura() != null && DivineTargeting.isHostile(player, target)) {
+            int affinity = DivineSkillTree.patronMasteryTier(player);
+            target.addEffect(new MobEffectInstance(power.aura(), 80 + tier * 8 + affinity * 15,
+                Math.min(2, power.auraAmplifier() + passiveRankBonusForTier(tier)
+                    + (affinity >= 2 ? 1 : 0)), true, true, true));
         }
-        return trigger == Trigger.ON_BOSS_HIT ? 1.06F + tier * 0.006F : 1.035F + tier * 0.004F;
+        float affinityBonus = DivineSkillTree.patronMasteryTier(player) * 0.003F;
+        return trigger == Trigger.ON_BOSS_HIT
+            ? 1.06F + tier * 0.006F + affinityBonus
+            : 1.035F + tier * 0.004F + affinityBonus;
     }
 
     /** Artisan relics briefly awaken when their owner breaks a block. */
@@ -374,9 +382,7 @@ public final class DivineArtifactPowerCatalog {
             case NIGHT -> time >= 13000L && time < 23000L;
             case DAYLIGHT -> time < 12000L;
             case RAIN -> player.level().isRaining();
-            case SURROUNDED -> player.level().getEntitiesOfClass(Monster.class,
-                player.getBoundingBox().inflate(7.0D), mob -> mob.isAlive()
-                    && mob.distanceToSqr(player) <= 49.0D).size() >= 3;
+            case SURROUNDED -> DivineTargeting.nearbyHostiles(player, 7.0D).size() >= 3;
             case BURNING -> player.isOnFire() || player.isInLava();
             case MOVING -> player.getDeltaMovement().horizontalDistanceSqr() > 0.015D;
             case ON_HIT, ON_BOSS_HIT, ON_BLOCK_BREAK, ON_KILL, ON_HURT, SPELL_CAST -> false;
