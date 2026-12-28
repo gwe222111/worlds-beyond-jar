@@ -62,7 +62,9 @@ XP получается за боевые действия и контракты
 - `/worldsbeyond skills list` — состояние дерева и уникальная способность покровителя.
 - `/worldsbeyond skills unlock <node_id>` — открыть доступный узел.
 - `/worldsbeyond skills refund` — полный сброс дерева с возвратом потраченных очков.
-- `/worldsbeyond skills invoke` — активировать способность покровителя после открытия `patron_awakening` и экипировки его артефакта.\n- `/worldsbeyond skills invoke divine_burst` — активировать «Божественный всплеск».\n- `/worldsbeyond skills invoke divine_ward` — активировать «Небесный барьер».
+- `/worldsbeyond skills invoke` — активировать способность покровителя после открытия `patron_awakening` и экипировки его артефакта.
+- `/worldsbeyond skills invoke divine_burst` — активировать «Божественный всплеск».
+- `/worldsbeyond skills invoke divine_ward` — активировать «Небесный барьер».
 - `/worldsbeyond divine max` — операторская команда тестирования.
 
 Все награды XP, выдача и трата очков, покупки и сбросы проверяются сервером.
