@@ -199,6 +199,8 @@ public final class DivineSkillIntegrations {
                 && event.getEntity().getHealth() <= event.getEntity().getMaxHealth() * 0.35F) {
                 multiplier *= 1.12F;
             }
+            // Keep the combined attribute, focus and passive damage bonuses under +40%.
+            multiplier = Math.min(1.40F, multiplier);
             if (multiplier > 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
 
@@ -239,6 +241,8 @@ public final class DivineSkillIntegrations {
                         net.minecraft.world.effect.MobEffects.ABSORPTION, 100, 1, true, false, true));
                 }
             }
+            // Keep every combat system at the same minimum damage floor as Epic Fight.
+            multiplier = Math.max(0.55F, multiplier);
             if (multiplier < 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
     }
