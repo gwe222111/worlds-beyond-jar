@@ -13,6 +13,102 @@ public final class DivineArtifactPowerCatalog {
                         MobEffect secondary, int secondaryAmplifier,
                         MobEffect aura, int auraAmplifier, double auraRadius) {}
 
+    public enum Trigger { ALWAYS, ON_HIT, ON_KILL, ON_HURT, UNDERWATER, SPRINTING, LOW_HEALTH, AIRBORNE, NIGHT, DAYLIGHT, SURROUNDED, BURNING, SPELL_CAST, MOVING }
+
+    /** Each patron has a distinct passive activation condition. */
+    public static Trigger triggerForDeityId(String id) {
+        if (id == null) return null;
+        return switch (id) {
+            case "zeus" -> Trigger.ON_HIT;
+            case "athena" -> Trigger.ON_HURT;
+            case "ares" -> Trigger.ON_KILL;
+            case "poseidon" -> Trigger.UNDERWATER;
+            case "apollo" -> Trigger.DAYLIGHT;
+            case "hephaestus" -> Trigger.BURNING;
+            case "hermes" -> Trigger.SPRINTING;
+            case "hades" -> Trigger.ON_KILL;
+            case "hecate" -> Trigger.NIGHT;
+            case "odin" -> Trigger.SPELL_CAST;
+            case "thor" -> Trigger.ON_HIT;
+            case "freya" -> Trigger.ON_KILL;
+            case "tyr" -> Trigger.ON_HURT;
+            case "heimdall" -> Trigger.SURROUNDED;
+            case "loki" -> Trigger.SPRINTING;
+            case "baldr" -> Trigger.ALWAYS;
+            case "hel" -> Trigger.LOW_HEALTH;
+            case "ra" -> Trigger.DAYLIGHT;
+            case "anubis" -> Trigger.ON_KILL;
+            case "isis" -> Trigger.ON_HURT;
+            case "set" -> Trigger.MOVING;
+            case "horus" -> Trigger.AIRBORNE;
+            case "thoth" -> Trigger.SPELL_CAST;
+            case "hathor" -> Trigger.ON_KILL;
+            case "sobek" -> Trigger.UNDERWATER;
+            case "amaterasu" -> Trigger.DAYLIGHT;
+            case "susanoo" -> Trigger.ON_HIT;
+            case "tsukuyomi" -> Trigger.NIGHT;
+            case "izanagi" -> Trigger.ON_HURT;
+            case "izanami" -> Trigger.NIGHT;
+            case "inari" -> Trigger.ALWAYS;
+            case "raijin" -> Trigger.ON_HIT;
+            case "fuujin" -> Trigger.AIRBORNE;
+            case "perun" -> Trigger.ON_HIT;
+            case "veles" -> Trigger.SPELL_CAST;
+            case "mokosh" -> Trigger.ON_HURT;
+            case "svarog" -> Trigger.BURNING;
+            case "dazhbog" -> Trigger.DAYLIGHT;
+            case "stribog" -> Trigger.SPRINTING;
+            case "mara" -> Trigger.NIGHT;
+            case "yarilo" -> Trigger.ON_KILL;
+            case "dagda" -> Trigger.ON_KILL;
+            case "morrigan" -> Trigger.ON_HIT;
+            case "lugh" -> Trigger.SPRINTING;
+            case "cernunnos" -> Trigger.MOVING;
+            case "jade_emperor" -> Trigger.ON_HURT;
+            case "nezha" -> Trigger.SPRINTING;
+            case "dragon_king" -> Trigger.UNDERWATER;
+            case "sun_wukong" -> Trigger.AIRBORNE;
+            case "shiva" -> Trigger.ON_HIT;
+            case "vishnu" -> Trigger.ON_HURT;
+            case "durga" -> Trigger.ON_KILL;
+            case "ganesha" -> Trigger.ALWAYS;
+            case "quetzalcoatl" -> Trigger.AIRBORNE;
+            case "huitzilopochtli" -> Trigger.BURNING;
+            case "tezcatlipoca" -> Trigger.NIGHT;
+            case "tlaloc" -> Trigger.UNDERWATER;
+            case "marduk" -> Trigger.ON_HIT;
+            case "ishtar" -> Trigger.ON_KILL;
+            case "enki" -> Trigger.SPELL_CAST;
+            case "shamash" -> Trigger.NIGHT;
+            case "maui" -> Trigger.ON_HIT;
+            case "pele" -> Trigger.BURNING;
+            case "tangaroa" -> Trigger.UNDERWATER;
+            case "tane" -> Trigger.MOVING;
+            default -> null;
+        };
+    }
+
+    public static String triggerDescription(String id) {
+        Trigger trigger = triggerForDeityId(id);
+        if (trigger == null) return "Условие пробуждения не определено.";
+        return switch (trigger) {
+            case ALWAYS -> "Пока реликвия находится в руке.";
+            case ON_HIT -> "Срабатывает при успешном попадании по врагу; имеет внутреннюю перезарядку.";
+            case ON_KILL -> "Срабатывает после победы над противником и восстанавливает силы.";
+            case ON_HURT -> "Срабатывает при получении урона и помогает пережить следующий удар.";
+            case UNDERWATER -> "Усиливается, пока владелец находится в воде.";
+            case SPRINTING -> "Активируется во время бега.";
+            case LOW_HEALTH -> "Пробуждается, когда здоровье опускается ниже 40%.";
+            case AIRBORNE -> "Активируется во время прыжка или падения.";
+            case NIGHT -> "Пробуждается в ночное время.";
+            case DAYLIGHT -> "Пробуждается в дневное время.";
+            case SURROUNDED -> "Активируется, когда рядом несколько противников.";
+            case BURNING -> "Пробуждается рядом с огнём или в лаве.";
+            case SPELL_CAST -> "Срабатывает после сотворения заклинания.";
+            case MOVING -> "Активируется во время активного перемещения.";
+        };
+    }
+
     private DivineArtifactPowerCatalog() {}
 
     private static Power p(String name, String description, MobEffect primary, int primaryAmp,
@@ -172,25 +268,109 @@ public final class DivineArtifactPowerCatalog {
         return tier >= 8 ? 2 : (tier >= 5 ? 1 : 0);
     }
 
-    /** Called only while the matching relic is held; rank eight is the full passive. */
-    public static void applyHeldPassive(ServerPlayer player, int tier) {
-        Power power = byDeityId(DivineProgress.getPatron(player));
-        if (power == null || tier <= 0) return;
+    private static void applySelfBlessing(ServerPlayer player, Power power, int tier, int duration) {
         int rankBonus = passiveRankBonusForTier(tier);
-        player.addEffect(new MobEffectInstance(power.primary(), 60,
+        player.addEffect(new MobEffectInstance(power.primary(), duration,
             Math.min(3, power.primaryAmplifier() + rankBonus), true, false, false));
         if (power.secondary() != null) {
-            player.addEffect(new MobEffectInstance(power.secondary(), 60,
+            player.addEffect(new MobEffectInstance(power.secondary(), duration,
                 Math.min(3, power.secondaryAmplifier() + rankBonus), true, false, false));
         }
-        if (power.aura() != null) {
-            double radius = power.auraRadius() + tier * 0.25D;
-            for (Monster monster : player.level().getEntitiesOfClass(Monster.class,
-                player.getBoundingBox().inflate(radius),
-                mob -> mob.isAlive() && mob.distanceToSqr(player) <= radius * radius)) {
-                monster.addEffect(new MobEffectInstance(power.aura(), 50,
-                    Math.min(2, power.auraAmplifier() + rankBonus), true, true, true));
-            }
+    }
+
+    private static void applyAura(ServerPlayer player, Power power, int tier, int duration) {
+        if (power.aura() == null) return;
+        double radius = power.auraRadius() + tier * 0.25D;
+        int rankBonus = passiveRankBonusForTier(tier);
+        for (Monster monster : player.level().getEntitiesOfClass(Monster.class,
+            player.getBoundingBox().inflate(radius),
+            mob -> mob.isAlive() && mob.distanceToSqr(player) <= radius * radius)) {
+            monster.addEffect(new MobEffectInstance(power.aura(), duration,
+                Math.min(2, power.auraAmplifier() + rankBonus), true, true, true));
         }
+    }
+
+    private static boolean procReady(ServerPlayer player, String id, int cooldownTicks) {
+        String key = "WorldsBeyondRelicProc_" + id;
+        long now = player.level().getGameTime();
+        long nextUse = player.getPersistentData().getLong(key);
+        if (now < nextUse) return false;
+        player.getPersistentData().putLong(key, now + cooldownTicks);
+        return true;
+    }
+
+    /** Triggered blessing for aggressive relics; the returned multiplier is deliberately capped. */
+    public static float applyOnHit(ServerPlayer player, int tier, net.minecraft.world.entity.LivingEntity target) {
+        String id = DivineProgress.getPatron(player);
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_HIT || !procReady(player, id, 100)) return 1.0F;
+        Power power = byDeityId(id);
+        if (power == null) return 1.0F;
+        applySelfBlessing(player, power, tier, 100 + tier * 10);
+        if (target instanceof Monster monster && power.aura() != null) {
+            monster.addEffect(new MobEffectInstance(power.aura(), 80 + tier * 8,
+                Math.min(2, power.auraAmplifier() + passiveRankBonusForTier(tier)), true, true, true));
+        }
+        return 1.035F + tier * 0.004F;
+    }
+
+    /** Finishing a hostile foe can trigger the relic's recovery/empowerment blessing. */
+    public static void applyOnKill(ServerPlayer player, int tier) {
+        String id = DivineProgress.getPatron(player);
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_KILL || !procReady(player, id, 120)) return;
+        Power power = byDeityId(id);
+        if (power == null) return;
+        player.heal(1.5F + tier * 0.35F);
+        applySelfBlessing(player, power, tier, 120 + tier * 12);
+    }
+
+    /** Defensive relics create a short emergency ward after a meaningful hit. */
+    public static void applyOnHurt(ServerPlayer player, int tier) {
+        String id = DivineProgress.getPatron(player);
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_HURT || !procReady(player, id, 160)) return;
+        Power power = byDeityId(id);
+        if (power == null) return;
+        applySelfBlessing(player, power, tier, 100 + tier * 10);
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 80 + tier * 8,
+            tier >= 5 ? 1 : 0, true, false, false));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 60 + tier * 6,
+            0, true, false, false));
+    }
+
+    /** Arcane patrons receive a brief blessing after a spell is successfully cast. */
+    public static void applyOnSpellCast(ServerPlayer player, int tier) {
+        String id = DivineProgress.getPatron(player);
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.SPELL_CAST || !procReady(player, id, 100)) return;
+        Power power = byDeityId(id);
+        if (power != null) applySelfBlessing(player, power, tier, 100 + tier * 12);
+    }
+
+    private static boolean environmentalTriggerActive(ServerPlayer player, Trigger trigger) {
+        long time = Math.floorMod(player.level().getDayTime(), 24000L);
+        return switch (trigger) {
+            case ALWAYS -> true;
+            case UNDERWATER -> player.isInWater();
+            case SPRINTING -> player.isSprinting();
+            case LOW_HEALTH -> player.getHealth() <= player.getMaxHealth() * 0.40F;
+            case AIRBORNE -> !player.onGround() && !player.isFallFlying();
+            case NIGHT -> time >= 13000L && time < 23000L;
+            case DAYLIGHT -> time < 12000L;
+            case SURROUNDED -> player.level().getEntitiesOfClass(Monster.class,
+                player.getBoundingBox().inflate(7.0D), mob -> mob.isAlive()
+                    && mob.distanceToSqr(player) <= 49.0D).size() >= 3;
+            case BURNING -> player.isOnFire() || player.isInLava();
+            case MOVING -> player.getDeltaMovement().horizontalDistanceSqr() > 0.015D;
+            case ON_HIT, ON_KILL, ON_HURT, SPELL_CAST -> false;
+        };
+    }
+
+    /** Applies continuous or condition-based effects only while the matching relic is held. */
+    public static void applyHeldPassive(ServerPlayer player, int tier) {
+        String id = DivineProgress.getPatron(player);
+        Power power = byDeityId(id);
+        Trigger trigger = triggerForDeityId(id);
+        if (power == null || trigger == null || tier <= 0
+            || !environmentalTriggerActive(player, trigger)) return;
+        applySelfBlessing(player, power, tier, 60);
+        applyAura(player, power, tier, 50);
     }
 }
