@@ -54,11 +54,11 @@ public final class DivineAbilityCatalog {
                  "veles", "cernunnos", "enki", "shamash" -> 1050;
             // Strong area damage, control and elemental devastation.
             case "zeus", "ares", "poseidon", "hephaestus", "hades", "thor", "hel",
-                 "ra", "set", "susanoo", "raijin", "perun", "svarog", "mara",
+                 "ra", "set", "susanoo", "izanami", "raijin", "perun", "svarog", "mara",
                  "yarilo", "morrigan", "lugh", "dragon_king", "shiva", "durga",
                  "huitzilopochtli", "tezcatlipoca", "marduk", "ishtar", "maui", "pele" -> 1350;
             // Group healing, cleansing and sustained protection.
-            case "athena", "apollo", "freya", "tyr", "baldr", "anubis", "isis",
+            case "athena", "apollo", "amaterasu", "freya", "tyr", "baldr", "anubis", "isis",
                  "hathor", "sobek", "izanagi", "mokosh", "dazhbog", "dagda",
                  "jade_emperor", "vishnu", "ganesha", "tlaloc", "tangaroa", "tane" -> 1500;
             default -> 1200;
