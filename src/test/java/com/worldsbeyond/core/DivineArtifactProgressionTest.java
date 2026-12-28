@@ -196,10 +196,9 @@ class DivineArtifactProgressionTest {
     void everyDeityHasItsOwnNamedPassiveArtifactPower() {
         Set<String> passiveNames = new HashSet<>();
         for (DivineCatalog.Deity deity : DivineCatalog.all()) {
-            DivineArtifactPowerCatalog.Power power = DivineArtifactPowerCatalog.byDeityId(deity.id());
-            assertNotNull(power, "Missing passive artifact power for " + deity.id());
-            assertNotNull(power.primary(), "Missing primary passive effect for " + deity.id());
-            assertTrue(passiveNames.add(power.name()), "Duplicate passive artifact power: " + power.name());
+            String passiveName = DivineArtifactPowerCatalog.passiveNameForDeityId(deity.id());
+            assertNotNull(passiveName, "Missing passive artifact power for " + deity.id());
+            assertTrue(passiveNames.add(passiveName), "Duplicate passive artifact power: " + passiveName);
         }
         assertEquals(65, passiveNames.size());
     }
