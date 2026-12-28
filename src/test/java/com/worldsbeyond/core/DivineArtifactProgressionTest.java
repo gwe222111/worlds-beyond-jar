@@ -358,6 +358,27 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void patronAbilityCooldownScalingKeepsRoleDifferencesAtEndgame() {
+        int quickBase = DivineAbilityCooldowns.scaledCooldownTicks(900, 1, 0, 0, false, 0);
+        int supportBase = DivineAbilityCooldowns.scaledCooldownTicks(1500, 1, 0, 0, false, 0);
+        assertEquals(862, quickBase);
+        assertEquals(1436, supportBase);
+        assertTrue(supportBase > quickBase,
+            "Support abilities must retain a longer recovery time than mobility abilities");
+
+        int quickAtEndgame = DivineAbilityCooldowns.scaledCooldownTicks(900, 8, 12, 99, true, 11);
+        int supportAtEndgame = DivineAbilityCooldowns.scaledCooldownTicks(1500, 8, 12, 99, true, 11);
+        assertEquals(378, quickAtEndgame);
+        assertEquals(628, supportAtEndgame);
+        assertTrue(supportAtEndgame > quickAtEndgame,
+            "Endgame mastery must not flatten all patron cooldowns into one value");
+        assertTrue(quickAtEndgame < quickBase,
+            "Artifact rank, mastery, Energy and Divine passives must reduce recovery time");
+        assertTrue(DivineAbilityCooldowns.scaledCooldownTicks(900, 99, 99, 99, true, 99) >= 300,
+            "Ability cooldown must preserve the five-second safety floor");
+    }
+
+    @Test
     void eachPatronFocusResonatesWithItsMatchingDivinePathBranch() {
         assertEquals(DivineSkillTree.Branch.COMBAT,
             DivineSkillTree.branchForFocus(DivineCatalog.Focus.COMBAT));
