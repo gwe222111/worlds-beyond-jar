@@ -1,9 +1,7 @@
 package com.worldsbeyond.core;
 
-import com.worldsbeyond.client.ExplorerAtlasItemRenderer;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
 import hunternif.mc.impl.atlas.item.AtlasItem;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -20,11 +18,10 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-import java.util.function.Consumer;
-
 /**
- * Worlds Beyond's animated 3D atlas item. Extending Antique Atlas' AtlasItem
- * lets the same physical item open and update the Antique Atlas map.
+ * Flat 2D inventory/held-item icon for the Explorer Atlas.
+ * The vanilla generated item model uses textures/item/explorer_atlas.png;
+ * the animated book presentation remains part of the dedicated atlas screen.
  */
 public final class ExplorerAtlasItem extends AtlasItem implements GeoItem {
     private static final RawAnimation OPEN_ANIMATION = RawAnimation.begin().thenPlayAndHold("animation.explorer_atlas.open");
@@ -35,19 +32,6 @@ public final class ExplorerAtlasItem extends AtlasItem implements GeoItem {
     public ExplorerAtlasItem(Properties properties) {
         super(properties);
         SingletonGeoAnimatable.registerSyncedAnimatable(this);
-    }
-
-    @Override
-    public void initializeClient(Consumer<net.minecraftforge.client.extensions.common.IClientItemExtensions> consumer) {
-        consumer.accept(new net.minecraftforge.client.extensions.common.IClientItemExtensions() {
-            private ExplorerAtlasItemRenderer renderer;
-
-            @Override
-            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
-                if (renderer == null) renderer = new ExplorerAtlasItemRenderer();
-                return renderer;
-            }
-        });
     }
 
     @Override
@@ -76,17 +60,13 @@ public final class ExplorerAtlasItem extends AtlasItem implements GeoItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level instanceof ServerLevel serverLevel) {
+        if (level instanceof ServerLevel) {
             if (player instanceof ServerPlayer serverPlayer) {
                 AntiqueAtlasBridge.ensureAtlasId(stack, serverPlayer);
                 AntiqueAtlasBridge.syncDiscovered(serverPlayer);
             }
-            // The GUI owns the opening transition. Do not start a second held-item
-            // animation here, otherwise the cover appears to open twice.
         }
-        // Open Worlds Beyond' own atlas screen. Antique Atlas remains the map-data
-        // backend; its default GUI is intentionally not used so our tabs and 3D book
-        // presentation stay available.
+        // Open the custom atlas screen; the animated book presentation belongs there.
         if (level.isClientSide) {
             WorldsBeyondNetwork.requestAtlas();
         }
