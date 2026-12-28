@@ -160,9 +160,27 @@ public final class DivineSkillIntegrations {
             if (!ironSpellDamage && DivineSkillTree.hasNode(attacker, "warrior_heart")) {
                 multiplier *= 1.05F;
             }
-            int offensiveRanks = DivineSkillTree.passiveRanks(attacker,
-                ironSpellDamage ? DivineSkillTree.Branch.MAGIC : DivineSkillTree.Branch.COMBAT);
+            DivineCatalog.Focus patronFocus = DivineProgress.getPatronFocus(attacker);
+            int pathLevel = DivineProgress.getPathLevel(attacker);
+            multiplier *= ironSpellDamage
+                ? DivineProgress.patronSpellDamageMultiplier(patronFocus, pathLevel)
+                : DivineProgress.patronPhysicalDamageMultiplier(patronFocus, pathLevel);
+
+            DivineSkillTree.Branch offensiveBranch = ironSpellDamage
+                ? DivineSkillTree.Branch.MAGIC : DivineSkillTree.Branch.COMBAT;
+            int offensiveRanks = DivineSkillTree.passiveRanks(attacker, offensiveBranch);
+            int offensiveMastery = DivineSkillTree.masteryTierForRanks(offensiveRanks);
             multiplier *= 1.0F + Math.min(0.10F, offensiveRanks * 0.01F);
+            if (offensiveMastery >= 1 && event.getEntity().getMaxHealth() >= 100.0F) {
+                multiplier *= 1.02F;
+            }
+            if (offensiveMastery >= 2
+                && event.getEntity().getHealth() <= event.getEntity().getMaxHealth() * 0.50F) {
+                multiplier *= 1.03F;
+            }
+            if (offensiveMastery >= 3 && event.getEntity().getMaxHealth() >= 100.0F) {
+                multiplier *= 1.03F;
+            }
             if (ironSpellDamage && DivineSkillTree.hasNode(attacker, "spell_echo")) {
                 multiplier *= 1.08F;
             }
@@ -188,7 +206,28 @@ public final class DivineSkillIntegrations {
                 multiplier *= 0.94F;
             }
             int defensiveRanks = DivineSkillTree.passiveRanks(defender, DivineSkillTree.Branch.DEFENSE);
+            int defensiveMastery = DivineSkillTree.masteryTierForRanks(defensiveRanks);
             multiplier *= 1.0F - Math.min(0.08F, defensiveRanks * 0.008F);
+            multiplier *= DivineProgress.patronDamageTakenMultiplier(
+                DivineProgress.getPatronFocus(defender), DivineProgress.getPathLevel(defender));
+            if (defensiveMastery >= 1 && event.getSource().isProjectile()) {
+                multiplier *= 0.95F;
+            }
+            if (defensiveMastery >= 2 && event.getSource().getEntity() instanceof Monster attacker
+                && attacker.getMaxHealth() >= 100.0F) {
+                multiplier *= 0.95F;
+            }
+            if (defensiveMastery >= 3 && defender.getHealth() <= defender.getMaxHealth() * 0.30F) {
+                String emergencyKey = "WorldsBeyondBastionEmergencyWard";
+                long now = defender.level().getGameTime();
+                long readyAt = defender.getPersistentData().getLong(emergencyKey);
+                if (now >= readyAt) {
+                    multiplier *= 0.75F;
+                    defender.getPersistentData().putLong(emergencyKey, now + 1200L);
+                    defender.addEffect(new MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.ABSORPTION, 100, 1, true, false, true));
+                }
+            }
             if (multiplier < 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
     }
@@ -208,13 +247,18 @@ public final class DivineSkillIntegrations {
 
         if (player.tickCount % 100 != 0) return;
         int mobilityRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.MOBILITY);
+        int mobilityMastery = DivineSkillTree.masteryTierForRanks(mobilityRanks);
         var movementSpeed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         if (movementSpeed != null) {
             movementSpeed.removeModifier(MOBILITY_PASSIVE_MODIFIER);
-            if (mobilityRanks > 0) {
-                double movementBonus = Math.min(0.05D, mobilityRanks * 0.005D);
+            double focusSpeed = DivineProgress.patronMovementSpeedBonus(
+                DivineProgress.getPatronFocus(player), DivineProgress.getPathLevel(player));
+            double movementBonus = Math.min(0.10D,
+                Math.min(0.05D, mobilityRanks * 0.005D)
+                    + mobilityMastery * 0.005D + focusSpeed);
+            if (movementBonus > 0.0D) {
                 movementSpeed.addTransientModifier(new AttributeModifier(
-                    MOBILITY_PASSIVE_MODIFIER, "Worlds Beyond mobility passives",
+                    MOBILITY_PASSIVE_MODIFIER, "Worlds Beyond mobility and patron mastery",
                     movementBonus, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
         }
@@ -229,16 +273,40 @@ public final class DivineSkillIntegrations {
         }
 
         int recoveryRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.RECOVERY);
+        int recoveryMastery = DivineSkillTree.masteryTierForRanks(recoveryRanks);
         if (DivineSkillTree.hasNode(player, "vital_spark")) {
             int regenerationLevel = DivineSkillTree.hasNode(player, "vital_surge") ? 1 : 0;
             player.addEffect(new MobEffectInstance(
                 net.minecraft.world.effect.MobEffects.REGENERATION, 80, regenerationLevel, true, false, true));
         }
-        // Every recovery rank restores a small amount every five seconds, up to 0.45 health.
-        if (recoveryRanks > 0) {
-            player.heal(Math.min(0.45F, recoveryRanks * 0.05F));
+        float focusHealing = DivineProgress.patronPeriodicHealingBonus(
+            DivineProgress.getPatronFocus(player), DivineProgress.getPathLevel(player));
+        float passiveHealing = Math.min(0.45F, recoveryRanks * 0.05F)
+            + focusHealing + recoveryMastery * 0.05F;
+        if (passiveHealing > 0.0F) player.heal(passiveHealing);
+
+        // The second recovery seal periodically cleanses common control and decay effects.
+        if (recoveryMastery >= 2 && player.getHealth() <= player.getMaxHealth() * 0.65F) {
+            String cleanseKey = "WorldsBeyondRecoveryCleanse";
+            long now = player.level().getGameTime();
+            long readyAt = player.getPersistentData().getLong(cleanseKey);
+            if (now >= readyAt) {
+                player.removeEffect(net.minecraft.world.effect.MobEffects.POISON);
+                player.removeEffect(net.minecraft.world.effect.MobEffects.WITHER);
+                player.removeEffect(net.minecraft.world.effect.MobEffects.WEAKNESS);
+                player.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+                player.getPersistentData().putLong(cleanseKey, now + 400L);
+            }
         }
-        // A brief two-heart ward refreshes every five seconds while the player is in danger.
+        // Adventure training improves loot luck at 25, 60 and 90 points.
+        int luckAmplifier = DivineProgress.adventureLuckAmplifier(
+            DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ADVENTURE));
+        if (luckAmplifier >= 0) {
+            player.addEffect(new MobEffectInstance(
+                net.minecraft.world.effect.MobEffects.LUCK, 120, luckAmplifier, true, false, true));
+        }
+
+        // A brief ward refreshes while the player is in danger.
         if (DivineSkillTree.hasNode(player, "sanctuary_pulse")
             && player.getHealth() <= player.getMaxHealth() * 0.50F) {
             player.addEffect(new MobEffectInstance(
@@ -320,7 +388,8 @@ public final class DivineSkillIntegrations {
 
         long now = player.level().getGameTime();
         int divinePassiveRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE);
-        int skillRank = DivineSkillTree.abilityRank(player) + divinePassiveRanks / 5;
+        int divineMastery = DivineSkillTree.masteryTierForRanks(divinePassiveRanks);
+        int skillRank = DivineSkillTree.abilityRank(player) + divinePassiveRanks / 5 + divineMastery;
         int rank = Math.min(12, artifactTier + skillRank);
         int cooldown = Math.max(300,
             ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
@@ -336,7 +405,9 @@ public final class DivineSkillIntegrations {
 
         player.getPersistentData().putLong(COOLDOWN_KEY, now + cooldown);
         int durationBonus = artifactTier * 45 + skillRank * 40 + divinePassiveRanks * 10
-            + DivineProgress.getAttributeValue(player, DivineProgress.Attribute.INTELLIGENCE) / 4;
+            + DivineProgress.getAttributeValue(player, DivineProgress.Attribute.INTELLIGENCE) / 4
+            + DivineProgress.patronAbilityDurationBonus(
+                DivineProgress.getPatronFocus(player), DivineProgress.getPathLevel(player));
         int amplifierBonus = Math.min(3, (artifactTier - 1) / 3 + skillRank / 2);
         for (DivineAbilityCatalog.EffectSpec effect : ability.selfEffects()) {
             player.addEffect(new MobEffectInstance(effect.effect(),
