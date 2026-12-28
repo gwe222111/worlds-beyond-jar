@@ -5,6 +5,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -206,6 +208,35 @@ public final class DivineArtifactSystem {
         boolean intercepted = event.getDrops().removeIf(drop -> drop.getItem().is(relic));
         if (intercepted) data(player).putBoolean(PENDING_RESTORE_KEY, true);
     }
+    /** A held patron relic may proc its personal offensive blessing on a successful hit. */
+    @SubscribeEvent
+    public static void onHeldArtifactAttack(LivingHurtEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
+            || player.level().isClientSide()) return;
+        int tier = getHeldArtifactTier(player);
+        if (tier <= 0) return;
+        float multiplier = DivineArtifactPowerCatalog.applyOnHit(player, tier, event.getEntity());
+        if (multiplier > 1.0F) event.setAmount(event.getAmount() * multiplier);
+    }
+
+    /** Defensive relics answer a hit with a short, internally cooled ward. */
+    @SubscribeEvent
+    public static void onHeldArtifactHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+            || player.level().isClientSide()) return;
+        int tier = getHeldArtifactTier(player);
+        if (tier > 0) DivineArtifactPowerCatalog.applyOnHurt(player, tier);
+    }
+
+    /** Recovery-oriented relics reward defeating hostile enemies. */
+    @SubscribeEvent
+    public static void onHeldArtifactKill(LivingDeathEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player)
+            || player.level().isClientSide()) return;
+        int tier = getHeldArtifactTier(player);
+        if (tier > 0) DivineArtifactPowerCatalog.applyOnKill(player, tier);
+    }
+
     /** Applies the bound relic's unique passive while it is held in either hand. */
     @SubscribeEvent
     public static void onHeldArtifactPassiveTick(TickEvent.PlayerTickEvent event) {
