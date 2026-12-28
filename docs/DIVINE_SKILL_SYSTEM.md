@@ -24,8 +24,8 @@ Combat progression and point spending are separate:
 - Hostile kills and completed patron contracts award Divine Path XP. The XP automatically fills the level bar and raises the path level when its threshold is reached.
 - The level curve is `ceil(100 × level^1.5 + 150)`; the maximum level is **364**.
 - The shared upgrade budget starts at 1 point on level 1 and reaches exactly **729 points at level 364**. Every level after the first grants 2 or 3 points by a deterministic entitlement curve and one free skill-tree refund.
-- The same point pool is spent on the eight attributes (Strength, Physique, Agility, Intelligence, Memory, Charisma, Energy and Adventure) and the connected 253-node skill tree. Attribute values are capped at 99. The tree has exactly 3 active skills, 60 passive upgrades and 190 permanent +1 attribute nodes.
-- The next direct attribute-training increment costs `1 + floor(attributeValue / 20)` upgrade points, where attributeValue includes bonuses from already unlocked attribute nodes. The Atlas UI exposes attribute training and the skill tree as separate tabs.
+- The same point pool is spent on the eight attributes (Strength, Physique, Agility, Intelligence, Memory, Charisma, Energy and Adventure) and the connected 253-node skill tree. Attribute values are capped at 99. The tree has exactly 3 active skills, 60 passive upgrades and 190 permanent +1 attribute nodes. Buying every tree node costs 377 points, leaving 352 of the full 729-point budget for direct attribute training.
+- The next direct attribute-training increment costs `1 + floor(attributeValue / 20)` upgrade points, where attributeValue includes bonuses from already unlocked attribute nodes. The Atlas UI exposes attribute training and the skill tree as separate tabs. The skill tree is filtered into Active, Passive and Attribute categories, with 25 nodes per page.
 
 Upgrade points are independent of talent-book ranks. The attribute respec costs 500 gold coins, resets the path level to 1, restores the starting point, clears attributes and skill-tree nodes, and returns the bound artifact to its dormant rank. Earned XP history is preserved; XP invested by older save versions is returned to the reserve. A skill-tree-only respec returns points spent on nodes and consumes a free refund or paid gold.
 
@@ -50,7 +50,7 @@ Upgrade rank is independent from talent-book ranks. Existing NBT keys for patron
 - `/worldsbeyond divine stats` — shows earned combat XP, the automatic level bar, all attributes and available upgrade points.
 - `/worldsbeyond divine train <attribute>` — spends upgrade points on one attribute.
 - `/worldsbeyond divine refund_attributes` — resets attribute training for 500 gold coins.
-- `/worldsbeyond skills list` — shows the selected patron's signature ability, upgrade rank and available nodes.
+- `/worldsbeyond skills list` — shows compact progress summaries for active, passive and attribute nodes, including currently available nodes and full-tree point cost.
 - `/worldsbeyond skills unlock <node_id>` — spends Divine Path points after the server checks level, points and prerequisite.
 - `/worldsbeyond skills refund` — refunds all node points, using one free level-earned refund or a gold payment.
 - `/worldsbeyond skills invoke` — activates the selected deity's unique ability after `patron_awakening` is unlocked.
