@@ -33,6 +33,7 @@ public final class WorldsBeyond {
 
     public WorldsBeyond(FMLJavaModLoadingContext context) {
         WorldsBeyondItems.register(context.getModEventBus());
+        WorldsBeyondParticles.register(context.getModEventBus());
         WorldsBeyondNetwork.register();
         DivineSkillIntegrations.bootstrap();
         MinecraftForge.EVENT_BUS.register(this);
