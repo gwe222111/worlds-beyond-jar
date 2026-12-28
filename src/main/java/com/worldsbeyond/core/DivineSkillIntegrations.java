@@ -330,12 +330,18 @@ public final class DivineSkillIntegrations {
 
         int energy = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY);
         int divineRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE);
+        DivineCatalog.Focus patronFocus = DivineProgress.getPatronFocus(player);
+        int pathLevel = DivineProgress.getPathLevel(player);
         if ("divine_burst".equals(skillId)) {
             int cooldown = Math.max(500, 2400 - artifactTier * 100 - energy * 5);
             cooldown = Math.max(300, cooldown * (100 - Math.min(15, divineRanks)) / 100);
-            double radius = 5.0D + artifactTier * 0.45D;
-            float damage = 5.0F + artifactTier * 1.25F
-                + DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH) * 0.05F;
+            int combatMastery = DivineSkillTree.masteryTier(player, DivineSkillTree.Branch.COMBAT);
+            double radius = 5.0D + artifactTier * 0.45D
+                + DivineProgress.patronAbilityRadiusBonus(patronFocus, pathLevel);
+            float damage = (5.0F + artifactTier * 1.25F
+                + DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH) * 0.05F)
+                * DivineProgress.patronAbilityPowerMultiplier(patronFocus, pathLevel)
+                * (1.0F + combatMastery * 0.02F);
             List<Monster> targets = player.level().getEntitiesOfClass(Monster.class,
                 player.getBoundingBox().inflate(radius),
                 monster -> monster.isAlive() && monster.distanceToSqr(player) <= radius * radius);
@@ -350,14 +356,19 @@ public final class DivineSkillIntegrations {
         if ("divine_ward".equals(skillId)) {
             int cooldown = Math.max(500, 2600 - artifactTier * 100 - energy * 5);
             cooldown = Math.max(300, cooldown * (100 - Math.min(15, divineRanks)) / 100);
+            int defenseMastery = DivineSkillTree.masteryTier(player, DivineSkillTree.Branch.DEFENSE);
+            int durationBonus = DivineProgress.patronAbilityDurationBonus(patronFocus, pathLevel);
             player.getPersistentData().putLong(cooldownKey, now + cooldown);
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
-                240 + artifactTier * 25, Math.min(2, artifactTier / 4), true, false, true));
+                240 + artifactTier * 25 + durationBonus,
+                Math.min(2, artifactTier / 4 + defenseMastery / 2), true, false, true));
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,
-                100 + artifactTier * 15, 0, true, false, true));
+                100 + artifactTier * 15 + durationBonus + defenseMastery * 20,
+                defenseMastery >= 3 ? 1 : 0, true, false, true));
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION,
-                100 + artifactTier * 15, 0, true, false, true));
-            player.heal(2.0F + artifactTier * 0.5F);
+                100 + artifactTier * 15 + durationBonus, 0, true, false, true));
+            float recoveryFocus = DivineProgress.patronPeriodicHealingBonus(patronFocus, pathLevel);
+            player.heal(2.0F + artifactTier * 0.5F + recoveryFocus * 2.0F);
             return true;
         }
         return false;
@@ -416,7 +427,9 @@ public final class DivineSkillIntegrations {
         }
 
         if (ability.hostileEffect() != null) {
-            double radius = ability.radius() + artifactTier * 0.6D + skillRank * 0.75D;
+            double radius = ability.radius() + artifactTier * 0.6D + skillRank * 0.75D
+                + DivineProgress.patronAbilityRadiusBonus(
+                    DivineProgress.getPatronFocus(player), DivineProgress.getPathLevel(player));
             double radiusSqr = radius * radius;
             List<Monster> targets = player.level().getEntitiesOfClass(Monster.class,
                 player.getBoundingBox().inflate(radius),
