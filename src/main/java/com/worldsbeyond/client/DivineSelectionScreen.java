@@ -4,6 +4,7 @@ import com.worldsbeyond.core.DivineCatalog;
 import com.worldsbeyond.core.DivineAbilityCatalog;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
 import com.worldsbeyond.core.WorldsBeyondItems;
+import com.worldsbeyond.core.WorldsBeyond;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -30,6 +31,11 @@ import java.io.IOException;
 /** Responsive patron selection screen with a rotating signature artifact. The server validates and stores the final choice. */
 public final class DivineSelectionScreen extends Screen {
     private static final int PAGE_SIZE = 6;
+    /** Resource IDs are kept in the same order as DivineCatalog.Pantheon. */
+    private static final String[] PANTHEONS = {
+        "greek", "norse", "egyptian", "japanese", "slavic", "celtic",
+        "chinese", "hindu", "aztec", "mesopotamian", "polynesian"
+    };
     private static final Path FAVORITES_FILE = FMLPaths.CONFIGDIR.get()
         .resolve("worldsbeyond-divine-favorites.properties");
     private static final Set<String> FAVORITE_DEITIES = loadFavoriteDeities();
@@ -519,12 +525,24 @@ public final class DivineSelectionScreen extends Screen {
             if (!button.visible) continue;
             DivineCatalog.Pantheon pantheon = pantheons[start + i];
             PantheonTheme pantheonTheme = PantheonTheme.of(pantheon);
+            int iconWidth = compact ? 16 : 22;
+            int iconHeight = compact ? 12 : 16;
             int x = button.getX() + 5;
-            int y = button.getY() + (button.getHeight() - 8) / 2;
-            g.fill(x - 2, y - 2, x + 10, y + 10, 0x77202A36);
-            g.fill(x - 2, y - 2, x + 10, y - 2, pantheonTheme.border());
-            g.fill(x - 2, y + 9, x + 10, y + 10, pantheonTheme.border());
-            g.drawString(font, pantheonTheme.emblem(), x, y, pantheonTheme.accent());
+            int y = button.getY() + (button.getHeight() - iconHeight) / 2;
+            boolean selected = pantheon == selectedPantheon;
+            g.fill(x - 2, y - 2, x + iconWidth + 2, y + iconHeight + 2,
+                selected ? 0x664A3710 : 0x77202A36);
+            g.blit(pantheonTexture(pantheon.ordinal()), x, y,
+                0.0F, 0.0F, iconWidth, iconHeight, 320, 240);
+            if (selected) {
+                // Warm selection wash mirrors the gold frame used by the full-size panel.
+                g.fill(x - 2, y - 2, x + iconWidth + 2, y + iconHeight + 2, 0x33FFD700);
+                g.fill(x - 2, y - 2, x + iconWidth + 2, y - 1, 0xFFFFD700);
+                g.fill(x - 2, y + iconHeight + 1, x + iconWidth + 2, y + iconHeight + 2, 0xFFFFD700);
+            } else {
+                g.fill(x - 2, y - 2, x + iconWidth + 2, y - 1, pantheonTheme.border());
+                g.fill(x - 2, y + iconHeight + 1, x + iconWidth + 2, y + iconHeight + 2, pantheonTheme.border());
+            }
             int count = DivineCatalog.byPantheon(pantheon).size();
             int barWidth = Math.min(20, count * 2);
             g.fill(button.getX() + 5, button.getY() + button.getHeight() - 2,
@@ -885,9 +903,16 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     /** Ornate frame whose material, glow and corner marks follow the active pantheon. */
+    private ResourceLocation pantheonTexture(int index) {
+        if (index < 0 || index >= PANTHEONS.length) {
+            throw new IllegalArgumentException("Invalid pantheon texture index: " + index);
+        }
+        return new ResourceLocation(WorldsBeyond.MOD_ID,
+            "textures/gui/pantheon_" + PANTHEONS[index] + ".png");
+    }
+
     private ResourceLocation pantheonPanelTexture() {
-        String id = selectedPantheon.name().toLowerCase(java.util.Locale.ROOT);
-        return new ResourceLocation("worldsbeyond", "textures/gui/pantheon_" + id + ".png");
+        return pantheonTexture(selectedPantheon.ordinal());
     }
 
     private void drawPantheonFrame(GuiGraphics g, int x, int y, int w, int h) {
