@@ -40,6 +40,28 @@ public final class AdditionalStoryProgress {
         return true;
     }
 
+    /** Number of side stories that have been started or completed by this player. */
+    public static int startedCount(ServerPlayer player) {
+        int count = 0;
+        for (int floor = 1; floor <= 100; floor++) {
+            for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(floor)) {
+                if (get(player, story.id()) != State.NOT_STARTED) count++;
+            }
+        }
+        return count;
+    }
+
+    /** Number of side stories completed through trusted server-side objective handlers. */
+    public static int completedCount(ServerPlayer player) {
+        int count = 0;
+        for (int floor = 1; floor <= 100; floor++) {
+            for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(floor)) {
+                if (get(player, story.id()) == State.COMPLETED) count++;
+            }
+        }
+        return count;
+    }
+
     public static void sendStoryList(ServerPlayer player) {
         for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(FloorProgress.get(player))) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
