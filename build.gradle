@@ -290,7 +290,7 @@ def generatedPantheonPanels = layout.buildDirectory.dir('generated/pantheon-pane
 def pantheonEmblemAtlas = file('src/main/resources/assets/worldsbeyond/textures/gui/pantheon_emblems.png')
 sourceSets.main.resources.srcDir(generatedPantheonPanels)
 tasks.register('generatePantheonPanels') {
-    inputs.file(pantheonEmblemAtlas)
+    inputs.file(pantheonEmblemAtlas).optional()
     outputs.dir(generatedPantheonPanels)
     doLast {
         def out = generatedPantheonPanels.get().dir('assets/worldsbeyond/textures/gui').asFile
