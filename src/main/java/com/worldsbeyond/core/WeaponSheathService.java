@@ -100,7 +100,7 @@ public final class WeaponSheathService {
             || stack.getItem() instanceof TridentItem) {
             return true;
         }
-        return !stack.getItem().getDefaultAttributeModifiers(EquipmentSlot.MAINHAND)
+        return !stack.getAttributeModifiers(EquipmentSlot.MAINHAND)
             .get(Attributes.ATTACK_DAMAGE).isEmpty();
     }
 }
