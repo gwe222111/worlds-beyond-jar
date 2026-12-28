@@ -37,7 +37,7 @@ import java.util.Locale;
  */
 public final class WeaponSheathRenderer implements ICurioRenderer {
     private static final ResourceLocation DEFAULT_SHEATH_TEXTURE =
-        new ResourceLocation("worldsbeyond", "textures/entity/weapon_sheath.png");
+        ResourceLocation.fromNamespaceAndPath("worldsbeyond", "textures/entity/weapon_sheath.png");
 
     private record SheathVisual(
         ResourceLocation texture,
@@ -159,7 +159,7 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         String style, float weaponWidth, float weaponHeight,
         float sheathWidth, float sheathHeight, float rotation, float offsetY
     ) {
-        ResourceLocation texture = new ResourceLocation(
+        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(
             "worldsbeyond", "textures/entity/weapon_sheath_" + style + ".png");
         return new SheathVisual(texture, weaponWidth, weaponHeight,
             sheathWidth, sheathHeight, rotation, offsetY);
