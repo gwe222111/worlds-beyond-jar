@@ -34,6 +34,21 @@ public final class DivineArtifactSystem {
                 / (DivineProgress.MAX_LEVEL - FIRST_REWARD_LEVEL)));
     }
 
+    /** First Divine Path level at which a given artifact rank is reached. */
+    public static int levelForTier(int tier) {
+        int bounded = Math.max(1, Math.min(MAX_TIER, tier));
+        int rankOffset = bounded - 1;
+        int span = DivineProgress.MAX_LEVEL - FIRST_REWARD_LEVEL;
+        int milestones = MAX_TIER - 1;
+        int progress = (rankOffset * span + milestones - 1) / milestones;
+        return FIRST_REWARD_LEVEL + progress;
+    }
+
+    /** Next level milestone, or 0 when the artifact already has its true form. */
+    public static int nextTierLevel(int currentTier) {
+        return currentTier >= MAX_TIER ? 0 : levelForTier(Math.max(1, currentTier + 1));
+    }
+
     private static net.minecraft.nbt.CompoundTag data(ServerPlayer player) {
         net.minecraft.nbt.CompoundTag root = player.getPersistentData();
         if (!root.contains(ROOT_KEY, net.minecraft.nbt.CompoundTag.TAG_COMPOUND)) {
