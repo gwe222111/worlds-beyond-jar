@@ -2,7 +2,7 @@ name: Build Worlds Beyond and Atlas UI
 
 on:
   push:
-    branches: [ "main", "atlas-antique-book-ui", "feature/epicfight-ars-nouveau-divine-compat" ]
+    branches: [ "main", "atlas-antique-book-ui" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
         with:
           gradle-version: '8.8'
       - name: Build mod
-        run: gradle build --no-daemon
+        run: gradle build --no-daemon --warning-mode all
       - name: Upload JAR
         uses: actions/upload-artifact@v7
         with:
