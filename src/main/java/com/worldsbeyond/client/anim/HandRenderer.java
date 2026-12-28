@@ -47,7 +47,7 @@ public final class HandRenderer {
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         VertexConsumer consumer = buffers.getBuffer(renderType);
 
-        int offset = Math.round(Math.max(0.0F, spread));
+        int offset = Math.round(Math.max(0.0F, spread) * 0.25F);
         int leftX = cx - bookW / 2 - 10 - offset;
         int rightX = cx + bookW / 2 + 10 + offset;
         int handY = cy + bookH / 2 - 30;
