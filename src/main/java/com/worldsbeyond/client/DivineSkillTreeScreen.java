@@ -41,7 +41,7 @@ public final class DivineSkillTreeScreen extends Screen {
     );
 
     private static final List<Skill> SKILLS = createSkills();
-    private static final int PAGE_COUNT = (SKILLS.size() + PAGE_NODE_COUNT - 1) / PAGE_NODE_COUNT;
+    private static final int CATEGORY_ACTIVE = 0;\n    private static final int CATEGORY_PASSIVE = 1;\n    private static final int CATEGORY_ATTRIBUTES = 2;
 
     private int playerPathLevel = 1;
     private int playerPoints;
@@ -51,7 +51,7 @@ public final class DivineSkillTreeScreen extends Screen {
     private Set<String> availableNodes = Set.of();
     private boolean serverStateLoaded;
     private boolean trainingTab;
-    private int currentPage;
+    private int currentPage;\n    private int currentCategory = CATEGORY_PASSIVE;
     private int trainingXpBank;
     private int levelXpProgress;
     private int levelXpRequired;
@@ -164,12 +164,34 @@ public final class DivineSkillTreeScreen extends Screen {
             0, 0, color, kind, attributeId));
     }
 
+    private List<Skill> filteredSkills() {
+        return SKILLS.stream().filter(skill -> switch (currentCategory) {
+            case CATEGORY_ACTIVE -> skill.kind().equals("ACTIVE");
+            case CATEGORY_PASSIVE -> skill.kind().equals("PASSIVE");
+            default -> skill.kind().equals("ATTRIBUTE");
+        }).toList();
+    }
+
+    private int pageCount() {
+        return Math.max(1, (filteredSkills().size() + PAGE_NODE_COUNT - 1) / PAGE_NODE_COUNT);
+    }
+
+    private String categoryName() {
+        return switch (currentCategory) {
+            case CATEGORY_ACTIVE -> "АКТИВНЫЕ НАВЫКИ";
+            case CATEGORY_PASSIVE -> "ПАССИВНЫЕ НАВЫКИ";
+            default -> "ПРИРОСТ ХАРАКТЕРИСТИК";
+        };
+    }
+
     private List<Skill> visibleSkills() {
-        int start = currentPage * PAGE_NODE_COUNT;
-        int end = Math.min(SKILLS.size(), start + PAGE_NODE_COUNT);
-        List<Skill> visible = new ArrayList<>(end - start);
+        List<Skill> filtered = filteredSkills();
+        int safePage = Math.max(0, Math.min(currentPage, pageCount() - 1));
+        int start = safePage * PAGE_NODE_COUNT;
+        int end = Math.min(filtered.size(), start + PAGE_NODE_COUNT);
+        List<Skill> visible = new ArrayList<>(Math.max(0, end - start));
         for (int i = start; i < end; i++) {
-            Skill source = SKILLS.get(i);
+            Skill source = filtered.get(i);
             int local = i - start;
             visible.add(new Skill(source.id(), source.name(), source.branch(), source.detail(),
                 source.cost(), source.level(), source.prerequisite(), local % 5, local / 5,
@@ -282,12 +304,27 @@ public final class DivineSkillTreeScreen extends Screen {
                 trainingTab = false;
                 return true;
             }
-            if (!trainingTab && inside(mouseX, mouseY, left + 286, tabY, 34, 18)) {
+            if (!trainingTab && inside(mouseX, mouseY, left + 286, tabY, 82, 18)) {
+                currentCategory = CATEGORY_ACTIVE;
+                currentPage = 0;
+                return true;
+            }
+            if (!trainingTab && inside(mouseX, mouseY, left + 372, tabY, 92, 18)) {
+                currentCategory = CATEGORY_PASSIVE;
+                currentPage = 0;
+                return true;
+            }
+            if (!trainingTab && inside(mouseX, mouseY, left + 468, tabY, 98, 18)) {
+                currentCategory = CATEGORY_ATTRIBUTES;
+                currentPage = 0;
+                return true;
+            }
+            if (!trainingTab && inside(mouseX, mouseY, left + 574, tabY, 34, 18)) {
                 currentPage = Math.max(0, currentPage - 1);
                 return true;
             }
-            if (!trainingTab && inside(mouseX, mouseY, left + 324, tabY, 34, 18)) {
-                currentPage = Math.min(PAGE_COUNT - 1, currentPage + 1);
+            if (!trainingTab && inside(mouseX, mouseY, left + 612, tabY, 34, 18)) {
+                currentPage = Math.min(pageCount() - 1, currentPage + 1);
                 return true;
             }
 
@@ -303,15 +340,15 @@ public final class DivineSkillTreeScreen extends Screen {
             if (!trainingTab) {
                 int activeX = left + PAGE_W - 300;
                 if (inside(mouseX, mouseY, activeX, buttonY, 88, 18)) {
-                    sendCommand("worldsbeyond skills invoke patron_awakening");
+                    if (unlockedNodes.contains("patron_awakening")) sendCommand("worldsbeyond skills invoke patron_awakening");
                     return true;
                 }
                 if (inside(mouseX, mouseY, activeX + 96, buttonY, 88, 18)) {
-                    sendCommand("worldsbeyond skills invoke divine_burst");
+                    if (unlockedNodes.contains("divine_burst")) sendCommand("worldsbeyond skills invoke divine_burst");
                     return true;
                 }
                 if (inside(mouseX, mouseY, activeX + 192, buttonY, 88, 18)) {
-                    sendCommand("worldsbeyond skills invoke divine_ward");
+                    if (unlockedNodes.contains("divine_ward")) sendCommand("worldsbeyond skills invoke divine_ward");
                     return true;
                 }
             }
@@ -325,7 +362,7 @@ public final class DivineSkillTreeScreen extends Screen {
             } else {
                 Skill selected = skillAt(mouseX, mouseY, left, top);
                 if (selected != null) {
-                    sendCommand("worldsbeyond skills unlock " + selected.id());
+                    if (availableNodes.contains(selected.id())) sendCommand("worldsbeyond skills unlock " + selected.id());
                     return true;
                 }
             }
@@ -454,10 +491,13 @@ public final class DivineSkillTreeScreen extends Screen {
         drawInscribedButton(graphics, left + 148, y, 120, 18,
             "ДРЕВО НАВЫКОВ", !trainingTab, 0xFF98743A);
         if (!trainingTab) {
-            drawInscribedButton(graphics, left + 286, y, 34, 18, "‹", currentPage > 0, 0xFF8A6A39);
-            drawInscribedButton(graphics, left + 324, y, 34, 18, "›", currentPage < PAGE_COUNT - 1, 0xFF8A6A39);
-            graphics.drawString(font, "СТР. " + (currentPage + 1) + "/" + PAGE_COUNT,
-                left + 366, y + 5, 0xFFB7A58A);
+            drawInscribedButton(graphics, left + 286, y, 82, 18, "АКТИВ.", currentCategory == CATEGORY_ACTIVE, 0xFFC49A58);
+            drawInscribedButton(graphics, left + 372, y, 92, 18, "ПАССИВ.", currentCategory == CATEGORY_PASSIVE, 0xFF70A66D);
+            drawInscribedButton(graphics, left + 468, y, 98, 18, "АТРИБУТЫ", currentCategory == CATEGORY_ATTRIBUTES, 0xFFB88A4D);
+            drawInscribedButton(graphics, left + 574, y, 34, 18, "‹", currentPage > 0, 0xFF8A6A39);
+            drawInscribedButton(graphics, left + 612, y, 34, 18, "›", currentPage < pageCount() - 1, 0xFF8A6A39);
+            graphics.drawString(font, (currentPage + 1) + "/" + pageCount(),
+                left + 650, y + 5, 0xFFB7A58A);
         }
     }
 
@@ -572,7 +612,7 @@ public final class DivineSkillTreeScreen extends Screen {
             : (trainingTab
                 ? "XP " + trainingXpBank + "  •  ОЧКИ " + playerPoints + "/729  •  СБРОСЫ " + freeSkillRefunds
                 : "ОТКРЫТО " + unlockedNodes.size() + "/253  •  ОЧКИ " + playerPoints + "/729"
-                    + "  •  СТР. " + (currentPage + 1) + "/" + PAGE_COUNT);
+                    + "  •  " + categoryName() + "  " + (currentPage + 1) + "/" + pageCount());
         graphics.drawCenteredString(font, font.plainSubstrByWidth(summary, PAGE_W - 36),
             width / 2, top + PAGE_H - 39, 0xFFB7A58A);
         int buttonY = top + PAGE_H - 24;
