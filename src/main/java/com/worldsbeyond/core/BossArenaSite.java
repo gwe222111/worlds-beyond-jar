@@ -66,7 +66,7 @@ public final class BossArenaSite {
                                           String namespace, String path) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
         if (!ForgeRegistries.ENTITY_TYPES.containsKey(id)) return;
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
+        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.get(id);
         Entity boss = type.create(level);
         if (boss == null) return;
         boss.moveTo(arenaFloor.getX() + 0.5D, arenaFloor.getY() + 1.0D,
