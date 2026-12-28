@@ -160,7 +160,8 @@ public final class DivineSkillTree {
             for (int rank = 0; rank < names.length; rank++) {
                 String id = "passive_" + branches[branchIndex].name().toLowerCase(java.util.Locale.ROOT)
                     + "_" + String.format(java.util.Locale.ROOT, "%02d", rank + 1);
-                int level = names.length == 1 ? 35\n                    : 35 + rank * (DivineProgress.MAX_LEVEL - 35) / (names.length - 1);
+                int level = names.length == 1 ? 35
+                    : 35 + rank * (DivineProgress.MAX_LEVEL - 35) / (names.length - 1);
                 nodes.add(passive(id, names[rank],
                     "Пассивный ранг: усиливает направление «" + branchLabel(branches[branchIndex]) + "»",
                     branches[branchIndex], 2, level, previous));
