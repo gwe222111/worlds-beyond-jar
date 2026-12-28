@@ -202,7 +202,7 @@ public final class DivineSkillIntegrations {
         int mobilityRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.MOBILITY);
         if (DivineSkillTree.hasNode(player, "swift_step") || mobilityRanks > 0) {
             int speedAmplifier = Math.min(2, (DivineSkillTree.hasNode(player, "wind_dancer") ? 1 : 0)
-                + mobilityRanks / 12);
+                + mobilityRanks / 5);
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 120,
                 speedAmplifier, true, false, true));
             if (speedAmplifier > 0) {
@@ -213,7 +213,7 @@ public final class DivineSkillIntegrations {
         int recoveryRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.RECOVERY);
         if (DivineSkillTree.hasNode(player, "vital_spark") || recoveryRanks > 0) {
             int regenerationLevel = Math.min(2, (DivineSkillTree.hasNode(player, "vital_surge") ? 1 : 0)
-                + recoveryRanks / 12);
+                + recoveryRanks / 5);
             player.addEffect(new MobEffectInstance(
                 net.minecraft.world.effect.MobEffects.REGENERATION, 80, regenerationLevel, true, false, true));
         }
@@ -298,7 +298,7 @@ public final class DivineSkillIntegrations {
         if (ability == null) return false;
 
         long now = player.level().getGameTime();
-        int skillRank = DivineSkillTree.abilityRank(player);
+        int skillRank = DivineSkillTree.abilityRank(player)\n            + DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE) / 5;
         int rank = Math.min(12, artifactTier + skillRank);
         int cooldown = Math.max(300,
             ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
