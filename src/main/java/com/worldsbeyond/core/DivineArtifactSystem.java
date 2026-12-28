@@ -17,15 +17,21 @@ public final class DivineArtifactSystem {
     private static final String GRANTED_TIER_KEY = "GrantedTier";
     private static final String PENDING_RESTORE_KEY = "PendingRespawnRestore";
     private static final int FIRST_REWARD_LEVEL = 5;
-    private static final int LEVELS_PER_TIER = 5;
     private static final int MAX_TIER = 8;
 
     private DivineArtifactSystem() {}
 
-    /** Rank 0 before level 5, then one rank at each five-level milestone through level 40. */
+    /**
+     * Eight artifact ranks are spread across the full 364-level Divine Path.
+     * The first awakening remains at level 5; the true form arrives at level 364.
+     */
     public static int tierForLevel(int level) {
         if (level < FIRST_REWARD_LEVEL) return 0;
-        return Math.min(MAX_TIER, level / LEVELS_PER_TIER);
+        int progress = Math.max(0, Math.min(DivineProgress.MAX_LEVEL - FIRST_REWARD_LEVEL,
+            level - FIRST_REWARD_LEVEL));
+        return Math.min(MAX_TIER, 1
+            + (int) ((long) progress * (MAX_TIER - 1)
+                / (DivineProgress.MAX_LEVEL - FIRST_REWARD_LEVEL)));
     }
 
     private static net.minecraft.nbt.CompoundTag data(ServerPlayer player) {
