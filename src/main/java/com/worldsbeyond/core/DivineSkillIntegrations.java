@@ -298,7 +298,8 @@ public final class DivineSkillIntegrations {
         if (ability == null) return false;
 
         long now = player.level().getGameTime();
-        int skillRank = DivineSkillTree.abilityRank(player)\n            + DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE) / 5;
+        int skillRank = DivineSkillTree.abilityRank(player)
+            + DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE) / 5;
         int rank = Math.min(12, artifactTier + skillRank);
         int cooldown = Math.max(300,
             ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
