@@ -64,6 +64,8 @@ public final class AtlasScreen extends Screen {
     private int antiqueMapViewportW;
     private int antiqueMapViewportH;
     private boolean antiqueMapViewRestored;
+    // Short parchment reveal after the physical book-opening animation finishes.
+    private long atlasRevealStartedAt = -1L;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
                        int pathLevel, int floor, int playerX, int playerZ,
@@ -203,6 +205,16 @@ public final class AtlasScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         if (renderBookTransition(graphics)) return;
+        if (atlasRevealStartedAt < 0L) atlasRevealStartedAt = Util.getMillis();
+        float revealProgress = smoothStep(0.0F, 1.0F,
+            (Util.getMillis() - atlasRevealStartedAt) / 420.0F);
+        int revealCenterX = width / 2;
+        int revealCenterY = height / 2;
+        graphics.pose().pushPose();
+        graphics.pose().translate(revealCenterX, revealCenterY + (1.0F - revealProgress) * 9.0F, 0.0F);
+        float revealScale = 0.985F + revealProgress * 0.015F;
+        graphics.pose().scale(revealScale, revealScale, 1.0F);
+        graphics.pose().translate(-revealCenterX, -revealCenterY, 0.0F);
         int left = width / 2 - 260;
         int top = height / 2 - 170;
         // High-resolution generated antique-book spread; dynamic map, floor buttons,
@@ -322,7 +334,13 @@ public final class AtlasScreen extends Screen {
                     panelX, top + 334, 0xFFBBBBBB, false);
             }
         }
+        int parchmentShade = Math.round((1.0F - revealProgress) * 92.0F);
+        if (parchmentShade > 0) {
+            graphics.fill(left, top, left + 520, top + 340,
+                (parchmentShade << 24) | 0x00140C07);
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.pose().popPose();
     }
 
     private void triggerTransitionAnimation() {
