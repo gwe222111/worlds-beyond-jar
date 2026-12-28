@@ -24,7 +24,7 @@ import java.util.function.Supplier;
 public final class WorldsBeyondNetwork {
     private static final String VERSION = "7";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(WorldsBeyond.MOD_ID, "main"),
+        ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
     );
     private static int packetId = 0;
