@@ -29,7 +29,7 @@ public final class ArtifactItem extends Item {
     public Rarity getRarity(ItemStack stack) {
         if (DivineArtifactCatalog.byRelicItemId(id) == null) return super.getRarity(stack);
         int tier = DivineArtifactSystem.getItemTier(stack);
-        if (tier >= 6) return Rarity.EPIC;
+        if (tier >= 5) return Rarity.EPIC;
         if (tier >= 3) return Rarity.RARE;
         if (tier >= 1) return Rarity.UNCOMMON;
         return Rarity.COMMON;
