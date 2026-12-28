@@ -24,7 +24,7 @@ import com.worldsbeyond.client.anim.AtlasTracks;
 import com.worldsbeyond.client.anim.HandRenderer;
 
 public final class AtlasScreen extends Screen {
-    private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
+    private static final ResourceLocation BOOK_TEXTURE = ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
     private final List<AtlasDiscovery.Marker> markers;
     private final List<AdditionalStoryCatalog.Story> stories;
     private final List<AdditionalStoryProgress.State> storyStates;
