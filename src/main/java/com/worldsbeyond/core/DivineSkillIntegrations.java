@@ -2,6 +2,8 @@ package com.worldsbeyond.core;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -13,6 +15,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -23,6 +26,8 @@ import java.util.function.Consumer;
 public final class DivineSkillIntegrations {
     private static final String COOLDOWN_KEY = "WorldsBeyondPatronAbilityCooldown";
     private static final String IRON_RESONANCE_KEY = "WorldsBeyondArcaneResonanceTick";
+    private static final UUID MOBILITY_PASSIVE_MODIFIER =
+        UUID.fromString("6b7e0f6a-6b5c-4c64-8a4d-8a6e8e1003");
     private static boolean bootstrapped;
 
     private DivineSkillIntegrations() {}
@@ -200,22 +205,35 @@ public final class DivineSkillIntegrations {
 
         if (player.tickCount % 100 != 0) return;
         int mobilityRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.MOBILITY);
-        if (DivineSkillTree.hasNode(player, "swift_step") || mobilityRanks > 0) {
-            int speedAmplifier = Math.min(2, (DivineSkillTree.hasNode(player, "wind_dancer") ? 1 : 0)
-                + mobilityRanks / 5);
+        var movementSpeed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (movementSpeed != null) {
+            movementSpeed.removeModifier(MOBILITY_PASSIVE_MODIFIER);
+            if (mobilityRanks > 0) {
+                double movementBonus = Math.min(0.05D, mobilityRanks * 0.005D);
+                movementSpeed.addTransientModifier(new AttributeModifier(
+                    MOBILITY_PASSIVE_MODIFIER, "Worlds Beyond mobility passives",
+                    movementBonus, AttributeModifier.Operation.MULTIPLY_TOTAL));
+            }
+        }
+        if (DivineSkillTree.hasNode(player, "swift_step")) {
+            int speedAmplifier = DivineSkillTree.hasNode(player, "wind_dancer") ? 1 : 0;
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 120,
                 speedAmplifier, true, false, true));
             if (speedAmplifier > 0) {
-                player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.JUMP, 120,
-                    Math.max(0, speedAmplifier - 1), true, false, true));
+                player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.JUMP, 120, 0,
+                    true, false, true));
             }
         }
+
         int recoveryRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.RECOVERY);
-        if (DivineSkillTree.hasNode(player, "vital_spark") || recoveryRanks > 0) {
-            int regenerationLevel = Math.min(2, (DivineSkillTree.hasNode(player, "vital_surge") ? 1 : 0)
-                + recoveryRanks / 5);
+        if (DivineSkillTree.hasNode(player, "vital_spark")) {
+            int regenerationLevel = DivineSkillTree.hasNode(player, "vital_surge") ? 1 : 0;
             player.addEffect(new MobEffectInstance(
                 net.minecraft.world.effect.MobEffects.REGENERATION, 80, regenerationLevel, true, false, true));
+        }
+        // Every recovery rank restores a small amount every five seconds, up to 0.45 health.
+        if (recoveryRanks > 0) {
+            player.heal(Math.min(0.45F, recoveryRanks * 0.05F));
         }
         // A brief two-heart ward refreshes every five seconds while the player is in danger.
         if (DivineSkillTree.hasNode(player, "sanctuary_pulse")
@@ -298,8 +316,8 @@ public final class DivineSkillIntegrations {
         if (ability == null) return false;
 
         long now = player.level().getGameTime();
-        int skillRank = DivineSkillTree.abilityRank(player)
-            + DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE) / 5;
+        int divinePassiveRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE);
+        int skillRank = DivineSkillTree.abilityRank(player) + divinePassiveRanks / 5;
         int rank = Math.min(12, artifactTier + skillRank);
         int cooldown = Math.max(300,
             ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
@@ -307,11 +325,14 @@ public final class DivineSkillIntegrations {
             DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY));
         cooldown = DivineProgress.applyCelestialCooldownReduction(cooldown,
             DivineSkillTree.hasNode(player, "celestial_reserve"));
+        // Every Divine passive rank trims 1% from the remaining cooldown.
+        cooldown = Math.max(300, (int) Math.ceil(cooldown
+            * (100.0D - Math.min(15, divinePassiveRanks)) / 100.0D));
         long nextUse = player.getPersistentData().getLong(COOLDOWN_KEY);
         if (now < nextUse) return false;
 
         player.getPersistentData().putLong(COOLDOWN_KEY, now + cooldown);
-        int durationBonus = artifactTier * 45 + skillRank * 40
+        int durationBonus = artifactTier * 45 + skillRank * 40 + divinePassiveRanks * 10
             + DivineProgress.getAttributeValue(player, DivineProgress.Attribute.INTELLIGENCE) / 4;
         int amplifierBonus = Math.min(3, (artifactTier - 1) / 3 + skillRank / 2);
         for (DivineAbilityCatalog.EffectSpec effect : ability.selfEffects()) {
