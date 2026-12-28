@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -208,6 +209,14 @@ public final class DivineArtifactSystem {
         boolean intercepted = event.getDrops().removeIf(drop -> drop.getItem().is(relic));
         if (intercepted) data(player).putBoolean(PENDING_RESTORE_KEY, true);
     }
+    /** Artisan relic passives are triggered by actual server-side block breaks. */
+    @SubscribeEvent
+    public static void onHeldArtifactBlockBreak(BlockEvent.BreakEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || player.level().isClientSide()) return;
+        int tier = getHeldArtifactTier(player);
+        if (tier > 0) DivineArtifactPowerCatalog.applyOnBlockBreak(player, tier);
+    }
+
     /** A held patron relic may proc its personal offensive blessing on a successful hit. */
     @SubscribeEvent
     public static void onHeldArtifactAttack(LivingHurtEvent event) {
