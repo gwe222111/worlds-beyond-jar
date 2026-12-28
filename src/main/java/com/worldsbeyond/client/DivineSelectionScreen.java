@@ -907,7 +907,7 @@ public final class DivineSelectionScreen extends Screen {
         if (index < 0 || index >= PANTHEONS.length) {
             throw new IllegalArgumentException("Invalid pantheon texture index: " + index);
         }
-        return new ResourceLocation(WorldsBeyond.MOD_ID,
+        return ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID,
             "textures/gui/pantheon_" + PANTHEONS[index] + ".png");
     }
 
