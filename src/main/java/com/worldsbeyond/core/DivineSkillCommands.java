@@ -142,25 +142,39 @@ public final class DivineSkillCommands {
                     DivineAbilityCatalog.Ability ability =
                         DivineAbilityCatalog.byDeityId(DivineProgress.getPatron(player));
                     context.getSource().sendSuccess(() -> Component.literal(
-                        "Древо покровителя — уровень пути " + DivineProgress.getPathLevel(player)
-                            + ", очки прокачки: " + DivineProgress.getPoints(player) + "/"
-                            + DivineProgress.MAX_UPGRADE_POINTS
-                            + ", открыто узлов: " + DivineSkillTree.unlockedCount(player) + "/"
-                            + DivineSkillTree.nodes().size()
-                            + ", ранг божественного умения: " + DivineSkillTree.abilityRank(player) + "/4"),
+                        "Божественный путь " + DivineProgress.getPathLevel(player) + "/"
+                            + DivineProgress.MAX_LEVEL + " | очки "
+                            + DivineProgress.getPoints(player) + "/" + DivineProgress.MAX_UPGRADE_POINTS
+                            + " | открыто " + DivineSkillTree.unlockedCount(player) + "/253"),
+                        false);
+                    for (DivineSkillTree.NodeType type : DivineSkillTree.NodeType.values()) {
+                        String label = switch (type) {
+                            case ACTIVE -> "Активные навыки";
+                            case PASSIVE -> "Пассивные навыки";
+                            case ATTRIBUTE -> "Узлы характеристик";
+                        };
+                        int total = (int) DivineSkillTree.nodes().stream()
+                            .filter(node -> node.type() == type).count();
+                        int opened = DivineSkillTree.unlockedCount(player, type);
+                        int available = DivineSkillTree.availableCount(player, type);
+                        context.getSource().sendSuccess(() -> Component.literal(
+                            label + ": " + opened + "/" + total + " открыто, "
+                                + available + " доступно сейчас."), false);
+                    }
+                    context.getSource().sendSuccess(() -> Component.literal(
+                        "Стоимость всех узлов: " + DivineSkillTree.totalNodeCost()
+                            + " очков; остаётся " + (DivineProgress.MAX_UPGRADE_POINTS
+                            - DivineSkillTree.totalNodeCost())
+                            + " очков на прямое обучение характеристик при полном бюджете."),
+                        false);
+                    context.getSource().sendSuccess(() -> Component.literal(
+                        "Для просмотра всего дерева открой Атлас → Божественный путь. Команды: "
+                            + "/worldsbeyond skills unlock <node_id> и "
+                            + "/worldsbeyond skills invoke <patron_awakening|divine_burst|divine_ward>."),
                         false);
                     if (ability != null) {
                         context.getSource().sendSuccess(() -> Component.literal(
-                            "Уникальное умение: " + ability.name() + " — " + ability.description()), false);
-                    }
-                    for (DivineSkillTree.Node node : DivineSkillTree.nodes()) {
-                        boolean open = DivineSkillTree.hasNode(player, node.id());
-                        context.getSource().sendSuccess(() -> Component.literal(
-                            (open ? "§a[ОТКРЫТО] " : "§7[ЗАКРЫТО] ") + node.id() + " — "
-                                + node.name() + " | " + node.description() + " | цена "
-                                + node.cost() + ", уровень " + node.requiredLevel()
-                                + (node.prerequisite().isBlank() ? "" : ", нужно: " + node.prerequisite())),
-                            false);
+                            "Способность покровителя: " + ability.name() + " — " + ability.description()), false);
                     }
                     return 1;
                 }))
