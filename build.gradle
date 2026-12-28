@@ -380,23 +380,29 @@ tasks.register('generatePantheonPanels') {
                 def ink = new java.awt.Color(0x101722)
                 def teal = new java.awt.Color(0x38B9B0)
                 def red = new java.awt.Color(0xC0392B)
-                def drawPoly = { int[] xs, int[] ys ->
-                    g.fillPolygon(new java.awt.Polygon(xs, ys, xs.length))
+                // Keep closure parameters dynamically typed: Groovy 3's verifier can
+                // mis-slot captured Color values after primitive double/float parameters.
+                def drawPoly = { xs, ys ->
+                    g.fillPolygon(new java.awt.Polygon(xs as int[], ys as int[], (xs as int[]).length))
                 }
-                def drawLeaf = { int x, int y, double angle, java.awt.Color color ->
+                def drawLeaf = { x, y, angle, color ->
+                    int leafX = x as int
+                    int leafY = y as int
+                    double leafAngle = angle as double
+                    def leafColor = color as java.awt.Color
                     def transform = g.getTransform()
-                    g.rotate(Math.toRadians(angle), x, y)
-                    g.setColor(color)
-                    g.fillOval(x - 7, y - 3, 14, 6)
+                    g.rotate(Math.toRadians(leafAngle), leafX as double, leafY as double)
+                    g.setColor(leafColor)
+                    g.fillOval(leafX - 7, leafY - 3, 14, 6)
                     g.setColor(new java.awt.Color(0x55452A))
-                    g.drawLine(x - 5, y, x + 5, y)
+                    g.drawLine(leafX - 5, leafY, leafX + 5, leafY)
                     g.setTransform(transform)
                 }
-                def drawLine = { int x1, int y1, int x2, int y2, float width, java.awt.Color color ->
-                    g.setColor(color)
-                    g.setStroke(new java.awt.BasicStroke(width, java.awt.BasicStroke.CAP_ROUND,
-                        java.awt.BasicStroke.JOIN_ROUND))
-                    g.drawLine(x1, y1, x2, y2)
+                def drawLine = { x1, y1, x2, y2, width, color ->
+                    g.setColor(color as java.awt.Color)
+                    g.setStroke(new java.awt.BasicStroke(width as float,
+                        java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND))
+                    g.drawLine(x1 as int, y1 as int, x2 as int, y2 as int)
                 }
                 switch (id) {
                     case 'greek':
