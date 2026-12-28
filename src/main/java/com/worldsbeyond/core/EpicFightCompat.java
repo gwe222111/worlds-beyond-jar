@@ -52,12 +52,16 @@ public final class EpicFightCompat {
                 if (DivineSkillTree.hasNode(player, "combat_flow")) multiplier += 0.07F;
                 if (DivineSkillTree.hasNode(player, "warrior_heart")) multiplier *= 1.05F;
                 int combatRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.COMBAT);
-                multiplier *= 1.0F + Math.min(0.10F, combatRanks * 0.01F);
+                int combatMastery = DivineSkillTree.masteryTierForRanks(combatRanks);
+                multiplier *= 1.0F + Math.min(0.10F, combatRanks * 0.01F)
+                    + combatMastery * 0.01F;
                 if (DivineProgress.hasPatron(player)) {
                     multiplier *= DivineProgress.strengthDamageMultiplier(
                         DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH));
                     multiplier *= DivineProgress.agilityDamageMultiplier(
                         DivineProgress.getAttributeValue(player, DivineProgress.Attribute.AGILITY));
+                    multiplier *= DivineProgress.patronPhysicalDamageMultiplier(
+                        DivineProgress.getPatronFocus(player), DivineProgress.getPathLevel(player));
                 }
                 // Holding the awakened relic channels a small extra bonus into Epic Fight hits.
                 multiplier *= 1.0F + DivineArtifactSystem.getHeldArtifactTier(player) * 0.0075F;
@@ -86,10 +90,14 @@ public final class EpicFightCompat {
                     multiplier *= 0.94F;
                 }
                 int defenseRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DEFENSE);
-                multiplier *= 1.0F - Math.min(0.08F, defenseRanks * 0.008F);
+                int defenseMastery = DivineSkillTree.masteryTierForRanks(defenseRanks);
+                multiplier *= 1.0F - Math.min(0.08F, defenseRanks * 0.008F)
+                    - defenseMastery * 0.01F;
                 if (DivineProgress.hasPatron(player)) {
                     multiplier *= DivineProgress.physiqueDamageTakenMultiplier(
                         DivineProgress.getAttributeValue(player, DivineProgress.Attribute.PHYSIQUE));
+                    multiplier *= DivineProgress.patronDamageTakenMultiplier(
+                        DivineProgress.getPatronFocus(player), DivineProgress.getPathLevel(player));
                 }
                 multiplier *= 1.0F - DivineArtifactSystem.getHeldArtifactTier(player) * 0.005F;
                 // Keep stacked defenses meaningful without allowing damage to become zero.
