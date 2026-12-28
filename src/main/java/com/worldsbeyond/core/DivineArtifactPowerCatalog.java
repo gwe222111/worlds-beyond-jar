@@ -13,7 +13,7 @@ public final class DivineArtifactPowerCatalog {
                         MobEffect secondary, int secondaryAmplifier,
                         MobEffect aura, int auraAmplifier, double auraRadius) {}
 
-    public enum Trigger { ALWAYS, ON_HIT, ON_KILL, ON_HURT, UNDERWATER, SPRINTING, LOW_HEALTH, AIRBORNE, NIGHT, DAYLIGHT, SURROUNDED, BURNING, SPELL_CAST, MOVING }
+    public enum Trigger { ALWAYS, ON_HIT, ON_BOSS_HIT, ON_BLOCK_BREAK, ON_KILL, ON_HURT, UNDERWATER, SPRINTING, LOW_HEALTH, FULL_HEALTH, AIRBORNE, NIGHT, DAYLIGHT, RAIN, SURROUNDED, BURNING, SPELL_CAST, MOVING }
 
     /** Each patron has a distinct passive activation condition. */
     public static Trigger triggerForDeityId(String id) {
@@ -24,7 +24,7 @@ public final class DivineArtifactPowerCatalog {
             case "ares" -> Trigger.ON_KILL;
             case "poseidon" -> Trigger.UNDERWATER;
             case "apollo" -> Trigger.DAYLIGHT;
-            case "hephaestus" -> Trigger.BURNING;
+            case "hephaestus" -> Trigger.ON_BLOCK_BREAK;
             case "hermes" -> Trigger.SPRINTING;
             case "hades" -> Trigger.ON_KILL;
             case "hecate" -> Trigger.NIGHT;
@@ -34,7 +34,7 @@ public final class DivineArtifactPowerCatalog {
             case "tyr" -> Trigger.ON_HURT;
             case "heimdall" -> Trigger.SURROUNDED;
             case "loki" -> Trigger.SPRINTING;
-            case "baldr" -> Trigger.ALWAYS;
+            case "baldr" -> Trigger.FULL_HEALTH;
             case "hel" -> Trigger.LOW_HEALTH;
             case "ra" -> Trigger.DAYLIGHT;
             case "anubis" -> Trigger.ON_KILL;
@@ -55,7 +55,7 @@ public final class DivineArtifactPowerCatalog {
             case "perun" -> Trigger.ON_HIT;
             case "veles" -> Trigger.SPELL_CAST;
             case "mokosh" -> Trigger.ON_HURT;
-            case "svarog" -> Trigger.BURNING;
+            case "svarog" -> Trigger.ON_BLOCK_BREAK;
             case "dazhbog" -> Trigger.DAYLIGHT;
             case "stribog" -> Trigger.SPRINTING;
             case "mara" -> Trigger.NIGHT;
@@ -75,8 +75,8 @@ public final class DivineArtifactPowerCatalog {
             case "quetzalcoatl" -> Trigger.AIRBORNE;
             case "huitzilopochtli" -> Trigger.BURNING;
             case "tezcatlipoca" -> Trigger.NIGHT;
-            case "tlaloc" -> Trigger.UNDERWATER;
-            case "marduk" -> Trigger.ON_HIT;
+            case "tlaloc" -> Trigger.RAIN;
+            case "marduk" -> Trigger.ON_BOSS_HIT;
             case "ishtar" -> Trigger.ON_KILL;
             case "enki" -> Trigger.SPELL_CAST;
             case "shamash" -> Trigger.NIGHT;
@@ -94,14 +94,18 @@ public final class DivineArtifactPowerCatalog {
         return switch (trigger) {
             case ALWAYS -> "Пока реликвия находится в руке.";
             case ON_HIT -> "Срабатывает при успешном попадании по врагу; имеет внутреннюю перезарядку.";
+            case ON_BOSS_HIT -> "Усиливает попадания по элитным врагам и боссам.";
+            case ON_BLOCK_BREAK -> "Срабатывает при разрушении блока и на короткое время пробуждает силу ремесла.";
             case ON_KILL -> "Срабатывает после победы над противником и восстанавливает силы.";
             case ON_HURT -> "Срабатывает при получении урона и помогает пережить следующий удар.";
             case UNDERWATER -> "Усиливается, пока владелец находится в воде.";
             case SPRINTING -> "Активируется во время бега.";
             case LOW_HEALTH -> "Пробуждается, когда здоровье опускается ниже 40%.";
+            case FULL_HEALTH -> "Пока здоровье почти полностью восстановлено, поддерживает защитный эффект.";
             case AIRBORNE -> "Активируется во время прыжка или падения.";
             case NIGHT -> "Пробуждается в ночное время.";
             case DAYLIGHT -> "Пробуждается в дневное время.";
+            case RAIN -> "Усиливается во время дождя.";
             case SURROUNDED -> "Активируется, когда рядом несколько противников.";
             case BURNING -> "Пробуждается рядом с огнём или в лаве.";
             case SPELL_CAST -> "Срабатывает после сотворения заклинания.";
@@ -302,7 +306,11 @@ public final class DivineArtifactPowerCatalog {
     /** Triggered blessing for aggressive relics; the returned multiplier is deliberately capped. */
     public static float applyOnHit(ServerPlayer player, int tier, net.minecraft.world.entity.LivingEntity target) {
         String id = DivineProgress.getPatron(player);
-        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_HIT || !procReady(player, id, 100)) return 1.0F;
+        Trigger trigger = triggerForDeityId(id);
+        boolean bossTarget = target instanceof Monster monster && monster.getMaxHealth() >= 100.0F;
+        if (tier <= 0 || (trigger != Trigger.ON_HIT && trigger != Trigger.ON_BOSS_HIT)
+            || (trigger == Trigger.ON_BOSS_HIT && !bossTarget)
+            || !procReady(player, id, trigger == Trigger.ON_BOSS_HIT ? 140 : 100)) return 1.0F;
         Power power = byDeityId(id);
         if (power == null) return 1.0F;
         applySelfBlessing(player, power, tier, 100 + tier * 10);
@@ -310,7 +318,15 @@ public final class DivineArtifactPowerCatalog {
             monster.addEffect(new MobEffectInstance(power.aura(), 80 + tier * 8,
                 Math.min(2, power.auraAmplifier() + passiveRankBonusForTier(tier)), true, true, true));
         }
-        return 1.035F + tier * 0.004F;
+        return trigger == Trigger.ON_BOSS_HIT ? 1.06F + tier * 0.006F : 1.035F + tier * 0.004F;
+    }
+
+    /** Artisan relics briefly awaken when their owner breaks a block. */
+    public static void applyOnBlockBreak(ServerPlayer player, int tier) {
+        String id = DivineProgress.getPatron(player);
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_BLOCK_BREAK || !procReady(player, id, 60)) return;
+        Power power = byDeityId(id);
+        if (power != null) applySelfBlessing(player, power, tier, 100 + tier * 10);
     }
 
     /** Finishing a hostile foe can trigger the relic's recovery/empowerment blessing. */
@@ -351,15 +367,17 @@ public final class DivineArtifactPowerCatalog {
             case UNDERWATER -> player.isInWater();
             case SPRINTING -> player.isSprinting();
             case LOW_HEALTH -> player.getHealth() <= player.getMaxHealth() * 0.40F;
+            case FULL_HEALTH -> player.getHealth() >= player.getMaxHealth() * 0.95F;
             case AIRBORNE -> !player.onGround() && !player.isFallFlying();
             case NIGHT -> time >= 13000L && time < 23000L;
             case DAYLIGHT -> time < 12000L;
+            case RAIN -> player.level().isRaining();
             case SURROUNDED -> player.level().getEntitiesOfClass(Monster.class,
                 player.getBoundingBox().inflate(7.0D), mob -> mob.isAlive()
                     && mob.distanceToSqr(player) <= 49.0D).size() >= 3;
             case BURNING -> player.isOnFire() || player.isInLava();
             case MOVING -> player.getDeltaMovement().horizontalDistanceSqr() > 0.015D;
-            case ON_HIT, ON_KILL, ON_HURT, SPELL_CAST -> false;
+            case ON_HIT, ON_BOSS_HIT, ON_BLOCK_BREAK, ON_KILL, ON_HURT, SPELL_CAST -> false;
         };
     }
 
