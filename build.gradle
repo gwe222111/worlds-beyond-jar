@@ -115,6 +115,18 @@ tasks.register('generateDeitySkins', Exec) {
     commandLine 'python3', 'tools/generate_deity_skins.py'
 }
 
+// Generate the small transparent textures used by the registered Atlas particles.
+def generatedAtlasParticles = layout.buildDirectory.dir('generated/atlas-particles')
+sourceSets.main.resources.srcDir(generatedAtlasParticles)
+tasks.register('generateAtlasParticleTextures', Exec) {
+    inputs.file('tools/generate_atlas_particles.py')
+    outputs.dir(generatedAtlasParticles)
+    commandLine 'python3', 'tools/generate_atlas_particles.py'
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateAtlasParticleTextures')
+}
+
 // Generate pantheon crests, deity sigils and matching relic item textures.
 // The generator uses only the Python standard library and validates all 65 gods.
 def generatedDivineEmblems = layout.buildDirectory.dir('generated/divine-emblems')
