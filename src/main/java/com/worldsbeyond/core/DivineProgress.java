@@ -316,11 +316,20 @@ public final class DivineProgress {
         return getXPForNextPathLevel(player);
     }
 
-    public static int getAttributeValue(ServerPlayer player, Attribute attribute) {
+    /** Base attribute training stored in the player's persistent data. */
+    private static int getTrainedAttributeValue(ServerPlayer player, Attribute attribute) {
         ensureTrainingData(player);
         if (attribute == null) return 0;
         return Math.max(0, Math.min(MAX_ATTRIBUTE,
             data(player).getCompound(ATTRIBUTES_KEY).getInt(attribute.id())));
+    }
+
+    /** Effective stat = direct training plus every unlocked +1 attribute node. */
+    public static int getAttributeValue(ServerPlayer player, Attribute attribute) {
+        if (attribute == null) return 0;
+        int trained = getTrainedAttributeValue(player, attribute);
+        int treeBonus = DivineSkillTree.attributeBonus(player, attribute);
+        return Math.max(0, Math.min(MAX_ATTRIBUTE, trained + treeBonus));
     }
 
     public static int getAttributeBaseCost(ServerPlayer player, Attribute attribute) {
