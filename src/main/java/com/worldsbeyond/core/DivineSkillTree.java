@@ -63,10 +63,10 @@ public final class DivineSkillTree {
             Branch.DIVINE, 10, 4, "combat_edge"));
         nodes.add(active("divine_burst", "Божественный всплеск",
             "Активный навык: наносит урон ближайшим противникам",
-            Branch.COMBAT, 20, 120, "patron_awakening"));
+            Branch.COMBAT, 20, 129, "patron_awakening"));
         nodes.add(active("divine_ward", "Небесный барьер",
             "Активный навык: создаёт защиту и восстанавливает здоровье",
-            Branch.DEFENSE, 30, 240, "divine_burst"));
+            Branch.DEFENSE, 30, 262, "divine_burst"));
 
         // The original nine combat, defence, mobility, magic and recovery
         // nodes are retained under their original IDs for save compatibility.
@@ -92,16 +92,16 @@ public final class DivineSkillTree {
         // Existing upgrades still improve the patron's signature ability.
         nodes.add(passive("divine_resonance", "Резонанс божества",
             "Увеличивает длительность умения и радиус его действия",
-            Branch.DIVINE, 2, 12, "patron_awakening"));
+            Branch.DIVINE, 2, 36, "patron_awakening"));
         nodes.add(passive("divine_mastery", "Мастерство божества",
             "Усиливает эффекты уникальной способности",
-            Branch.DIVINE, 3, 36, "divine_resonance"));
+            Branch.DIVINE, 3, 108, "divine_resonance"));
         nodes.add(passive("divine_transcendence", "Божественное превосходство",
             "Сокращает перезарядку способности. Печать I божественной ветви добавляет ступень мастерства дара.",
-            Branch.DIVINE, 4, 82, "divine_mastery"));
+            Branch.DIVINE, 4, 211, "divine_mastery"));
         nodes.add(passive("divine_avatar", "Аватар покровителя",
             "Максимальное усиление способности и дополнительное исцеление",
-            Branch.DIVINE, 6, 120, "divine_transcendence"));
+            Branch.DIVINE, 6, 313, "divine_transcendence"));
 
         // Twelve original passives keep their IDs and their existing effects.
         nodes.add(passive("warrior_heart", "Сердце воина",
@@ -136,10 +136,10 @@ public final class DivineSkillTree {
             Branch.RECOVERY, 4, 72, "vital_surge"));
         nodes.add(passive("divine_bounty", "Божественная щедрость",
             "Пассивно: крупные награды благосклонности +10%",
-            Branch.DIVINE, 2, 28, "divine_resonance"));
+            Branch.DIVINE, 2, 36, "divine_resonance"));
         nodes.add(passive("celestial_reserve", "Небесный резерв",
             "Пассивно: перезарядка способности покровителя −5%. Печать II божественной ветви усиливает длительность и радиус дара.",
-            Branch.DIVINE, 5, 129, "divine_avatar"));
+            Branch.DIVINE, 5, 364, "divine_avatar"));
 
         // 35 additional passive ranks, spread across six branches.
         String[][] passiveNames = {
