@@ -27,11 +27,11 @@ public final class DivineArtifactCommands {
                     DivineArtifactCatalog.Artifact artifact = DivineArtifactCatalog.byDeityId(deityId);
                     int level = DivineProgress.getPathLevel(player);
                     int tier = DivineArtifactSystem.getGrantedTier(player);
-                    int next = tier >= 8 ? 40 : Math.max(5, (tier + 1) * 5);
+                    int next = DivineArtifactSystem.nextTierLevel(tier);
                     String state = tier > 0 ? "Ранг " + tier + "/8" : "Ещё не пробуждён";
                     context.getSource().sendSuccess(() -> Component.literal(
                         "Артефакт " + (deity == null ? deityId : deity.name()) + ": " + state
-                            + " | уровень пути " + level + "/40"
+                            + " | уровень пути " + level + "/" + DivineProgress.MAX_LEVEL
                             + (tier >= 8 ? " | истинная форма открыта" : " | следующий рубеж: уровень " + next)
                             + " | в инвентаре: "
                             + (DivineArtifactSystem.hasArtifactInInventory(player) ? "да" : "нет")),
