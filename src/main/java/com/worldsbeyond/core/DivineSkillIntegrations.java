@@ -221,7 +221,8 @@ public final class DivineSkillIntegrations {
             multiplier *= 1.0F - Math.min(0.08F, defensiveRanks * 0.008F);
             multiplier *= DivineProgress.patronDamageTakenMultiplier(
                 DivineProgress.getPatronFocus(defender), DivineProgress.getPathLevel(defender));
-            if (defensiveMastery >= 1 && event.getSource().isProjectile()) {
+            if (defensiveMastery >= 1
+                && event.getSource().getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile) {
                 multiplier *= 0.95F;
             }
             if (defensiveMastery >= 2 && event.getSource().getEntity() instanceof Monster attacker
