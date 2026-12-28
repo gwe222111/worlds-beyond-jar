@@ -331,6 +331,24 @@ public final class DivineSkillTree {
         return count;
     }
 
+    public static int unlockedCount(ServerPlayer player, NodeType type) {
+        if (type == null) return 0;
+        int count = 0;
+        for (Node node : BASE_NODES) {
+            if (node.type() == type && hasNode(player, node.id())) count++;
+        }
+        return count;
+    }
+
+    public static int availableCount(ServerPlayer player, NodeType type) {
+        if (type == null) return 0;
+        int count = 0;
+        for (Node node : BASE_NODES) {
+            if (node.type() == type && canUnlock(player, node.id())) count++;
+        }
+        return count;
+    }
+
     /** Sum historical point cost of all acquired nodes for safe save migration. */
     public static int spentPoints(ServerPlayer player) {
         int spent = 0;
