@@ -7,7 +7,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -20,17 +20,14 @@ import java.util.List;
 public final class DivineAbilityExecution {
     private DivineAbilityExecution() {}
 
-    private static List<Monster> enemies(ServerPlayer player, double radius) {
-        double r2 = radius * radius;
-        return player.level().getEntitiesOfClass(Monster.class,
-            player.getBoundingBox().inflate(radius),
-            mob -> mob.isAlive() && mob.distanceToSqr(player) <= r2);
+    private static List<LivingEntity> enemies(ServerPlayer player, double radius) {
+        return DivineTargeting.nearbyHostiles(player, radius);
     }
 
     private static void pulse(ServerPlayer player, double radius, float damage,
                               MobEffect debuff, int duration, int amplifier,
                               double knockback, int fireSeconds) {
-        for (Monster mob : enemies(player, radius)) {
+        for (LivingEntity mob : enemies(player, radius)) {
             if (damage > 0) mob.hurt(player.damageSources().playerAttack(player), damage);
             if (debuff != null) mob.addEffect(new MobEffectInstance(
                 debuff, duration, amplifier, true, true, true));
@@ -46,9 +43,9 @@ public final class DivineAbilityExecution {
     }
 
     private static void lightning(ServerPlayer player, int count, double radius, float bonusDamage) {
-        List<Monster> targets = enemies(player, radius);
+        List<LivingEntity> targets = enemies(player, radius);
         int struck = 0;
-        for (Monster target : targets) {
+        for (LivingEntity target : targets) {
             if (struck++ >= count) break;
             LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(player.level());
             if (bolt == null) continue;
@@ -101,7 +98,7 @@ public final class DivineAbilityExecution {
     }
 
     private static void mark(ServerPlayer player, double radius, MobEffect effect, int ticks, int amp) {
-        for (Monster mob : enemies(player, radius)) {
+        for (LivingEntity mob : enemies(player, radius)) {
             mob.addEffect(new MobEffectInstance(effect, ticks, amp, true, true, true));
         }
     }
@@ -165,7 +162,7 @@ public final class DivineAbilityExecution {
             case "baldr" -> { ward(player, tier, duration + 160, 1); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, duration, 1, true, false, false)); }
             case "hel" -> { pulse(player, radius, hit * 0.6F, net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, duration + 40, 3, 0.15D, 0); ward(player, tier, duration, 0); }
             case "ra" -> { pulse(player, radius + 1, hit, net.minecraft.world.effect.MobEffects.GLOWING, duration, 0, 0.3D, 6); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, duration + 100, 0, true, false, false)); }
-            case "anubis" -> { for (Monster mob : enemies(player, radius)) { mob.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, duration, 0, true, true, true)); if (mob.getHealth() <= mob.getMaxHealth() * 0.4F) mob.hurt(player.damageSources().playerAttack(player), hit * 2.0F); } ward(player, tier, duration, 0); }
+            case "anubis" -> { for (LivingEntity mob : enemies(player, radius)) { mob.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, duration, 0, true, true, true)); if (mob.getHealth() <= mob.getMaxHealth() * 0.4F) mob.hurt(player.damageSources().playerAttack(player), hit * 2.0F); } ward(player, tier, duration, 0); }
             case "isis" -> healParty(player, radius + 3, 3.5F + tier * 0.6F, duration + 120, true);
             case "set" -> { pulse(player, radius + 1, hit, net.minecraft.world.effect.MobEffects.BLINDNESS, duration / 2, 0, 1.0D, 0); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, duration, 1, true, false, false)); }
             case "horus" -> { dash(player, 1.35D + tier * 0.1D, 0.42D, duration); pulse(player, 4.0D, hit, net.minecraft.world.effect.MobEffects.GLOWING, duration, 0, 0.6D, 0); }
@@ -204,7 +201,7 @@ public final class DivineAbilityExecution {
             case "huitzilopochtli" -> { pulse(player, radius + 1, hit * 1.2F, net.minecraft.world.effect.MobEffects.WEAKNESS, duration, 0, 0.55D, 7); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, duration + 120, 0, true, false, false)); }
             case "tezcatlipoca" -> { mark(player, radius, net.minecraft.world.effect.MobEffects.BLINDNESS, duration, 0); mark(player, radius, net.minecraft.world.effect.MobEffects.WEAKNESS, duration, 1); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.INVISIBILITY, duration, 0, true, false, false)); }
             case "tlaloc" -> { healParty(player, radius + 3, 1.8F + tier * 0.45F, duration + 80, false); pulse(player, radius, hit * 0.35F, net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, duration, 1, 0, 0); }
-            case "marduk" -> { for (Monster mob : enemies(player, radius)) { float multiplier = mob.getMaxHealth() >= 100.0F ? 2.2F : 1.0F; mob.hurt(player.damageSources().playerAttack(player), hit * multiplier); mob.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, duration, 0, true, true, true)); } ward(player, tier, duration, 1); }
+            case "marduk" -> { for (LivingEntity mob : enemies(player, radius)) { float multiplier = mob.getMaxHealth() >= 100.0F ? 2.2F : 1.0F; mob.hurt(player.damageSources().playerAttack(player), hit * multiplier); mob.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, duration, 0, true, true, true)); } ward(player, tier, duration, 1); }
             case "ishtar" -> { pulse(player, radius, hit, net.minecraft.world.effect.MobEffects.WEAKNESS, duration, 0, 0.25D, 0); player.heal(3.0F + tier); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, duration, 1, true, false, false)); }
             case "enki" -> { player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.LUCK, duration + 120, 2, true, false, false)); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.WATER_BREATHING, duration + 180, 0, true, false, false)); ward(player, tier, duration, 0); }
             case "shamash" -> { mark(player, radius + 2, net.minecraft.world.effect.MobEffects.GLOWING, duration + 120, 0); pulse(player, radius, hit * 0.8F, net.minecraft.world.effect.MobEffects.WEAKNESS, duration, 0, 0, 5); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, duration + 120, 0, true, false, false)); }
