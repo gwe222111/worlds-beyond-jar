@@ -5,13 +5,13 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.world.entity.player.Player;
 
 /**
  * Renders both forearms from the local player's live player model.
@@ -27,7 +27,7 @@ public final class HandRenderer {
     public static void renderPair(GuiGraphics graphics, int cx, int cy,
                                   int bookW, int bookH, float spread, float tilt, long now) {
         Minecraft minecraft = Minecraft.getInstance();
-        Player player = minecraft.player;
+        LocalPlayer player = minecraft.player;
         if (player == null) return;
 
         EntityRenderer<?> renderer = minecraft.getEntityRenderDispatcher().getRenderer(player);
