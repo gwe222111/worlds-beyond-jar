@@ -1185,12 +1185,31 @@ public final class AtlasScreen extends Screen {
                 }
             }
             int color = markerColor(marker.kind());
-            graphics.fill(px - 3, py - 1, px + 4, py + 5, 0x88301F16);
             if (selected) graphics.fill(px - 7, py - 7, px + 8, py + 8, 0x88FFF0A0);
-            graphics.fill(px - 3, py - 4, px + 4, py + 3, 0xFFF3E7C8);
-            graphics.fill(px - 2, py - 3, px + 3, py + 2, color);
-            graphics.fill(px - 1, py + 2, px + 2, py + 6, color);
-            graphics.fill(px - 1, py - 2, px + 1, py, 0x99FFFFFF);
+            if (marker.kind() != null && marker.kind().contains("BOSS")) {
+                // Compact skull stamp for boss arenas.
+                graphics.fill(px - 4, py - 5, px + 5, py + 3, 0x88301F16);
+                graphics.fill(px - 4, py - 5, px + 4, py + 2, color);
+                graphics.fill(px - 5, py - 3, px + 5, py + 1, color);
+                graphics.fill(px - 2, py + 2, px + 3, py + 5, color);
+                graphics.fill(px - 2, py - 2, px, py, 0xFF2C1D1A);
+                graphics.fill(px + 2, py - 2, px + 4, py, 0xFF2C1D1A);
+                graphics.fill(px, py + 1, px + 2, py + 3, 0xFF2C1D1A);
+            } else if (marker.kind() != null && marker.kind().contains("STORY")) {
+                // Scroll stamp for discovered side-story entrances.
+                graphics.fill(px - 4, py - 5, px + 5, py + 5, 0x88301F16);
+                graphics.fill(px - 3, py - 5, px + 3, py + 4, 0xFFEAD8AF);
+                graphics.fill(px - 4, py - 5, px + 4, py - 3, color);
+                graphics.fill(px - 4, py + 3, px + 4, py + 5, color);
+                graphics.fill(px - 1, py - 1, px + 2, py, 0xFF785B38);
+                graphics.fill(px - 1, py + 1, px + 2, py + 2, 0xFF785B38);
+            } else {
+                graphics.fill(px - 3, py - 1, px + 4, py + 5, 0x88301F16);
+                graphics.fill(px - 3, py - 4, px + 4, py + 3, 0xFFF3E7C8);
+                graphics.fill(px - 2, py - 3, px + 3, py + 2, color);
+                graphics.fill(px - 1, py + 2, px + 2, py + 6, color);
+                graphics.fill(px - 1, py - 2, px + 1, py, 0x99FFFFFF);
+            }
         }
         graphics.fill(centerX - 4, centerY - 4, centerX + 5, centerY + 5, 0xFF3B3024);
         graphics.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFFFFD34F);
