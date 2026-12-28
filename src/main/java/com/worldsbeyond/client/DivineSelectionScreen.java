@@ -358,7 +358,8 @@ public final class DivineSelectionScreen extends Screen {
                 DivineCatalog.Deity deity = entries.get(index);
                 String marker = deity.id().equals(selectedDeity.id()) ? "▶ " : "";
                 String star = FAVORITE_DEITIES.contains(deity.id()) ? "★ " : "";
-                button.setMessage(Component.literal(focusGlyph(deity.focus()) + " " + marker
+                String inset = button.getWidth() >= 130 ? "   " : " ";
+                button.setMessage(Component.literal(inset + focusGlyph(deity.focus()) + " " + marker
                     + star + deity.name() + " · " + focusShortName(deity.focus())));
                 DivineAbilityCatalog.Ability tooltipAbility =
                     DivineAbilityCatalog.byDeityId(deity.id());
@@ -512,6 +513,7 @@ public final class DivineSelectionScreen extends Screen {
         else renderCompactDetails(g, left, top, panelW, panelH, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
         renderPantheonButtonSeals(g);
+        renderDeityButtonSeals(g);
         renderSelectionBorders(g);
     }
 
@@ -525,15 +527,14 @@ public final class DivineSelectionScreen extends Screen {
             if (!button.visible) continue;
             DivineCatalog.Pantheon pantheon = pantheons[start + i];
             PantheonTheme pantheonTheme = PantheonTheme.of(pantheon);
-            int iconWidth = compact ? 16 : 22;
-            int iconHeight = compact ? 12 : 16;
-            int x = button.getX() + 5;
-            int y = button.getY() + (button.getHeight() - iconHeight) / 2;
+            int iconSize = compact ? 14 : 18;
+            int x = button.getX() + 4;
+            int y = button.getY() + (button.getHeight() - iconSize) / 2;
             boolean selected = pantheon == selectedPantheon;
-            g.fill(x - 2, y - 2, x + iconWidth + 2, y + iconHeight + 2,
-                selected ? 0x664A3710 : 0x77202A36);
-            g.blit(pantheonTexture(pantheon.ordinal()), x, y,
-                0.0F, 0.0F, iconWidth, iconHeight, 320, 240);
+            g.fill(x - 2, y - 2, x + iconSize + 2, y + iconSize + 2,
+                selected ? 0xAA4A3710 : 0xAA111923);
+            g.blit(pantheonSigilTexture(pantheon), x, y,
+                0.0F, 0.0F, iconSize, iconSize, 64, 64);
             if (selected) {
                 // Warm selection wash mirrors the gold frame used by the full-size panel.
                 g.fill(x - 2, y - 2, x + iconWidth + 2, y + iconHeight + 2, 0x33FFD700);
@@ -548,6 +549,35 @@ public final class DivineSelectionScreen extends Screen {
             g.fill(button.getX() + 5, button.getY() + button.getHeight() - 2,
                 button.getX() + 5 + barWidth, button.getY() + button.getHeight() - 1,
                 pantheonTheme.accent());
+        }
+    }
+
+    /** Draw the 65 independent deity sigils in the roster. */
+    private void renderDeityButtonSeals(GuiGraphics g) {
+        List<DivineCatalog.Deity> entries = filteredDeities();
+        int start = deityPage * visibleDeityPageSize;
+        for (int i = 0; i < deityButtons.size(); i++) {
+            Button button = deityButtons.get(i);
+            int index = start + i;
+            if (!button.visible || index >= entries.size()) continue;
+            DivineCatalog.Deity deity = entries.get(index);
+            int size = Math.min(button.getWidth() < 130 ? 11 : 14, button.getHeight() - 2);
+            if (size < 9) continue;
+            int x = button.getX() + 3;
+            int y = button.getY() + (button.getHeight() - size) / 2;
+            boolean selected = deity.id().equals(selectedDeity.id());
+            PantheonTheme deityTheme = PantheonTheme.of(deity.pantheon());
+            g.fill(x - 1, y - 1, x + size + 1, y + size + 1,
+                selected ? 0xCC4A3710 : 0xAA111923);
+            g.blit(deitySigilTexture(deity.id()), x, y,
+                0.0F, 0.0F, size, size, 64, 64);
+            int rail = selected ? 0xFFFFD36A : deityTheme.border();
+            g.fill(x - 1, y - 1, x + size + 1, y, rail);
+            g.fill(x - 1, y + size, x + size + 1, y + size + 1, rail);
+            if (selected) {
+                g.fill(x - 1, y, x, y + size, rail);
+                g.fill(x + size, y, x + size + 1, y + size, rail);
+            }
         }
     }
 
@@ -631,6 +661,8 @@ public final class DivineSelectionScreen extends Screen {
         drawPantheonArchitecture(g, left + 350, top + 47);
         int deityCenterX = left + 438;
         renderGodAura(g, deityCenterX, top + 148);
+        g.blit(deitySigilTexture(selectedDeity.id()), deityCenterX - 13, top + 108,
+            0.0F, 0.0F, 26, 26, 64, 64);
         renderGodModel(g, deityCenterX, top + 222, 72, mouseX, mouseY);
         g.drawCenteredString(font, theme.emblem() + "  " + selectedDeity.name() + "  " + theme.emblem(),
             deityCenterX, top + 73, theme.title());
@@ -747,6 +779,8 @@ public final class DivineSelectionScreen extends Screen {
             g.blit(pantheonPanelTexture(), artX - 42, auraY - 30,
                 0, 0, 84, 63, 320, 240);
             renderGodAura(g, artX, auraY);
+            g.blit(deitySigilTexture(selectedDeity.id()), artX - 9, auraY - 30,
+                0.0F, 0.0F, 18, 18, 64, 64);
             renderGodModel(g, artX, auraY + 30, 25, mouseX, mouseY);
         }
 
@@ -913,6 +947,16 @@ public final class DivineSelectionScreen extends Screen {
 
     private ResourceLocation pantheonPanelTexture() {
         return pantheonTexture(selectedPantheon.ordinal());
+    }
+
+    private ResourceLocation pantheonSigilTexture(DivineCatalog.Pantheon pantheon) {
+        return ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID,
+            "textures/gui/divine/pantheons/" + PANTHEONS[pantheon.ordinal()] + ".png");
+    }
+
+    private ResourceLocation deitySigilTexture(String deityId) {
+        return ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID,
+            "textures/gui/divine/deities/" + deityId + ".png");
     }
 
     private void drawPantheonFrame(GuiGraphics g, int x, int y, int w, int h) {
