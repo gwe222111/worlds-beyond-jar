@@ -4,9 +4,9 @@ Target: Minecraft 1.20.1, Forge 47.x.
 
 ## Signature abilities
 
-Each of the 65 patrons has one named active ability in `DivineAbilityCatalog`. The catalog is checked at startup so every deity in `DivineCatalog` has exactly one ability and duplicate or missing IDs fail fast.
+Each of the 65 patrons has one named active ability in `DivineAbilityCatalog` and a dedicated server-side signature action in `DivineAbilityExecution`. The catalog is checked at startup so every deity in `DivineCatalog` has exactly one ability and duplicate or missing IDs fail fast.
 
-Abilities are designed around their patron's mythology and focus. They can grant multiple self-buffs and, where appropriate, apply a short control/debuff effect to nearby hostile monsters. They use vanilla effects and server-side entity queries; Epic Fight and Iron's Spells 'n Spellbooks remain optional.
+The signature action is specific to the patron: lightning strikes, ally healing and cleansing, defensive wards, dashes, fire novas, curses, reveals, tidal knockback, and boss-focused judgement are among the mechanics. The existing per-deity buffs remain as the ability's supporting layer. All actions use vanilla server-side APIs; Epic Fight and Iron's Spells 'n Spellbooks remain optional. Each action scales with artifact rank and Divine Path ability/passive ranks.
 
 Examples:
 - Zeus — **Громовой приговор**: combat power, movement and a slowing storm pulse.
@@ -41,7 +41,7 @@ The active ability is first unlocked with `patron_awakening`. Four connected Div
 | `divine_transcendence` | 82 | 4 | Shorter cooldown |
 | `divine_avatar` | 120 | 6 | Maximum upgrade and 2 hearts of healing on activation |
 
-The bound relic's first rank awakens at path level 5, so the active ability can be used once both the relic is held and `patron_awakening` is unlocked.
+The bound relic's first rank awakens at path level 5, so the active ability can be used once both the relic is held and `patron_awakening` is unlocked. Every patron also has a distinct signature action; the active ability is not only a shared set of potion effects.
 
 Upgrade rank is independent from talent-book ranks. Existing NBT keys for patron, favor, points and unlocked nodes are retained. The one-time XP-curve migration converts old 100x-curve XP to the new 22x curve while preserving the player's relative progress within the current level. The one-time migration transfers the old favor-derived path level and preserves current point and node state.
 
