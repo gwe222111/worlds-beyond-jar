@@ -57,6 +57,7 @@ public final class AtlasScreen extends Screen {
     private int cachedAtlasChunkX = Integer.MIN_VALUE;
     private int cachedAtlasChunkZ = Integer.MIN_VALUE;
     private long cachedAtlasTileTime = Long.MIN_VALUE;
+    private long cachedAtlasFailureTime = Long.MIN_VALUE;
     private double antiqueMapPanX;
     private double antiqueMapPanY;
     private double antiqueMapZoom = 1.0D;
@@ -855,6 +856,12 @@ public final class AtlasScreen extends Screen {
             graphics.fill(innerX, innerY, innerX + innerW, innerY + innerH, 0xFFD5C294);
 
             long gameTime = minecraft.level.getGameTime();
+            if (cachedAtlasLevel == minecraft.level
+                && cachedAtlasFailureTime != Long.MIN_VALUE
+                && gameTime >= cachedAtlasFailureTime
+                && gameTime - cachedAtlasFailureTime < 20L) {
+                return false;
+            }
             boolean refreshTiles = cachedAtlasLevel != minecraft.level
                 || cachedAtlasId != atlasId
                 || cachedAtlasChunkX != centerChunkX
@@ -877,6 +884,7 @@ public final class AtlasScreen extends Screen {
                 cachedAtlasChunkX = centerChunkX;
                 cachedAtlasChunkZ = centerChunkZ;
                 cachedAtlasTileTime = gameTime;
+                cachedAtlasFailureTime = Long.MIN_VALUE;
             }
 
             // An empty tile set is not a successful map render. Allow the sampled
@@ -942,8 +950,9 @@ public final class AtlasScreen extends Screen {
             if (mapPosePushed) graphics.pose().popPose();
             if (scissorEnabled) graphics.disableScissor();
             cachedAntiqueAtlasTiles = List.of();
-            cachedAtlasLevel = null;
-            cachedAtlasTileTime = Long.MIN_VALUE;
+            cachedAtlasLevel = minecraft.level;
+            cachedAtlasTileTime = minecraft.level.getGameTime();
+            cachedAtlasFailureTime = cachedAtlasTileTime;
             WorldsBeyond.LOGGER.warn("Antique Atlas tile rendering failed; using the sampled Worlds Beyond map.", exception);
             return false;
         }
