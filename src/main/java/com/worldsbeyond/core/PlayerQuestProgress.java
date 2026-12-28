@@ -145,8 +145,8 @@ public final class PlayerQuestProgress {
     /** Pure reward calculation: ordinary hostile mobs give 1–3, bosses/elites give a larger bounty. */
     public static int calculateMobKillReward(float maxHealth, int floor, boolean bossOrElite) {
         if (bossOrElite) {
-            int healthReward = (int) Math.ceil(Math.sqrt(Math.max(1.0F, maxHealth)) * 3.0D);
-            return Math.min(250, 15 + Math.max(1, floor) + Math.min(100, healthReward));
+            int healthReward = (int) Math.ceil(Math.sqrt(Math.max(1.0F, maxHealth)));
+            return Math.min(250, 15 + Math.max(1, floor) + Math.min(135, healthReward));
         }
 
         int reward = 1;
