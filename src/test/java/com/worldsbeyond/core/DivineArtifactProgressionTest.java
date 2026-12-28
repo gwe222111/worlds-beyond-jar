@@ -314,6 +314,30 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void signatureAbilityUpgradesContinueThroughTheFullDivinePath() {
+        int[][] milestones = {
+            {4, 10}, {36, 2}, {108, 3}, {211, 4}, {313, 6}, {364, 5}
+        };
+        String[] ids = {
+            "patron_awakening", "divine_resonance", "divine_mastery",
+            "divine_transcendence", "divine_avatar", "celestial_reserve"
+        };
+        for (int i = 0; i < ids.length; i++) {
+            DivineSkillTree.Node node = DivineSkillTree.nodes().stream()
+                .filter(candidate -> candidate.id().equals(ids[i]))
+                .findFirst().orElseThrow();
+            assertEquals(milestones[i][0], node.requiredLevel(),
+                "Wrong late-game ability milestone for " + ids[i]);
+            assertEquals(milestones[i][1], node.cost(),
+                "Wrong point cost for " + ids[i]);
+        }
+        assertEquals(129, DivineSkillTree.nodes().stream()
+            .filter(node -> node.id().equals("divine_burst")).findFirst().orElseThrow().requiredLevel());
+        assertEquals(262, DivineSkillTree.nodes().stream()
+            .filter(node -> node.id().equals("divine_ward")).findFirst().orElseThrow().requiredLevel());
+    }
+
+    @Test
     void everyDeityHasAnExplicitRoleBalancedActiveAbilityCooldown() {
         assertEquals(65, DivineCatalog.all().size());
         assertEquals(65, DivineAbilityCooldowns.profileCount());
