@@ -120,23 +120,34 @@ public final class DivineSkillIntegrations {
             int heldRelicTier = DivineArtifactSystem.getHeldArtifactTier(player);
             if (heldRelicTier > 0) DivineArtifactPowerCatalog.applyOnSpellCast(player, heldRelicTier);
 
-            if (!DivineSkillTree.hasNode(player, "arcane_resonance")) return;
+            int magicMastery = DivineSkillTree.masteryTier(player, DivineSkillTree.Branch.MAGIC);
+            boolean resonanceUnlocked = DivineSkillTree.hasNode(player, "arcane_resonance");
+            if (!resonanceUnlocked && magicMastery <= 0) return;
             long now = player.level().getGameTime();
             long last = player.getPersistentData().getLong(IRON_RESONANCE_KEY);
-            if (last != 0L && now - last < 200L) return;
+            int resonanceCooldown = Math.max(120, 200 - magicMastery * 20);
+            if (last != 0L && now - last < resonanceCooldown) return;
             player.getPersistentData().putLong(IRON_RESONANCE_KEY, now);
 
             boolean mastery = DivineSkillTree.hasNode(player, "arcane_mastery");
             int intelligence = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.INTELLIGENCE);
             int artifactTier = DivineArtifactSystem.getHeldArtifactTier(player);
-            int duration = Math.min(360, (mastery ? 160 : 100) + intelligence / 5 + artifactTier * 12);
-            int amplifier = Math.min(2, (mastery ? 1 : 0) + artifactTier / 4);
+            int duration = Math.min(440, (mastery ? 160 : 100) + intelligence / 5
+                + artifactTier * 12 + magicMastery * 40);
+            int amplifier = Math.min(2, (mastery ? 1 : 0) + artifactTier / 4 + magicMastery / 2);
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
                 duration, amplifier, true, false, true));
-            DivineProgress.addFavor(player, 1);
-            // A successful arcane resonance also contributes XP and immediately refreshes the 729-point UI.
-            DivineProgress.addTrainingXP(player, 8);
-            WorldsBeyondNetwork.syncDivineSkillTree(player);
+            if (magicMastery >= 2) {
+                player.addEffect(new MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.REGENERATION, 80 + magicMastery * 20,
+                    0, true, false, true));
+            }
+            if (resonanceUnlocked) {
+                DivineProgress.addFavor(player, 1);
+                // A successful arcane resonance also contributes training XP.
+                DivineProgress.addTrainingXP(player, 8 + magicMastery * 2);
+                WorldsBeyondNetwork.syncDivineSkillTree(player);
+            }
         } catch (ReflectiveOperationException exception) {
             WorldsBeyond.LOGGER.debug("Unable to read Iron spell cast event.", exception);
         }
