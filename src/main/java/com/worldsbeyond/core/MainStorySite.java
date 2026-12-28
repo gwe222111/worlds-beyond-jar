@@ -26,7 +26,7 @@ public final class MainStorySite {
             int z = player.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos origin = new BlockPos(x, y, z);
-            if (!FloorBounds.contains(level, origin, 6) || !level.hasChunkAt(origin)) continue;
+            if (!FloorBounds.contains(level, origin, 6) || !level.getChunkSource().hasChunk(origin.getX() >> 4, origin.getZ() >> 4)) continue;
             if (!level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), net.minecraft.core.Direction.UP)) continue;
 
             boolean clear = true;
