@@ -31,8 +31,8 @@ public final class WorldsBeyond {
     public static final Logger LOGGER = LogUtils.getLogger();
     private static int serverTicksUntilTerrainPrune;
 
-    public WorldsBeyond() {
-        WorldsBeyondItems.register(FMLJavaModLoadingContext.get().getModEventBus());
+    public WorldsBeyond(FMLJavaModLoadingContext context) {
+        WorldsBeyondItems.register(context.getModEventBus());
         WorldsBeyondNetwork.register();
         DivineSkillIntegrations.bootstrap();
         MinecraftForge.EVENT_BUS.register(this);
