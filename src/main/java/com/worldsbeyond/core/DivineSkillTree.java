@@ -163,7 +163,7 @@ public final class DivineSkillTree {
                 int level = names.length == 1 ? 35
                     : 35 + rank * (DivineProgress.MAX_LEVEL - 35) / (names.length - 1);
                 nodes.add(passive(id, names[rank],
-                    "Пассивный ранг: усиливает направление «" + branchLabel(branches[branchIndex]) + "»",
+                    branchPassiveEffect(branches[branchIndex]),
                     branches[branchIndex], 2, level, previous));
                 previous = id;
             }
@@ -190,6 +190,17 @@ public final class DivineSkillTree {
             throw new IllegalStateException("Divine Path must contain exactly 253 nodes, got " + nodes.size());
         }
         return List.copyOf(nodes);
+    }
+
+    private static String branchPassiveEffect(Branch branch) {
+        return switch (branch) {
+            case COMBAT -> "Пассивный ранг: +1% к физическому урону (до +10% за ветвь)";
+            case DEFENSE -> "Пассивный ранг: −0,8% входящего урона (до −8% за ветвь)";
+            case MOBILITY -> "Каждые 5 пассивных рангов усиливают скорость и прыжок";
+            case MAGIC -> "Пассивный ранг: +1% урона заклинаний и −1% расхода маны";
+            case RECOVERY -> "Каждые 5 пассивных рангов повышают силу регенерации";
+            case DIVINE -> "Пассивный ранг: −1% перезарядки; каждые 5 рангов усиливают дар покровителя";
+        };
     }
 
     private static String branchLabel(Branch branch) {
