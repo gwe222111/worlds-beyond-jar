@@ -17,6 +17,10 @@ Examples:
 - Sun Wukong — **Облачный прыжок**: speed, jump and slow falling.
 - Shiva — **Танец разрушения**: combat power, resistance and fire protection.
 
+### Cooldown profiles and mastery scaling
+
+Each patron has a role-based base cooldown: mobility and escape abilities start at 45 seconds, reconnaissance and utility at 52.5 seconds, strong damage/control at 67.5 seconds, and group healing/protection at 75 seconds. Artifact rank and mastery reduce cooldown through a diminishing-return curve; Energy, Celestial Reserve and Divine passives then apply their own reductions. This preserves the difference between a quick movement ability and a powerful group-support ability even at endgame. The active ability's power rank continues to add artifact tier and earned mastery rather than stopping at an arbitrary rank ceiling.
+
 ## Patron focus and path stages
 
 The path has seven automatic stages at levels 1, 25, 75, 129, 211, 313 and 364. Each stage raises a focus rank for the selected deity. Combat, magic, defense, recovery, exploration, elemental and balanced patrons receive different bonuses; these are derived from the chosen deity's existing `Focus` and do not spend upgrade points. The Atlas shows the current stage, next milestone and focus bonus.
