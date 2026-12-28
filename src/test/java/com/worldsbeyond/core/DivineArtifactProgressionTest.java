@@ -323,13 +323,14 @@ class DivineArtifactProgressionTest {
             "divine_transcendence", "divine_avatar", "celestial_reserve"
         };
         for (int i = 0; i < ids.length; i++) {
+            String id = ids[i];
             DivineSkillTree.Node node = DivineSkillTree.nodes().stream()
-                .filter(candidate -> candidate.id().equals(ids[i]))
+                .filter(candidate -> candidate.id().equals(id))
                 .findFirst().orElseThrow();
             assertEquals(milestones[i][0], node.requiredLevel(),
-                "Wrong late-game ability milestone for " + ids[i]);
+                "Wrong late-game ability milestone for " + id);
             assertEquals(milestones[i][1], node.cost(),
-                "Wrong point cost for " + ids[i]);
+                "Wrong point cost for " + id);
         }
         assertEquals(129, DivineSkillTree.nodes().stream()
             .filter(node -> node.id().equals("divine_burst")).findFirst().orElseThrow().requiredLevel());
