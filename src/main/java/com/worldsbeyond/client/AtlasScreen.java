@@ -797,7 +797,7 @@ public final class AtlasScreen extends Screen {
         // tiles as if they belonged to a different selected floor; use the server-
         // sampled terrain snapshot in drawFloorMap() for remote floors instead.
         net.minecraft.resources.ResourceLocation selectedFloorDimension =
-            new net.minecraft.resources.ResourceLocation(com.worldsbeyond.core.WorldsBeyond.MOD_ID,
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.worldsbeyond.core.WorldsBeyond.MOD_ID,
                 "floor_" + floor);
         if (!selectedFloorDimension.equals(minecraft.level.dimension().location())) {
             cachedAntiqueAtlasTiles = List.of();
