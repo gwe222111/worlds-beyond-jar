@@ -115,7 +115,7 @@ public final class DivineSkillTreeScreen extends Screen {
             for (int rank = 0; rank < passiveNames[branch].length; rank++) {
                 String id = "passive_" + branchIds[branch] + "_"
                     + String.format(java.util.Locale.ROOT, "%02d", rank + 1);
-                int level = 35 + (rank + 1) * (364 - 35) / (passiveNames[branch].length + 1);
+                int level = passiveNames[branch].length == 1 ? 35\n                    : 35 + rank * (364 - 35) / (passiveNames[branch].length - 1);
                 add(nodes, id, passiveNames[branch][rank], branches[branch],
                     "Пассивный ранг: усиливает направление " + branches[branch],
                     2, level, previous, colors[branch], "PASSIVE", "");
