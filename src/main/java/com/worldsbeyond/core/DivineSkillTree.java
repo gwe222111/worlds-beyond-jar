@@ -275,6 +275,25 @@ public final class DivineSkillTree {
         return count;
     }
 
+    /**
+     * Each three passive ranks in a branch awaken one mastery seal.
+     * Tiers 1, 2 and 3 unlock at 3, 6 and 9 invested passives respectively.
+     */
+    public static int masteryTierForRanks(int passiveRankCount) {
+        return Math.max(0, Math.min(3, Math.max(0, passiveRankCount) / 3));
+    }
+
+    public static int masteryTier(ServerPlayer player, Branch branch) {
+        return masteryTierForRanks(passiveRanks(player, branch));
+    }
+
+    public static int masteryTierCount(Branch branch) {
+        if (branch == null) return 0;
+        int total = (int) BASE_NODES.stream().filter(node -> node.type() == NodeType.PASSIVE
+            && node.branch() == branch).count();
+        return masteryTierForRanks(total);
+    }
+
     public static boolean hasNode(ServerPlayer player, String id) {
         return unlocked(player).getBoolean(id);
     }
