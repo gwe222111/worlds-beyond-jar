@@ -83,8 +83,8 @@ public final class AtlasScreen extends Screen {
         this.markers = List.copyOf(markers);
         this.patronName = patronName;
         this.favor = favor;
-        this.points = Math.max(0, Math.min(250, points));
-        this.pathLevel = Math.max(1, Math.min(129, pathLevel));
+        this.points = Math.max(0, Math.min(729, points));
+        this.pathLevel = Math.max(1, Math.min(364, pathLevel));
         this.floor = Math.max(1, Math.min(100, floor));
         this.highestUnlockedFloor = Math.max(this.floor, Math.min(100, highestUnlockedFloor));
         this.explorationPercent = Math.max(0, Math.min(100, explorationPercent));
@@ -284,7 +284,7 @@ public final class AtlasScreen extends Screen {
         graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 49, 0xFF76502D, false);
         graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 49, 0xFF76502D, false);
         if (!patronName.isBlank()) {
-            String divineProgress = pathLevel >= 129 ? "MAX" : pathLevel + "/129";
+            String divineProgress = pathLevel >= 364 ? "MAX" : pathLevel + "/364";
             graphics.drawString(font, patronName + " • Путь " + divineProgress
                 + " • " + points + "/250 оч. • " + favor + " благ.",
                 left + 12, top + 30, 0xFF8A967F, false);
