@@ -52,7 +52,7 @@ public final class DivineSkillCommands {
                         DivineProgress.setMaxProgress(player);
                         WorldsBeyondNetwork.syncDivineSkillTree(player);
                         context.getSource().sendSuccess(() -> Component.literal(
-                            "Божественный путь установлен на уровень 364: характеристики 99, выдан полный бюджет 729 очков прокачки."),
+                            "Тестовый максимум: уровень 364, характеристики 99, 729 очков и открыты все 253 узла дерева."),
                             false);
                         return 1;
                     }))
