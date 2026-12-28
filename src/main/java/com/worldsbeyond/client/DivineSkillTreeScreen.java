@@ -441,6 +441,9 @@ public final class DivineSkillTreeScreen extends Screen {
                     default -> "ТИП: ПРИРОСТ ХАРАКТЕРИСТИКИ — постоянное +1";
                 }).getVisualOrderText(),
                 Component.literal("Направление: " + hoveredSkill.branch()).getVisualOrderText(),
+                Component.literal(hoveredSkill.kind().equals("PASSIVE")
+                    ? masteryProgressText(hoveredSkill)
+                    : "Пассивные печати открываются за каждые 3 узла ветви.").getVisualOrderText(),
                 Component.literal("Цена: " + hoveredSkill.cost() + " очков").getVisualOrderText(),
                 Component.literal("Требуемый уровень пути: " + hoveredSkill.level()).getVisualOrderText(),
                 Component.literal(hoveredSkill.prerequisite().isBlank()
@@ -461,6 +464,18 @@ public final class DivineSkillTreeScreen extends Screen {
                 Component.literal("ЛКМ — повысить характеристику").getVisualOrderText()
             ), mouseX, mouseY);
         }
+    }
+
+    private String masteryProgressText(Skill skill) {
+        int ranks = (int) SKILLS.stream()
+            .filter(candidate -> candidate.kind().equals("PASSIVE")
+                && candidate.branch().equals(skill.branch())
+                && unlockedNodes.contains(candidate.id()))
+            .count();
+        int seals = Math.min(3, ranks / 3);
+        if (seals >= 3) return "Печати мастерства: 3/3 • специализация полностью раскрыта.";
+        return "Печати мастерства: " + seals + "/3 • открыто пассивных рангов: " + ranks
+            + " • следующая печать на " + ((seals + 1) * 3) + "-м ранге.";
     }
 
     private String availabilityHint(Skill skill) {
