@@ -69,6 +69,126 @@ public final class DivineProgress {
         }
     }
 
+    /** Seven named stages give long-term meaning to the 364-level journey. */
+    public record PathStage(int index, String name, int requiredLevel) {}
+
+    private static final PathStage[] PATH_STAGES = {
+        new PathStage(0, "Искра покровителя", 1),
+        new PathStage(1, "Посвящённый", 25),
+        new PathStage(2, "Адепт", 75),
+        new PathStage(3, "Избранник", 129),
+        new PathStage(4, "Аватар", 211),
+        new PathStage(5, "Вознесённый", 313),
+        new PathStage(6, "Божественное совершенство", 364)
+    };
+
+    /** Pure level-to-stage mapping; safe for both server logic and the client Atlas. */
+    public static int pathStageIndex(int level) {
+        int bounded = Math.max(1, Math.min(MAX_LEVEL, level));
+        int stage = 0;
+        for (int i = 1; i < PATH_STAGES.length; i++) {
+            if (bounded < PATH_STAGES[i].requiredLevel()) break;
+            stage = i;
+        }
+        return stage;
+    }
+
+    public static PathStage pathStage(int level) {
+        return PATH_STAGES[pathStageIndex(level)];
+    }
+
+    /** Next named milestone, or zero when the final stage has been reached. */
+    public static int nextPathStageLevel(int level) {
+        int bounded = Math.max(1, Math.min(MAX_LEVEL, level));
+        for (int i = 1; i < PATH_STAGES.length; i++) {
+            if (bounded < PATH_STAGES[i].requiredLevel()) return PATH_STAGES[i].requiredLevel();
+        }
+        return 0;
+    }
+
+    public static int patronFocusRank(int pathLevel) {
+        return pathStageIndex(pathLevel);
+    }
+
+    public static float patronPhysicalDamageMultiplier(DivineCatalog.Focus focus, int pathLevel) {
+        int rank = patronFocusRank(pathLevel);
+        return switch (focus == null ? DivineCatalog.Focus.BALANCED : focus) {
+            case COMBAT -> 1.0F + rank * 0.008F;
+            case BALANCED -> 1.0F + rank * 0.004F;
+            default -> 1.0F;
+        };
+    }
+
+    public static float patronSpellDamageMultiplier(DivineCatalog.Focus focus, int pathLevel) {
+        int rank = patronFocusRank(pathLevel);
+        return switch (focus == null ? DivineCatalog.Focus.BALANCED : focus) {
+            case MAGIC -> 1.0F + rank * 0.012F;
+            case BALANCED -> 1.0F + rank * 0.004F;
+            default -> 1.0F;
+        };
+    }
+
+    /** Multiplier applied to incoming damage; focused guardians gain up to 4.5% mitigation. */
+    public static float patronDamageTakenMultiplier(DivineCatalog.Focus focus, int pathLevel) {
+        int rank = patronFocusRank(pathLevel);
+        return switch (focus == null ? DivineCatalog.Focus.BALANCED : focus) {
+            case DEFENSE -> 1.0F - rank * 0.0075F;
+            case BALANCED -> 1.0F - rank * 0.0025F;
+            default -> 1.0F;
+        };
+    }
+
+    public static double patronMovementSpeedBonus(DivineCatalog.Focus focus, int pathLevel) {
+        return focus == DivineCatalog.Focus.EXPLORATION
+            ? patronFocusRank(pathLevel) * 0.006D : 0.0D;
+    }
+
+    public static float patronPeriodicHealingBonus(DivineCatalog.Focus focus, int pathLevel) {
+        return focus == DivineCatalog.Focus.RECOVERY
+            ? patronFocusRank(pathLevel) * 0.08F : 0.0F;
+    }
+
+    public static float patronAbilityPowerMultiplier(DivineCatalog.Focus focus, int pathLevel) {
+        int rank = patronFocusRank(pathLevel);
+        return switch (focus == null ? DivineCatalog.Focus.BALANCED : focus) {
+            case COMBAT -> 1.0F + rank * 0.008F;
+            case MAGIC -> 1.0F + rank * 0.010F;
+            case ELEMENTAL -> 1.0F + rank * 0.012F;
+            case BALANCED -> 1.0F + rank * 0.004F;
+            default -> 1.0F;
+        };
+    }
+
+    public static int patronAbilityDurationBonus(DivineCatalog.Focus focus, int pathLevel) {
+        int rank = patronFocusRank(pathLevel);
+        return switch (focus == null ? DivineCatalog.Focus.BALANCED : focus) {
+            case ELEMENTAL -> rank * 20;
+            case MAGIC -> rank * 15;
+            case RECOVERY -> rank * 10;
+            case BALANCED -> rank * 5;
+            default -> 0;
+        };
+    }
+
+    public static double patronAbilityRadiusBonus(DivineCatalog.Focus focus, int pathLevel) {
+        int rank = patronFocusRank(pathLevel);
+        return switch (focus == null ? DivineCatalog.Focus.BALANCED : focus) {
+            case ELEMENTAL -> rank * 0.18D;
+            case EXPLORATION -> rank * 0.12D;
+            case BALANCED -> rank * 0.06D;
+            default -> 0.0D;
+        };
+    }
+
+    /** Adventure training awakens small vanilla Luck tiers at meaningful stat breakpoints. */
+    public static int adventureLuckAmplifier(int adventure) {
+        int value = Math.max(0, adventure);
+        if (value >= 90) return 2;
+        if (value >= 60) return 1;
+        if (value >= 25) return 0;
+        return -1;
+    }
+
     private DivineProgress() {}
 
     /** Memory increases earned Divine Path XP from every source (up to +18%). */
