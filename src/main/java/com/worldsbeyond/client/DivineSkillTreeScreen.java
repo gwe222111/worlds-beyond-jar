@@ -123,7 +123,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 int level = passiveNames[branch].length == 1 ? 35
                     : 35 + rank * (364 - 35) / (passiveNames[branch].length - 1);
                 add(nodes, id, passiveNames[branch][rank], branches[branch],
-                    passiveBranchEffect(branch),
+                    passiveBranchEffect(branch, rank + 1),
                     2, level, previous, colors[branch], "PASSIVE", "");
                 previous = id;
             }
@@ -151,15 +151,43 @@ public final class DivineSkillTreeScreen extends Screen {
         return List.copyOf(nodes);
     }
 
-    private static String passiveBranchEffect(int branch) {
-        return switch (branch) {
-            case 0 -> "Каждый ранг: +1% физического урона, максимум +10%";
-            case 1 -> "Каждый ранг: −0,8% входящего урона, максимум −8%";
-            case 2 -> "Каждый ранг: +0,5% скорости, до +5%; узлы также дают ускорение и прыжок";
-            case 3 -> "Каждый ранг: +1% урона заклинаний и −1% маны";
-            case 4 -> "Каждый ранг: +0,05 здоровья каждые 5 секунд, до +0,45";
-            default -> "Каждый ранг: −1% перезарядки и +10 тиков длительности; каждые 5 усиливают дар";
+    private static String passiveBranchEffect(int branch, int rank) {
+        String effect = switch (branch) {
+            case 0 -> "+1% физического урона за ранг (до +10%)";
+            case 1 -> "−0,8% входящего урона за ранг (до −8%)";
+            case 2 -> "+0,5% скорости за ранг (до +5%)";
+            case 3 -> "+1% урона заклинаний и −1% маны за ранг";
+            case 4 -> "+0,05 здоровья каждые 5 секунд за ранг (до +0,45)";
+            default -> "−1% перезарядки дара и рост его силы";
         };
+        String seal = switch (rank) {
+            case 3 -> switch (branch) {
+                case 0 -> " ПЕЧАТЬ I: +2% урона элитным врагам.";
+                case 1 -> " ПЕЧАТЬ I: снаряды наносят на 5% меньше урона.";
+                case 2 -> " ПЕЧАТЬ I: дополнительная скорость +0,5%.";
+                case 3 -> " ПЕЧАТЬ I: усиливает защиту после заклинаний.";
+                case 4 -> " ПЕЧАТЬ I: дополнительное восстановление здоровья.";
+                default -> " ПЕЧАТЬ I: усиливает активную способность покровителя.";
+            };
+            case 6 -> switch (branch) {
+                case 0 -> " ПЕЧАТЬ II: +3% урона раненым противникам.";
+                case 1 -> " ПЕЧАТЬ II: урон от боссов снижается ещё на 5%.";
+                case 2 -> " ПЕЧАТЬ II: дополнительная скорость +1%.";
+                case 3 -> " ПЕЧАТЬ II: регенерация после сотворения заклинаний.";
+                case 4 -> " ПЕЧАТЬ II: очищает часть негативных эффектов при низком здоровье.";
+                default -> " ПЕЧАТЬ II: увеличивает длительность и радиус дара.";
+            };
+            case 9 -> switch (branch) {
+                case 0 -> " ПЕЧАТЬ III: +3% урона боссам.";
+                case 1 -> " ПЕЧАТЬ III: экстренный барьер ниже 30% здоровья (60 сек. перезарядка).";
+                case 2 -> " ПЕЧАТЬ III: дополнительная скорость +1,5%.";
+                case 3 -> " ПЕЧАТЬ III: сокращает интервал магического резонанса.";
+                case 4 -> " ПЕЧАТЬ III: исцеляет союзников поблизости.";
+                default -> " ПЕЧАТЬ III: высшая ступень усиления дара покровителя.";
+            };
+            default -> "";
+        };
+        return "Ранг " + rank + ": " + effect + seal;
     }
 
     private static void add(List<Skill> nodes, String id, String name, String branch, String detail,
