@@ -138,8 +138,12 @@ public final class DivineAbilityExecution {
         int rank = Math.max(1, Math.min(12, tier + skillRank));
         // Rank is the shared mastery measure: artifact rank and Divine Path upgrades
         // now scale the signature action itself, not only its supporting potion effects.
-        double radius = Math.min(11.5D, 4.8D + rank * 0.52D);
-        float hit = 2.5F + rank * 0.82F;
+        DivineCatalog.Focus focus = DivineProgress.getPatronFocus(player);
+        int pathLevel = DivineProgress.getPathLevel(player);
+        double radius = Math.min(12.5D, 4.8D + rank * 0.52D
+            + DivineProgress.patronAbilityRadiusBonus(focus, pathLevel));
+        float hit = (2.5F + rank * 0.82F)
+            * DivineProgress.patronAbilityPowerMultiplier(focus, pathLevel);
         int duration = 80 + Math.min(420, durationBonus) + rank * 8;
 
         switch (deityId) {
