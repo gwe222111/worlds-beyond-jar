@@ -314,7 +314,7 @@ tasks.register('generatePantheonPanels') {
                 case 'frost':
                     for (int i = 0; i < 10; i++) { int x = 18 + i * 31; g.drawLine(x, 18, x + 12, 42); g.drawLine(x + 12, 42, x + 24, 18) }; break
                 case 'sun_disc':
-                    g.setColor(new java.awt.Color(255, 215, 0, 65)); g.fillOval(w / 2 - 58, 24, 116, 116); break
+                    g.setColor(new java.awt.Color(255, 215, 0, 65)); g.fillOval(w.intdiv(2) - 58, 24, 116, 116); break
                 case 'torii':
                     g.fillRect(56, 54, w - 112, 14); g.fillRect(66, 76, w - 132, 9); [72, w - 92].each { x -> g.fillRect(x, 60, 18, h - 108) }; break
                 case 'forest':
