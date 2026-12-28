@@ -94,11 +94,16 @@ public final class DivineArtifactPowerCatalog {
         };
     }
 
+    /** Breakpoints are shared by every relic: rank 1 awakens, rank 5 strengthens, rank 8 reaches true form. */
+    public static int passiveRankBonusForTier(int tier) {
+        return tier >= 8 ? 2 : (tier >= 5 ? 1 : 0);
+    }
+
     /** Called only while the matching relic is held; rank eight is the full passive. */
     public static void applyHeldPassive(ServerPlayer player, int tier) {
         Power power = byDeityId(DivineProgress.getPatron(player));
         if (power == null || tier <= 0) return;
-        int rankBonus = Math.min(2, (tier - 1) / 4);
+        int rankBonus = passiveRankBonusForTier(tier);
         player.addEffect(new MobEffectInstance(power.primary(), 60,
             Math.min(3, power.primaryAmplifier() + rankBonus), true, false, false));
         if (power.secondary() != null) {
