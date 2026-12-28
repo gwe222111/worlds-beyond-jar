@@ -78,11 +78,11 @@ public final class AntiqueAtlasBridge {
 
     private static ResourceLocation markerType(String kind) {
         if (kind != null && kind.contains("BOSS")) {
-            return new ResourceLocation("antiqueatlas", "skull");
+            return ResourceLocation.fromNamespaceAndPath("antiqueatlas", "skull");
         }
         if (kind != null && kind.contains("SECRET")) {
-            return new ResourceLocation("antiqueatlas", "tower");
+            return ResourceLocation.fromNamespaceAndPath("antiqueatlas", "tower");
         }
-        return new ResourceLocation("antiqueatlas", "scroll");
+        return ResourceLocation.fromNamespaceAndPath("antiqueatlas", "scroll");
     }
 }
