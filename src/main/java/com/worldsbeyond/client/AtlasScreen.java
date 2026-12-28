@@ -904,8 +904,8 @@ public final class AtlasScreen extends Screen {
 
             boolean drewTile = false;
             for (hunternif.mc.impl.atlas.client.SubTile subtile : cachedAntiqueAtlasTiles) {
-                int drawX = innerX + (subtile.x - minChunkX * 2) * 4;
-                int drawY = innerY + (subtile.y - minChunkZ * 2) * 4;
+                int drawX = innerX + AtlasMapCoordinates.subtilePixelOffset(subtile.x, minChunkX);
+                int drawY = innerY + AtlasMapCoordinates.subtilePixelOffset(subtile.y, minChunkZ);
                 if (drawX + 4 < innerX || drawY + 4 < innerY
                     || drawX >= innerX + innerW || drawY >= innerY + innerH) continue;
                 hunternif.mc.impl.atlas.client.texture.ITexture texture =
@@ -925,8 +925,8 @@ public final class AtlasScreen extends Screen {
                 return false;
             }
 
-            int playerMapX = innerX + (centerChunkX - minChunkX) * 8 + 4;
-            int playerMapY = innerY + (centerChunkZ - minChunkZ) * 8 + 4;
+            int playerMapX = innerX + AtlasMapCoordinates.chunkCenterPixelOffset(centerChunkX, minChunkX);
+            int playerMapY = innerY + AtlasMapCoordinates.chunkCenterPixelOffset(centerChunkZ, minChunkZ);
             graphics.fill(playerMapX - 4, playerMapY - 4, playerMapX + 5, playerMapY + 5, 0xFFFFD34F);
             graphics.fill(playerMapX - 1, playerMapY - 7, playerMapX + 2, playerMapY - 4, 0xFFFFD34F);
             graphics.fill(playerMapX - 1, playerMapY + 5, playerMapX + 2, playerMapY + 8, 0xFFFFD34F);
