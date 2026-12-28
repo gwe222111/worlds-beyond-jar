@@ -50,6 +50,26 @@ public final class DivineAbilityCooldowns {
         return TICKS.getOrDefault(deityId, 1200);
     }
 
+    /**
+     * Scales the base recovery time with relic tier, ability mastery, Energy,
+     * Celestial Reserve and Divine-branch passives. A reciprocal curve preserves
+     * each ability's role-based base cooldown instead of flattening all endgame
+     * abilities to the same minimum.
+     */
+    public static int scaledCooldownTicks(int baseTicks, int artifactTier, int skillRank,
+                                          int energy, boolean celestialReserve, int divinePassiveRanks) {
+        int base = Math.max(300, baseTicks);
+        int tier = Math.max(0, artifactTier);
+        int mastery = Math.max(0, skillRank);
+        double masteryFactor = 1.0D / (1.0D + tier * 0.045D + mastery * 0.025D);
+        int cooldown = (int) Math.ceil(base * masteryFactor);
+        cooldown = DivineProgress.applyEnergyCooldownReduction(cooldown, energy);
+        cooldown = DivineProgress.applyCelestialCooldownReduction(cooldown, celestialReserve);
+        int passiveReduction = Math.min(15, Math.max(0, divinePassiveRanks));
+        cooldown = (int) Math.ceil(cooldown * (100.0D - passiveReduction) / 100.0D);
+        return Math.max(300, cooldown);
+    }
+
     public static boolean hasProfile(String deityId) {
         return TICKS.containsKey(deityId);
     }
