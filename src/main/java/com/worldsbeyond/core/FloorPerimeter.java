@@ -121,7 +121,7 @@ public final class FloorPerimeter {
      */
     private static Block findModdedBrick(int floor, boolean alternate) {
         List<String> preferred = preferredNamespaces(floor);
-        return ForgeRegistries.BLOCKS.entrySet().stream()
+        return ForgeRegistries.BLOCKS.getEntries().stream()
             .map(java.util.Map.Entry::getValue)
             .filter(block -> {
                 ResourceLocation id = ForgeRegistries.BLOCKS.getKey(block);
