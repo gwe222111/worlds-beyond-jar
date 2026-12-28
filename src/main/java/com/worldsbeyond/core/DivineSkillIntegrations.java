@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
@@ -362,13 +363,11 @@ public final class DivineSkillIntegrations {
                 + DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH) * 0.05F)
                 * DivineProgress.patronAbilityPowerMultiplier(patronFocus, pathLevel)
                 * (1.0F + combatMastery * 0.02F);
-            List<Monster> targets = player.level().getEntitiesOfClass(Monster.class,
-                player.getBoundingBox().inflate(radius),
-                monster -> monster.isAlive() && monster.distanceToSqr(player) <= radius * radius);
+            List<LivingEntity> targets = DivineTargeting.nearbyHostiles(player, radius);
             if (targets.isEmpty()) return false;
             player.getPersistentData().putLong(cooldownKey, now + cooldown);
-            for (Monster monster : targets) {
-                monster.hurt(player.damageSources().playerAttack(player), damage);
+            for (LivingEntity target : targets) {
+                target.hurt(player.damageSources().playerAttack(player), damage);
             }
             return true;
         }
@@ -420,7 +419,9 @@ public final class DivineSkillIntegrations {
         long now = player.level().getGameTime();
         int divinePassiveRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE);
         int divineMastery = DivineSkillTree.masteryTierForRanks(divinePassiveRanks);
-        int skillRank = DivineSkillTree.abilityRank(player) + divinePassiveRanks / 5 + divineMastery;
+        int patronMastery = DivineSkillTree.patronMasteryTier(player);
+        int skillRank = DivineSkillTree.abilityRank(player) + divinePassiveRanks / 5
+            + divineMastery + patronMastery;
         int rank = Math.min(12, artifactTier + skillRank);
         int cooldown = Math.max(300,
             ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
@@ -450,12 +451,9 @@ public final class DivineSkillIntegrations {
             double radius = ability.radius() + artifactTier * 0.6D + skillRank * 0.75D
                 + DivineProgress.patronAbilityRadiusBonus(
                     DivineProgress.getPatronFocus(player), DivineProgress.getPathLevel(player));
-            double radiusSqr = radius * radius;
-            List<Monster> targets = player.level().getEntitiesOfClass(Monster.class,
-                player.getBoundingBox().inflate(radius),
-                monster -> monster.isAlive() && monster.distanceToSqr(player) <= radiusSqr);
-            for (Monster monster : targets) {
-                monster.addEffect(new MobEffectInstance(ability.hostileEffect(),
+            List<LivingEntity> targets = DivineTargeting.nearbyHostiles(player, radius);
+            for (LivingEntity target : targets) {
+                target.addEffect(new MobEffectInstance(ability.hostileEffect(),
                     ability.hostileDurationTicks() + durationBonus,
                     Math.min(2, ability.hostileAmplifier() + amplifierBonus), true, true, true));
             }
