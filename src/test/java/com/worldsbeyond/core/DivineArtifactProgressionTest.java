@@ -84,18 +84,21 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
-    void divinePathAwardsExactlyTwoHundredFiftyPointsByLevelOneHundredTwentyNine() {
+    void divinePathAwardsExactlySevenHundredTwentyNinePointsByLevelThreeHundredSixtyFour() {
+        assertEquals(364, DivineProgress.MAX_LEVEL);
+        assertEquals(729, DivineProgress.MAX_UPGRADE_POINTS);
         assertEquals(1, DivineProgress.pointsEarnedAtLevel(1));
-        assertEquals(77, DivineProgress.pointsEarnedAtLevel(40));
-        assertEquals(250, DivineProgress.pointsEarnedAtLevel(129));
-        assertEquals(250, DivineProgress.pointsEarnedAtLevel(999));
+        assertEquals(79, DivineProgress.pointsEarnedAtLevel(40));
+        assertEquals(257, DivineProgress.pointsEarnedAtLevel(129));
+        assertEquals(729, DivineProgress.pointsEarnedAtLevel(364));
+        assertEquals(729, DivineProgress.pointsEarnedAtLevel(999));
 
         int previous = 1;
         for (int level = 2; level <= DivineProgress.MAX_LEVEL; level++) {
             int current = DivineProgress.pointsEarnedAtLevel(level);
             int award = current - previous;
-            assertTrue(award == 1 || award == 2,
-                "Each level should award one or two points, level " + level);
+            assertTrue(award == 2 || award == 3,
+                "Each level should award two or three points, level " + level);
             previous = current;
         }
     }
@@ -123,16 +126,28 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
-    void divineSkillTreeContainsTwentySixUniqueNodesIncludingTwelvePassives() {
-        assertEquals(26, DivineSkillTree.nodes().size());
+    void divineSkillTreeContains253NodesInTheRequestedCategories() {
+        assertEquals(253, DivineSkillTree.nodes().size());
+        assertEquals(3, DivineSkillTree.activeNodeCount());
+        assertEquals(60, DivineSkillTree.passiveNodeCount());
+        assertEquals(190, DivineSkillTree.attributeNodeCount());
+
         Set<String> ids = new HashSet<>();
         for (DivineSkillTree.Node node : DivineSkillTree.nodes()) {
             assertTrue(ids.add(node.id()), "Duplicate skill node: " + node.id());
+            if (!node.prerequisite().isBlank()) {
+                assertTrue(ids.contains(node.prerequisite())
+                    || DivineSkillTree.nodes().stream().anyMatch(parent ->
+                        parent.id().equals(node.prerequisite())),
+                    "Missing prerequisite for " + node.id());
+            }
         }
         assertTrue(ids.containsAll(Set.of(
             "warrior_heart", "predator_instinct", "bastion_skin", "last_stand",
             "pathfinder_stride", "evasive_instinct", "arcane_efficiency", "spell_echo",
-            "vital_surge", "sanctuary_pulse", "divine_bounty", "celestial_reserve"
+            "vital_surge", "sanctuary_pulse", "divine_bounty", "celestial_reserve",
+            "patron_awakening", "divine_burst", "divine_ward",
+            "attribute_strength_01", "attribute_adventure_23"
         )));
     }
 
