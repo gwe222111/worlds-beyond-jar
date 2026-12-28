@@ -286,7 +286,7 @@ public final class AtlasScreen extends Screen {
         if (!patronName.isBlank()) {
             String divineProgress = pathLevel >= 364 ? "MAX" : pathLevel + "/364";
             graphics.drawString(font, patronName + " • Путь " + divineProgress
-                + " • " + points + "/250 оч. • " + favor + " благ.",
+                + " • " + points + "/729 оч. • " + favor + " благ.",
                 left + 12, top + 30, 0xFF8A967F, false);
         } else {
             graphics.drawString(font, "Покровитель не выбран", left + 12, top + 30, 0xFF8A967F, false);
