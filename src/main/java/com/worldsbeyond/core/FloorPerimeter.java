@@ -124,7 +124,7 @@ public final class FloorPerimeter {
         return ForgeRegistries.BLOCKS.entrySet().stream()
             .map(java.util.Map.Entry::getValue)
             .filter(block -> {
-                ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
+                ResourceLocation id = ForgeRegistries.BLOCKS.getKey(block);
                 if (id == null || !MOD_NAMESPACES.contains(id.getNamespace())) return false;
                 String path = id.getPath().toLowerCase(Locale.ROOT);
                 if (!path.contains("brick")) return false;
@@ -134,10 +134,10 @@ public final class FloorPerimeter {
             })
             .sorted(Comparator
                 .comparingInt((Block block) -> {
-                    int index = preferred.indexOf(BuiltInRegistries.BLOCK.getKey(block).getNamespace());
+                    int index = preferred.indexOf(ForgeRegistries.BLOCKS.getKey(block).getNamespace());
                     return index < 0 ? 100 : index;
                 })
-                .thenComparing(block -> BuiltInRegistries.BLOCK.getKey(block).toString()))
+                .thenComparing(block -> ForgeRegistries.BLOCKS.getKey(block).toString()))
             .filter(block -> !alternate || block != Blocks.AIR)
             .skip(alternate ? 1 : 0)
             .findFirst().orElse(null);
