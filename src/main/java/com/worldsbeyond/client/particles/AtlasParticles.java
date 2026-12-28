@@ -16,16 +16,17 @@ public final class AtlasParticles {
         if (!canEmit(minecraft, player)) return;
 
         int count = Math.max(0, Math.min(MAX_DUST_PER_BURST, amount));
+        var random = player.getRandom();
         for (int i = 0; i < count; i++) {
-            double x = player.getX() + (minecraft.random.nextDouble() - 0.5D) * 1.25D;
-            double y = player.getY() + 1.05D + minecraft.random.nextDouble() * 0.75D;
-            double z = player.getZ() + (minecraft.random.nextDouble() - 0.5D) * 1.25D;
+            double x = player.getX() + (random.nextDouble() - 0.5D) * 1.25D;
+            double y = player.getY() + 1.05D + random.nextDouble() * 0.75D;
+            double z = player.getZ() + (random.nextDouble() - 0.5D) * 1.25D;
             minecraft.particleEngine.createParticle(
                 WorldsBeyondParticles.ATLAS_DUST.get(),
                 x, y, z,
-                (minecraft.random.nextDouble() - 0.5D) * 0.012D,
-                0.012D + minecraft.random.nextDouble() * 0.022D,
-                (minecraft.random.nextDouble() - 0.5D) * 0.012D
+                (random.nextDouble() - 0.5D) * 0.012D,
+                0.012D + random.nextDouble() * 0.022D,
+                (random.nextDouble() - 0.5D) * 0.012D
             );
         }
     }
@@ -34,18 +35,19 @@ public final class AtlasParticles {
     public static void emitPages(Minecraft minecraft, Player player, float intensity) {
         if (!canEmit(minecraft, player)) return;
 
+        var random = player.getRandom();
         float chance = Math.max(0.0F, Math.min(1.0F, intensity));
-        if (chance <= 0.0F || minecraft.random.nextFloat() >= chance) return;
+        if (chance <= 0.0F || random.nextFloat() >= chance) return;
 
-        double x = player.getX() + (minecraft.random.nextDouble() - 0.5D) * 1.0D;
-        double y = player.getY() + 1.25D + minecraft.random.nextDouble() * 0.45D;
-        double z = player.getZ() + (minecraft.random.nextDouble() - 0.5D) * 1.0D;
+        double x = player.getX() + (random.nextDouble() - 0.5D) * 1.0D;
+        double y = player.getY() + 1.25D + random.nextDouble() * 0.45D;
+        double z = player.getZ() + (random.nextDouble() - 0.5D) * 1.0D;
         minecraft.particleEngine.createParticle(
             WorldsBeyondParticles.ATLAS_PAGE.get(),
             x, y, z,
-            (minecraft.random.nextDouble() - 0.5D) * 0.055D,
-            0.035D + minecraft.random.nextDouble() * 0.065D,
-            (minecraft.random.nextDouble() - 0.5D) * 0.055D
+            (random.nextDouble() - 0.5D) * 0.055D,
+            0.035D + random.nextDouble() * 0.065D,
+            (random.nextDouble() - 0.5D) * 0.055D
         );
     }
 
@@ -54,13 +56,14 @@ public final class AtlasParticles {
                                    double worldX, double worldY, double worldZ) {
         if (!canEmit(minecraft, player)) return;
 
+        var random = player.getRandom();
         for (int i = 0; i < SPARKLE_BURST_SIZE; i++) {
             minecraft.particleEngine.createParticle(
                 WorldsBeyondParticles.ATLAS_SPARKLE.get(),
                 worldX, worldY, worldZ,
-                (minecraft.random.nextDouble() - 0.5D) * 0.24D,
-                0.035D + minecraft.random.nextDouble() * 0.19D,
-                (minecraft.random.nextDouble() - 0.5D) * 0.24D
+                (random.nextDouble() - 0.5D) * 0.24D,
+                0.035D + random.nextDouble() * 0.19D,
+                (random.nextDouble() - 0.5D) * 0.24D
             );
         }
     }
