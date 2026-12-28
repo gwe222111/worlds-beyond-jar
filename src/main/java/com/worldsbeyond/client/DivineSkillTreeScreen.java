@@ -623,7 +623,8 @@ public final class DivineSkillTreeScreen extends Screen {
         DivineProgress.PathStage stage = DivineProgress.pathStage(playerPathLevel);
         int focusRank = DivineProgress.patronFocusRank(playerPathLevel);
         int nextStage = DivineProgress.nextPathStageLevel(playerPathLevel);
-        graphics.drawCenteredString(font, stage.name() + "  •  МАСТЕРСТВО ФОКУСА " + focusRank + "/6",
+        graphics.drawCenteredString(font, stage.name() + "  •  СТУПЕНЬ "
+            + (stage.index() + 1) + "/7  •  УСИЛЕНИЕ " + focusRank + "/6",
             width / 2, top + 314, 0xFFFFD98A);
         String nextStageText = nextStage > 0
             ? "Следующая ступень: уровень " + nextStage
