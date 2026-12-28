@@ -1,5 +1,7 @@
 package com.worldsbeyond.client;
 
+import com.worldsbeyond.core.DivineCatalog;
+import com.worldsbeyond.core.DivineProgress;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -37,7 +39,7 @@ public final class DivineSkillTreeScreen extends Screen {
         "Получение божественного XP: до +18%.",
         "Крупные награды благосклонности: до +15%.",
         "Снижает расход маны и перезарядку способности.",
-        "Повышает эффективность исследования и добычи."
+        "Авантюризм 25/60/90 открывает Удачу I/II/III для более ценной добычи."
     );
 
     private static final List<Skill> SKILLS = createSkills();
@@ -450,6 +452,28 @@ public final class DivineSkillTreeScreen extends Screen {
         return "Сейчас недоступно. Проверь требования.";
     }
 
+
+    private static String focusDisplayName(DivineCatalog.Focus focus) {
+        return switch (focus) {
+            case COMBAT -> "БОЕВОЙ"; case MAGIC -> "МАГИЧЕСКИЙ";
+            case DEFENSE -> "ЗАЩИТНЫЙ"; case RECOVERY -> "ВОССТАНОВЛЕНИЕ";
+            case EXPLORATION -> "ИССЛЕДОВАНИЕ"; case ELEMENTAL -> "СТИХИИ";
+            case BALANCED -> "РАВНОВЕСИЕ";
+        };
+    }
+
+    private static String focusBonusDescription(DivineCatalog.Focus focus) {
+        return switch (focus) {
+            case COMBAT -> "+0,8% физического урона за каждую ступень";
+            case MAGIC -> "+1,2% урона заклинаний за каждую ступень";
+            case DEFENSE -> "−0,75% получаемого урона за каждую ступень";
+            case RECOVERY -> "+0,08 здоровья каждые 5 секунд за ступень";
+            case EXPLORATION -> "+0,6% скорости передвижения за ступень";
+            case ELEMENTAL -> "+1,2% силы дара, +0,18 радиуса и +20 тиков за ступень";
+            case BALANCED -> "+0,4% силы и защиты за каждую ступень";
+        };
+    }
+
     private void drawParchment(GuiGraphics graphics, int left, int top) {
         graphics.fill(left - 5, top - 4, left + PAGE_W + 5, top + PAGE_H + 6, 0xDD050609);
         graphics.fill(left - 3, top - 3, left + PAGE_W + 3, top + PAGE_H + 3, 0xFF17151A);
@@ -481,8 +505,9 @@ public final class DivineSkillTreeScreen extends Screen {
         graphics.drawCenteredString(font, "✦  АТЛАС БОЖЕСТВЕННЫХ НАВЫКОВ  ✦",
             width / 2, top + 22, 0xFFFFE6B0);
         String progress = !serverStateLoaded ? "СИНХРОНИЗАЦИЯ С ХРАНИТЕЛЕМ АТЛАСА…"
-            : selectedPatron + "  •  ПУТЬ " + playerPathLevel + "/364"
-                + "  •  XP " + trainingXpBank + "  •  ОЧКИ " + playerPoints + "/729";
+            : DivineProgress.pathStage(playerPathLevel).name() + "  •  " + selectedPatron
+                + "  •  ПУТЬ " + playerPathLevel + "/364"
+                + "  •  ОЧКИ " + playerPoints + "/729";
         graphics.drawCenteredString(font, font.plainSubstrByWidth(progress, PAGE_W - 48),
             width / 2, top + 48, 0xFFB7A58A);
     }
@@ -542,8 +567,23 @@ public final class DivineSkillTreeScreen extends Screen {
             int filled = Math.max(0, Math.min(barW - 2, (barW - 2) * levelXpProgress / levelXpRequired));
             if (filled > 0) graphics.fill(barX + 1, barY + 1, barX + 1 + filled, barY + 6, 0xFFD0A45D);
         }
-        graphics.drawCenteredString(font, "Каждый уровень повышает бюджет; всего можно заработать 729 очков.",
-            width / 2, top + 314, 0xFFB7A58A);
+        DivineProgress.PathStage stage = DivineProgress.pathStage(playerPathLevel);
+        int focusRank = DivineProgress.patronFocusRank(playerPathLevel);
+        int nextStage = DivineProgress.nextPathStageLevel(playerPathLevel);
+        graphics.drawCenteredString(font, stage.name() + "  •  МАСТЕРСТВО ФОКУСА " + focusRank + "/6",
+            width / 2, top + 314, 0xFFFFD98A);
+        String nextStageText = nextStage > 0
+            ? "Следующая ступень: уровень " + nextStage
+            : "Достигнута последняя ступень Божественного пути.";
+        graphics.drawCenteredString(font, nextStageText,
+            width / 2, top + 327, 0xFFB7A58A);
+        DivineCatalog.Deity deity = DivineCatalog.byId(selectedPatronId);
+        if (deity != null) {
+            graphics.drawCenteredString(font, "ФОКУС ПОКРОВИТЕЛЯ: " + focusDisplayName(deity.focus()),
+                width / 2, top + 340, 0xFFD8C39C);
+            graphics.drawCenteredString(font, focusBonusDescription(deity.focus()),
+                width / 2, top + 353, 0xFF9C927E);
+        }
     }
 
     private void drawConnections(GuiGraphics graphics, int left, int top) {
