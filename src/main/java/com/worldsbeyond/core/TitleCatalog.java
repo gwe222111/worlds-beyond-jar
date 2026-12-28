@@ -78,14 +78,14 @@ public final class TitleCatalog {
             player -> AdditionalStoryProgress.startedCount(player) >= 1),
 
         title("story_chronicler", "Летописец странствий",
-            "Несколько историй уже стали частью твоей собственной летописи.",
-            "Завершить 3 дополнительные истории.", Rarity.EPIC,
-            player -> AdditionalStoryProgress.completedCount(player) >= 3),
+            "Ты начал собирать истории разных этажей в собственную летопись.",
+            "Начать 3 дополнительные истории.", Rarity.EPIC,
+            player -> AdditionalStoryProgress.startedCount(player) >= 3),
 
         title("story_legend", "Хранитель преданий",
-            "Твои подвиги превратились в легенды, достойные отдельной главы.",
-            "Завершить 10 дополнительных историй.", Rarity.LEGENDARY,
-            player -> AdditionalStoryProgress.completedCount(player) >= 10),
+            "Ты открыл множество историй и собрал немало следов прошлого.",
+            "Начать 10 дополнительных историй.", Rarity.LEGENDARY,
+            player -> AdditionalStoryProgress.startedCount(player) >= 10),
 
         title("divine_chosen", "Избранный божеством",
             "Божество признало тебя своим последователем.",
