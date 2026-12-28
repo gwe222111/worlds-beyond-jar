@@ -942,8 +942,8 @@ public final class AtlasScreen extends Screen {
             mapPosePushed = false;
             graphics.disableScissor();
             scissorEnabled = false;
-            graphics.drawString(font, "МАСШТАБ " + Math.round(antiqueMapZoom * 100.0D)
-                + "% • ПЕРЕТАСКИВАЙТЕ КАРТУ", x + 9, y + h - 15, 0xFF49371F, false);
+            graphics.drawString(font, Math.round(antiqueMapZoom * 100.0D) + "%",
+                x + w - 55, y + 8, 0xFF49371F, false);
             drawCompassRose(graphics, x + w - 22, y + 34);
             return true;
         } catch (RuntimeException exception) {
@@ -1052,8 +1052,8 @@ public final class AtlasScreen extends Screen {
         graphics.fill(x + 5, y + 19, x + w - 5, y + 20, 0x99533E27);
         graphics.fill(x + 5, y + h - 20, x + w - 5, y + h - 19, 0x99533E27);
         graphics.drawString(font, "КАРТА ПУТЕШЕСТВЕННИКА", x + 9, y + 8, 0xFF49371F, false);
-        graphics.drawString(font, "МАСШТАБ " + Math.round(antiqueMapZoom * 100.0D)
-            + "% • ПЕРЕТАСКИВАЙТЕ КАРТУ", x + 9, y + h - 15, 0xFF49371F, false);
+        graphics.drawString(font, Math.round(antiqueMapZoom * 100.0D) + "%",
+            x + w - 55, y + 8, 0xFF49371F, false);
         drawCompassRose(graphics, x + w - 22, y + 34);
         graphics.fill(x + 5, y + 21, x + 7, y + 23, 0xFF765333);
         graphics.fill(x + w - 7, y + 21, x + w - 5, y + 23, 0xFF765333);
