@@ -13,6 +13,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.lwjgl.glfw.GLFW;
 
@@ -604,6 +605,8 @@ public final class DivineSelectionScreen extends Screen {
         int portraitY = top + 54;
         g.fill(portraitX + 3, portraitY + 4, portraitX + 168, portraitY + 205, 0x77000000);
         g.fill(portraitX, portraitY, portraitX + 168, portraitY + 201, 0xB8141A27);
+        // Generated 11-pantheon artwork sits behind the selected deity's aura and relic.
+        g.blit(pantheonPanelTexture(), portraitX, portraitY, 0, 0, 168, 126, 320, 240);
         g.fill(portraitX, portraitY, portraitX + 168, portraitY + 2, theme.border());
         g.fill(portraitX, portraitY + 199, portraitX + 168, portraitY + 201, theme.border());
         g.fill(portraitX + 5, portraitY + 5, portraitX + 163, portraitY + 6, theme.accent());
@@ -880,6 +883,11 @@ public final class DivineSelectionScreen extends Screen {
     }
 
     /** Ornate frame whose material, glow and corner marks follow the active pantheon. */
+    private ResourceLocation pantheonPanelTexture() {
+        String id = selectedPantheon.name().toLowerCase(java.util.Locale.ROOT);
+        return new ResourceLocation("worldsbeyond", "textures/gui/pantheon_" + id + ".png");
+    }
+
     private void drawPantheonFrame(GuiGraphics g, int x, int y, int w, int h) {
         int border = theme.border();
         int accent = theme.accent();
