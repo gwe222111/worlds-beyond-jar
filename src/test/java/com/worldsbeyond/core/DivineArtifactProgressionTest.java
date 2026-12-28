@@ -131,6 +131,10 @@ class DivineArtifactProgressionTest {
         assertEquals(3, DivineSkillTree.activeNodeCount());
         assertEquals(60, DivineSkillTree.passiveNodeCount());
         assertEquals(190, DivineSkillTree.attributeNodeCount());
+        assertEquals(377, DivineSkillTree.totalNodeCost(),
+            "Buying every node should consume 377 of the 729 available points");
+        assertEquals(352, DivineProgress.MAX_UPGRADE_POINTS - DivineSkillTree.totalNodeCost(),
+            "The capped build should leave 352 points for direct attribute training");
 
         Set<String> ids = new HashSet<>();
         for (DivineSkillTree.Node node : DivineSkillTree.nodes()) {
