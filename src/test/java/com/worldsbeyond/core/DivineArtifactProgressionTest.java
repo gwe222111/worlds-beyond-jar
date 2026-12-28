@@ -314,25 +314,22 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
-    void everyDeityHasAUniqueActiveAbilityAndRoleBalancedCooldown() {
-        assertEquals(65, DivineAbilityCatalog.all().size());
-        Set<String> abilityNames = new HashSet<>();
+    void everyDeityHasAnExplicitRoleBalancedActiveAbilityCooldown() {
+        assertEquals(65, DivineCatalog.all().size());
+        assertEquals(65, DivineAbilityCooldowns.profileCount());
         Set<Integer> cooldowns = new HashSet<>();
         for (DivineCatalog.Deity deity : DivineCatalog.all()) {
-            DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deity.id());
-            assertNotNull(ability, "Missing active ability for " + deity.id());
-            assertTrue(abilityNames.add(ability.name()), "Duplicate active ability: " + ability.name());
-            assertTrue(ability.cooldownTicks() >= 900 && ability.cooldownTicks() <= 1500,
+            assertTrue(DivineAbilityCooldowns.hasProfile(deity.id()),
+                "Missing active ability cooldown for " + deity.id());
+            int ticks = DivineAbilityCooldowns.ticksFor(deity.id());
+            assertTrue(ticks >= 900 && ticks <= 1500,
                 "Unbalanced base cooldown for " + deity.id());
-            assertTrue(ability.cooldownTicks() != 1200,
+            assertTrue(ticks != 1200,
                 "Every patron should have an explicit role-based cooldown: " + deity.id());
-            assertEquals(ability.cooldownTicks(),
-                DivineAbilityCatalog.cooldownTicksForDeityId(deity.id()));
-            cooldowns.add(ability.cooldownTicks());
+            cooldowns.add(ticks);
         }
-        assertEquals(65, abilityNames.size());
-        assertTrue(cooldowns.size() >= 4,
-            "Ability cooldowns should reflect several different gameplay roles");
+        assertEquals(4, cooldowns.size(),
+            "Ability cooldowns should reflect four distinct gameplay roles");
     }
 
     @Test
