@@ -342,6 +342,10 @@ public final class AtlasScreen extends Screen {
                 (parchmentShade << 24) | 0x00140C07);
         }
         super.render(graphics, mouseX, mouseY, partialTick);
+        // Keep the player's hands on the book after the opening transition ends.
+        // The reveal alpha prevents them from popping in as a separate layer.
+        HandRenderer.renderPair(graphics, width / 2, height / 2, 520, 340,
+            70.0F, 0.0F, Util.getMillis(), revealProgress);
         graphics.pose().popPose();
     }
 
@@ -492,8 +496,8 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx - 194, cy - 128, cx + 194, cy + 128,
                 (glowAlpha << 24) | 0x00F4C86A);
         }
-        int halfW = Math.round(178 * bookScale);
-        int halfH = Math.round(116 * bookScale);
+        int halfW = Math.round(260 * bookScale);
+        int halfH = Math.round(170 * bookScale);
         int spineX = cx;
         int top = cy - halfH;
         int bottom = cy + halfH;
