@@ -101,7 +101,7 @@ public final class ArtifactItem extends Item {
             String rankStatus = tier >= 8
                 ? "Ранг 8/8 • ИСТИННАЯ ФОРМА ПРОБУЖДЕНА"
                 : (tier > 0
-                    ? "Ранг " + tier + "/8 • следующий рубеж: уровень " + ((tier + 1) * 5)
+                    ? "Ранг " + tier + "/8 • следующий рубеж: уровень " + DivineArtifactSystem.nextTierLevel(tier)
                     : "Не пробуждён • первый ранг: уровень 5");
             tooltip.add(Component.literal(rankStatus).withStyle(
                 tier >= 8 ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.LIGHT_PURPLE));
