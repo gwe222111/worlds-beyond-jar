@@ -42,9 +42,10 @@ public final class AdditionalStoryProgress {
 
     /** Number of side stories that have been started or completed by this player. */
     public static int startedCount(ServerPlayer player) {
+        CompoundTag stories = data(player);
         int count = 0;
-        for (String storyId : data(player).getAllKeys()) {
-            String state = data(player).getString(storyId);
+        for (String storyId : stories.getAllKeys()) {
+            String state = stories.getString(storyId);
             if ("active".equals(state) || "completed".equals(state)) count++;
         }
         return count;
@@ -52,9 +53,10 @@ public final class AdditionalStoryProgress {
 
     /** Number of side stories completed through trusted server-side objective handlers. */
     public static int completedCount(ServerPlayer player) {
+        CompoundTag stories = data(player);
         int count = 0;
-        for (String storyId : data(player).getAllKeys()) {
-            if ("completed".equals(data(player).getString(storyId))) count++;
+        for (String storyId : stories.getAllKeys()) {
+            if ("completed".equals(stories.getString(storyId))) count++;
         }
         return count;
     }
