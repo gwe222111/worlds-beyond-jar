@@ -6,10 +6,10 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * Server-owned Divine Path progression.
  *
- * Training XP is earned from combat and patron contracts and advances the
- * 129-level Divine Path automatically. Reaching level 129 grants exactly 250
- * upgrade points to distribute among attributes, passive traits and active
- * patron ability upgrades.
+ * Training XP is earned from combat and patron contracts. Players spend it
+ * on attributes to fill the level bar and advance the 129-level Divine Path.
+ * The skill-tree point entitlement reaches exactly 250 points at level 129;
+ * these points are spent on connected passive and patron-ability upgrades.
  */
 public final class DivineProgress {
     private static final String DATA_KEY = "WorldsBeyondDivinePath";
