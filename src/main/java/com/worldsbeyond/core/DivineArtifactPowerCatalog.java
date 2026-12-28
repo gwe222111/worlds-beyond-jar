@@ -1,0 +1,118 @@
+package com.worldsbeyond.core;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.monster.Monster;
+
+/** Unique passive blessing profiles for every deity-bound relic. */
+public final class DivineArtifactPowerCatalog {
+    public record Power(String name, String description,
+                        MobEffect primary, int primaryAmplifier,
+                        MobEffect secondary, int secondaryAmplifier,
+                        MobEffect aura, int auraAmplifier, double auraRadius) {}
+
+    private DivineArtifactPowerCatalog() {}
+
+    private static Power p(String name, String description, MobEffect primary, int primaryAmp,
+                            MobEffect secondary, int secondaryAmp,
+                            MobEffect aura, int auraAmp, double radius) {
+        return new Power(name, description, primary, primaryAmp, secondary, secondaryAmp,
+            aura, auraAmp, radius);
+    }
+
+    public static Power byDeityId(String id) {
+        if (id == null) return null;
+        return switch (id) {
+            case "zeus" -> p("Сердце грозы", "Пока реликвия в руке, усиливает скорость и удар; иногда сдерживает ближайших врагов.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.DAMAGE_BOOST, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 3.5);
+            case "athena" -> p("Эгида мудрости", "Постоянно поддерживает защитный покров и ослабляет натиск рядом стоящих врагов.", MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.ABSORPTION, 0, MobEffects.WEAKNESS, 0, 4.0);
+            case "ares" -> p("Жажда битвы", "Усиливает атаки и ускоряет восстановление после побед над противниками.", MobEffects.DAMAGE_BOOST, 0, MobEffects.MOVEMENT_SPEED, 0, null, 0, 0);
+            case "poseidon" -> p("Жемчужина бездны", "Даёт дыхание под водой и ловкость в водной среде.", MobEffects.WATER_BREATHING, 0, MobEffects.DOLPHINS_GRACE, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 3.5);
+            case "apollo" -> p("Солнечный диск", "Постепенно восстанавливает жизненные силы и защищает от огня.", MobEffects.REGENERATION, 0, MobEffects.FIRE_RESISTANCE, 0, MobEffects.GLOWING, 0, 3.0);
+            case "hephaestus" -> p("Искра первокузни", "Ускоряет работу инструментами и защищает владельца от жара.", MobEffects.DIG_SPEED, 0, MobEffects.FIRE_RESISTANCE, 0, null, 0, 0);
+            case "hermes" -> p("Крылатая сандалия", "Повышает скорость передвижения и смягчает падения.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.SLOW_FALLING, 0, null, 0, 0);
+            case "hades" -> p("Ключ царства теней", "Защищает от ослабления и позволяет видеть скрытые угрозы.", MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.NIGHT_VISION, 0, MobEffects.WEAKNESS, 0, 3.5);
+            case "hecate" -> p("Лунный трискелион", "Усиливает магическое чутьё, удачу и защиту от тёмных чар.", MobEffects.LUCK, 1, MobEffects.ABSORPTION, 0, MobEffects.BLINDNESS, 0, 3.0);
+            case "odin" -> p("Руна Всеотца", "Укрепляет волю, даёт поглощающий щит и раскрывает врагов.", MobEffects.ABSORPTION, 0, MobEffects.LUCK, 0, MobEffects.GLOWING, 0, 4.5);
+            case "thor" -> p("Осколок Мьёльнира", "Усиливает физическую мощь и стойкость к огню.", MobEffects.DAMAGE_BOOST, 0, MobEffects.FIRE_RESISTANCE, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 3.5);
+            case "freya" -> p("Слеза Ванов", "Ускоряет регенерацию и создаёт дополнительный защитный запас.", MobEffects.REGENERATION, 0, MobEffects.ABSORPTION, 0, null, 0, 0);
+            case "tyr" -> p("Клятва правой руки", "Усиливает стойкость и боевую силу в прямом столкновении.", MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.DAMAGE_BOOST, 0, null, 0, 0);
+            case "heimdall" -> p("Око Биврёста", "Обостряет зрение и заранее показывает приближающиеся угрозы.", MobEffects.NIGHT_VISION, 0, MobEffects.MOVEMENT_SPEED, 0, MobEffects.GLOWING, 0, 5.0);
+            case "loki" -> p("Маска перевёртыша", "Дарует ловкость, удачу и краткие окна скрытности при исследовании.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.LUCK, 0, null, 0, 0);
+            case "baldr" -> p("Свет Бальдра", "Укрепляет защиту, восстановление и стойкость к пламени.", MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.REGENERATION, 0, null, 0, 0);
+            case "hel" -> p("Ледяная печать Хель", "Создаёт поглощающий щит и замедляет врагов, подошедших слишком близко.", MobEffects.ABSORPTION, 0, MobEffects.SLOW_FALLING, 0, MobEffects.MOVEMENT_SLOWDOWN, 1, 3.5);
+            case "ra" -> p("Корона солнечного диска", "Усиливает жар и защищает от огня, освещая тёмные места.", MobEffects.FIRE_RESISTANCE, 0, MobEffects.NIGHT_VISION, 0, null, 0, 0);
+            case "anubis" -> p("Весы Маат", "Укрепляет защиту и помечает живых противников рядом.", MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.ABSORPTION, 0, MobEffects.GLOWING, 0, 4.5);
+            case "isis" -> p("Узел жизни Исиды", "Поддерживает регенерацию и защиту, помогая пережить затяжные бои.", MobEffects.REGENERATION, 0, MobEffects.ABSORPTION, 0, null, 0, 0);
+            case "set" -> p("Песчаное сердце", "Усиливает подвижность в жарких землях и ослабляет ближайших врагов.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.FIRE_RESISTANCE, 0, MobEffects.WEAKNESS, 0, 3.5);
+            case "horus" -> p("Перо небесного сокола", "Улучшает боевую зоркость и ускоряет реакцию.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.NIGHT_VISION, 0, MobEffects.GLOWING, 0, 4.0);
+            case "thoth" -> p("Папирус мудрости", "Ускоряет добычу и усиливает удачу исследователя.", MobEffects.DIG_SPEED, 0, MobEffects.LUCK, 0, null, 0, 0);
+            case "hathor" -> p("Систр жизни", "Поддерживает здоровье и помогает союзникам рядом.", MobEffects.REGENERATION, 0, MobEffects.ABSORPTION, 0, null, 0, 0);
+            case "sobek" -> p("Клык речного царя", "Даёт водную стойкость и укрепляет тело владельца.", MobEffects.WATER_BREATHING, 0, MobEffects.DAMAGE_RESISTANCE, 0, null, 0, 0);
+            case "amaterasu" -> p("Зеркало Аматэрасу", "Дарует восстановление и огненную защиту солнечного божества.", MobEffects.REGENERATION, 0, MobEffects.FIRE_RESISTANCE, 0, null, 0, 0);
+            case "susanoo" -> p("Клинок шторма", "Ускоряет движения и усиливает натиск, когда реликвия в руке.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.DAMAGE_BOOST, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 3.5);
+            case "tsukuyomi" -> p("Лунный осколок", "Усиливает скрытность и зрение в темноте.", MobEffects.NIGHT_VISION, 0, MobEffects.LUCK, 0, MobEffects.BLINDNESS, 0, 3.0);
+            case "izanagi" -> p("Первозданный камень", "Поддерживает баланс защиты, поглощения и восстановления.", MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.ABSORPTION, 0, null, 0, 0);
+            case "izanami" -> p("Зеркало Йоми", "Защищает от угроз и раскрывает ближайших противников.", MobEffects.INVISIBILITY, 0, MobEffects.NIGHT_VISION, 0, MobEffects.GLOWING, 0, 3.5);
+            case "inari" -> p("Лисья монета удачи", "Повышает удачу, скорость и восстановление.", MobEffects.LUCK, 1, MobEffects.MOVEMENT_SPEED, 0, null, 0, 0);
+            case "raijin" -> p("Барабанный талисман", "Усиливает натиск и подвижность, как раскаты грома.", MobEffects.DAMAGE_BOOST, 0, MobEffects.MOVEMENT_SPEED, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 3.5);
+            case "fuujin" -> p("Веер четырёх ветров", "Ускоряет бег, усиливает прыжки и смягчает падение.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.JUMP, 0, null, 0, 0);
+            case "perun" -> p("Громовой камень Перуна", "Усиливает удары и стойкость, аура грома сдерживает врагов.", MobEffects.DAMAGE_BOOST, 0, MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.WEAKNESS, 0, 4.0);
+            case "veles" -> p("Посох Нави", "Даёт удачу и поглощение, помогая выдерживать магические столкновения.", MobEffects.LUCK, 0, MobEffects.ABSORPTION, 0, MobEffects.GLOWING, 0, 4.0);
+            case "mokosh" -> p("Прядь судьбы", "Поддерживает здоровье и защитный покров.", MobEffects.REGENERATION, 0, MobEffects.ABSORPTION, 0, null, 0, 0);
+            case "svarog" -> p("Наковальня небес", "Ускоряет ремесло и защищает от огня.", MobEffects.DIG_SPEED, 0, MobEffects.FIRE_RESISTANCE, 0, null, 0, 0);
+            case "dazhbog" -> p("Солнечный колос", "Дарует свет, восстановление и устойчивость к огню.", MobEffects.NIGHT_VISION, 0, MobEffects.REGENERATION, 0, null, 0, 0);
+            case "stribog" -> p("Перст ветра", "Ускоряет движение и делает падения безопаснее.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.SLOW_FALLING, 0, null, 0, 0);
+            case "mara" -> p("Зеркало зимнего морока", "Скрывает владельца от чужого взгляда и ослабляет близких врагов.", MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.INVISIBILITY, 0, MobEffects.WEAKNESS, 0, 3.0);
+            case "yarilo" -> p("Венец весеннего солнца", "Усиливает натиск и ускоряет восстановление.", MobEffects.DAMAGE_BOOST, 0, MobEffects.REGENERATION, 0, null, 0, 0);
+            case "dagda" -> p("Котёл изобилия", "Увеличивает жизненную силу и удачу, поддерживает щит.", MobEffects.REGENERATION, 0, MobEffects.LUCK, 0, MobEffects.ABSORPTION, 0, 3.0);
+            case "morrigan" -> p("Воронье перо войны", "Усиливает удар и ускоряет движение в опасности.", MobEffects.DAMAGE_BOOST, 1, MobEffects.MOVEMENT_SPEED, 0, MobEffects.WEAKNESS, 0, 3.5);
+            case "lugh" -> p("Копьё мастерства", "Улучшает точность натиска и скорость работы.", MobEffects.DAMAGE_BOOST, 0, MobEffects.DIG_SPEED, 0, null, 0, 0);
+            case "cernunnos" -> p("Рог дикого леса", "Возвращает жизненную силу и облегчает движение по пересечённой местности.", MobEffects.REGENERATION, 0, MobEffects.SLOW_FALLING, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 3.0);
+            case "jade_emperor" -> p("Нефритовый мандат", "Создаёт постоянный малый щит и укрепляет защиту.", MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.ABSORPTION, 1, MobEffects.WEAKNESS, 0, 4.0);
+            case "nezha" -> p("Огненные колёса", "Повышают скорость и силу стремительного натиска.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.DAMAGE_BOOST, 0, null, 0, 0);
+            case "dragon_king" -> p("Жемчужина драконьего моря", "Укрепляет защиту и позволяет свободно двигаться под водой.", MobEffects.WATER_BREATHING, 0, MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 4.0);
+            case "sun_wukong" -> p("Золотой обруч Великого мудреца", "Дарует ловкость, высокий прыжок и защиту от падений.", MobEffects.MOVEMENT_SPEED, 0, MobEffects.JUMP, 1, MobEffects.GLOWING, 0, 3.0);
+            case "shiva" -> p("Третий глаз Шивы", "Усиливает мощь и сопротивление разрушительным ударам.", MobEffects.DAMAGE_BOOST, 0, MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.WEAKNESS, 0, 4.0);
+            case "vishnu" -> p("Диск Сударшана", "Поддерживает защиту и постепенно восстанавливает здоровье.", MobEffects.DAMAGE_RESISTANCE, 1, MobEffects.REGENERATION, 0, null, 0, 0);
+            case "durga" -> p("Львиный медальон", "Усиливает силу и стойкость против сильных противников.", MobEffects.DAMAGE_BOOST, 1, MobEffects.DAMAGE_RESISTANCE, 0, null, 0, 0);
+            case "ganesha" -> p("Сломанный бивень Ганеши", "Приносит удачу, защищает и помогает пережить опасность.", MobEffects.LUCK, 1, MobEffects.ABSORPTION, 0, null, 0, 0);
+            case "quetzalcoatl" -> p("Пернатый плащ ветра", "Облегчает полёт, прыжки и быстрое перемещение.", MobEffects.SLOW_FALLING, 0, MobEffects.MOVEMENT_SPEED, 0, null, 0, 0);
+            case "huitzilopochtli" -> p("Солнечный щит колибри", "Дарует огненную стойкость и усиливает атаки.", MobEffects.FIRE_RESISTANCE, 0, MobEffects.DAMAGE_BOOST, 0, null, 0, 0);
+            case "tezcatlipoca" -> p("Дымящееся зеркало", "Скрывает присутствие и ослабляет ближайших противников.", MobEffects.INVISIBILITY, 0, MobEffects.LUCK, 0, MobEffects.WEAKNESS, 0, 3.5);
+            case "tlaloc" -> p("Маска дождя", "Поддерживает дыхание, восстановление и спокойствие водной стихии.", MobEffects.WATER_BREATHING, 0, MobEffects.REGENERATION, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 3.5);
+            case "marduk" -> p("Печать победителя хаоса", "Усиливает тяжёлые удары и выдержку против могучих врагов.", MobEffects.DAMAGE_BOOST, 1, MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.WEAKNESS, 0, 4.0);
+            case "ishtar" -> p("Звезда Иштар", "Соединяет воинскую мощь и восстановление жизненной силы.", MobEffects.DAMAGE_BOOST, 0, MobEffects.REGENERATION, 0, null, 0, 0);
+            case "enki" -> p("Чаша первозданных вод", "Усиливает удачу, магическую стойкость и дыхание под водой.", MobEffects.LUCK, 0, MobEffects.WATER_BREATHING, 0, null, 0, 0);
+            case "shamash" -> p("Солнечная печать суда", "Раскрывает угрозы во тьме и укрепляет жизненную силу.", MobEffects.NIGHT_VISION, 0, MobEffects.REGENERATION, 0, MobEffects.GLOWING, 0, 4.0);
+            case "maui" -> p("Крюк Мауи", "Усиливает силу, сопротивление и свободу движения в воде.", MobEffects.DAMAGE_BOOST, 0, MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.MOVEMENT_SLOWDOWN, 0, 3.5);
+            case "pele" -> p("Вулканическое сердце", "Защищает от огня и усиливает мощь владельца.", MobEffects.FIRE_RESISTANCE, 0, MobEffects.DAMAGE_BOOST, 0, null, 0, 0);
+            case "tangaroa" -> p("Раковина океанского владыки", "Укрепляет защиту и сохраняет дыхание под водой.", MobEffects.WATER_BREATHING, 0, MobEffects.DAMAGE_RESISTANCE, 0, null, 0, 0);
+            case "tane" -> p("Семя мирового дерева", "Возвращает здоровье и смягчает падения среди дикой природы.", MobEffects.REGENERATION, 0, MobEffects.SLOW_FALLING, 0, null, 0, 0);
+            default -> null;
+        };
+    }
+
+    /** Called only while the matching relic is held; rank eight is the full passive. */
+    public static void applyHeldPassive(ServerPlayer player, int tier) {
+        Power power = byDeityId(DivineProgress.getPatron(player));
+        if (power == null || tier <= 0) return;
+        int rankBonus = Math.min(2, (tier - 1) / 4);
+        player.addEffect(new MobEffectInstance(power.primary(), 60,
+            Math.min(3, power.primaryAmplifier() + rankBonus), true, false, false));
+        if (power.secondary() != null) {
+            player.addEffect(new MobEffectInstance(power.secondary(), 60,
+                Math.min(3, power.secondaryAmplifier() + rankBonus), true, false, false));
+        }
+        if (power.aura() != null) {
+            double radius = power.auraRadius() + tier * 0.25D;
+            for (Monster monster : player.level().getEntitiesOfClass(Monster.class,
+                player.getBoundingBox().inflate(radius),
+                mob -> mob.isAlive() && mob.distanceToSqr(player) <= radius * radius)) {
+                monster.addEffect(new MobEffectInstance(power.aura(), 50,
+                    Math.min(2, power.auraAmplifier() + rankBonus), true, true, true));
+            }
+        }
+    }
+}
