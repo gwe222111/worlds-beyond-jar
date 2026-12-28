@@ -1,6 +1,8 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
@@ -104,6 +106,31 @@ public final class DivineAbilityExecution {
         }
     }
 
+    /** Distinct visual signature for each patron family, visible to nearby players. */
+    private static void emitSignatureParticles(ServerPlayer player, String deityId, int rank) {
+        ParticleOptions particle = switch (deityId) {
+            case "zeus", "thor", "raijin", "perun" -> ParticleTypes.ELECTRIC_SPARK;
+            case "poseidon", "sobek", "dragon_king", "tangaroa", "tlaloc", "maui" -> ParticleTypes.SPLASH;
+            case "apollo", "ra", "amaterasu", "huitzilopochtli", "dazhbog", "shamash",
+                 "pele", "svarog", "hephaestus" -> ParticleTypes.FLAME;
+            case "freya", "isis", "hathor", "mokosh", "dagda", "vishnu", "tane",
+                 "baldr", "ganesha" -> ParticleTypes.HEART;
+            case "hades", "hecate", "hel", "mara", "tsukuyomi", "izanami",
+                 "tezcatlipoca", "anubis" -> ParticleTypes.SOUL;
+            case "odin", "thoth", "veles", "enki", "shiva", "izanagi", "inari",
+                 "jade_emperor" -> ParticleTypes.ENCHANT;
+            case "hermes", "loki", "horus", "fuujin", "stribog", "sun_wukong",
+                 "quetzalcoatl", "cernunnos", "set" -> ParticleTypes.CLOUD;
+            case "athena", "ares", "tyr", "susanoo", "morrigan", "lugh", "nezha",
+                 "durga", "marduk", "ishtar", "yarilo", "dazhbog" -> ParticleTypes.CRIT;
+            default -> ParticleTypes.END_ROD;
+        };
+        int count = 12 + Math.max(1, Math.min(12, rank)) * 3;
+        double spread = 0.45D + Math.min(12, rank) * 0.04D;
+        player.serverLevel().sendParticles(particle, player.getX(), player.getY() + 1.0D,
+            player.getZ(), count, spread, 0.65D, spread, 0.035D);
+    }
+
     /** Applies the deity-specific action. Rank and skill progression scale its power. */
     public static void execute(ServerPlayer player, String deityId, int tier,
                                int skillRank, int durationBonus, int amplifierBonus) {
@@ -182,5 +209,6 @@ public final class DivineAbilityExecution {
             case "tane" -> { healParty(player, radius + 3, 2.2F + tier * 0.5F, duration + 100, true); player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, duration, 1, true, false, false)); mark(player, radius, net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, duration, 0); }
             default -> pulse(player, radius, hit, net.minecraft.world.effect.MobEffects.WEAKNESS, duration, 0, 0.35D, 0);
         }
+        emitSignatureParticles(player, deityId, rank);
     }
 }
