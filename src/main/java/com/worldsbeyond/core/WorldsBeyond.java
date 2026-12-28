@@ -96,10 +96,6 @@ public final class WorldsBeyond {
         if (TitleProgress.refreshUnlocks(player)) {
             WorldsBeyondNetwork.syncTitles(player);
         }
-        // Re-apply after other systems update a player's visible name.
-        if (!TitleProgress.activeId(player).isBlank()) {
-            TitleProgress.applyDisplayName(player);
-        }
     }
 
     /**
