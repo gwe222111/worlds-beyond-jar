@@ -241,4 +241,76 @@ class DivineArtifactProgressionTest {
             DivineArtifactPowerCatalog.triggerForDeityId("baldr"));
     }
 
+
+    @Test
+    void divinePathHasSevenStagesAcrossTheFullProgression() {
+        int[] levels = {1, 24, 25, 74, 75, 128, 129, 210, 211, 312, 313, 363, 364};
+        int[] expected = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6};
+        for (int i = 0; i < levels.length; i++) {
+            assertEquals(expected[i], DivineProgress.pathStageIndex(levels[i]),
+                "Wrong path stage at level " + levels[i]);
+        }
+        assertEquals(25, DivineProgress.nextPathStageLevel(1));
+        assertEquals(75, DivineProgress.nextPathStageLevel(25));
+        assertEquals(129, DivineProgress.nextPathStageLevel(75));
+        assertEquals(211, DivineProgress.nextPathStageLevel(129));
+        assertEquals(313, DivineProgress.nextPathStageLevel(211));
+        assertEquals(364, DivineProgress.nextPathStageLevel(313));
+        assertEquals(0, DivineProgress.nextPathStageLevel(364));
+        assertEquals("Божественное совершенство", DivineProgress.pathStage(364).name());
+    }
+
+    @Test
+    void chosenPatronFocusScalesWithPathStagesAndRemainsSpecialized() {
+        assertEquals(1.0F, DivineProgress.patronPhysicalDamageMultiplier(
+            DivineCatalog.Focus.COMBAT, 1), 0.0001F);
+        assertEquals(1.048F, DivineProgress.patronPhysicalDamageMultiplier(
+            DivineCatalog.Focus.COMBAT, 364), 0.0001F);
+        assertEquals(1.024F, DivineProgress.patronPhysicalDamageMultiplier(
+            DivineCatalog.Focus.BALANCED, 364), 0.0001F);
+
+        assertEquals(1.072F, DivineProgress.patronSpellDamageMultiplier(
+            DivineCatalog.Focus.MAGIC, 364), 0.0001F);
+        assertEquals(0.955F, DivineProgress.patronDamageTakenMultiplier(
+            DivineCatalog.Focus.DEFENSE, 364), 0.0001F);
+        assertEquals(0.036D, DivineProgress.patronMovementSpeedBonus(
+            DivineCatalog.Focus.EXPLORATION, 364), 0.0001D);
+        assertEquals(0.48F, DivineProgress.patronPeriodicHealingBonus(
+            DivineCatalog.Focus.RECOVERY, 364), 0.0001F);
+
+        assertEquals(1.072F, DivineProgress.patronAbilityPowerMultiplier(
+            DivineCatalog.Focus.ELEMENTAL, 364), 0.0001F);
+        assertEquals(120, DivineProgress.patronAbilityDurationBonus(
+            DivineCatalog.Focus.ELEMENTAL, 364));
+        assertEquals(1.08D, DivineProgress.patronAbilityRadiusBonus(
+            DivineCatalog.Focus.ELEMENTAL, 364), 0.0001D);
+    }
+
+    @Test
+    void adventureAttributeUnlocksThreeLuckBreakpoints() {
+        assertEquals(-1, DivineProgress.adventureLuckAmplifier(0));
+        assertEquals(-1, DivineProgress.adventureLuckAmplifier(24));
+        assertEquals(0, DivineProgress.adventureLuckAmplifier(25));
+        assertEquals(1, DivineProgress.adventureLuckAmplifier(60));
+        assertEquals(2, DivineProgress.adventureLuckAmplifier(90));
+        assertEquals(2, DivineProgress.adventureLuckAmplifier(999));
+    }
+
+    @Test
+    void passiveBranchesUnlockMasterySealsAtThreeSixAndNineRanks() {
+        assertEquals(0, DivineSkillTree.masteryTierForRanks(0));
+        assertEquals(0, DivineSkillTree.masteryTierForRanks(2));
+        assertEquals(1, DivineSkillTree.masteryTierForRanks(3));
+        assertEquals(1, DivineSkillTree.masteryTierForRanks(5));
+        assertEquals(2, DivineSkillTree.masteryTierForRanks(6));
+        assertEquals(2, DivineSkillTree.masteryTierForRanks(8));
+        assertEquals(3, DivineSkillTree.masteryTierForRanks(9));
+        assertEquals(3, DivineSkillTree.masteryTierForRanks(99));
+
+        for (DivineSkillTree.Branch branch : DivineSkillTree.Branch.values()) {
+            assertEquals(3, DivineSkillTree.masteryTierCount(branch),
+                "Every branch should be able to unlock all three mastery seals: " + branch);
+        }
+    }
+
 }
