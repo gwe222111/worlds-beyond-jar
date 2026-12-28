@@ -324,6 +324,8 @@ class DivineArtifactProgressionTest {
             assertTrue(abilityNames.add(ability.name()), "Duplicate active ability: " + ability.name());
             assertTrue(ability.cooldownTicks() >= 900 && ability.cooldownTicks() <= 1500,
                 "Unbalanced base cooldown for " + deity.id());
+            assertTrue(ability.cooldownTicks() != 1200,
+                "Every patron should have an explicit role-based cooldown: " + deity.id());
             assertEquals(ability.cooldownTicks(),
                 DivineAbilityCatalog.cooldownTicksForDeityId(deity.id()));
             cooldowns.add(ability.cooldownTicks());
