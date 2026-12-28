@@ -1,12 +1,12 @@
 package com.worldsbeyond.core;
 
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.List;
 import java.util.Locale;
@@ -123,7 +123,7 @@ public final class PlayerQuestProgress {
      */
     public static int rewardMobKill(ServerPlayer player, LivingEntity defeated) {
         if (player == null || defeated == null) return 0;
-        ResourceLocation entityKey = BuiltInRegistries.ENTITY_TYPE.getKey(defeated.getType());
+        ResourceLocation entityKey = ForgeRegistries.ENTITY_TYPES.getKey(defeated.getType());
         String entityId = entityKey == null ? "" : entityKey.toString().toLowerCase(Locale.ROOT);
         boolean namedBoss = false;
         for (String marker : BOSS_ID_MARKERS) {
