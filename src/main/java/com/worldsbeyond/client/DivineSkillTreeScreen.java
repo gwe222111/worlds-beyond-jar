@@ -343,15 +343,15 @@ public final class DivineSkillTreeScreen extends Screen {
             if (!trainingTab) {
                 int activeX = left + PAGE_W - 300;
                 if (inside(mouseX, mouseY, activeX, buttonY, 88, 18)) {
-                    if (unlockedNodes.contains("patron_awakening")) sendCommand("worldsbeyond skills invoke patron_awakening");
+                    sendCommand("worldsbeyond skills invoke patron_awakening");
                     return true;
                 }
                 if (inside(mouseX, mouseY, activeX + 96, buttonY, 88, 18)) {
-                    if (unlockedNodes.contains("divine_burst")) sendCommand("worldsbeyond skills invoke divine_burst");
+                    sendCommand("worldsbeyond skills invoke divine_burst");
                     return true;
                 }
                 if (inside(mouseX, mouseY, activeX + 192, buttonY, 88, 18)) {
-                    if (unlockedNodes.contains("divine_ward")) sendCommand("worldsbeyond skills invoke divine_ward");
+                    sendCommand("worldsbeyond skills invoke divine_ward");
                     return true;
                 }
             }
@@ -625,12 +625,21 @@ public final class DivineSkillTreeScreen extends Screen {
             "СБРОС ДРЕВА", inside(mouseX, mouseY, left + 142, buttonY, 142, 18), 0xFF9B6C3D);
         if (!trainingTab) {
             int activeX = left + PAGE_W - 300;
-            drawInscribedButton(graphics, activeX, buttonY, 88, 18, "БОГ",
-                inside(mouseX, mouseY, activeX, buttonY, 88, 18), 0xFF98743A);
-            drawInscribedButton(graphics, activeX + 96, buttonY, 88, 18, "ВСПЛЕСК",
-                inside(mouseX, mouseY, activeX + 96, buttonY, 88, 18), 0xFF98743A);
-            drawInscribedButton(graphics, activeX + 192, buttonY, 88, 18, "БАРЬЕР",
-                inside(mouseX, mouseY, activeX + 192, buttonY, 88, 18), 0xFF98743A);
+            boolean patronOpen = unlockedNodes.contains("patron_awakening");
+            boolean burstOpen = unlockedNodes.contains("divine_burst");
+            boolean wardOpen = unlockedNodes.contains("divine_ward");
+            drawInscribedButton(graphics, activeX, buttonY, 88, 18,
+                patronOpen ? "БОГ ✓" : "БОГ · ЗАКРЫТ",
+                patronOpen && inside(mouseX, mouseY, activeX, buttonY, 88, 18),
+                patronOpen ? 0xFF98743A : 0xFF625C57);
+            drawInscribedButton(graphics, activeX + 96, buttonY, 88, 18,
+                burstOpen ? "ВСПЛЕСК ✓" : "ВСПЛЕСК · ЗАКРЫТ",
+                burstOpen && inside(mouseX, mouseY, activeX + 96, buttonY, 88, 18),
+                burstOpen ? 0xFF98743A : 0xFF625C57);
+            drawInscribedButton(graphics, activeX + 192, buttonY, 88, 18,
+                wardOpen ? "БАРЬЕР ✓" : "БАРЬЕР · ЗАКРЫТ",
+                wardOpen && inside(mouseX, mouseY, activeX + 192, buttonY, 88, 18),
+                wardOpen ? 0xFF98743A : 0xFF625C57);
         }
     }
 
