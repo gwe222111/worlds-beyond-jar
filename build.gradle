@@ -423,14 +423,14 @@ tasks.register('generatePantheonPanels') {
                             drawLeaf(208 + (int)(Math.sin(i * 0.35D) * 8), yy, 35 - i * 3, pale)
                         }
                         g.setColor(gold)
-                        drawPoly([166, 112, 145, 112, 157, 85, 145, 85, 176, 50, 165, 94, 180, 94] as int[],
-                            [54, 102, 102, 129, 129, 158, 158, 116, 116, 91, 91] as int[])
+                        drawPoly([176, 150, 164, 132, 150, 114, 180, 151, 164, 190, 176] as int[],
+                            [50, 99, 99, 130, 130, 170, 170, 119, 119, 90, 90] as int[])
                         g.setColor(new java.awt.Color(0x2E6FBA))
                         g.setStroke(new java.awt.BasicStroke(2f)); g.drawOval(cx - 8, cy - 6, 16, 16)
                         break
                     case 'norse':
                         // Frost runes and a silver, engraved Mjolnir.
-                        g.setColor(new java.awt.Color(0x9FB6C9, true))
+                        g.setColor(new java.awt.Color(159, 182, 201, 140))
                         for (int i = 0; i < 7; i++) {
                             int x = 56 + i * 34
                             g.drawLine(x, 65, x + 10, 82); g.drawLine(x + 10, 82, x, 96)
@@ -529,7 +529,7 @@ tasks.register('generatePantheonPanels') {
                         [70, 150, 230].each { x ->
                             g.fillRoundRect(x, 77, 22, 111, 10, 10)
                             g.setColor(new java.awt.Color(0xBFC7B0)); g.drawLine(x + 5, 91, x + 5, 176)
-                            g.setColor(new java.awt.Color(0x9DB7A9, true))
+                            g.setColor(new java.awt.Color(157, 183, 169, 105))
                         }
                         g.setColor(new java.awt.Color(0xBFC7B0))
                         g.setStroke(new java.awt.BasicStroke(6f)); g.drawOval(cx - 55, cy - 55, 110, 110)
@@ -568,7 +568,7 @@ tasks.register('generatePantheonPanels') {
                         break
                     case 'hindu':
                         // Saffron mandala, lotus petals and a clean white sacred Om-like glyph.
-                        g.setColor(new java.awt.Color(0xF39C12, true))
+                        g.setColor(new java.awt.Color(243, 156, 18, 110))
                         g.setStroke(new java.awt.BasicStroke(3f))
                         for (int r : [34, 48, 63, 78]) g.drawOval(cx - r, cy - r, r * 2, r * 2)
                         g.setColor(new java.awt.Color(0xEFA0AF))
@@ -591,7 +591,7 @@ tasks.register('generatePantheonPanels') {
                         break
                     case 'aztec':
                         // Stepped pyramid under a red sun calendar encircled by turquoise feathers.
-                        g.setColor(new java.awt.Color(0x0A3F4A, true))
+                        g.setColor(new java.awt.Color(10, 63, 74, 220))
                         for (int i = 0; i < 4; i++) {
                             int width = 168 - i * 32
                             g.fillRect(cx - width.intdiv(2), 174 + i * 10, width, 9)
