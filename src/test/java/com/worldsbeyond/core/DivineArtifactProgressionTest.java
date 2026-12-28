@@ -18,9 +18,9 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
-    void relicAdvancesAtEveryFiveLevelMilestone() {
-        int[] levels = {5, 9, 10, 14, 15, 19, 20, 24, 25, 29, 30, 34, 35, 39, 40};
-        int[] expectedTiers = {1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8};
+    void relicRanksAreDistributedAcrossTheFullThreeHundredSixtyFourLevelPath() {
+        int[] levels = {1, 4, 5, 56, 57, 107, 108, 158, 159, 210, 211, 261, 262, 312, 313, 363, 364};
+        int[] expectedTiers = {0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8};
 
         for (int i = 0; i < levels.length; i++) {
             assertEquals(expectedTiers[i], DivineArtifactSystem.tierForLevel(levels[i]),
@@ -29,9 +29,10 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
-    void relicTierNeverExceedsEight() {
-        assertEquals(8, DivineArtifactSystem.tierForLevel(40));
-        assertEquals(8, DivineArtifactSystem.tierForLevel(99));
+    void relicTierNeverExceedsEightAndReachesTrueFormAtPathCap() {
+        assertEquals(1, DivineArtifactSystem.tierForLevel(40));
+        assertEquals(7, DivineArtifactSystem.tierForLevel(363));
+        assertEquals(8, DivineArtifactSystem.tierForLevel(364));
         assertEquals(8, DivineArtifactSystem.tierForLevel(Integer.MAX_VALUE));
     }
 
