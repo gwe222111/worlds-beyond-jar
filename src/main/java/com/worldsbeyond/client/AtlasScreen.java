@@ -832,6 +832,7 @@ public final class AtlasScreen extends Screen {
         if (stack.isEmpty()) return false;
 
         boolean scissorEnabled = false;
+        boolean mapPosePushed = false;
         try {
             restoreMapViewIfNeeded();
             int atlasId = hunternif.mc.impl.atlas.item.AtlasItem.getAtlasID(stack);
@@ -895,6 +896,7 @@ public final class AtlasScreen extends Screen {
             double mapCenterX = innerX + 116.0D;
             double mapCenterY = innerY + 116.0D;
             graphics.pose().pushPose();
+            mapPosePushed = true;
             graphics.pose().translate(mapCenterX, mapCenterY, 0.0D);
             graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
             graphics.pose().translate(-mapCenterX + antiqueMapPanX,
@@ -917,6 +919,7 @@ public final class AtlasScreen extends Screen {
 
             if (!drewTile) {
                 graphics.pose().popPose();
+                mapPosePushed = false;
                 graphics.disableScissor();
                 scissorEnabled = false;
                 return false;
@@ -928,6 +931,7 @@ public final class AtlasScreen extends Screen {
             graphics.fill(playerMapX - 1, playerMapY - 7, playerMapX + 2, playerMapY - 4, 0xFFFFD34F);
             graphics.fill(playerMapX - 1, playerMapY + 5, playerMapX + 2, playerMapY + 8, 0xFFFFD34F);
             graphics.pose().popPose();
+            mapPosePushed = false;
             graphics.disableScissor();
             scissorEnabled = false;
             graphics.drawString(font, "МАСШТАБ " + Math.round(antiqueMapZoom * 100.0D)
@@ -935,6 +939,7 @@ public final class AtlasScreen extends Screen {
             drawCompassRose(graphics, x + w - 22, y + 34);
             return true;
         } catch (RuntimeException exception) {
+            if (mapPosePushed) graphics.pose().popPose();
             if (scissorEnabled) graphics.disableScissor();
             cachedAntiqueAtlasTiles = List.of();
             cachedAtlasLevel = null;
