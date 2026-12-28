@@ -146,7 +146,7 @@ public final class DivineAbilityExecution {
     /** Applies the deity-specific action. Rank and skill progression scale its power. */
     public static void execute(ServerPlayer player, String deityId, int tier,
                                int skillRank, int durationBonus, int amplifierBonus) {
-        int rank = Math.max(1, Math.min(12, tier + skillRank));
+        int rank = Math.max(1, tier + skillRank);
         // Rank is the shared mastery measure: artifact rank and Divine Path upgrades
         // now scale the signature action itself, not only its supporting potion effects.
         DivineCatalog.Focus focus = DivineProgress.getPatronFocus(player);
