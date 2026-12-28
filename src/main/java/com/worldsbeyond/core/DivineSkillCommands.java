@@ -13,6 +13,29 @@ import net.minecraftforge.fml.common.Mod;
 public final class DivineSkillCommands {
     private DivineSkillCommands() {}
 
+    private static int invokeActiveSkill(ServerPlayer player, String skillId,
+                                         net.minecraft.commands.CommandSourceStack source) {
+        if (!DivineSkillTree.nodes().stream().anyMatch(node ->
+            node.type() == DivineSkillTree.NodeType.ACTIVE && node.id().equals(skillId))) {
+            source.sendFailure(Component.literal(
+                "Неизвестный активный навык. Используй: patron_awakening, divine_burst или divine_ward."));
+            return 0;
+        }
+        if (!DivineSkillIntegrations.invokeActiveSkill(player, skillId)) {
+            source.sendFailure(Component.literal(
+                "Навык недоступен: проверь открытие узла, наличие божественного артефакта в руке и перезарядку."));
+            return 0;
+        }
+        String label = switch (skillId) {
+            case "patron_awakening" -> "Умение покровителя";
+            case "divine_burst" -> "Божественный всплеск";
+            case "divine_ward" -> "Небесный барьер";
+            default -> skillId;
+        };
+        source.sendSuccess(() -> Component.literal("Активирован навык: " + label + "."), false);
+        return 1;
+    }
+
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("worldsbeyond")
@@ -29,7 +52,7 @@ public final class DivineSkillCommands {
                         DivineProgress.setMaxProgress(player);
                         WorldsBeyondNetwork.syncDivineSkillTree(player);
                         context.getSource().sendSuccess(() -> Component.literal(
-                            "Божественный путь установлен на уровень 129: характеристики 99, выдан полный бюджет 250 очков прокачки."),
+                            "Божественный путь установлен на уровень 364: характеристики 99, выдан полный бюджет 729 очков прокачки."),
                             false);
                         return 1;
                     }))
@@ -100,7 +123,7 @@ public final class DivineSkillCommands {
                     ServerPlayer player = context.getSource().getPlayerOrException();
                     if (DivineProgress.refundAttributes(player)) {
                         context.getSource().sendSuccess(() -> Component.literal(
-                            "Полный сброс Божественного пути: уровень 1, выдано 1 стартовое очко из 250, характеристики и узлы сброшены, артефакт снова запечатан. История полученного XP сохранена. Потрачено 500 золотых монет."),
+                            "Полный сброс Божественного пути: уровень 1, выдано 1 стартовое очко из 729, характеристики и узлы сброшены, артефакт снова запечатан. История полученного XP сохранена. Потрачено 500 золотых монет."),
                             false);
                         WorldsBeyondNetwork.syncDivineSkillTree(player);
                         return 1;
@@ -175,25 +198,12 @@ public final class DivineSkillCommands {
                     WorldsBeyondNetwork.syncDivineSkillTree(player);
                     return 1;
                 }))
-                .then(Commands.literal("invoke").executes(context -> {
-                    ServerPlayer player = context.getSource().getPlayerOrException();
-                    if (!DivineSkillTree.hasActivePatronAbility(player)) {
-                        context.getSource().sendFailure(Component.literal(
-                            "Сначала открой узел patron_awakening в древе навыков."));
-                        return 0;
-                    }
-                    if (!DivineSkillIntegrations.invokePatronAbility(player)) {
-                        context.getSource().sendFailure(Component.literal(
-                            "Способность ещё перезаряжается или покровитель не выбран."));
-                        return 0;
-                    }
-                    DivineAbilityCatalog.Ability ability =
-                        DivineAbilityCatalog.byDeityId(DivineProgress.getPatron(player));
-                    context.getSource().sendSuccess(() -> Component.literal(
-                        "Применено божественное умение: " + (ability == null ? "Покровитель" : ability.name())
-                            + ". Ранг усиления: " + DivineSkillTree.abilityRank(player) + "/4."), false);
-                    return 1;
-                }))
+                .then(Commands.literal("invoke")
+                    .executes(context -> invokeActiveSkill(context.getSource().getPlayerOrException(), "patron_awakening",
+                        context.getSource()))
+                    .then(Commands.argument("skill", StringArgumentType.word()).executes(context ->
+                        invokeActiveSkill(context.getSource().getPlayerOrException(),
+                            StringArgumentType.getString(context, "skill"), context.getSource()))))
             ));
     }
 }
