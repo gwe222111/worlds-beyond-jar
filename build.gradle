@@ -270,6 +270,104 @@ tasks.named('processResources') {
     dependsOn tasks.named('generateItemTextures')
 }
 
+// Generate 11 distinct patron-selection panel textures. Optional hand-painted emblems
+// in src/main/resources/assets/worldsbeyond/textures/gui/emblems/<pantheon>.png
+// replace the procedural center medallion without changing the GUI code.
+def pantheonPanelSpecs = [
+    greek:        [bg0:0xF2EAD8, bg1:0xCDBFA0, border:0xD4AF37, accent:0x2E6FBA, frame:'meander', motif:'columns'],
+    norse:        [bg0:0x33507A, bg1:0x16233A, border:0x9FB6C9, accent:0xC9D8E6, frame:'runes', motif:'frost'],
+    egyptian:     [bg0:0x1E3A5F, bg1:0x0C1A2E, border:0xFFD700, accent:0x2BB6A3, frame:'hieroglyph', motif:'sun_disc'],
+    japanese:     [bg0:0xFBEFEF, bg1:0xE8C9C9, border:0xC0392B, accent:0xFFD700, frame:'kamon', motif:'torii'],
+    slavic:       [bg0:0x14321F, bg1:0x0A1A10, border:0xC0392B, accent:0xF1C40F, frame:'embroidery', motif:'forest'],
+    celtic:       [bg0:0x1E5A46, bg1:0x0E2E22, border:0xBFC7B0, accent:0x7FD1AE, frame:'knotwork', motif:'menhir'],
+    chinese:      [bg0:0xB02A2A, bg1:0x6E1414, border:0xFFD700, accent:0x2ECC71, frame:'cloud', motif:'dragon_s'],
+    hindu:        [bg0:0xF39C12, bg1:0xC87A0A, border:0xE74C3C, accent:0xFFFFFF, frame:'lotus', motif:'mandala'],
+    aztec:        [bg0:0x117A8B, bg1:0x0A4E5A, border:0xE74C3C, accent:0xF1C40F, frame:'step', motif:'pyramid'],
+    mesopotamian: [bg0:0xD9C79A, bg1:0xB39B62, border:0x2E6FBA, accent:0x8E5A2B, frame:'cuneiform', motif:'ziggurat'],
+    polynesian:   [bg0:0x1A6FA5, bg1:0x0C3A5C, border:0x8E5A2B, accent:0x27AE60, frame:'tiki', motif:'wave']
+]
+def generatedPantheonPanels = layout.buildDirectory.dir('generated/pantheon-panels')
+sourceSets.main.resources.srcDir(generatedPantheonPanels)
+tasks.register('generatePantheonPanels') {
+    outputs.dir(generatedPantheonPanels)
+    doLast {
+        def out = generatedPantheonPanels.get().dir('assets/worldsbeyond/textures/gui').asFile
+        def emblemRoot = file('src/main/resources/assets/worldsbeyond/textures/gui/emblems')
+        out.mkdirs()
+        int w = 320, h = 240
+        pantheonPanelSpecs.each { id, spec ->
+            def image = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+            def g = image.createGraphics()
+            g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON)
+            g.setPaint(new java.awt.GradientPaint(0, 0, new java.awt.Color(spec.bg0), 0, h, new java.awt.Color(spec.bg1)))
+            g.fillRect(0, 0, w, h)
+            def accent = new java.awt.Color(spec.accent)
+            def border = new java.awt.Color(spec.border)
+            g.setColor(new java.awt.Color(accent.red, accent.green, accent.blue, 58))
+            switch (spec.motif) {
+                case 'columns':
+                    [42, w - 72].each { x -> g.fillRect(x, 48, 28, h - 96); g.fillRect(x - 5, 42, 38, 9); g.fillRect(x - 5, h - 56, 38, 9) }; break
+                case 'frost':
+                    for (int i = 0; i < 10; i++) { int x = 18 + i * 31; g.drawLine(x, 18, x + 12, 42); g.drawLine(x + 12, 42, x + 24, 18) }; break
+                case 'sun_disc':
+                    g.setColor(new java.awt.Color(255, 215, 0, 65)); g.fillOval(w / 2 - 58, 24, 116, 116); break
+                case 'torii':
+                    g.fillRect(56, 54, w - 112, 14); g.fillRect(66, 76, w - 132, 9); [72, w - 92].each { x -> g.fillRect(x, 60, 18, h - 108) }; break
+                case 'forest':
+                    for (int x = 24; x < w; x += 44) { g.fillRect(x, 52, 9, h - 104); g.fillPolygon([x - 8, x + 4, x + 16] as int[], [90, 58, 90] as int[], 3) }; break
+                case 'menhir':
+                    [62, 145, 228].each { x -> g.fillRoundRect(x, 82, 25, h - 132, 8, 8) }; break
+                case 'dragon_s':
+                    g.setStroke(new java.awt.BasicStroke(9)); g.drawArc(52, 34, 216, 170, 20, 140); g.drawArc(52, 34, 216, 170, 200, 140); break
+                case 'mandala':
+                    g.setStroke(new java.awt.BasicStroke(2)); [34, 58, 82, 106].each { r -> g.drawOval(w / 2 - r, h / 2 - r, 2 * r, 2 * r) }; break
+                case 'pyramid':
+                    g.fillPolygon([w / 2, 58, w - 58] as int[], [48, h - 42, h - 42] as int[], 3); break
+                case 'ziggurat':
+                    for (int i = 0; i < 4; i++) g.fillRect(w / 2 - (62 - i * 13), 70 + i * 31, 124 - i * 26, 25); break
+                case 'wave':
+                    g.setStroke(new java.awt.BasicStroke(4))
+                    def wave = new java.awt.Polygon()
+                    for (int x = 0; x <= w; x += 8) wave.addPoint(x, (h - 58 + Math.sin(x / 18.0D) * 15) as int)
+                    g.drawPolyline(wave.xpoints, wave.ypoints, wave.npoints); break
+            }
+            // Ornamental frame uses a strong outer rail and a pantheon-specific upper pattern.
+            g.setColor(border); g.setStroke(new java.awt.BasicStroke(6)); g.drawRect(3, 3, w - 7, h - 7)
+            g.setColor(accent); g.setStroke(new java.awt.BasicStroke(2))
+            switch (spec.frame) {
+                case 'meander': for (int x = 12; x < w - 12; x += 16) g.drawRect(x, 8, 8, 8); break
+                case 'runes': for (int x = 12; x < w - 12; x += 18) { g.drawLine(x, 9, x + 7, 18); g.drawLine(x + 7, 9, x, 18) }; break
+                case 'hieroglyph': for (int x = 12; x < w - 12; x += 14) { g.fillRect(x, 8, 4, 5); g.fillRect(x + 5, 8, 2, 8) }; break
+                case 'kamon': [12, w - 24].each { x -> [12, h - 24].each { y -> g.drawOval(x, y, 12, 12) } }; break
+                case 'embroidery': for (int x = 12; x < w - 12; x += 12) g.fillRect(x, 8, 6, 6); break
+                case 'knotwork': for (int x = 10; x < w - 10; x += 20) g.drawOval(x, 6, 16, 16); break
+                case 'cloud': for (int x = 12; x < w - 12; x += 24) g.drawArc(x, 6, 20, 14, 0, 180); break
+                case 'lotus': for (int x = 12; x < w - 12; x += 18) g.drawArc(x, 6, 14, 14, 200, 140); break
+                case 'step': for (int x = 12; x < w - 12; x += 16) { g.drawLine(x, 9, x + 8, 9); g.drawLine(x + 8, 9, x + 8, 16) }; break
+                case 'cuneiform': for (int x = 12; x < w - 12; x += 12) { g.drawLine(x, 9, x + 4, 16); g.drawLine(x + 4, 9, x + 4, 16) }; break
+                case 'tiki': [12, w - 22].each { x -> for (int y = 12; y < h - 12; y += 20) g.drawRect(x, y, 8, 14) }; break
+            }
+            // A hand-painted emblem wins; otherwise create a clean medallion placeholder.
+            def emblemFile = new File(emblemRoot, id + '.png')
+            if (emblemFile.isFile()) {
+                def emblem = javax.imageio.ImageIO.read(emblemFile)
+                g.drawImage(emblem, (w - 112) / 2, (h - 112) / 2, 112, 112, null)
+            } else {
+                g.setColor(new java.awt.Color(spec.border))
+                g.setStroke(new java.awt.BasicStroke(4))
+                g.drawOval(w / 2 - 42, h / 2 - 42, 84, 84)
+                g.setColor(new java.awt.Color(spec.accent))
+                g.setStroke(new java.awt.BasicStroke(2))
+                g.drawOval(w / 2 - 34, h / 2 - 34, 68, 68)
+            }
+            g.dispose()
+            javax.imageio.ImageIO.write(image, 'png', new File(out, "pantheon_${id}.png"))
+        }
+        println "Generated ${pantheonPanelSpecs.size()} themed patron-selection panels."
+    }
+}
+tasks.named('processResources') { dependsOn tasks.named('generatePantheonPanels') }
+
 // Generate the generic 2D sheath item and back-rig textures, independently of weapon registries.
 def generatedWeaponSheaths = layout.buildDirectory.dir('generated/weapon-sheaths')
 sourceSets.main.resources.srcDir(generatedWeaponSheaths)
