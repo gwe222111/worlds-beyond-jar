@@ -35,10 +35,13 @@ The active ability is first unlocked with `patron_awakening`. Four connected Div
 
 | Node | Required path level | Cost | Upgrade |
 |---|---:|---:|---|
-| `divine_resonance` | 5 | 2 | Longer effects and a larger area |
-| `divine_mastery` | 12 | 3 | Stronger effects |
-| `divine_transcendence` | 24 | 4 | Shorter cooldown |
-| `divine_avatar` | 36 | 6 | Maximum upgrade and 2 hearts of healing on activation |
+| `patron_awakening` | 4 | 10 | Unlocks the selected deity's active ability |
+| `divine_resonance` | 12 | 2 | Longer effects and a larger area |
+| `divine_mastery` | 36 | 3 | Stronger effects |
+| `divine_transcendence` | 82 | 4 | Shorter cooldown |
+| `divine_avatar` | 120 | 6 | Maximum upgrade and 2 hearts of healing on activation |
+
+The bound relic's first rank awakens at path level 5, so the active ability can be used once both the relic is held and `patron_awakening` is unlocked.
 
 Upgrade rank is independent from talent-book ranks. Existing NBT keys for patron, favor, points and unlocked nodes are retained. The one-time migration transfers the old favor-derived path level and preserves current point and node state.
 
