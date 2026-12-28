@@ -87,20 +87,20 @@ public final class DivineSkillTreeScreen extends Screen {
         add(nodes, "vital_spark", "Искра жизни", "ВОССТАНОВЛЕНИЕ", "Периодическое восстановление", 1, 4, "", 0xFFB18A42, "PASSIVE", "");
         add(nodes, "divine_resonance", "Резонанс божества", "БОЖЕСТВЕННОЕ", "Увеличивает длительность и радиус умения", 2, 12, "patron_awakening", 0xFFFFD36A, "PASSIVE", "");
         add(nodes, "divine_mastery", "Мастерство божества", "БОЖЕСТВЕННОЕ", "Усиливает эффекты способности", 3, 36, "divine_resonance", 0xFFFFD36A, "PASSIVE", "");
-        add(nodes, "divine_transcendence", "Божественное превосходство", "БОЖЕСТВЕННОЕ", "Сокращает перезарядку способности", 4, 82, "divine_mastery", 0xFFFFD36A, "PASSIVE", "");
+        add(nodes, "divine_transcendence", "Божественное превосходство", "БОЖЕСТВЕННОЕ", "Сокращает перезарядку способности. Печать I: дополнительная ступень мастерства дара.", 4, 82, "divine_mastery", 0xFFFFD36A, "PASSIVE", "");
         add(nodes, "divine_avatar", "Аватар покровителя", "БОЖЕСТВЕННОЕ", "Максимальное усиление и исцеление", 6, 120, "divine_transcendence", 0xFFFFD36A, "PASSIVE", "");
-        add(nodes, "warrior_heart", "Сердце воина", "БОЙ", "Физический урон +5%", 1, 8, "combat_edge", 0xFFB65B45, "PASSIVE", "");
+        add(nodes, "warrior_heart", "Сердце воина", "БОЙ", "Физический урон +5%. Печать I: +2% урона элитным врагам.", 1, 8, "combat_edge", 0xFFB65B45, "PASSIVE", "");
         add(nodes, "predator_instinct", "Инстинкт хищника", "БОЙ", "+12% урона целям с 35% здоровья или меньше", 3, 44, "warrior_heart", 0xFFB65B45, "PASSIVE", "");
-        add(nodes, "bastion_skin", "Кожа бастиона", "ЗАЩИТА", "Входящий урон дополнительно −5%", 1, 10, "divine_guard", 0xFF648C9A, "PASSIVE", "");
+        add(nodes, "bastion_skin", "Кожа бастиона", "ЗАЩИТА", "Входящий урон дополнительно −5%. Печать I: снаряды наносят на 5% меньше урона.", 1, 10, "divine_guard", 0xFF648C9A, "PASSIVE", "");
         add(nodes, "last_stand", "Последний рубеж", "ЗАЩИТА", "При здоровье ниже 30% входящий урон −12%", 3, 58, "bastion_skin", 0xFF648C9A, "PASSIVE", "");
-        add(nodes, "pathfinder_stride", "Шаг следопыта", "ПУТЬ", "Защита от падения при длительном падении", 1, 10, "swift_step", 0xFF70A66D, "PASSIVE", "");
+        add(nodes, "pathfinder_stride", "Шаг следопыта", "ПУТЬ", "Защита от падения при длительном падении. Печать I: дополнительная скорость +0,5%.", 1, 10, "swift_step", 0xFF70A66D, "PASSIVE", "");
         add(nodes, "evasive_instinct", "Инстинкт уклонения", "ПУТЬ", "Во время бега входящий урон −6%", 3, 48, "pathfinder_stride", 0xFF70A66D, "PASSIVE", "");
-        add(nodes, "arcane_efficiency", "Тайна экономии маны", "IRON'S SPELLS", "Стоимость заклинаний ещё −5%", 2, 16, "arcane_resonance", 0xFF9875C2, "PASSIVE", "");
+        add(nodes, "arcane_efficiency", "Тайна экономии маны", "IRON'S SPELLS", "Стоимость заклинаний ещё −5%. Печать I: усиливает резонанс после заклинаний.", 2, 16, "arcane_resonance", 0xFF9875C2, "PASSIVE", "");
         add(nodes, "spell_echo", "Эхо заклинаний", "IRON'S SPELLS", "Урон заклинаний +8%", 3, 62, "arcane_efficiency", 0xFF9875C2, "PASSIVE", "");
         add(nodes, "vital_surge", "Живительный поток", "ВОССТАНОВЛЕНИЕ", "Усиленная регенерация", 2, 18, "vital_spark", 0xFFB18A42, "PASSIVE", "");
-        add(nodes, "sanctuary_pulse", "Пульс святилища", "ВОССТАНОВЛЕНИЕ", "Поглощение урона ниже 50% здоровья", 4, 72, "vital_surge", 0xFFB18A42, "PASSIVE", "");
+        add(nodes, "sanctuary_pulse", "Пульс святилища", "ВОССТАНОВЛЕНИЕ", "Поглощение урона ниже 50% здоровья. Печать I: дополнительное восстановление.", 4, 72, "vital_surge", 0xFFB18A42, "PASSIVE", "");
         add(nodes, "divine_bounty", "Божественная щедрость", "БОЖЕСТВЕННОЕ", "Крупные награды благосклонности +10%", 2, 28, "divine_resonance", 0xFFFFD36A, "PASSIVE", "");
-        add(nodes, "celestial_reserve", "Небесный резерв", "БОЖЕСТВЕННОЕ", "Перезарядка способности покровителя −5%", 5, 129, "divine_avatar", 0xFFFFD36A, "PASSIVE", "");
+        add(nodes, "celestial_reserve", "Небесный резерв", "БОЖЕСТВЕННОЕ", "Перезарядка способности покровителя −5%. Печать II: длительность и радиус дара.", 5, 129, "divine_avatar", 0xFFFFD36A, "PASSIVE", "");
 
         String[][] passiveNames = {
             {"Решимость клинка", "Кровь титана", "Жажда победы", "Идеальный удар", "Охотничий азарт", "Последний выпад"},
