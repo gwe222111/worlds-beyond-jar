@@ -65,8 +65,6 @@ public final class EpicFightCompat {
                 }
                 // Holding the awakened relic channels a small extra bonus into Epic Fight hits.
                 multiplier *= 1.0F + DivineArtifactSystem.getHeldArtifactTier(player) * 0.0075F;
-                // Keep the combined node, attribute and relic bonuses below +40%.
-                multiplier = Math.min(1.40F, multiplier);
                 if (multiplier > 1.0F) {
                     damageEvent.attachValueModifier(ValueModifier.multiplier(multiplier));
                 }
@@ -100,8 +98,6 @@ public final class EpicFightCompat {
                         DivineProgress.getPatronFocus(player), DivineProgress.getPathLevel(player));
                 }
                 multiplier *= 1.0F - DivineArtifactSystem.getHeldArtifactTier(player) * 0.005F;
-                // Keep stacked defenses meaningful without allowing damage to become zero.
-                multiplier = Math.max(0.55F, multiplier);
                 if (multiplier < 1.0F) {
                     damageEvent.attachValueModifier(ValueModifier.multiplier(multiplier));
                 }
