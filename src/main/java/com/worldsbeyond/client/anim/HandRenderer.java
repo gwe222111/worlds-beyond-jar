@@ -1,0 +1,87 @@
+package com.worldsbeyond.client.anim;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * Renders both forearms from the local player's live player model.
+ * This uses the real skin and sleeve layers, including slim-arm skins,
+ * rather than pretending a skin texture is a registered GUI sprite.
+ */
+public final class HandRenderer {
+    private static final float ARM_SCALE = 3.35F;
+    private static final int RENDER_Z = 230;
+
+    private HandRenderer() {}
+
+    public static void renderPair(GuiGraphics graphics, int cx, int cy,
+                                  int bookW, int bookH, float spread, float tilt, long now) {
+        Minecraft minecraft = Minecraft.getInstance();
+        Player player = minecraft.player;
+        if (player == null) return;
+
+        EntityRenderer<?> renderer = minecraft.getEntityRenderDispatcher().getRenderer(player);
+        if (!(renderer instanceof PlayerRenderer playerRenderer)) return;
+
+        PlayerModel<?> model = playerRenderer.getModel();
+        RenderType renderType = RenderType.entityCutoutNoCull(player.getSkinTextureLocation());
+        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        VertexConsumer consumer = buffers.getBuffer(renderType);
+
+        int offset = Math.round(Math.max(0.0F, spread));
+        int leftX = cx - bookW / 2 - 10 - offset;
+        int rightX = cx + bookW / 2 + 10 + offset;
+        int handY = cy + bookH / 2 - 30;
+        float sway = (float)Math.sin(now / 420.0D) * 1.5F;
+        float grip = Math.max(0.0F, Math.min(1.0F, spread / 70.0F));
+
+        renderOne(graphics, model.leftArm, model.leftSleeve, consumer,
+            leftX, handY, true, grip, tilt, sway);
+        renderOne(graphics, model.rightArm, model.rightSleeve, consumer,
+            rightX, handY, false, grip, tilt, sway);
+
+        buffers.endBatch(renderType);
+    }
+
+    private static void renderOne(GuiGraphics graphics, ModelPart arm, ModelPart sleeve,
+                                  VertexConsumer consumer, int x, int y, boolean left,
+                                  float grip, float tilt, float sway) {
+        float oldArmX = arm.xRot, oldArmY = arm.yRot, oldArmZ = arm.zRot;
+        float oldSleeveX = sleeve.xRot, oldSleeveY = sleeve.yRot, oldSleeveZ = sleeve.zRot;
+        try {
+            arm.xRot = -1.05F + grip * 0.18F + sway * 0.002F;
+            arm.yRot = left ? 0.12F : -0.12F;
+            arm.zRot = left ? -0.52F + grip * 0.10F : 0.52F - grip * 0.10F;
+            sleeve.xRot = arm.xRot;
+            sleeve.yRot = arm.yRot;
+            sleeve.zRot = arm.zRot;
+
+            graphics.pose().pushPose();
+            graphics.pose().translate(x, y + sway, RENDER_Z);
+            graphics.pose().mulPose(Axis.ZP.rotation((left ? -1.0F : 1.0F) * (0.12F - tilt * 0.12F)));
+            graphics.pose().scale(ARM_SCALE, ARM_SCALE, ARM_SCALE);
+            arm.render(graphics.pose(), consumer, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            sleeve.render(graphics.pose(), consumer, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            graphics.pose().popPose();
+        } finally {
+            arm.xRot = oldArmX;
+            arm.yRot = oldArmY;
+            arm.zRot = oldArmZ;
+            sleeve.xRot = oldSleeveX;
+            sleeve.yRot = oldSleeveY;
+            sleeve.zRot = oldSleeveZ;
+        }
+    }
+}
