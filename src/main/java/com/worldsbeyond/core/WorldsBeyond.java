@@ -50,6 +50,39 @@ public final class WorldsBeyond {
         serverTicksUntilTerrainPrune = 0;
     }
 
+    /** Initialize title unlocks and send the player's title book state on login. */
+    @SubscribeEvent
+    public void syncTitlesOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        TitleProgress.refreshUnlocks(player);
+        TitleProgress.applyDisplayName(player);
+        WorldsBeyondNetwork.syncTitles(player);
+    }
+
+    /** Keep title progress when Forge replaces the player entity. */
+    @SubscribeEvent
+    public void copyTitlesOnClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer original
+            && event.getEntity() instanceof ServerPlayer replacement) {
+            TitleProgress.copyTo(original, replacement);
+            WorldsBeyondNetwork.syncTitles(replacement);
+        }
+    }
+
+    /** Evaluate long-term milestones periodically without doing catalogue work every tick. */
+    @SubscribeEvent
+    public void updateTitleUnlocks(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
+            || !(event.player instanceof ServerPlayer player) || player.tickCount % 100 != 0) return;
+        if (TitleProgress.refreshUnlocks(player)) {
+            WorldsBeyondNetwork.syncTitles(player);
+        }
+        // Re-apply after other systems update a player's visible name.
+        if (!TitleProgress.activeId(player).isBlank()) {
+            TitleProgress.applyDisplayName(player);
+        }
+    }
+
     /**
      * New worlds start directly on floor 1. This runs once per player/world,
      * so normal reconnects and returning from the Overworld do not reset travel.
