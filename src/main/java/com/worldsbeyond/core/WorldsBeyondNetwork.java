@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "7";
+    private static final String VERSION = "8";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -68,9 +68,38 @@ public final class WorldsBeyondNetwork {
             .encoder(DivineTreeState::encode)
             .decoder(DivineTreeState::decode)
             .consumerMainThread(DivineTreeState::handle).add();
+
+        CHANNEL.messageBuilder(RequestTitles.class, packetId++)
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestTitles())
+            .consumerMainThread(RequestTitles::handle).add();
+        CHANNEL.messageBuilder(SetActiveTitleRequest.class, packetId++)
+            .encoder(SetActiveTitleRequest::encode)
+            .decoder(SetActiveTitleRequest::decode)
+            .consumerMainThread(SetActiveTitleRequest::handle).add();
+        CHANNEL.messageBuilder(TitlesData.class, packetId++)
+            .encoder(TitlesData::encode)
+            .decoder(TitlesData::decode)
+            .consumerMainThread(TitlesData::handle).add();
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
+
+    public static void requestTitles() {
+        CHANNEL.sendToServer(new RequestTitles());
+    }
+
+    public static void setActiveTitle(String titleId) {
+        CHANNEL.sendToServer(new SetActiveTitleRequest(titleId == null ? "" : titleId));
+    }
+
+    /** Push the current unlocked/equipped title snapshot to one player. */
+    public static void syncTitles(ServerPlayer player) {
+        if (player == null) return;
+        TitleProgress.refreshUnlocks(player);
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new TitlesData(TitleProgress.unlockedIds(player), TitleProgress.activeId(player)));
+    }
     public static void requestDivineSkillTreeState() {
         CHANNEL.sendToServer(new RequestDivineTreeState());
     }
@@ -471,4 +500,61 @@ public final class WorldsBeyondNetwork {
             context.setPacketHandled(true);
         }
     }
+    private record RequestTitles() {
+        private static void handle(RequestTitles message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) syncTitles(player);
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record SetActiveTitleRequest(String id) {
+        private static void encode(SetActiveTitleRequest message, FriendlyByteBuf buf) {
+            buf.writeUtf(message.id(), 64);
+        }
+
+        private static SetActiveTitleRequest decode(FriendlyByteBuf buf) {
+            return new SetActiveTitleRequest(buf.readUtf(64));
+        }
+
+        private static void handle(SetActiveTitleRequest message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) {
+                TitleProgress.refreshUnlocks(player);
+                if (!TitleProgress.setActive(player, message.id())) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "Этот титул ещё не открыт или больше не существует."));
+                }
+                syncTitles(player);
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record TitlesData(List<String> unlocked, String activeId) {
+        private static void encode(TitlesData message, FriendlyByteBuf buf) {
+            buf.writeVarInt(message.unlocked().size());
+            for (String id : message.unlocked()) buf.writeUtf(id, 64);
+            buf.writeUtf(message.activeId(), 64);
+        }
+
+        private static TitlesData decode(FriendlyByteBuf buf) {
+            int count = Math.max(0, Math.min(128, buf.readVarInt()));
+            List<String> unlocked = new ArrayList<>();
+            for (int i = 0; i < count; i++) unlocked.add(buf.readUtf(64));
+            return new TitlesData(List.copyOf(unlocked), buf.readUtf(64));
+        }
+
+        private static void handle(TitlesData message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.TitleClientState.update(
+                    new java.util.HashSet<>(message.unlocked()), message.activeId())));
+            context.setPacketHandled(true);
+        }
+    }
+
 }
