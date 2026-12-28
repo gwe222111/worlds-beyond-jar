@@ -6,10 +6,10 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * Server-owned Divine Path progression.
  *
- * Training XP is earned from combat and patron contracts. Players spend it
- * on attributes to fill the level bar and advance the 129-level Divine Path.
- * The skill-tree point entitlement reaches exactly 250 points at level 129;
- * these points are spent on connected passive and patron-ability upgrades.
+ * Combat and patron-contract XP advances the 129-level Divine Path
+ * automatically. Each level adds to a shared upgrade-point budget that
+ * reaches exactly 250 points at level 129. Players spend those points on
+ * eight attributes, connected passive nodes and patron-ability upgrades.
  */
 public final class DivineProgress {
     private static final String DATA_KEY = "WorldsBeyondDivinePath";
@@ -294,13 +294,13 @@ public final class DivineProgress {
         return Math.max(1, Math.min(MAX_LEVEL, data(player).getInt(LEVEL_KEY)));
     }
 
-    /** XP already invested toward the next level. */
+    /** Earned XP progress toward the next level threshold. */
     public static int getPathProgressXP(ServerPlayer player) {
         ensureTrainingData(player);
         return Math.max(0, data(player).getInt(LEVEL_XP_KEY));
     }
 
-    /** Dimraeth-style curve: 100 * level^1.5 + 150 XP spent on training. */
+    /** Level threshold: ceil(100 * level^1.5 + 150) earned combat/contract XP. */
     public static int getXPForNextPathLevel(ServerPlayer player) {
         int level = getPathLevel(player);
         return level >= MAX_LEVEL ? 0
