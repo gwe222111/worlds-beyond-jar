@@ -61,28 +61,42 @@ public final class DivineAbilityExecution {
         Vec3 horizontal = new Vec3(look.x, 0, look.z);
         if (horizontal.lengthSqr() < 0.001D) horizontal = new Vec3(0, 0, 1);
         horizontal = horizontal.normalize();
+        int agility = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.AGILITY);
+        double agilityScale = 1.0D + agility * 0.0015D;
+        double trainedSpeed = speed * agilityScale;
+        double trainedLift = lift * (1.0D + agility * 0.0008D);
         Vec3 current = player.getDeltaMovement();
-        player.setDeltaMovement(horizontal.x * speed, Math.max(current.y, lift), horizontal.z * speed);
+        player.setDeltaMovement(horizontal.x * trainedSpeed, Math.max(current.y, trainedLift),
+            horizontal.z * trainedSpeed);
         player.hurtMarked = true;
         if (slowFallTicks > 0) player.addEffect(new MobEffectInstance(
             net.minecraft.world.effect.MobEffects.SLOW_FALLING, slowFallTicks, 0, true, false, false));
     }
 
     private static void ward(ServerPlayer player, int tier, int duration, int resistanceAmp) {
+        int physique = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.PHYSIQUE);
+        int defenseMastery = DivineSkillTree.masteryTier(player, DivineSkillTree.Branch.DEFENSE);
+        int absorptionAmplifier = Math.min(3, tier / 3 + physique / 50 + defenseMastery / 2);
+        int resistanceAmplifier = Math.min(3, resistanceAmp + physique / 66 + defenseMastery / 2);
+        int trainedDuration = duration + physique * 2 + defenseMastery * 20;
         player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
-            duration + tier * 20, Math.min(3, tier / 3), true, false, false));
+            trainedDuration + tier * 20, absorptionAmplifier, true, false, false));
         player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,
-            duration, resistanceAmp, true, false, false));
+            trainedDuration, resistanceAmplifier, true, false, false));
     }
 
     private static void healParty(ServerPlayer player, double radius, float amount,
                                   int regenerationTicks, boolean cleanse) {
+        int charisma = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.CHARISMA);
+        int recoveryMastery = DivineSkillTree.masteryTier(player, DivineSkillTree.Branch.RECOVERY);
+        double trainedRadius = radius + charisma * 0.015D + recoveryMastery * 0.5D;
+        float trainedHealing = amount * (1.0F + charisma * 0.0012F + recoveryMastery * 0.025F);
         List<ServerPlayer> allies = player.level().getEntitiesOfClass(ServerPlayer.class,
-            player.getBoundingBox().inflate(radius),
-            other -> other.isAlive() && other.distanceToSqr(player) <= radius * radius
+            player.getBoundingBox().inflate(trainedRadius),
+            other -> other.isAlive() && other.distanceToSqr(player) <= trainedRadius * trainedRadius
                 && (other == player || player.isAlliedTo(other)));
         for (ServerPlayer ally : allies) {
-            ally.heal(amount);
+            ally.heal(trainedHealing);
             if (regenerationTicks > 0) ally.addEffect(new MobEffectInstance(
                 net.minecraft.world.effect.MobEffects.REGENERATION, regenerationTicks, 0, true, false, false));
             ally.addEffect(new MobEffectInstance(
@@ -139,8 +153,10 @@ public final class DivineAbilityExecution {
         int pathLevel = DivineProgress.getPathLevel(player);
         double radius = Math.min(12.5D, 4.8D + rank * 0.52D
             + DivineProgress.patronAbilityRadiusBonus(focus, pathLevel));
+        int strength = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH);
         float hit = (2.5F + rank * 0.82F)
-            * DivineProgress.patronAbilityPowerMultiplier(focus, pathLevel);
+            * DivineProgress.patronAbilityPowerMultiplier(focus, pathLevel)
+            * DivineProgress.strengthDamageMultiplier(strength);
         int duration = 80 + Math.min(420, durationBonus) + rank * 8;
 
         switch (deityId) {
