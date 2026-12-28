@@ -98,6 +98,13 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void divinePathXpCurveScalesAppropriatelyToThe364LevelCap() {
+        assertEquals(172, DivineProgress.pathXpRequiredForLevel(1));
+        assertEquals(32384, DivineProgress.pathXpRequiredForLevel(129));
+        assertEquals(152933, DivineProgress.pathXpRequiredForLevel(364));
+    }
+
+    @Test
     void divinePathAwardsExactlySevenHundredTwentyNinePointsByLevelThreeHundredSixtyFour() {
         assertEquals(364, DivineProgress.MAX_LEVEL);
         assertEquals(729, DivineProgress.MAX_UPGRADE_POINTS);
