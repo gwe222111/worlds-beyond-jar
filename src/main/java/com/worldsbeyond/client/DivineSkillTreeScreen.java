@@ -118,7 +118,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 int level = passiveNames[branch].length == 1 ? 35
                     : 35 + rank * (364 - 35) / (passiveNames[branch].length - 1);
                 add(nodes, id, passiveNames[branch][rank], branches[branch],
-                    "Пассивный ранг: усиливает направление " + branches[branch],
+                    passiveBranchEffect(branch),
                     2, level, previous, colors[branch], "PASSIVE", "");
                 previous = id;
             }
@@ -144,6 +144,17 @@ public final class DivineSkillTreeScreen extends Screen {
             throw new IllegalStateException("Expected 253 Divine Path nodes, got " + nodes.size());
         }
         return List.copyOf(nodes);
+    }
+
+    private static String passiveBranchEffect(int branch) {
+        return switch (branch) {
+            case 0 -> "Каждый ранг: +1% физического урона, максимум +10%";
+            case 1 -> "Каждый ранг: −0,8% входящего урона, максимум −8%";
+            case 2 -> "Каждые 5 рангов усиливают скорость и прыжок";
+            case 3 -> "Каждый ранг: +1% урона заклинаний и −1% маны";
+            case 4 -> "Каждые 5 рангов усиливают регенерацию";
+            default -> "Каждый ранг сокращает перезарядку; каждые 5 усиливают дар";
+        };
     }
 
     private static void add(List<Skill> nodes, String id, String name, String branch, String detail,
