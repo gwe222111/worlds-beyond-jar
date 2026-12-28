@@ -93,6 +93,8 @@ public final class ArtifactItem extends Item {
                 tooltip.add(Component.literal("Пассивная сила: " + passive.name())
                     .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
                 tooltip.add(Component.literal(passive.description()).withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.literal(DivineArtifactPowerCatalog.triggerDescription(divineArtifact.deityId()))
+                    .withStyle(ChatFormatting.DARK_AQUA));
             }
             tooltip.add(Component.literal("Пробуждение: " + divineArtifact.abilityName())
                 .withStyle(ChatFormatting.AQUA));
