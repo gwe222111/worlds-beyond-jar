@@ -52,7 +52,7 @@ public final class EpicFightCompat {
                 if (DivineSkillTree.hasNode(player, "combat_flow")) multiplier += 0.07F;
                 if (DivineSkillTree.hasNode(player, "warrior_heart")) multiplier *= 1.05F;
                 int combatRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.COMBAT);
-                multiplier *= 1.0F + Math.min(0.10F, combatRanks * 0.0015F);
+                multiplier *= 1.0F + Math.min(0.10F, combatRanks * 0.01F);
                 if (DivineProgress.hasPatron(player)) {
                     multiplier *= DivineProgress.strengthDamageMultiplier(
                         DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH));
@@ -86,7 +86,7 @@ public final class EpicFightCompat {
                     multiplier *= 0.94F;
                 }
                 int defenseRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DEFENSE);
-                multiplier *= 1.0F - Math.min(0.08F, defenseRanks * 0.0015F);
+                multiplier *= 1.0F - Math.min(0.08F, defenseRanks * 0.008F);
                 if (DivineProgress.hasPatron(player)) {
                     multiplier *= DivineProgress.physiqueDamageTakenMultiplier(
                         DivineProgress.getAttributeValue(player, DivineProgress.Attribute.PHYSIQUE));
