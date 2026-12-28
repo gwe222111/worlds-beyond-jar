@@ -13,7 +13,7 @@ The Divine Path rewards one patron-bound artifact instead of a personal divine w
 ## Use
 Hold the relic belonging to the selected patron and right-click to invoke that deity's signature ability. The `patron_awakening` node must be unlocked. Artifact rank scales duration, power, area and cooldown; Divine Path ability-upgrade nodes continue to add their own bonuses.
 
-Each relic also has its own passive blessing while held in either hand. Passives refresh on the server every two seconds and scale at ranks 1, 5 and 8. Some relics project a short-range aura that marks, slows or weakens nearby hostile monsters. The passive name and description are shown in the item's tooltip. Relics retain unique names and passive identities without changing their `worldsbeyond:<deity>_relic` IDs.
+Each relic also has its own passive blessing while held in either hand. Passives refresh on the server every two seconds and scale at ranks 1, 5 and 8. Each deity has a distinct activation condition: combat hit, boss hit, kill, taking damage, spell cast, block breaking, swimming, sprinting, low/full health, airborne movement, day/night, rain, fire, or nearby enemies. Some relics project a short-range aura that marks, slows or weakens nearby hostile monsters. Proc-based blessings have their own internal cooldowns, so they cannot trigger every hit. The passive name and description are shown in the item's tooltip. Relics retain unique names and passive identities without changing their `worldsbeyond:<deity>_relic` IDs.
 
 ## Recovery
 `/worldsbeyond artifact status` shows rank and next milestone.
