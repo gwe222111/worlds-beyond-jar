@@ -2,6 +2,7 @@ package com.worldsbeyond.client;
 
 import com.worldsbeyond.core.DivineAbilityCatalog;
 import com.worldsbeyond.core.DivineCatalog;
+import com.worldsbeyond.core.DivineArtifactPowerCatalog;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -170,15 +171,17 @@ public final class DivineAbilityInfoScreen extends Screen {
         int footerH = top + panelH - 12 - footerTop;
         drawCard(g, innerX, footerTop, innerW, footerH, accent, secondary);
         int halfY = footerTop + 9;
-        g.drawString(font, "✦  БЛАГОСЛОВЕНИЕ", innerX + 9, halfY, accent);
-        drawWrapped(g, deity.blessingSummary(), innerX + 9, halfY + 12,
-            innerW - 18, 2, pale);
+        DivineArtifactPowerCatalog.Power relicPower = DivineArtifactPowerCatalog.byDeityId(deity.id());
+        g.drawString(font, "✦  ПАССИВНАЯ СИЛА АРТЕФАКТА", innerX + 9, halfY, accent);
+        if (relicPower != null) {
+            drawWrapped(g, relicPower.name() + " — " + relicPower.description(), innerX + 9,
+                halfY + 12, innerW - 18, 2, pale);
+        }
         int awakenY = halfY + 37;
         if (footerH > 42) {
             g.fill(innerX + 8, awakenY - 3, innerX + innerW - 8, awakenY - 2, 0x557F9BB8);
-            g.drawString(font, "ПРОБУЖДЕНИЕ АРТЕФАКТА", innerX + 9, awakenY, accent);
-            drawWrapped(g,
-                "Артефакт открывает первый ранг на 5-м уровне пути. Узел «Пробуждение покровителя» доступен с 4-го уровня; держи артефакт в руке.",
+            g.drawString(font, "УСЛОВИЕ ПРОБУЖДЕНИЯ", innerX + 9, awakenY, accent);
+            drawWrapped(g, DivineArtifactPowerCatalog.triggerDescription(deity.id()),
                 innerX + 9, awakenY + 12, innerW - 18, 2, 0xFFBFCBE0);
         }
         if (footerH > 72) {
@@ -248,6 +251,14 @@ public final class DivineAbilityInfoScreen extends Screen {
         if (bodyH >= 34) {
             drawWrapped(g, effects.toString(), innerX + 8, bodyY + 18,
                 Math.max(1, innerW - 16), bodyH >= 64 ? 2 : 1, 0xFFFFE7AF);
+        }
+        if (bodyH >= 62) {
+            DivineArtifactPowerCatalog.Power relicPower = DivineArtifactPowerCatalog.byDeityId(deity.id());
+            if (relicPower != null) {
+                String relicLine = "РЕЛИКВИЯ: " + relicPower.name();
+                g.drawString(font, font.plainSubstrByWidth(relicLine, innerW - 16),
+                    innerX + 8, bodyY + bodyH - 24, accent);
+            }
         }
         if (bodyH >= 48) {
             String target = ability.hostileEffect() == null ? "ТОЛЬКО НА ТЕБЕ"
