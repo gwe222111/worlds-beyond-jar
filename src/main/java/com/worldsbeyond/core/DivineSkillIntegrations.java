@@ -117,6 +117,9 @@ public final class DivineSkillIntegrations {
             // Energy reduces Iron's native mana cost without replacing its mana/cooldown systems.
             applyIronManaDiscount(event, player);
 
+            int heldRelicTier = DivineArtifactSystem.getHeldArtifactTier(player);
+            if (heldRelicTier > 0) DivineArtifactPowerCatalog.applyOnSpellCast(player, heldRelicTier);
+
             if (!DivineSkillTree.hasNode(player, "arcane_resonance")) return;
             long now = player.level().getGameTime();
             long last = player.getPersistentData().getLong(IRON_RESONANCE_KEY);
