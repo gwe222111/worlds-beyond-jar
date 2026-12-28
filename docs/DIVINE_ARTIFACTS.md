@@ -1,6 +1,6 @@
 # Divine Artifacts
 
-The Divine Path now rewards one patron-bound artifact instead of a personal divine weapon.
+The Divine Path rewards one patron-bound artifact instead of a personal divine weapon. All 65 artifacts keep their existing registry IDs, but now have an individual display name, lore, passive blessing and rank-scaled power.
 
 ## Progression
 - Level 5: first awakening.
@@ -11,7 +11,9 @@ The Divine Path now rewards one patron-bound artifact instead of a personal divi
 - The same point pool is shared by passive attribute increases, the 253-node skill tree and direct attribute training.
 
 ## Use
-Hold the relic belonging to the selected patron and right-click to invoke that deity's existing signature ability. The `patron_awakening` node must be unlocked. Artifact rank scales duration, power, area and cooldown; Divine Path ability-upgrade nodes continue to add their own bonuses.
+Hold the relic belonging to the selected patron and right-click to invoke that deity's signature ability. The `patron_awakening` node must be unlocked. Artifact rank scales duration, power, area and cooldown; Divine Path ability-upgrade nodes continue to add their own bonuses.
+
+Each relic also has its own passive blessing while held in either hand. Passives refresh on the server every two seconds and scale at ranks 1, 5 and 8. Some relics project a short-range aura that marks, slows or weakens nearby hostile monsters. The passive name and description are shown in the item's tooltip. Relics retain unique names and passive identities without changing their `worldsbeyond:<deity>_relic` IDs.
 
 ## Recovery
 `/worldsbeyond artifact status` shows rank and next milestone.
