@@ -340,7 +340,7 @@ public final class DivineAbilityInfoScreen extends Screen {
     }
 
     private static String effectGlyph(MobEffect effect) {
-        var key = BuiltInRegistries.MOB_EFFECT.getKey(effect);
+        var key = ForgeRegistries.MOB_EFFECTS.getKey(effect);
         if (key == null) return "✦";
         return switch (key.getPath()) {
             case "damage_boost", "strength" -> "⚔";
@@ -358,7 +358,7 @@ public final class DivineAbilityInfoScreen extends Screen {
     }
 
     private static String effectName(MobEffect effect) {
-        var key = BuiltInRegistries.MOB_EFFECT.getKey(effect);
+        var key = ForgeRegistries.MOB_EFFECTS.getKey(effect);
         if (key == null) return "Неизвестный эффект";
         return switch (key.getPath()) {
             case "damage_boost" -> "Сила";
