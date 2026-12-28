@@ -82,6 +82,11 @@ public final class DivineSkillIntegrations {
                 number.intValue(), energy);
             adjustedCost = DivineProgress.applyArcaneEfficiencyDiscount(
                 adjustedCost, arcaneEfficiency);
+            int passiveMagic = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.MAGIC);
+            int passiveDiscount = Math.min(10, passiveMagic);
+            if (passiveDiscount > 0) {
+                adjustedCost = Math.max(1, (adjustedCost * (100 - passiveDiscount) + 99) / 100);
+            }
             for (Method method : event.getClass().getMethods()) {
                 if (!method.getName().equals("setManaCost") || method.getParameterCount() != 1) continue;
                 Class<?> parameter = method.getParameterTypes()[0];
@@ -147,6 +152,9 @@ public final class DivineSkillIntegrations {
             if (!ironSpellDamage && DivineSkillTree.hasNode(attacker, "warrior_heart")) {
                 multiplier *= 1.05F;
             }
+            int offensiveRanks = DivineSkillTree.passiveRanks(attacker,
+                ironSpellDamage ? DivineSkillTree.Branch.MAGIC : DivineSkillTree.Branch.COMBAT);
+            multiplier *= 1.0F + Math.min(0.10F, offensiveRanks * 0.0015F);
             if (ironSpellDamage && DivineSkillTree.hasNode(attacker, "spell_echo")) {
                 multiplier *= 1.08F;
             }
@@ -171,6 +179,8 @@ public final class DivineSkillIntegrations {
             if (DivineSkillTree.hasNode(defender, "evasive_instinct") && defender.isSprinting()) {
                 multiplier *= 0.94F;
             }
+            int defensiveRanks = DivineSkillTree.passiveRanks(defender, DivineSkillTree.Branch.DEFENSE);
+            multiplier *= 1.0F - Math.min(0.08F, defensiveRanks * 0.0015F);
             if (multiplier < 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
     }
@@ -189,15 +199,21 @@ public final class DivineSkillIntegrations {
         }
 
         if (player.tickCount % 100 != 0) return;
-        if (DivineSkillTree.hasNode(player, "swift_step")) {
+        int mobilityRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.MOBILITY);
+        if (DivineSkillTree.hasNode(player, "swift_step") || mobilityRanks > 0) {
+            int speedAmplifier = Math.min(2, (DivineSkillTree.hasNode(player, "wind_dancer") ? 1 : 0)
+                + mobilityRanks / 12);
             player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 120,
-                DivineSkillTree.hasNode(player, "wind_dancer") ? 1 : 0, true, false, true));
-            if (DivineSkillTree.hasNode(player, "wind_dancer")) {
-                player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.JUMP, 120, 0, true, false, true));
+                speedAmplifier, true, false, true));
+            if (speedAmplifier > 0) {
+                player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.JUMP, 120,
+                    Math.max(0, speedAmplifier - 1), true, false, true));
             }
         }
-        if (DivineSkillTree.hasNode(player, "vital_spark")) {
-            int regenerationLevel = DivineSkillTree.hasNode(player, "vital_surge") ? 1 : 0;
+        int recoveryRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.RECOVERY);
+        if (DivineSkillTree.hasNode(player, "vital_spark") || recoveryRanks > 0) {
+            int regenerationLevel = Math.min(2, (DivineSkillTree.hasNode(player, "vital_surge") ? 1 : 0)
+                + recoveryRanks / 12);
             player.addEffect(new MobEffectInstance(
                 net.minecraft.world.effect.MobEffects.REGENERATION, 80, regenerationLevel, true, false, true));
         }
@@ -207,6 +223,55 @@ public final class DivineSkillIntegrations {
             player.addEffect(new MobEffectInstance(
                 net.minecraft.world.effect.MobEffects.ABSORPTION, 120, 0, true, false, true));
         }
+    }
+
+    /** Activates one of the three separately unlocked Divine Path active skills. */
+    public static boolean invokeActiveSkill(ServerPlayer player, String skillId) {
+        if (player == null || skillId == null) return false;
+        if ("patron_awakening".equals(skillId)) return invokePatronAbility(player);
+        if (!DivineProgress.hasPatron(player) || !DivineSkillTree.hasNode(player, skillId)) return false;
+
+        int artifactTier = DivineArtifactSystem.getHeldArtifactTier(player);
+        if (artifactTier <= 0) return false;
+
+        long now = player.level().getGameTime();
+        String cooldownKey = "WorldsBeyondActiveSkillCooldown_" + skillId;
+        long nextUse = player.getPersistentData().getLong(cooldownKey);
+        if (now < nextUse) return false;
+
+        int energy = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY);
+        int divineRanks = DivineSkillTree.passiveRanks(player, DivineSkillTree.Branch.DIVINE);
+        if ("divine_burst".equals(skillId)) {
+            int cooldown = Math.max(500, 2400 - artifactTier * 100 - energy * 5);
+            cooldown = Math.max(300, cooldown * (100 - Math.min(15, divineRanks)) / 100);
+            double radius = 5.0D + artifactTier * 0.45D;
+            float damage = 5.0F + artifactTier * 1.25F
+                + DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH) * 0.05F;
+            List<Monster> targets = player.level().getEntitiesOfClass(Monster.class,
+                player.getBoundingBox().inflate(radius),
+                monster -> monster.isAlive() && monster.distanceToSqr(player) <= radius * radius);
+            if (targets.isEmpty()) return false;
+            player.getPersistentData().putLong(cooldownKey, now + cooldown);
+            for (Monster monster : targets) {
+                monster.hurt(player.damageSources().playerAttack(player), damage);
+            }
+            return true;
+        }
+
+        if ("divine_ward".equals(skillId)) {
+            int cooldown = Math.max(500, 2600 - artifactTier * 100 - energy * 5);
+            cooldown = Math.max(300, cooldown * (100 - Math.min(15, divineRanks)) / 100);
+            player.getPersistentData().putLong(cooldownKey, now + cooldown);
+            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION,
+                240 + artifactTier * 25, Math.min(2, artifactTier / 4), true, false, true));
+            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,
+                100 + artifactTier * 15, 0, true, false, true));
+            player.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION,
+                100 + artifactTier * 15, 0, true, false, true));
+            player.heal(2.0F + artifactTier * 0.5F);
+            return true;
+        }
+        return false;
     }
 
     /**
