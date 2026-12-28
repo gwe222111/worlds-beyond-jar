@@ -311,9 +311,10 @@ public final class DivineArtifactPowerCatalog {
     public static float applyOnHit(ServerPlayer player, int tier, net.minecraft.world.entity.LivingEntity target) {
         String id = DivineProgress.getPatron(player);
         Trigger trigger = triggerForDeityId(id);
-        boolean bossTarget = !(target instanceof Player) && target.getMaxHealth() >= 100.0F
-            && target.isAlive() && !player.isAlliedTo(target);
-        if (tier <= 0 || (trigger != Trigger.ON_HIT && trigger != Trigger.ON_BOSS_HIT)
+        boolean hostileTarget = DivineTargeting.isHostile(player, target);
+        boolean bossTarget = hostileTarget && target.getMaxHealth() >= 100.0F;
+        if (tier <= 0 || !hostileTarget
+            || (trigger != Trigger.ON_HIT && trigger != Trigger.ON_BOSS_HIT)
             || (trigger == Trigger.ON_BOSS_HIT && !bossTarget)
             || !procReady(player, id, trigger == Trigger.ON_BOSS_HIT ? 140 : 100)) return 1.0F;
         Power power = byDeityId(id);
