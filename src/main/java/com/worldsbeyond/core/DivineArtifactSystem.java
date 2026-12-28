@@ -105,7 +105,7 @@ public final class DivineArtifactSystem {
     public static int synchronizeHeldStack(ServerPlayer player, ItemStack stack) {
         if (!DivineProgress.hasPatron(player)) return 0;
         DivineArtifactCatalog.Artifact artifact =
-            DivineArtifactCatalog.byRelicItemId(net.minecraft.core.registries.BuiltInRegistries.ITEM
+            DivineArtifactCatalog.byRelicItemId(net.minecraftforge.registries.ForgeRegistries.ITEMS
                 .getKey(stack.getItem()).getPath());
         if (artifact == null || !artifact.deityId().equals(DivineProgress.getPatron(player))) return 0;
         int tier = getGrantedTier(player);
