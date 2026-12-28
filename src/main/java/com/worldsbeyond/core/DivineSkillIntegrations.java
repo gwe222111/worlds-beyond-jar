@@ -423,15 +423,10 @@ public final class DivineSkillIntegrations {
         int skillRank = DivineSkillTree.abilityRank(player) + divinePassiveRanks / 5
             + divineMastery + patronMastery;
         int rank = Math.min(12, artifactTier + skillRank);
-        int cooldown = Math.max(300,
-            ability.cooldownTicks() - artifactTier * 75 - skillRank * 80);
-        cooldown = DivineProgress.applyEnergyCooldownReduction(cooldown,
-            DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY));
-        cooldown = DivineProgress.applyCelestialCooldownReduction(cooldown,
-            DivineSkillTree.hasNode(player, "celestial_reserve"));
-        // Every Divine passive rank trims 1% from the remaining cooldown.
-        cooldown = Math.max(300, (int) Math.ceil(cooldown
-            * (100.0D - Math.min(15, divinePassiveRanks)) / 100.0D));
+        int cooldown = DivineAbilityCooldowns.scaledCooldownTicks(
+            ability.cooldownTicks(), artifactTier, skillRank,
+            DivineProgress.getAttributeValue(player, DivineProgress.Attribute.ENERGY),
+            DivineSkillTree.hasNode(player, "celestial_reserve"), divinePassiveRanks);
         long nextUse = player.getPersistentData().getLong(COOLDOWN_KEY);
         if (now < nextUse) return false;
 
