@@ -28,11 +28,11 @@ public final class DivineProgress {
     private static final String POINT_ECONOMY_INITIALIZED_KEY = "PointEconomyInitialized";
     private static final String AUTO_LEVEL_XP_MIGRATED_KEY = "AutoLevelXpMigrated";
 
-    public static final int MAX_LEVEL = 129;
+    public static final int MAX_LEVEL = 364;
     public static final int MAX_ATTRIBUTE = 99;
-    public static final int MAX_UPGRADE_POINTS = 250;
+    public static final int MAX_UPGRADE_POINTS = 729;
     private static final int LEGACY_MAX_LEVEL = 40;
-    private static final int MAX_TRAINING_XP = 10_000_000;
+    private static final int MAX_TRAINING_XP = 250_000_000;
 
     public enum Attribute {
         STRENGTH("strength", "Сила"),
@@ -169,7 +169,7 @@ public final class DivineProgress {
     /** Total lifetime point budget earned by reaching this level (level 1 starts with one). */
     public static int pointsEarnedAtLevel(int level) {
         int bounded = Math.max(1, Math.min(MAX_LEVEL, level));
-        return bounded * MAX_UPGRADE_POINTS / MAX_LEVEL;
+        return 1 + (int) (((long) (bounded - 1) * (MAX_UPGRADE_POINTS - 1)) / (MAX_LEVEL - 1));
     }
 
     /**
@@ -275,7 +275,7 @@ public final class DivineProgress {
         return Math.max(0, data(player).getInt(TRAINING_XP_KEY));
     }
 
-    /** Earned XP advances the Divine Path automatically; every level grants part of the 250-point budget. */
+    /** Earned XP advances the Divine Path automatically; each level adds to the 729-point budget. */
     public static void addTrainingXP(ServerPlayer player, int amount) {
         if (amount <= 0 || !hasPatron(player)) return;
         ensurePointEconomy(player);
@@ -369,7 +369,7 @@ public final class DivineProgress {
         return Math.max(120, Math.min(280, base + variation));
     }
 
-    /** Attribute increments are passive upgrades purchased from the shared 250-point budget. */
+    /** Direct attribute training shares the 729-point budget with the skill tree. */
     public static int getAttributeTrainingCost(ServerPlayer player, Attribute attribute) {
         if (attribute == null) return 0;
         int trainedPoints = getAttributeValue(player, attribute);
@@ -387,7 +387,7 @@ public final class DivineProgress {
 
         CompoundTag tag = data(player);
         CompoundTag attributes = tag.getCompound(ATTRIBUTES_KEY);
-        attributes.putInt(attribute.id(), getAttributeValue(player, attribute) + 1);
+        attributes.putInt(attribute.id(), getTrainedAttributeValue(player, attribute) + 1);
         tag.put(ATTRIBUTES_KEY, attributes);
         return true;
     }
@@ -489,7 +489,7 @@ public final class DivineProgress {
         DivineArtifactSystem.updateForProgress(player);
     }
 
-    /** Unspent portion of the universal 250-point upgrade budget. */
+    /** Unspent portion of the universal 729-point upgrade budget. */
     public static int getPoints(ServerPlayer player) {
         ensurePointEconomy(player);
         return Math.max(0, Math.min(MAX_UPGRADE_POINTS, data(player).getInt(POINTS_KEY)));
