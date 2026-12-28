@@ -53,6 +53,8 @@ Upgrade rank is independent from talent-book ranks. Existing NBT keys for patron
 - `/worldsbeyond skills list` — shows the selected patron's signature ability, upgrade rank and available nodes.
 - `/worldsbeyond skills unlock <node_id>` — spends Divine Path points after the server checks level, points and prerequisite.
 - `/worldsbeyond skills refund` — refunds all node points, using one free level-earned refund or a gold payment.
-- `/worldsbeyond skills invoke` — activates the selected deity's unique ability after `patron_awakening` is unlocked.\n- `/worldsbeyond skills invoke divine_burst` — activates the offensive active skill.\n- `/worldsbeyond skills invoke divine_ward` — activates the defensive active skill.
+- `/worldsbeyond skills invoke` — activates the selected deity's unique ability after `patron_awakening` is unlocked.
+- `/worldsbeyond skills invoke divine_burst` — activates the offensive active skill.
+- `/worldsbeyond skills invoke divine_ward` — activates the defensive active skill.
 
 All activation and progression checks run on the server. Area effects target hostile `Monster` entities only; no terrain, blocks or player inventories are modified.
