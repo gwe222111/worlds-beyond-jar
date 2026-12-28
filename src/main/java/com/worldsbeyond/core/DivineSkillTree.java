@@ -158,7 +158,7 @@ public final class DivineSkillTree {
             String previous = roots[branchIndex];
             String[] names = passiveNames[branchIndex];
             for (int rank = 0; rank < names.length; rank++) {
-                String id = "passive_" + branches[branchIndex].name().toLowerCase()
+                String id = "passive_" + branches[branchIndex].name().toLowerCase(java.util.Locale.ROOT)
                     + "_" + String.format(java.util.Locale.ROOT, "%02d", rank + 1);
                 int level = 35 + (rank + 1) * (DivineProgress.MAX_LEVEL - 35) / (names.length + 1);
                 nodes.add(passive(id, names[rank],
