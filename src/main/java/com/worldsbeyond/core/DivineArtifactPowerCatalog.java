@@ -22,6 +22,79 @@ public final class DivineArtifactPowerCatalog {
             aura, auraAmp, radius);
     }
 
+    /** Metadata-only accessor for unit tests and UI that must not bootstrap Minecraft's effect registry. */
+    public static String passiveNameForDeityId(String id) {
+        if (id == null) return null;
+        return switch (id) {
+            case "zeus" -> "Сердце грозы";
+            case "athena" -> "Эгида мудрости";
+            case "ares" -> "Жажда битвы";
+            case "poseidon" -> "Жемчужина бездны";
+            case "apollo" -> "Солнечный диск";
+            case "hephaestus" -> "Искра первокузни";
+            case "hermes" -> "Крылатая сандалия";
+            case "hades" -> "Ключ царства теней";
+            case "hecate" -> "Лунный трискелион";
+            case "odin" -> "Руна Всеотца";
+            case "thor" -> "Осколок Мьёльнира";
+            case "freya" -> "Слеза Ванов";
+            case "tyr" -> "Клятва правой руки";
+            case "heimdall" -> "Око Биврёста";
+            case "loki" -> "Маска перевёртыша";
+            case "baldr" -> "Свет Бальдра";
+            case "hel" -> "Ледяная печать Хель";
+            case "ra" -> "Корона солнечного диска";
+            case "anubis" -> "Весы Маат";
+            case "isis" -> "Узел жизни Исиды";
+            case "set" -> "Песчаное сердце";
+            case "horus" -> "Перо небесного сокола";
+            case "thoth" -> "Папирус мудрости";
+            case "hathor" -> "Систр жизни";
+            case "sobek" -> "Клык речного царя";
+            case "amaterasu" -> "Зеркало Аматэрасу";
+            case "susanoo" -> "Клинок шторма";
+            case "tsukuyomi" -> "Лунный осколок";
+            case "izanagi" -> "Первозданный камень";
+            case "izanami" -> "Зеркало Йоми";
+            case "inari" -> "Лисья монета удачи";
+            case "raijin" -> "Барабанный талисман";
+            case "fuujin" -> "Веер четырёх ветров";
+            case "perun" -> "Громовой камень Перуна";
+            case "veles" -> "Посох Нави";
+            case "mokosh" -> "Прядь судьбы";
+            case "svarog" -> "Наковальня небес";
+            case "dazhbog" -> "Солнечный колос";
+            case "stribog" -> "Перст ветра";
+            case "mara" -> "Зеркало зимнего морока";
+            case "yarilo" -> "Венец весеннего солнца";
+            case "dagda" -> "Котёл изобилия";
+            case "morrigan" -> "Воронье перо войны";
+            case "lugh" -> "Копьё мастерства";
+            case "cernunnos" -> "Рог дикого леса";
+            case "jade_emperor" -> "Нефритовый мандат";
+            case "nezha" -> "Огненные колёса";
+            case "dragon_king" -> "Жемчужина драконьего моря";
+            case "sun_wukong" -> "Золотой обруч Великого мудреца";
+            case "shiva" -> "Третий глаз Шивы";
+            case "vishnu" -> "Диск Сударшана";
+            case "durga" -> "Львиный медальон";
+            case "ganesha" -> "Сломанный бивень Ганеши";
+            case "quetzalcoatl" -> "Пернатый плащ ветра";
+            case "huitzilopochtli" -> "Солнечный щит колибри";
+            case "tezcatlipoca" -> "Дымящееся зеркало";
+            case "tlaloc" -> "Маска дождя";
+            case "marduk" -> "Печать победителя хаоса";
+            case "ishtar" -> "Звезда Иштар";
+            case "enki" -> "Чаша первозданных вод";
+            case "shamash" -> "Солнечная печать суда";
+            case "maui" -> "Крюк Мауи";
+            case "pele" -> "Вулканическое сердце";
+            case "tangaroa" -> "Раковина океанского владыки";
+            case "tane" -> "Семя мирового дерева";
+            default -> null;
+        };
+    }
+
     public static Power byDeityId(String id) {
         if (id == null) return null;
         return switch (id) {
