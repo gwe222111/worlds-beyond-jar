@@ -1,11 +1,11 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Comparator;
 import java.util.List;
@@ -121,7 +121,7 @@ public final class FloorPerimeter {
      */
     private static Block findModdedBrick(int floor, boolean alternate) {
         List<String> preferred = preferredNamespaces(floor);
-        return BuiltInRegistries.BLOCK.entrySet().stream()
+        return ForgeRegistries.BLOCKS.entrySet().stream()
             .map(java.util.Map.Entry::getValue)
             .filter(block -> {
                 ResourceLocation id = BuiltInRegistries.BLOCK.getKey(block);
