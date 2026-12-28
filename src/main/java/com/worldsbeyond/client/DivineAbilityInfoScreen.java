@@ -178,7 +178,7 @@ public final class DivineAbilityInfoScreen extends Screen {
             g.fill(innerX + 8, awakenY - 3, innerX + innerW - 8, awakenY - 2, 0x557F9BB8);
             g.drawString(font, "ПРОБУЖДЕНИЕ АРТЕФАКТА", innerX + 9, awakenY, accent);
             drawWrapped(g,
-                "Артефакт открывается на 5-м уровне пути. Для способности нужен узел «Пробуждение покровителя» с 10-го уровня; держи артефакт в руке.",
+                "Артефакт открывает первый ранг на 5-м уровне пути. Узел «Пробуждение покровителя» доступен с 4-го уровня; держи артефакт в руке.",
                 innerX + 9, awakenY + 12, innerW - 18, 2, 0xFFBFCBE0);
         }
         if (footerH > 72) {
