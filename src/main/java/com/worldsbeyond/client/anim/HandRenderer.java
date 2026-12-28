@@ -58,6 +58,7 @@ public final class HandRenderer {
                                   float grip, float tilt, float sway) {
         float oldArmX = arm.xRot, oldArmY = arm.yRot, oldArmZ = arm.zRot;
         float oldSleeveX = sleeve.xRot, oldSleeveY = sleeve.yRot, oldSleeveZ = sleeve.zRot;
+        graphics.pose().pushPose();
         try {
             arm.xRot = -1.05F + grip * 0.18F + sway * 0.002F;
             arm.yRot = left ? 0.12F : -0.12F;
@@ -66,7 +67,6 @@ public final class HandRenderer {
             sleeve.yRot = arm.yRot;
             sleeve.zRot = arm.zRot;
 
-            graphics.pose().pushPose();
             graphics.pose().translate(x, y + sway, RENDER_Z);
             graphics.pose().mulPose(Axis.ZP.rotation((left ? -1.0F : 1.0F) * (0.12F - tilt * 0.12F)));
             graphics.pose().scale(ARM_SCALE, ARM_SCALE, ARM_SCALE);
@@ -74,8 +74,8 @@ public final class HandRenderer {
                 OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
             sleeve.render(graphics.pose(), consumer, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
                 OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-            graphics.pose().popPose();
         } finally {
+            graphics.pose().popPose();
             arm.xRot = oldArmX;
             arm.yRot = oldArmY;
             arm.zRot = oldArmZ;
