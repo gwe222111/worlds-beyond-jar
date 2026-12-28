@@ -57,11 +57,9 @@ public final class WorldsBeyond {
         TitleCatalog.Title title = TitleCatalog.byId(TitleProgress.activeId(player));
         if (title == null) return;
 
-        Component base = event.getDisplayName();
-        if (base == null) {
-            base = TitleProgress.originalCustomName(player);
-            if (base == null) base = Component.literal(player.getGameProfile().getName());
-        }
+        Component base = TitleProgress.originalCustomName(player);
+        if (base == null) base = event.getDisplayName();
+        if (base == null) base = Component.literal(player.getGameProfile().getName());
         Component decorated = Component.literal("[" + title.name() + "] ")
             .withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(
                 net.minecraft.network.chat.TextColor.fromRgb(title.rarity().color())))
