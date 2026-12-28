@@ -324,11 +324,11 @@ tasks.register('generatePantheonPanels') {
                 case 'dragon_s':
                     g.setStroke(new java.awt.BasicStroke(9)); g.drawArc(52, 34, 216, 170, 20, 140); g.drawArc(52, 34, 216, 170, 200, 140); break
                 case 'mandala':
-                    g.setStroke(new java.awt.BasicStroke(2)); [34, 58, 82, 106].each { r -> g.drawOval(w / 2 - r, h / 2 - r, 2 * r, 2 * r) }; break
+                    g.setStroke(new java.awt.BasicStroke(2)); [34, 58, 82, 106].each { r -> g.drawOval(w.intdiv(2) - r, h.intdiv(2) - r, 2 * r, 2 * r) }; break
                 case 'pyramid':
-                    g.fillPolygon([w / 2, 58, w - 58] as int[], [48, h - 42, h - 42] as int[], 3); break
+                    g.fillPolygon([w.intdiv(2), 58, w - 58] as int[], [48, h - 42, h - 42] as int[], 3); break
                 case 'ziggurat':
-                    for (int i = 0; i < 4; i++) g.fillRect(w / 2 - (62 - i * 13), 70 + i * 31, 124 - i * 26, 25); break
+                    for (int i = 0; i < 4; i++) g.fillRect(w.intdiv(2) - (62 - i * 13), 70 + i * 31, 124 - i * 26, 25); break
                 case 'wave':
                     g.setStroke(new java.awt.BasicStroke(4))
                     def wave = new java.awt.Polygon()
