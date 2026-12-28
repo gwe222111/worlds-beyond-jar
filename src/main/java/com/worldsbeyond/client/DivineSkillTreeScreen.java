@@ -633,11 +633,11 @@ public final class DivineSkillTreeScreen extends Screen {
                 patronOpen && inside(mouseX, mouseY, activeX, buttonY, 88, 18),
                 patronOpen ? 0xFF98743A : 0xFF625C57);
             drawInscribedButton(graphics, activeX + 96, buttonY, 88, 18,
-                burstOpen ? "ВСПЛЕСК ✓" : "ВСПЛЕСК · ЗАКРЫТ",
+                burstOpen ? "ВСПЛЕСК ✓" : "ЗАКР. ВСПЛЕСК",
                 burstOpen && inside(mouseX, mouseY, activeX + 96, buttonY, 88, 18),
                 burstOpen ? 0xFF98743A : 0xFF625C57);
             drawInscribedButton(graphics, activeX + 192, buttonY, 88, 18,
-                wardOpen ? "БАРЬЕР ✓" : "БАРЬЕР · ЗАКРЫТ",
+                wardOpen ? "БАРЬЕР ✓" : "ЗАКР. БАРЬЕР",
                 wardOpen && inside(mouseX, mouseY, activeX + 192, buttonY, 88, 18),
                 wardOpen ? 0xFF98743A : 0xFF625C57);
         }
