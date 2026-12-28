@@ -21,6 +21,7 @@ import java.util.Random;
 import net.minecraft.resources.ResourceLocation;
 import com.worldsbeyond.core.WorldsBeyond;
 import com.worldsbeyond.client.anim.AtlasTracks;
+import com.worldsbeyond.client.anim.HandRenderer;
 
 public final class AtlasScreen extends Screen {
     private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
@@ -491,9 +492,6 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx - 194, cy - 128, cx + 194, cy + 128,
                 (glowAlpha << 24) | 0x00F4C86A);
         }
-        renderPlayerAtlasArm(graphics, cx + 58 + Math.round(handSpread * 0.35F),
-            cy + 6, Math.min(1.0F, 0.35F + elapsed / 850.0F),
-            opening ? Math.max(0.0F, 1.0F - handSpread / 110.0F) : 0.0F);
         int halfW = Math.round(178 * bookScale);
         int halfH = Math.round(116 * bookScale);
         int spineX = cx;
@@ -659,6 +657,10 @@ public final class AtlasScreen extends Screen {
             graphics.fill(cx - 2, top + 4, cx + 3, bottom - 4, 0xFF68472B);
         }
         graphics.pose().popPose();
+
+        // Draw both hands after the paper so the fingers naturally overlap its lower edge.
+        HandRenderer.renderPair(graphics, cx, cy, halfW * 2, halfH * 2,
+            handSpread, tilt, Util.getMillis());
 
         int captionAlpha = Math.round((opening ? Math.max(mapAlpha, uiAlpha) : 1.0F) * 255.0F);
         graphics.drawCenteredString(font, opening ? "Атлас раскрывается…" : "Перелистывание страницы…",
