@@ -24,7 +24,7 @@ The progression loop is inspired by Dimraeth's spend-to-level structure, adapted
 - Hostile kills and completed patron contracts award banked Divine Training XP.
 - Banked XP does not directly increase level. The player spends it to raise one of eight patron attributes: Strength, Physique, Agility, Intelligence, Memory, Charisma, Energy or Adventure.
 - Each patron's focus and deity ID influence the base XP price of each attribute. Repeated investment in the same attribute and higher path level increase its next cost.
-- XP spent on attributes fills the level bar. The path level is capped at 40 and each level grants 2 skill points plus one free skill-tree refund.
+- XP spent on attributes fills the level bar. The path level is capped at **129**. The skill tree contains **26 connected nodes**, including 12 passive upgrades. Its cumulative point budget starts at 1 point on level 1 and reaches exactly **250 points at level 129**; each level adds 1 or 2 points according to the level entitlement curve and grants one free skill-tree refund.
 - Attribute values are capped at 99. The Atlas UI exposes the eight training cards and the skill tree as separate tabs.
 
 The skill-point balance is independent of talent-book ranks. Attribute respec costs 500 gold coins, returns invested training XP and resets the path level to 1; earned skill points and already unlocked nodes remain. Skill-tree respec returns all invested node points and consumes a level-earned free refund, then charges a gradually increasing gold price.
