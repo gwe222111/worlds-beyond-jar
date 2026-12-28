@@ -401,7 +401,7 @@ tasks.register('generatePantheonPanels') {
                 switch (id) {
                     case 'greek':
                         // Two restrained Doric columns behind a white marble laurel.
-                        g.setColor(new java.awt.Color(0x2E6FBA, true))
+                        g.setColor(new java.awt.Color(46, 111, 186, 72))
                         [102, 202].each { x ->
                             g.fillRect(x, 68, 16, 94); g.fillRect(x - 6, 62, 28, 8)
                             g.fillRect(x - 7, 160, 30, 7)
@@ -495,7 +495,7 @@ tasks.register('generatePantheonPanels') {
                         break
                     case 'slavic':
                         // Dark oak silhouettes and the six-spoke golden sun wheel.
-                        g.setColor(new java.awt.Color(0x071B11, true))
+                        g.setColor(new java.awt.Color(7, 27, 17, 220))
                         [36, 65, 255, 284].each { x ->
                             g.fillRect(x, 100, 8, 96)
                             drawPoly([x - 18, x + 4, x + 26] as int[], [125, 64, 125] as int[])
@@ -519,7 +519,7 @@ tasks.register('generatePantheonPanels') {
                         break
                     case 'celtic':
                         // Silver interlaced ring, triple spiral and misty standing stones.
-                        g.setColor(new java.awt.Color(0x9DB7A9, true))
+                        g.setColor(new java.awt.Color(157, 183, 169, 105))
                         [70, 150, 230].each { x ->
                             g.fillRoundRect(x, 77, 22, 111, 10, 10)
                             g.setColor(new java.awt.Color(0xBFC7B0)); g.drawLine(x + 5, 91, x + 5, 176)
