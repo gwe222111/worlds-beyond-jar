@@ -122,7 +122,8 @@ public final class DivineAbilityExecution {
             case "hermes", "loki", "horus", "fuujin", "stribog", "sun_wukong",
                  "quetzalcoatl", "cernunnos", "set" -> ParticleTypes.CLOUD;
             case "athena", "ares", "tyr", "susanoo", "morrigan", "lugh", "nezha",
-                 "durga", "marduk", "ishtar", "yarilo", "dazhbog" -> ParticleTypes.CRIT;
+                 "durga", "marduk", "ishtar", "yarilo" -> ParticleTypes.CRIT;
+            case "heimdall" -> ParticleTypes.END_ROD;
             default -> ParticleTypes.END_ROD;
         };
         int count = 12 + Math.max(1, Math.min(12, rank)) * 3;
