@@ -6,6 +6,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -205,4 +206,13 @@ public final class DivineArtifactSystem {
         boolean intercepted = event.getDrops().removeIf(drop -> drop.getItem().is(relic));
         if (intercepted) data(player).putBoolean(PENDING_RESTORE_KEY, true);
     }
+    /** Applies the bound relic's unique passive while it is held in either hand. */
+    @SubscribeEvent
+    public static void onHeldArtifactPassiveTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+            || player.level().isClientSide() || player.tickCount % 40 != 0) return;
+        int tier = getHeldArtifactTier(player);
+        if (tier > 0) DivineArtifactPowerCatalog.applyHeldPassive(player, tier);
+    }
+
 }
