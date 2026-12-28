@@ -513,7 +513,7 @@ public final class DivineSkillTreeScreen extends Screen {
             case RECOVERY -> "+0,08 здоровья каждые 5 секунд за ступень";
             case EXPLORATION -> "+0,6% скорости передвижения за ступень";
             case ELEMENTAL -> "+1,2% силы дара, +0,18 радиуса и +20 тиков за ступень";
-            case BALANCED -> "+0,4% силы и защиты за каждую ступень";
+            case BALANCED -> "+0,4% урона и −0,25% входящего урона за ступень";
         };
     }
 
