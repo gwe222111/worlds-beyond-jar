@@ -108,12 +108,23 @@ public final class TitleProgress {
             tag.putBoolean(DISPLAY_BACKUP_KEY, true);
         }
 
+        Component baseName = originalCustomName(player);
+        if (baseName == null) baseName = Component.literal(player.getGameProfile().getName());
         Component display = Component.literal("[" + title.name() + "] ")
             .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(title.rarity().color())))
-            .append(Component.literal(player.getGameProfile().getName()));
+            .append(baseName);
         player.setCustomName(display);
         player.setCustomNameVisible(true);
         player.refreshTabListName();
+    }
+
+    /** Returns the name saved before Worlds Beyond applied a title, without the title prefix. */
+    public static Component originalCustomName(ServerPlayer player) {
+        if (player == null) return null;
+        CompoundTag tag = data(player);
+        if (!tag.getBoolean(DISPLAY_BACKUP_KEY)) return null;
+        String encodedName = tag.getString(ORIGINAL_NAME_KEY);
+        return encodedName.isBlank() ? null : Component.Serializer.fromJson(encodedName);
     }
 
     private static void restoreOriginalDisplayName(ServerPlayer player, CompoundTag tag) {
