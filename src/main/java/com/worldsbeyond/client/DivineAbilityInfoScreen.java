@@ -183,7 +183,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         }
         if (footerH > 72) {
             int railY = footerTop + footerH - 8;
-            g.drawString(font, "ЭТАПЫ • 5 / 10 / 15 / 20 / 25 / 30 / 35 / 40",
+            g.drawString(font, "ЭТАПЫ • 5 / 57 / 108 / 159 / 211 / 262 / 313 / 364",
                 innerX + 9, railY - 10, secondary);
             int railX = innerX + 56;
             int railWidth = innerW - 68;
