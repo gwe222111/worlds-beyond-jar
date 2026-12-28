@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -22,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -65,7 +65,7 @@ public final class BossArenaSite {
     private static void spawnOptionalBoss(ServerLevel level, BlockPos arenaFloor,
                                           String namespace, String path) {
         ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
-        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) return;
+        if (!ForgeRegistries.ENTITY_TYPES.containsKey(id)) return;
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
         Entity boss = type.create(level);
         if (boss == null) return;
@@ -136,7 +136,7 @@ public final class BossArenaSite {
             int z = spawn.getZ() + (int) Math.round(Math.sin(angle) * distance);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos origin = new BlockPos(x, y, z);
-            if (!FloorBounds.contains(level, origin, 7) || !level.hasChunkAt(origin)) continue;
+            if (!FloorBounds.contains(level, origin, 7) || !level.getChunkSource().hasChunk(origin.getX() >> 4, origin.getZ() >> 4)) continue;
             if (!level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), Direction.UP)) continue;
             boolean clear = true;
             for (int dx = -6; dx <= 6 && clear; dx++) {
