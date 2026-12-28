@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Random;
 import net.minecraft.resources.ResourceLocation;
 import com.worldsbeyond.core.WorldsBeyond;
+import com.worldsbeyond.client.anim.AtlasTracks;
 
 public final class AtlasScreen extends Screen {
     private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
@@ -450,9 +451,9 @@ public final class AtlasScreen extends Screen {
         }
         if (closing) return renderBookClosing(graphics);
         boolean opening = transitionAnimation.equals("open");
-        long duration = opening ? 1450L : 820L;
-        float progress = Math.min(1.0F, Math.max(0.0F,
-            (Util.getMillis() - transitionStartedAt) / (float) duration));
+        long elapsed = Math.max(0L, Util.getMillis() - transitionStartedAt);
+        long duration = opening ? AtlasTracks.total() : 820L;
+        float progress = Math.min(1.0F, Math.max(0.0F, elapsed / (float) duration));
         if (progress >= 1.0F) {
             transitionAnimation = null;
             transitionAnimationTriggered = false;
@@ -467,33 +468,32 @@ public final class AtlasScreen extends Screen {
 
         int cx = width / 2;
         int cy = height / 2;
-        // First show the closed atlas being lifted from the player's lower field of view.
-        // Only after the pickup settles does the leather cover begin to open.
-        if (opening && progress < 0.28F) {
-            float pickup = progress / 0.28F;
-            float lift = pickup * pickup * (3.0F - 2.0F * pickup);
-            graphics.fill(0, 0, width, height, 0x44090000);
-            float scale = 0.58F + lift * 0.30F;
-            float bookY = cy + 112.0F - lift * 112.0F;
-            int bookBottom = cy + 54;
-            graphics.pose().pushPose();
-            graphics.pose().translate(cx, bookY, 180.0F);
-            graphics.pose().mulPose(Axis.ZP.rotationDegrees(10.0F * (1.0F - lift)));
-            graphics.pose().scale(scale, scale, 1.0F);
-            graphics.pose().translate(-cx, -cy, 0.0F);
-
-            renderAtlasModel(graphics, cx, cy, 6.8F * scale, 10.0F * (1.0F - lift), 0.0F);
-
-            graphics.pose().popPose();
-            renderPlayerAtlasArm(graphics, cx + 58, cy + 6 + Math.round((1.0F - lift) * 22.0F),
-                lift, lift);
-            graphics.drawCenteredString(font, "Вы достаёте атлас…", cx, cy + 150, 0xFFFFE7B5);
-            return true;
+        // Sample all opening properties from the same clock so the cover, hands,
+        // glow, map and interface remain synchronized and deterministic.
+        float bookScale = opening ? AtlasTracks.BOOK_SCALE.sample(elapsed)
+            : Math.min(1.0F, 0.72F + progress * 0.28F);
+        float tilt = opening ? AtlasTracks.BOOK_TILT.sample(elapsed) : 0.0F;
+        float coverOpen = opening ? AtlasTracks.COVER_OPEN.sample(elapsed) : progress;
+        float mapAlpha = opening ? AtlasTracks.MAP_ALPHA.sample(elapsed) : 1.0F;
+        float uiAlpha = opening ? AtlasTracks.UI_ALPHA.sample(elapsed) : 1.0F;
+        float glow = opening ? AtlasTracks.GLOW.sample(elapsed) : 0.0F;
+        float handSpread = opening ? AtlasTracks.HAND_SPREAD.sample(elapsed) : 0.0F;
+        float pageFlutter = opening ? AtlasTracks.PAGE_FLUTTER.sample(elapsed) : 0.0F;
+        float eased = opening ? coverOpen : progress * progress * (3.0F - 2.0F * progress);
+        graphics.fill(0, 0, width, height, 0x66090000);
+        graphics.pose().pushPose();
+        graphics.pose().translate(cx, cy, 180.0F);
+        graphics.pose().mulPose(Axis.ZP.rotation(tilt));
+        graphics.pose().scale(bookScale, bookScale, 1.0F);
+        graphics.pose().translate(-cx, -cy, 0.0F);
+        if (glow > 0.001F) {
+            int glowAlpha = Math.round(glow * 54.0F);
+            graphics.fill(cx - 194, cy - 128, cx + 194, cy + 128,
+                (glowAlpha << 24) | 0x00F4C86A);
         }
-
-        float openingProgress = opening ? (progress - 0.28F) / 0.72F : progress;
-        float eased = openingProgress * openingProgress * (3.0F - 2.0F * openingProgress);
-        float bookScale = Math.min(1.0F, 0.72F + eased * 0.28F);
+        renderPlayerAtlasArm(graphics, cx + 58 + Math.round(handSpread * 0.35F),
+            cy + 6, Math.min(1.0F, 0.35F + elapsed / 850.0F),
+            opening ? Math.max(0.0F, 1.0F - handSpread / 110.0F) : 0.0F);
         int halfW = Math.round(178 * bookScale);
         int halfH = Math.round(116 * bookScale);
         int spineX = cx;
@@ -538,7 +538,7 @@ public final class AtlasScreen extends Screen {
 
         if (opening) {
             // Reveal the open spread while the single front board swings away.
-            int pageAlpha = Math.round(eased * 255.0F);
+            int pageAlpha = Math.round(mapAlpha * 255.0F);
             int pageColor = (pageAlpha << 24) | 0x00F0E2C3;
             graphics.fill(cx - halfW + 5, top + 5, cx - 3, bottom - 5, pageColor);
             graphics.fill(cx + 3, top + 5, cx + halfW - 5, bottom - 5, pageColor);
@@ -589,7 +589,8 @@ public final class AtlasScreen extends Screen {
                 float angle = (float)Math.PI * sheetProgress;
                 float facing = (float)Math.cos(angle);
                 float depth = (float)Math.sin(angle);
-                float flutter = (float)Math.sin(sheetProgress * Math.PI * 2.0F + sheet * 0.35F) * 1.8F;
+                float flutter = (float)Math.sin(sheetProgress * Math.PI * 2.0F + sheet * 0.35F) * 1.8F
+                    + pageFlutter * (1.0F - sheet * 0.2F) * 2.4F;
                 // Keep the curved page silhouette while reducing per-frame GUI fill calls.
                 // The previous 36x24 grid across three leaves produced 2,592 rectangles
                 // per frame; 24x16 preserves a smooth fold at substantially lower cost.
@@ -659,8 +660,9 @@ public final class AtlasScreen extends Screen {
         }
         graphics.pose().popPose();
 
+        int captionAlpha = Math.round((opening ? Math.max(mapAlpha, uiAlpha) : 1.0F) * 255.0F);
         graphics.drawCenteredString(font, opening ? "Атлас раскрывается…" : "Перелистывание страницы…",
-            cx, bottom + 24, 0xFFFFE7B5);
+            cx, bottom + 24, (captionAlpha << 24) | 0x00FFE7B5);
         return true;
     }
 
