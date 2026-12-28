@@ -67,11 +67,11 @@ public final class DivineSkillTreeScreen extends Screen {
 
         // Three active skills.
         add(nodes, "patron_awakening", "Пробуждение покровителя", "БОЖЕСТВЕННОЕ",
-            "Уникальная активная способность выбранного бога", 10, 4, "combat_edge", 0xFFFFD36A, "ACTIVE", "");
+            "Открывает уникальную способность выбранного бога. Требует экипированный артефакт покровителя.", 10, 4, "combat_edge", 0xFFFFD36A, "ACTIVE", "");
         add(nodes, "divine_burst", "Божественный всплеск", "БОЙ",
-            "Активный навык: наносит урон ближайшим противникам", 20, 120, "patron_awakening", 0xFFB65B45, "ACTIVE", "");
+            "Поражает ближайших врагов; сила зависит от ранга артефакта и Силы. Перезарядка сокращается Энергией.", 20, 120, "patron_awakening", 0xFFB65B45, "ACTIVE", "");
         add(nodes, "divine_ward", "Небесный барьер", "ЗАЩИТА",
-            "Активный навык: создаёт защиту и восстанавливает здоровье", 30, 240, "divine_burst", 0xFF648C9A, "ACTIVE", "");
+            "Даёт поглощение, сопротивление, регенерацию и лечение. Перезарядка сокращается Энергией.", 30, 240, "divine_burst", 0xFF648C9A, "ACTIVE", "");
 
         // The original passive nodes keep their IDs for old world saves.
         add(nodes, "combat_edge", "Клинок покровителя", "БОЙ", "Урон в бою Epic Fight +8%", 1, 2, "", 0xFFB65B45, "PASSIVE", "");
@@ -494,9 +494,9 @@ public final class DivineSkillTreeScreen extends Screen {
         drawInscribedButton(graphics, left + 148, y, 120, 18,
             "ДРЕВО НАВЫКОВ", !trainingTab, 0xFF98743A);
         if (!trainingTab) {
-            drawInscribedButton(graphics, left + 286, y, 82, 18, "АКТИВ.", currentCategory == CATEGORY_ACTIVE, 0xFFC49A58);
-            drawInscribedButton(graphics, left + 372, y, 92, 18, "ПАССИВ.", currentCategory == CATEGORY_PASSIVE, 0xFF70A66D);
-            drawInscribedButton(graphics, left + 468, y, 98, 18, "АТРИБУТЫ", currentCategory == CATEGORY_ATTRIBUTES, 0xFFB88A4D);
+            drawInscribedButton(graphics, left + 286, y, 82, 18, "АКТИВ. 3", currentCategory == CATEGORY_ACTIVE, 0xFFC49A58);
+            drawInscribedButton(graphics, left + 372, y, 92, 18, "ПАССИВ. 60", currentCategory == CATEGORY_PASSIVE, 0xFF70A66D);
+            drawInscribedButton(graphics, left + 468, y, 98, 18, "ХАР-КИ 190", currentCategory == CATEGORY_ATTRIBUTES, 0xFFB88A4D);
             drawInscribedButton(graphics, left + 574, y, 34, 18, "‹", currentPage > 0, 0xFF8A6A39);
             drawInscribedButton(graphics, left + 612, y, 34, 18, "›", currentPage < pageCount() - 1, 0xFF8A6A39);
             graphics.drawString(font, (currentPage + 1) + "/" + pageCount(),
