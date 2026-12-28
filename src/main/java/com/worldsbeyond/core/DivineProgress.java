@@ -425,6 +425,17 @@ public final class DivineProgress {
         return !id.isBlank() && DivineCatalog.byId(id) != null;
     }
 
+    /** The chosen deity's focus is the permanent specialization for this path. */
+    public static DivineCatalog.Focus getPatronFocus(ServerPlayer player) {
+        if (player == null) return null;
+        DivineCatalog.Deity deity = DivineCatalog.byId(getPatron(player));
+        return deity == null ? null : deity.focus();
+    }
+
+    public static int getPatronFocusRank(ServerPlayer player) {
+        return player == null || !hasPatron(player) ? 0 : patronFocusRank(getPathLevel(player));
+    }
+
     /** The first choice is permanent for now; existing patron IDs are preserved. */
     public static boolean choosePatron(ServerPlayer player, String deityId) {
         if (hasPatron(player) || DivineCatalog.byId(deityId) == null) return false;
