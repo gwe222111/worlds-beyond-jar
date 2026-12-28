@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import com.worldsbeyond.core.WorldsBeyond;
 import com.worldsbeyond.client.anim.AtlasTracks;
 import com.worldsbeyond.client.anim.HandRenderer;
+import com.worldsbeyond.client.particles.AtlasParticles;
 
 public final class AtlasScreen extends Screen {
     private static final ResourceLocation BOOK_TEXTURE = ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
@@ -68,6 +69,9 @@ public final class AtlasScreen extends Screen {
     private boolean antiqueMapViewRestored;
     // Short parchment reveal after the physical book-opening animation finishes.
     private long atlasRevealStartedAt = -1L;
+    private int atlasParticleTicks;
+    private String lastSparkleMarkerId = "";
+    private long lastSparkleAt;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
                        int pathLevel, int floor, int playerX, int playerZ,
@@ -135,6 +139,20 @@ public final class AtlasScreen extends Screen {
         if (++terrainRefreshTicks >= 40 && !closing) {
             terrainRefreshTicks = 0;
             WorldsBeyondNetwork.requestAtlasTerrainRefresh(floor);
+        }
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null || closing) return;
+        atlasParticleTicks++;
+        if (transitionAnimation != null) {
+            // Paper flecks are limited to the opening and page-turn animations.
+            if (atlasParticleTicks % 2 == 0) {
+                AtlasParticles.emitPages(client, client.player,
+                    "open".equals(transitionAnimation) ? 0.72F : 0.48F);
+            }
+        } else if (atlasParticleTicks % 5 == 0) {
+            // Sparse ambient dust keeps the open book alive without filling the screen.
+            AtlasParticles.emitDust(client, client.player, 1);
         }
     }
 
@@ -1088,7 +1106,22 @@ public final class AtlasScreen extends Screen {
                 || screenY < innerY || screenY >= innerY + innerH) continue;
             boolean selected = marker.id().equals(selectedMarkerId);
             boolean over = Math.abs(mouseX - screenX) <= 7 && Math.abs(mouseY - screenY) <= 7;
-            if (over) hovered = marker;
+            if (over) {
+                hovered = marker;
+                if (marker.kind() != null && marker.kind().contains("BOSS")) {
+                    long now = Util.getMillis();
+                    if (!marker.id().equals(lastSparkleMarkerId) || now - lastSparkleAt >= 700L) {
+                        Minecraft client = Minecraft.getInstance();
+                        if (client.player != null) {
+                            var player = client.player;
+                            AtlasParticles.emitSparkle(client, player,
+                                player.getX(), player.getY() + 1.0D, player.getZ());
+                        }
+                        lastSparkleMarkerId = marker.id();
+                        lastSparkleAt = now;
+                    }
+                }
+            }
             int color = markerColor(marker.kind());
             graphics.fill(px - 3, py - 1, px + 4, py + 5, 0x88301F16);
             if (selected) graphics.fill(px - 7, py - 7, px + 8, py + 8, 0x88FFF0A0);
@@ -1248,7 +1281,14 @@ public final class AtlasScreen extends Screen {
             int cellY = (int) (mouseY - indexTop) % 16;
             if (column < 10 && row < 10 && cellX < 21 && cellY < 15) {
                 int targetFloor = row * 10 + column + 1;
-                if (targetFloor <= highestUnlockedFloor) requestFloorWithAnimation(targetFloor);
+                if (targetFloor <= highestUnlockedFloor) {
+                    if (minecraft != null && minecraft.player != null) {
+                        var player = minecraft.player;
+                        AtlasParticles.emitSparkle(minecraft, player,
+                            player.getX(), player.getY() + 1.0D, player.getZ());
+                    }
+                    requestFloorWithAnimation(targetFloor);
+                }
                 return true;
             }
         }
