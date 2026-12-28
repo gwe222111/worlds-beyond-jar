@@ -1,0 +1,120 @@
+package com.worldsbeyond.core;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Persistent, server-authoritative unlocked and equipped title state. */
+public final class TitleProgress {
+    public static final String ROOT_KEY = "WorldsBeyondTitles";
+    private static final String UNLOCKED_KEY = "Unlocked";
+    private static final String ACTIVE_KEY = "Active";
+
+    private TitleProgress() {}
+
+    private static CompoundTag data(ServerPlayer player) {
+        CompoundTag root = player.getPersistentData();
+        if (!root.contains(ROOT_KEY, Tag.TAG_COMPOUND)) {
+            root.put(ROOT_KEY, new CompoundTag());
+        }
+        return root.getCompound(ROOT_KEY);
+    }
+
+    public static List<String> unlockedIds(ServerPlayer player) {
+        ListTag list = data(player).getList(UNLOCKED_KEY, Tag.TAG_STRING);
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++) {
+            String id = list.getString(i);
+            if (TitleCatalog.byId(id) != null) result.add(id);
+        }
+        return List.copyOf(result);
+    }
+
+    public static boolean isUnlocked(ServerPlayer player, String id) {
+        return id != null && unlockedIds(player).contains(id);
+    }
+
+    /** Evaluates every title on the server and persists newly earned IDs exactly once. */
+    public static boolean refreshUnlocks(ServerPlayer player) {
+        if (player == null) return false;
+        CompoundTag tag = data(player);
+        ListTag saved = tag.getList(UNLOCKED_KEY, Tag.TAG_STRING);
+        Set<String> unlocked = new LinkedHashSet<>();
+        for (int i = 0; i < saved.size(); i++) {
+            String id = saved.getString(i);
+            if (TitleCatalog.byId(id) != null) unlocked.add(id);
+        }
+
+        boolean changed = false;
+        for (TitleCatalog.Title title : TitleCatalog.all()) {
+            if (!unlocked.contains(title.id()) && title.unlockCondition().test(player)) {
+                unlocked.add(title.id());
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            ListTag updated = new ListTag();
+            for (String id : unlocked) updated.add(net.minecraft.nbt.StringTag.valueOf(id));
+            tag.put(UNLOCKED_KEY, updated);
+        }
+        return changed;
+    }
+
+    public static String activeId(ServerPlayer player) {
+        String id = data(player).getString(ACTIVE_KEY);
+        return TitleCatalog.byId(id) != null && isUnlocked(player, id) ? id : "";
+    }
+
+    /** Empty ID unequips. Unknown or locked IDs are rejected. */
+    public static boolean setActive(ServerPlayer player, String requestedId) {
+        if (player == null || requestedId == null) return false;
+        String id = requestedId.trim();
+        if (!id.isEmpty() && (TitleCatalog.byId(id) == null || !isUnlocked(player, id))) {
+            return false;
+        }
+        data(player).putString(ACTIVE_KEY, id);
+        applyDisplayName(player);
+        return true;
+    }
+
+    /** Apply the title to both the player list and visible overhead name. */
+    public static void applyDisplayName(ServerPlayer player) {
+        if (player == null) return;
+        TitleCatalog.Title title = TitleCatalog.byId(activeId(player));
+        if (title == null) {
+            player.setTabListDisplayName(null);
+            player.setCustomName(null);
+            player.setCustomNameVisible(false);
+            return;
+        }
+
+        Component display = Component.literal("[" + title.name() + "] ")
+            .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(title.rarity().color())))
+            .append(Component.literal(player.getGameProfile().getName()));
+        player.setTabListDisplayName(display);
+        player.setCustomName(display);
+        player.setCustomNameVisible(true);
+    }
+
+    /** Copy title progress when Forge replaces a player entity after death or dimension clone. */
+    public static void copyTo(ServerPlayer original, ServerPlayer replacement) {
+        if (original == null || replacement == null) return;
+        CompoundTag source = original.getPersistentData();
+        if (source.contains(ROOT_KEY, Tag.TAG_COMPOUND)) {
+            replacement.getPersistentData().put(ROOT_KEY, source.getCompound(ROOT_KEY).copy());
+        } else {
+            replacement.getPersistentData().remove(ROOT_KEY);
+        }
+        applyDisplayName(replacement);
+    }
+}
