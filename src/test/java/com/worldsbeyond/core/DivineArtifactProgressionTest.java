@@ -313,4 +313,46 @@ class DivineArtifactProgressionTest {
         }
     }
 
+    @Test
+    void everyDeityHasAUniqueActiveAbilityAndRoleBalancedCooldown() {
+        assertEquals(65, DivineAbilityCatalog.all().size());
+        Set<String> abilityNames = new HashSet<>();
+        Set<Integer> cooldowns = new HashSet<>();
+        for (DivineCatalog.Deity deity : DivineCatalog.all()) {
+            DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deity.id());
+            assertNotNull(ability, "Missing active ability for " + deity.id());
+            assertTrue(abilityNames.add(ability.name()), "Duplicate active ability: " + ability.name());
+            assertTrue(ability.cooldownTicks() >= 900 && ability.cooldownTicks() <= 1500,
+                "Unbalanced base cooldown for " + deity.id());
+            assertEquals(ability.cooldownTicks(),
+                DivineAbilityCatalog.cooldownTicksForDeityId(deity.id()));
+            cooldowns.add(ability.cooldownTicks());
+        }
+        assertEquals(65, abilityNames.size());
+        assertTrue(cooldowns.size() >= 4,
+            "Ability cooldowns should reflect several different gameplay roles");
+    }
+
+    @Test
+    void eachPatronFocusResonatesWithItsMatchingDivinePathBranch() {
+        assertEquals(DivineSkillTree.Branch.COMBAT,
+            DivineSkillTree.branchForFocus(DivineCatalog.Focus.COMBAT));
+        assertEquals(DivineSkillTree.Branch.DEFENSE,
+            DivineSkillTree.branchForFocus(DivineCatalog.Focus.DEFENSE));
+        assertEquals(DivineSkillTree.Branch.MOBILITY,
+            DivineSkillTree.branchForFocus(DivineCatalog.Focus.EXPLORATION));
+        assertEquals(DivineSkillTree.Branch.MAGIC,
+            DivineSkillTree.branchForFocus(DivineCatalog.Focus.MAGIC));
+        assertEquals(DivineSkillTree.Branch.MAGIC,
+            DivineSkillTree.branchForFocus(DivineCatalog.Focus.ELEMENTAL));
+        assertEquals(DivineSkillTree.Branch.RECOVERY,
+            DivineSkillTree.branchForFocus(DivineCatalog.Focus.RECOVERY));
+        assertEquals(DivineSkillTree.Branch.DIVINE,
+            DivineSkillTree.branchForFocus(DivineCatalog.Focus.BALANCED));
+        assertEquals(0, DivineSkillTree.masteryTierForRanks(2));
+        assertEquals(1, DivineSkillTree.masteryTierForRanks(3));
+        assertEquals(2, DivineSkillTree.masteryTierForRanks(6));
+        assertEquals(3, DivineSkillTree.masteryTierForRanks(9));
+    }
+
 }
