@@ -97,7 +97,7 @@ public final class DivineSkillTree {
             "Усиливает эффекты уникальной способности",
             Branch.DIVINE, 3, 36, "divine_resonance"));
         nodes.add(passive("divine_transcendence", "Божественное превосходство",
-            "Сокращает перезарядку способности",
+            "Сокращает перезарядку способности. Печать I божественной ветви добавляет ступень мастерства дара.",
             Branch.DIVINE, 4, 82, "divine_mastery"));
         nodes.add(passive("divine_avatar", "Аватар покровителя",
             "Максимальное усиление способности и дополнительное исцеление",
@@ -105,25 +105,25 @@ public final class DivineSkillTree {
 
         // Twelve original passives keep their IDs and their existing effects.
         nodes.add(passive("warrior_heart", "Сердце воина",
-            "Пассивно: физический урон +5%, включая Epic Fight",
+            "Пассивно: физический урон +5%, включая Epic Fight. Печать I боевой ветви: +2% урона элитным врагам.",
             Branch.COMBAT, 1, 8, "combat_edge"));
         nodes.add(passive("predator_instinct", "Инстинкт хищника",
             "Пассивно: +12% урона целям с 35% здоровья или меньше",
             Branch.COMBAT, 3, 44, "warrior_heart"));
         nodes.add(passive("bastion_skin", "Кожа бастиона",
-            "Пассивно: входящий урон дополнительно −5%",
+            "Пассивно: входящий урон дополнительно −5%. Печать I защиты: снаряды наносят на 5% меньше урона.",
             Branch.DEFENSE, 1, 10, "divine_guard"));
         nodes.add(passive("last_stand", "Последний рубеж",
             "Пассивно: при здоровье ниже 30% входящий урон −12%",
             Branch.DEFENSE, 3, 58, "bastion_skin"));
         nodes.add(passive("pathfinder_stride", "Шаг следопыта",
-            "Пассивно: защита от падения при длительном падении",
+            "Пассивно: защита от падения при длительном падении. Печать I мобильности: дополнительная скорость +0,5%.",
             Branch.MOBILITY, 1, 10, "swift_step"));
         nodes.add(passive("evasive_instinct", "Инстинкт уклонения",
             "Пассивно: во время бега входящий урон −6%",
             Branch.MOBILITY, 3, 48, "pathfinder_stride"));
         nodes.add(passive("arcane_efficiency", "Тайна экономии маны",
-            "Пассивно: стоимость заклинаний Iron's Spells ещё −5%",
+            "Пассивно: стоимость заклинаний Iron's Spells ещё −5%. Печать I магии усиливает резонанс после заклинаний.",
             Branch.MAGIC, 2, 16, "arcane_resonance"));
         nodes.add(passive("spell_echo", "Эхо заклинаний",
             "Пассивно: урон заклинаний Iron's Spells +8%",
@@ -132,13 +132,13 @@ public final class DivineSkillTree {
             "Пассивно: усиленная регенерация от «Искры жизни»",
             Branch.RECOVERY, 2, 18, "vital_spark"));
         nodes.add(passive("sanctuary_pulse", "Пульс святилища",
-            "Пассивно: периодическое поглощение урона ниже 50% здоровья",
+            "Пассивно: периодическое поглощение урона ниже 50% здоровья. Печать I восстановления усиливает периодическое лечение.",
             Branch.RECOVERY, 4, 72, "vital_surge"));
         nodes.add(passive("divine_bounty", "Божественная щедрость",
             "Пассивно: крупные награды благосклонности +10%",
             Branch.DIVINE, 2, 28, "divine_resonance"));
         nodes.add(passive("celestial_reserve", "Небесный резерв",
-            "Пассивно: перезарядка способности покровителя −5%",
+            "Пассивно: перезарядка способности покровителя −5%. Печать II божественной ветви усиливает длительность и радиус дара.",
             Branch.DIVINE, 5, 129, "divine_avatar"));
 
         // 35 additional passive ranks, spread across six branches.
