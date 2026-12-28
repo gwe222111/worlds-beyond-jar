@@ -56,7 +56,7 @@ public final class TitleCatalog {
             "Открыть 50-й этаж.", Rarity.EPIC,
             player -> FloorProgress.getHighestUnlocked(player) >= 50),
 
-        title("hundredth_ascendant", "Восшедший на сотый этаж",
+        title("hundredth_ascendant", "Взошедший на сотый этаж",
             "Ты достиг вершины ста этажей.",
             "Открыть 100-й этаж.", Rarity.LEGENDARY,
             player -> FloorProgress.getHighestUnlocked(player) >= 100),
