@@ -4,11 +4,11 @@ The Divine Path now rewards one patron-bound artifact instead of a personal divi
 
 ## Progression
 - Level 5: first awakening.
-- Levels 10, 15, 20, 25, 30, 35 and 40: artifact rank upgrades.
-- Eight ranks total; level 40 unlocks the artifact's true form. The Divine Path itself continues to level 129.
+- Artifact ranks 2–8 unlock at levels 57, 108, 159, 211, 262, 313 and 364.
+- Eight ranks total; level 364 unlocks the artifact's true form alongside the final Divine Path level.
 - A single level jump grants the highest reached rank rather than dropping multiple copies.
-- Reaching level 129 grants exactly 250 upgrade points in total. The first point is available at level 1; each later level grants one or two points until the 250-point cap.
-- The same point pool is shared by passive attribute increases, passive tree upgrades and the selected patron's active ability unlock/upgrades.
+- Reaching level 364 grants exactly 729 upgrade points in total. The first point is available at level 1; each later level grants two or three points until the 729-point cap.
+- The same point pool is shared by passive attribute increases, the 253-node skill tree and direct attribute training.
 
 ## Use
 Hold the relic belonging to the selected patron and right-click to invoke that deity's existing signature ability. The `patron_awakening` node must be unlocked. Artifact rank scales duration, power, area and cooldown; Divine Path ability-upgrade nodes continue to add their own bonuses.
