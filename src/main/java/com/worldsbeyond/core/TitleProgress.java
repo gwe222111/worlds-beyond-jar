@@ -18,6 +18,9 @@ public final class TitleProgress {
     public static final String ROOT_KEY = "WorldsBeyondTitles";
     private static final String UNLOCKED_KEY = "Unlocked";
     private static final String ACTIVE_KEY = "Active";
+    private static final String ORIGINAL_NAME_KEY = "OriginalCustomName";
+    private static final String ORIGINAL_NAME_VISIBLE_KEY = "OriginalCustomNameVisible";
+    private static final String DISPLAY_BACKUP_KEY = "DisplayBackup";
 
     private TitleProgress() {}
 
@@ -87,23 +90,44 @@ public final class TitleProgress {
         return true;
     }
 
-    /** Apply the title to both the player list and visible overhead name. */
+    /** Apply the overhead title without permanently replacing another mod's custom name. */
     public static void applyDisplayName(ServerPlayer player) {
         if (player == null) return;
+        CompoundTag tag = data(player);
         TitleCatalog.Title title = TitleCatalog.byId(activeId(player));
         if (title == null) {
-            player.setTabListDisplayName(null);
-            player.setCustomName(null);
-            player.setCustomNameVisible(false);
+            restoreOriginalDisplayName(player, tag);
             return;
+        }
+
+        if (!tag.getBoolean(DISPLAY_BACKUP_KEY)) {
+            Component originalName = player.getCustomName();
+            tag.putString(ORIGINAL_NAME_KEY,
+                originalName == null ? "" : Component.Serializer.toJson(originalName));
+            tag.putBoolean(ORIGINAL_NAME_VISIBLE_KEY, player.isCustomNameVisible());
+            tag.putBoolean(DISPLAY_BACKUP_KEY, true);
         }
 
         Component display = Component.literal("[" + title.name() + "] ")
             .withStyle(Style.EMPTY.withColor(TextColor.fromRgb(title.rarity().color())))
             .append(Component.literal(player.getGameProfile().getName()));
-        player.setTabListDisplayName(display);
         player.setCustomName(display);
         player.setCustomNameVisible(true);
+        player.refreshTabListName();
+    }
+
+    private static void restoreOriginalDisplayName(ServerPlayer player, CompoundTag tag) {
+        if (!tag.getBoolean(DISPLAY_BACKUP_KEY)) return;
+
+        String encodedName = tag.getString(ORIGINAL_NAME_KEY);
+        Component originalName = encodedName.isBlank()
+            ? null : Component.Serializer.fromJson(encodedName);
+        player.setCustomName(originalName);
+        player.setCustomNameVisible(tag.getBoolean(ORIGINAL_NAME_VISIBLE_KEY));
+        tag.remove(ORIGINAL_NAME_KEY);
+        tag.remove(ORIGINAL_NAME_VISIBLE_KEY);
+        tag.remove(DISPLAY_BACKUP_KEY);
+        player.refreshTabListName();
     }
 
     /** Copy title progress when Forge replaces a player entity after death or dimension clone. */
