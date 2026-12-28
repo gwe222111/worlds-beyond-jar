@@ -115,6 +115,19 @@ tasks.register('generateDeitySkins', Exec) {
     commandLine 'python3', 'tools/generate_deity_skins.py'
 }
 
+// Generate pantheon crests, deity sigils and matching relic item textures.
+// The generator uses only the Python standard library and validates all 65 gods.
+def generatedDivineEmblems = layout.buildDirectory.dir('generated/divine-emblems')
+sourceSets.main.resources.srcDir(generatedDivineEmblems)
+tasks.register('generateDivineEmblems', Exec) {
+    inputs.file('tools/generate_divine_emblems.py')
+    outputs.dir(generatedDivineEmblems)
+    commandLine 'python3', 'tools/generate_divine_emblems.py'
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateDivineEmblems')
+}
+
 // Generate original pixel-art item textures during every build. Keeping the
 // source as code makes the PNG assets reproducible and avoids missing binaries.
 def worldsBeyondItemIds = [
@@ -140,7 +153,6 @@ def worldsBeyondRelicsByPantheon = [
     polynesian: ['maui', 'pele', 'tangaroa', 'tane']
 ]
 def worldsBeyondRelicIds = worldsBeyondRelicsByPantheon.values().flatten().collect { it + '_relic' }
-worldsBeyondItemIds.addAll(worldsBeyondRelicIds)
 
 def worldsBeyondPantheonPalettes = [
     greek: [0x4561A8, 0xC4DBFF, 0x19264F, 0xF5D278],
