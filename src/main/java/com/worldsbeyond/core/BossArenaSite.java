@@ -64,7 +64,7 @@ public final class BossArenaSite {
 
     private static void spawnOptionalBoss(ServerLevel level, BlockPos arenaFloor,
                                           String namespace, String path) {
-        ResourceLocation id = new ResourceLocation(namespace, path);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
         if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) return;
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
         Entity boss = type.create(level);
