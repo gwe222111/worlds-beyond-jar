@@ -14,7 +14,6 @@ import java.util.List;
 public final class DivineSkillTree {
     private static final String ROOT = "WorldsBeyondPatronSkillTree";
     private static final String UNLOCKED = "Unlocked";
-    private static final List<Node> BASE_NODES = buildNodes();
 
     public enum Branch { COMBAT, DEFENSE, MOBILITY, MAGIC, RECOVERY, DIVINE }
     public enum NodeType { ACTIVE, PASSIVE, ATTRIBUTE }
@@ -38,6 +37,8 @@ public final class DivineSkillTree {
         DivineProgress.Attribute.ADVENTURE
     };
     private static final int[] ATTRIBUTE_NODE_COUNTS = {24, 24, 24, 24, 24, 24, 23, 23};
+    // Build the catalogue only after all data used by buildNodes() is initialized.
+    private static final List<Node> BASE_NODES = buildNodes();
 
     private DivineSkillTree() {}
 
@@ -227,6 +228,17 @@ public final class DivineSkillTree {
     }
 
     public static List<Node> nodes() { return BASE_NODES; }
+
+    /** Sum the prices of every node; used by balance tests and progression previews. */
+    public static int totalNodeCost() {
+        return BASE_NODES.stream().mapToInt(Node::cost).sum();
+    }
+
+    /** Operator-only test helper: opens the full tree without consuming progression points. */
+    public static void unlockAllForTesting(ServerPlayer player) {
+        CompoundTag unlocked = unlocked(player);
+        for (Node node : BASE_NODES) unlocked.putBoolean(node.id(), true);
+    }
 
     public static int activeNodeCount() {
         return (int) BASE_NODES.stream().filter(node -> node.type() == NodeType.ACTIVE).count();
