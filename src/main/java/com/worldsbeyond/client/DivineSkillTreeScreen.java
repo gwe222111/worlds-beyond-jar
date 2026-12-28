@@ -41,7 +41,9 @@ public final class DivineSkillTreeScreen extends Screen {
     );
 
     private static final List<Skill> SKILLS = createSkills();
-    private static final int CATEGORY_ACTIVE = 0;\n    private static final int CATEGORY_PASSIVE = 1;\n    private static final int CATEGORY_ATTRIBUTES = 2;
+    private static final int CATEGORY_ACTIVE = 0;
+    private static final int CATEGORY_PASSIVE = 1;
+    private static final int CATEGORY_ATTRIBUTES = 2;
 
     private int playerPathLevel = 1;
     private int playerPoints;
@@ -51,7 +53,8 @@ public final class DivineSkillTreeScreen extends Screen {
     private Set<String> availableNodes = Set.of();
     private boolean serverStateLoaded;
     private boolean trainingTab;
-    private int currentPage;\n    private int currentCategory = CATEGORY_PASSIVE;
+    private int currentPage;
+    private int currentCategory = CATEGORY_PASSIVE;
     private int trainingXpBank;
     private int levelXpProgress;
     private int levelXpRequired;
