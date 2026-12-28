@@ -295,6 +295,14 @@ public final class DivineSkillIntegrations {
         float passiveHealing = Math.min(0.45F, recoveryRanks * 0.05F)
             + focusHealing + recoveryMastery * 0.05F;
         if (passiveHealing > 0.0F) player.heal(passiveHealing);
+        if (recoveryMastery >= 3) {
+            for (ServerPlayer ally : player.level().getEntitiesOfClass(ServerPlayer.class,
+                player.getBoundingBox().inflate(6.0D),
+                other -> other != player && other.isAlive() && player.isAlliedTo(other)
+                    && other.distanceToSqr(player) <= 36.0D)) {
+                ally.heal(0.5F);
+            }
+        }
 
         // The second recovery seal periodically cleanses common control and decay effects.
         if (recoveryMastery >= 2 && player.getHealth() <= player.getMaxHealth() * 0.65F) {
