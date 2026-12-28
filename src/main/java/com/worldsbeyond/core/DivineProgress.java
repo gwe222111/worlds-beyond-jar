@@ -27,6 +27,10 @@ public final class DivineProgress {
     private static final String POINTS_EARNED_KEY = "PointsEarned";
     private static final String POINT_ECONOMY_INITIALIZED_KEY = "PointEconomyInitialized";
     private static final String AUTO_LEVEL_XP_MIGRATED_KEY = "AutoLevelXpMigrated";
+    private static final String PATH_XP_CURVE_VERSION_KEY = "PathXpCurveVersion";
+    private static final int PATH_XP_CURVE_VERSION = 2;
+    private static final int LEGACY_PATH_XP_COEFFICIENT = 100;
+    private static final int PATH_XP_COEFFICIENT = 22;
 
     public static final int MAX_LEVEL = 364;
     public static final int MAX_ATTRIBUTE = 99;
@@ -152,18 +156,60 @@ public final class DivineProgress {
      */
     private static void ensureTrainingData(ServerPlayer player) {
         CompoundTag tag = data(player);
-        if (tag.getBoolean(TRAINING_INITIALIZED_KEY)) return;
+        if (!tag.getBoolean(TRAINING_INITIALIZED_KEY)) {
+            int legacyLevel = Math.min(LEGACY_MAX_LEVEL,
+                1 + Math.max(0, tag.getInt(FAVOR_KEY)) / 250);
+            tag.putInt(LEVEL_KEY, Math.max(1, legacyLevel));
+            tag.putInt(LEVEL_XP_KEY, 0);
+            tag.putInt(TRAINING_XP_KEY, 0);
+            tag.putInt(INVESTED_XP_KEY, 0);
+            tag.putInt(SKILL_REFUNDS_KEY, Math.max(0, legacyLevel - 1));
+            tag.putInt(PAID_SKILL_REFUNDS_KEY, 0);
+            tag.put(ATTRIBUTES_KEY, new CompoundTag());
+            tag.putBoolean(TRAINING_INITIALIZED_KEY, true);
+        }
+        ensurePathXpCurve(player, tag);
+    }
 
-        int legacyLevel = Math.min(LEGACY_MAX_LEVEL,
-            1 + Math.max(0, tag.getInt(FAVOR_KEY)) / 250);
-        tag.putInt(LEVEL_KEY, Math.max(1, legacyLevel));
-        tag.putInt(LEVEL_XP_KEY, 0);
-        tag.putInt(TRAINING_XP_KEY, 0);
-        tag.putInt(INVESTED_XP_KEY, 0);
-        tag.putInt(SKILL_REFUNDS_KEY, Math.max(0, legacyLevel - 1));
-        tag.putInt(PAID_SKILL_REFUNDS_KEY, 0);
-        tag.put(ATTRIBUTES_KEY, new CompoundTag());
-        tag.putBoolean(TRAINING_INITIALIZED_KEY, true);
+    /**
+     * Converts existing level progress and saved XP once from the former 100x
+     * curve to the balanced 22x curve. The progress bar keeps its relative fill.
+     */
+    private static void ensurePathXpCurve(ServerPlayer player, CompoundTag tag) {
+        if (tag.getInt(PATH_XP_CURVE_VERSION_KEY) >= PATH_XP_CURVE_VERSION) return;
+
+        int level = Math.max(1, Math.min(MAX_LEVEL, tag.getInt(LEVEL_KEY)));
+        if (level >= MAX_LEVEL) {
+            tag.putInt(LEVEL_XP_KEY, 0);
+        } else {
+            long oldProgress = Math.max(0, tag.getInt(LEVEL_XP_KEY));
+            int oldRequired = legacyPathXpRequiredForLevel(level);
+            int newRequired = pathXpRequiredForLevel(level);
+            long scaledProgress = oldProgress * newRequired / Math.max(1, oldRequired);
+            tag.putInt(LEVEL_XP_KEY, (int) Math.min(newRequired - 1L, scaledProgress));
+        }
+
+        tag.putInt(TRAINING_XP_KEY, scaleLegacyPathXp(tag.getInt(TRAINING_XP_KEY)));
+        tag.putInt(INVESTED_XP_KEY, scaleLegacyPathXp(tag.getInt(INVESTED_XP_KEY)));
+        tag.putInt(PATH_XP_CURVE_VERSION_KEY, PATH_XP_CURVE_VERSION);
+    }
+
+    private static int scaleLegacyPathXp(int xp) {
+        if (xp <= 0) return 0;
+        long converted = ((long) xp * PATH_XP_COEFFICIENT + LEGACY_PATH_XP_COEFFICIENT / 2)
+            / LEGACY_PATH_XP_COEFFICIENT;
+        return (int) Math.min(MAX_TRAINING_XP, converted);
+    }
+
+    private static int legacyPathXpRequiredForLevel(int level) {
+        int bounded = Math.max(1, Math.min(MAX_LEVEL, level));
+        return (int) Math.ceil(LEGACY_PATH_XP_COEFFICIENT * Math.pow(bounded, 1.5D) + 150.0D);
+    }
+
+    /** XP required to reach the next level in the balanced 364-level curve. */
+    public static int pathXpRequiredForLevel(int level) {
+        int bounded = Math.max(1, Math.min(MAX_LEVEL, level));
+        return (int) Math.ceil(PATH_XP_COEFFICIENT * Math.pow(bounded, 1.5D) + 150.0D);
     }
 
     /** Total lifetime point budget earned by reaching this level (level 1 starts with one). */
@@ -192,7 +238,10 @@ public final class DivineProgress {
     private static void ensurePointEconomy(ServerPlayer player) {
         ensureTrainingData(player);
         CompoundTag tag = data(player);
-        if (tag.getBoolean(POINT_ECONOMY_INITIALIZED_KEY)) return;
+        if (tag.getBoolean(POINT_ECONOMY_INITIALIZED_KEY)) {
+            ensureLegacyTrainingXPApplied(player);
+            return;
+        }
 
         int level = Math.max(1, Math.min(MAX_LEVEL, tag.getInt(LEVEL_KEY)));
         int unspent = Math.max(0, Math.min(MAX_UPGRADE_POINTS, tag.getInt(POINTS_KEY)));
@@ -222,7 +271,7 @@ public final class DivineProgress {
         int level = Math.max(1, Math.min(MAX_LEVEL, tag.getInt(LEVEL_KEY)));
         long progress = Math.max(0, tag.getInt(LEVEL_XP_KEY)) + xp;
         while (level < MAX_LEVEL) {
-            int required = (int) Math.ceil(100.0D * Math.pow(level, 1.5D) + 150.0D);
+            int required = pathXpRequiredForLevel(level);
             if (progress < required) break;
             progress -= required;
             level++;
@@ -313,11 +362,11 @@ public final class DivineProgress {
         return Math.max(0, data(player).getInt(LEVEL_XP_KEY));
     }
 
-    /** Level threshold: ceil(100 * level^1.5 + 150) earned combat/contract XP. */
+    /** Level threshold: ceil(22 * level^1.5 + 150) earned combat/contract XP. */
     public static int getXPForNextPathLevel(ServerPlayer player) {
         int level = getPathLevel(player);
         return level >= MAX_LEVEL ? 0
-            : (int) Math.ceil(100.0D * Math.pow(level, 1.5D) + 150.0D);
+            : pathXpRequiredForLevel(level);
     }
 
     /** Kept for older UI callers; these now expose the training bar, not favor. */
