@@ -6,7 +6,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -81,7 +80,8 @@ public final class DivineAbilityExecution {
                                   int regenerationTicks, boolean cleanse) {
         List<ServerPlayer> allies = player.level().getEntitiesOfClass(ServerPlayer.class,
             player.getBoundingBox().inflate(radius),
-            other -> other.isAlive() && other.distanceToSqr(player) <= radius * radius);
+            other -> other.isAlive() && other.distanceToSqr(player) <= radius * radius
+                && (other == player || player.isAlliedTo(other)));
         for (ServerPlayer ally : allies) {
             ally.heal(amount);
             if (regenerationTicks > 0) ally.addEffect(new MobEffectInstance(
@@ -108,9 +108,11 @@ public final class DivineAbilityExecution {
     public static void execute(ServerPlayer player, String deityId, int tier,
                                int skillRank, int durationBonus, int amplifierBonus) {
         int rank = Math.max(1, Math.min(12, tier + skillRank));
-        double radius = 5.0D + tier * 0.45D + skillRank * 0.25D;
-        float hit = 2.0F + tier * 0.85F + skillRank * 0.35F;
-        int duration = 80 + durationBonus;
+        // Rank is the shared mastery measure: artifact rank and Divine Path upgrades
+        // now scale the signature action itself, not only its supporting potion effects.
+        double radius = Math.min(11.5D, 4.8D + rank * 0.52D);
+        float hit = 2.5F + rank * 0.82F;
+        int duration = 80 + Math.min(420, durationBonus) + rank * 8;
 
         switch (deityId) {
             case "zeus" -> { lightning(player, 3, radius + 2, hit); pulse(player, radius, 0, net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, duration, 1, 0, 0); }
