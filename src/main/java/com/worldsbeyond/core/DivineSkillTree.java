@@ -324,6 +324,25 @@ public final class DivineSkillTree {
         return masteryTierForRanks(passiveRanks(player, branch));
     }
 
+    /** Maps a patron's permanent domain to the branch that deepens its divine gift. */
+    public static Branch branchForFocus(DivineCatalog.Focus focus) {
+        if (focus == null) return Branch.DIVINE;
+        return switch (focus) {
+            case COMBAT -> Branch.COMBAT;
+            case DEFENSE -> Branch.DEFENSE;
+            case EXPLORATION -> Branch.MOBILITY;
+            case MAGIC, ELEMENTAL -> Branch.MAGIC;
+            case RECOVERY -> Branch.RECOVERY;
+            case BALANCED -> Branch.DIVINE;
+        };
+    }
+
+    /** Mastery in the chosen patron's matching branch resonates with both relic and active gift. */
+    public static int patronMasteryTier(ServerPlayer player) {
+        if (player == null || !DivineProgress.hasPatron(player)) return 0;
+        return masteryTier(player, branchForFocus(DivineProgress.getPatronFocus(player)));
+    }
+
     public static int masteryTierCount(Branch branch) {
         if (branch == null) return 0;
         int total = (int) BASE_NODES.stream().filter(node -> node.type() == NodeType.PASSIVE
