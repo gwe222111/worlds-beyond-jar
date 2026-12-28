@@ -354,6 +354,10 @@ public final class DivineSkillIntegrations {
             }
         }
 
+        // Add the deity's signature action on top of its existing rank-scaled effects.
+        DivineAbilityExecution.execute(player, ability.deityId(), artifactTier,
+            skillRank, durationBonus, amplifierBonus);
+
         player.heal(artifactTier * 0.5F);
         if (DivineSkillTree.hasNode(player, "divine_avatar")) {
             player.heal(4.0F);
