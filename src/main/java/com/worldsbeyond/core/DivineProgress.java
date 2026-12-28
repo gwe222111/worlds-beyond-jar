@@ -508,6 +508,7 @@ public final class DivineProgress {
         CompoundTag attributes = new CompoundTag();
         for (Attribute attribute : Attribute.values()) attributes.putInt(attribute.id(), MAX_ATTRIBUTE);
         tag.put(ATTRIBUTES_KEY, attributes);
+        DivineSkillTree.unlockAllForTesting(player);
         DivineArtifactSystem.updateForProgress(player);
     }
 
