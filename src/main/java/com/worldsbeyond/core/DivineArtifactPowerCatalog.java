@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Monster;
 
 /** Unique passive blessing profiles for every deity-bound relic. */
@@ -307,7 +308,8 @@ public final class DivineArtifactPowerCatalog {
     public static float applyOnHit(ServerPlayer player, int tier, net.minecraft.world.entity.LivingEntity target) {
         String id = DivineProgress.getPatron(player);
         Trigger trigger = triggerForDeityId(id);
-        boolean bossTarget = target instanceof Monster monster && monster.getMaxHealth() >= 100.0F;
+        boolean bossTarget = target instanceof Mob mob && mob.getMaxHealth() >= 100.0F
+            && !player.isAlliedTo(target);
         if (tier <= 0 || (trigger != Trigger.ON_HIT && trigger != Trigger.ON_BOSS_HIT)
             || (trigger == Trigger.ON_BOSS_HIT && !bossTarget)
             || !procReady(player, id, trigger == Trigger.ON_BOSS_HIT ? 140 : 100)) return 1.0F;
