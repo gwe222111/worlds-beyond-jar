@@ -1,15 +1,15 @@
 name: Build Worlds Beyond and Atlas UI
 
 on:
-
-concurrency:
-  group: worlds-beyond-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
   push:
     branches: [ "main", "atlas-antique-book-ui" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
+
+concurrency:
+  group: worlds-beyond-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
