@@ -37,6 +37,19 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void everyArtifactTierHasAnExactLevelMilestoneAndNextMilestone() {
+        int[] milestoneLevels = {5, 57, 108, 159, 211, 262, 313, 364};
+        for (int tier = 1; tier <= milestoneLevels.length; tier++) {
+            int level = milestoneLevels[tier - 1];
+            assertEquals(level, DivineArtifactSystem.levelForTier(tier));
+            assertEquals(tier, DivineArtifactSystem.tierForLevel(level));
+            assertEquals(level, DivineArtifactSystem.nextTierLevel(tier - 1));
+            if (level > 5) assertEquals(tier - 1, DivineArtifactSystem.tierForLevel(level - 1));
+        }
+        assertEquals(0, DivineArtifactSystem.nextTierLevel(8));
+    }
+
+    @Test
     void memoryImprovesTrainingXpUpToEighteenPercent() {
         assertEquals(10, DivineProgress.withMemoryTrainingBonus(10, 0));
         assertEquals(11, DivineProgress.withMemoryTrainingBonus(10, 50));
