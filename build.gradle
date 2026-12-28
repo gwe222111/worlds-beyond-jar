@@ -287,12 +287,16 @@ def pantheonPanelSpecs = [
     polynesian:   [bg0:0x1A6FA5, bg1:0x0C3A5C, border:0x8E5A2B, accent:0x27AE60, frame:'tiki', motif:'wave']
 ]
 def generatedPantheonPanels = layout.buildDirectory.dir('generated/pantheon-panels')
+def pantheonEmblemAtlas = file('src/main/resources/assets/worldsbeyond/textures/gui/pantheon_emblems.png')
 sourceSets.main.resources.srcDir(generatedPantheonPanels)
 tasks.register('generatePantheonPanels') {
+    inputs.file(pantheonEmblemAtlas)
     outputs.dir(generatedPantheonPanels)
     doLast {
         def out = generatedPantheonPanels.get().dir('assets/worldsbeyond/textures/gui').asFile
         def emblemRoot = file('src/main/resources/assets/worldsbeyond/textures/gui/emblems')
+        def emblemAtlas = pantheonEmblemAtlas.isFile() ? javax.imageio.ImageIO.read(pantheonEmblemAtlas) : null
+        def pantheonIds = pantheonPanelSpecs.keySet().toList()
         out.mkdirs()
         int w = 320, h = 240
         pantheonPanelSpecs.each { id, spec ->
@@ -347,11 +351,25 @@ tasks.register('generatePantheonPanels') {
                 case 'cuneiform': for (int x = 12; x < w - 12; x += 12) { g.drawLine(x, 9, x + 4, 16); g.drawLine(x + 4, 9, x + 4, 16) }; break
                 case 'tiki': [12, w - 22].each { x -> for (int y = 12; y < h - 12; y += 20) g.drawRect(x, y, 8, 14) }; break
             }
-            // A hand-painted emblem wins; otherwise create a clean medallion placeholder.
+            // A hand-painted per-pantheon override wins; otherwise slice the shared 4x3 emblem atlas.
             def emblemFile = new File(emblemRoot, id + '.png')
+            def emblem = null
             if (emblemFile.isFile()) {
-                def emblem = javax.imageio.ImageIO.read(emblemFile)
-                g.drawImage(emblem, (w - 112) / 2, (h - 112) / 2, 112, 112, null)
+                emblem = javax.imageio.ImageIO.read(emblemFile)
+            } else if (emblemAtlas != null) {
+                int emblemIndex = pantheonIds.indexOf(id)
+                int tileW = emblemAtlas.width.intdiv(4)
+                int tileH = emblemAtlas.height.intdiv(3)
+                int tileX = (emblemIndex % 4) * tileW
+                int tileY = (emblemIndex.intdiv(4)) * tileH
+                emblem = new java.awt.image.BufferedImage(tileW, tileH, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+                def eg = emblem.createGraphics()
+                eg.drawImage(emblemAtlas, 0, 0, tileW, tileH,
+                    tileX, tileY, tileX + tileW, tileY + tileH, null)
+                eg.dispose()
+            }
+            if (emblem != null) {
+                g.drawImage(emblem, (w - 120) / 2, (h - 120) / 2, 120, 120, null)
             } else {
                 g.setColor(new java.awt.Color(spec.border))
                 g.setStroke(new java.awt.BasicStroke(4))
