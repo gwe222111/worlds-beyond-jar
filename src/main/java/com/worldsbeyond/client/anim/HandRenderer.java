@@ -43,7 +43,9 @@ public final class HandRenderer {
         if (!(renderer instanceof PlayerRenderer playerRenderer)) return;
 
         PlayerModel<?> model = playerRenderer.getModel();
-        RenderType renderType = RenderType.entityCutoutNoCull(player.getSkinTextureLocation());
+        RenderType renderType = visibility >= 0.999F
+            ? RenderType.entityCutoutNoCull(player.getSkinTextureLocation())
+            : RenderType.entityTranslucent(player.getSkinTextureLocation());
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         VertexConsumer consumer = buffers.getBuffer(renderType);
 
