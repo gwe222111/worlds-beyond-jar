@@ -237,16 +237,16 @@ public final class WorldsBeyondNetwork {
 
         private static DivineTreeState decode(FriendlyByteBuf buf) {
             int pathLevel = Math.max(1, Math.min(DivineProgress.MAX_LEVEL, buf.readVarInt()));
-            int points = Math.max(0, Math.min(10000, buf.readVarInt()));
+            int points = Math.max(0, Math.min(DivineProgress.MAX_UPGRADE_POINTS, buf.readVarInt()));
             String patronId = buf.readUtf(64);
             String patronName = buf.readUtf(128);
-            int unlockedCount = Math.max(0, Math.min(32, buf.readVarInt()));
+            int unlockedCount = Math.max(0, Math.min(256, buf.readVarInt()));
             List<String> unlocked = new ArrayList<>();
             for (int i = 0; i < unlockedCount; i++) unlocked.add(buf.readUtf(64));
-            int availableCount = Math.max(0, Math.min(32, buf.readVarInt()));
+            int availableCount = Math.max(0, Math.min(256, buf.readVarInt()));
             List<String> available = new ArrayList<>();
             for (int i = 0; i < availableCount; i++) available.add(buf.readUtf(64));
-            int trainingXp = Math.max(0, Math.min(10000000, buf.readVarInt()));
+            int trainingXp = Math.max(0, Math.min(250_000_000, buf.readVarInt()));
             int levelProgressXp = Math.max(0, Math.min(10000000, buf.readVarInt()));
             int levelRequiredXp = Math.max(0, Math.min(10000000, buf.readVarInt()));
             int skillRefunds = Math.max(0, Math.min(1000, buf.readVarInt()));
