@@ -154,7 +154,7 @@ public final class DivineSkillIntegrations {
             }
             int offensiveRanks = DivineSkillTree.passiveRanks(attacker,
                 ironSpellDamage ? DivineSkillTree.Branch.MAGIC : DivineSkillTree.Branch.COMBAT);
-            multiplier *= 1.0F + Math.min(0.10F, offensiveRanks * 0.0015F);
+            multiplier *= 1.0F + Math.min(0.10F, offensiveRanks * 0.01F);
             if (ironSpellDamage && DivineSkillTree.hasNode(attacker, "spell_echo")) {
                 multiplier *= 1.08F;
             }
@@ -180,7 +180,7 @@ public final class DivineSkillIntegrations {
                 multiplier *= 0.94F;
             }
             int defensiveRanks = DivineSkillTree.passiveRanks(defender, DivineSkillTree.Branch.DEFENSE);
-            multiplier *= 1.0F - Math.min(0.08F, defensiveRanks * 0.0015F);
+            multiplier *= 1.0F - Math.min(0.08F, defensiveRanks * 0.008F);
             if (multiplier < 1.0F) event.setAmount(event.getAmount() * multiplier);
         }
     }
