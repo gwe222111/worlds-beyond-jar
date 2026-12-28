@@ -3,55 +3,204 @@ package com.worldsbeyond.core;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Connected, server-authoritative patron skill tree.
- * The universal upgrade-point budget arrives from Divine Path level-ups (129 levels, 250 points).
+ * Connected, server-authoritative Divine Path tree.
+ * The catalogue contains exactly 253 nodes: 3 active skills, 60 passive
+ * upgrades and 190 permanent attribute increases.
  */
 public final class DivineSkillTree {
     private static final String ROOT = "WorldsBeyondPatronSkillTree";
     private static final String UNLOCKED = "Unlocked";
-    private static final List<Node> BASE_NODES = List.of(
-        new Node("combat_edge", "Клинок покровителя", "Урон в бою Epic Fight +8%", Branch.COMBAT, 1, 2, ""),
-        new Node("combat_flow", "Поток битвы", "Урон в бою Epic Fight ещё +7%", Branch.COMBAT, 1, 14, "combat_edge"),
-        new Node("divine_guard", "Божественный заслон", "Получаемый урон −8%", Branch.DEFENSE, 1, 2, ""),
-        new Node("unyielding_soul", "Несгибаемая душа", "Получаемый урон ещё −7%", Branch.DEFENSE, 2, 40, "divine_guard"),
-        new Node("swift_step", "Шаг избранного", "Периодическое ускорение", Branch.MOBILITY, 1, 3, ""),
-        new Node("wind_dancer", "Танец ветра", "Усиленное ускорение и прыжок", Branch.MOBILITY, 2, 30, "swift_step"),
-        new Node("arcane_resonance", "Магический резонанс", "Синергия с Iron's Spells", Branch.MAGIC, 1, 2, ""),
-        new Node("arcane_mastery", "Мастерство заклинаний", "Усиленный магический резонанс", Branch.MAGIC, 2, 34, "arcane_resonance"),
-        new Node("vital_spark", "Искра жизни", "Периодическое восстановление", Branch.RECOVERY, 1, 4, ""),
-        new Node("patron_awakening", "Пробуждение покровителя", "Открывает уникальную активную способность выбранного бога", Branch.DIVINE, 10, 4, "combat_edge"),
-        new Node("divine_resonance", "Резонанс божества", "Увеличивает длительность умения и радиус его действия", Branch.DIVINE, 2, 12, "patron_awakening"),
-        new Node("divine_mastery", "Мастерство божества", "Усиливает эффекты уникальной способности", Branch.DIVINE, 3, 36, "divine_resonance"),
-        new Node("divine_transcendence", "Божественное превосходство", "Ещё сильнее сокращает перезарядку способности", Branch.DIVINE, 4, 82, "divine_mastery"),
-        new Node("divine_avatar", "Аватар покровителя", "Максимальное усиление способности и дополнительное исцеление при активации", Branch.DIVINE, 6, 120, "divine_transcendence"),
-
-        // Permanent passives: each bonus is applied automatically by the server.
-        new Node("warrior_heart", "Сердце воина", "Пассивно: физический урон +5%, включая Epic Fight", Branch.COMBAT, 1, 8, "combat_edge"),
-        new Node("predator_instinct", "Инстинкт хищника", "Пассивно: +12% урона целям с 35% здоровья или меньше", Branch.COMBAT, 3, 44, "warrior_heart"),
-        new Node("bastion_skin", "Кожа бастиона", "Пассивно: входящий урон дополнительно −5%", Branch.DEFENSE, 1, 10, "divine_guard"),
-        new Node("last_stand", "Последний рубеж", "Пассивно: при здоровье ниже 30% входящий урон −12%", Branch.DEFENSE, 3, 58, "bastion_skin"),
-        new Node("pathfinder_stride", "Шаг следопыта", "Пассивно: защита от падения при длительном падении", Branch.MOBILITY, 1, 10, "swift_step"),
-        new Node("evasive_instinct", "Инстинкт уклонения", "Пассивно: во время бега входящий урон −6%", Branch.MOBILITY, 3, 48, "pathfinder_stride"),
-        new Node("arcane_efficiency", "Тайна экономии маны", "Пассивно: стоимость заклинаний Iron's Spells ещё −5%", Branch.MAGIC, 2, 16, "arcane_resonance"),
-        new Node("spell_echo", "Эхо заклинаний", "Пассивно: урон заклинаний Iron's Spells +8%", Branch.MAGIC, 3, 62, "arcane_efficiency"),
-        new Node("vital_surge", "Живительный поток", "Пассивно: усиленная регенерация от «Искры жизни»", Branch.RECOVERY, 2, 18, "vital_spark"),
-        new Node("sanctuary_pulse", "Пульс святилища", "Пассивно: периодическое поглощение урона ниже 50% здоровья", Branch.RECOVERY, 4, 72, "vital_surge"),
-        new Node("divine_bounty", "Божественная щедрость", "Пассивно: крупные награды благосклонности +10%", Branch.DIVINE, 2, 28, "divine_resonance"),
-        new Node("celestial_reserve", "Небесный резерв", "Пассивно: перезарядка способности покровителя −5%", Branch.DIVINE, 5, 129, "divine_avatar")
-    );
+    private static final List<Node> BASE_NODES = buildNodes();
 
     public enum Branch { COMBAT, DEFENSE, MOBILITY, MAGIC, RECOVERY, DIVINE }
+    public enum NodeType { ACTIVE, PASSIVE, ATTRIBUTE }
+
     public record Node(String id, String name, String description, Branch branch,
-                       int cost, int requiredLevel, String prerequisite) {}
+                       int cost, int requiredLevel, String prerequisite,
+                       NodeType type, DivineProgress.Attribute attribute) {}
 
     private static final List<String> ABILITY_UPGRADES = List.of(
         "divine_resonance", "divine_mastery", "divine_transcendence", "divine_avatar"
     );
 
+    private static final DivineProgress.Attribute[] ATTRIBUTE_ORDER = {
+        DivineProgress.Attribute.STRENGTH,
+        DivineProgress.Attribute.PHYSIQUE,
+        DivineProgress.Attribute.AGILITY,
+        DivineProgress.Attribute.INTELLIGENCE,
+        DivineProgress.Attribute.MEMORY,
+        DivineProgress.Attribute.CHARISMA,
+        DivineProgress.Attribute.ENERGY,
+        DivineProgress.Attribute.ADVENTURE
+    };
+    private static final int[] ATTRIBUTE_NODE_COUNTS = {24, 24, 24, 24, 24, 24, 23, 23};
+
     private DivineSkillTree() {}
+
+    private static Node active(String id, String name, String description, Branch branch,
+                               int cost, int level, String prerequisite) {
+        return new Node(id, name, description, branch, cost, level, prerequisite,
+            NodeType.ACTIVE, null);
+    }
+
+    private static Node passive(String id, String name, String description, Branch branch,
+                                int cost, int level, String prerequisite) {
+        return new Node(id, name, description, branch, cost, level, prerequisite,
+            NodeType.PASSIVE, null);
+    }
+
+    private static List<Node> buildNodes() {
+        List<Node> nodes = new ArrayList<>(253);
+
+        // Three active skills. The first is the selected deity's signature power.
+        nodes.add(active("patron_awakening", "Пробуждение покровителя",
+            "Открывает уникальную активную способность выбранного бога",
+            Branch.DIVINE, 10, 4, "combat_edge"));
+        nodes.add(active("divine_burst", "Божественный всплеск",
+            "Активный навык: наносит урон ближайшим противникам",
+            Branch.COMBAT, 20, 120, "patron_awakening"));
+        nodes.add(active("divine_ward", "Небесный барьер",
+            "Активный навык: создаёт защиту и восстанавливает здоровье",
+            Branch.DEFENSE, 30, 240, "divine_burst"));
+
+        // The original nine combat, defence, mobility, magic and recovery
+        // nodes are retained under their original IDs for save compatibility.
+        nodes.add(passive("combat_edge", "Клинок покровителя",
+            "Пассивно: урон в бою Epic Fight +8%", Branch.COMBAT, 1, 2, ""));
+        nodes.add(passive("combat_flow", "Поток битвы",
+            "Пассивно: урон в бою Epic Fight ещё +7%", Branch.COMBAT, 1, 14, "combat_edge"));
+        nodes.add(passive("divine_guard", "Божественный заслон",
+            "Пассивно: получаемый урон −8%", Branch.DEFENSE, 1, 2, ""));
+        nodes.add(passive("unyielding_soul", "Несгибаемая душа",
+            "Пассивно: получаемый урон ещё −7%", Branch.DEFENSE, 2, 40, "divine_guard"));
+        nodes.add(passive("swift_step", "Шаг избранного",
+            "Пассивно: периодическое ускорение", Branch.MOBILITY, 1, 3, ""));
+        nodes.add(passive("wind_dancer", "Танец ветра",
+            "Пассивно: усиленное ускорение и прыжок", Branch.MOBILITY, 2, 30, "swift_step"));
+        nodes.add(passive("arcane_resonance", "Магический резонанс",
+            "Пассивно: синергия с Iron's Spells", Branch.MAGIC, 1, 2, ""));
+        nodes.add(passive("arcane_mastery", "Мастерство заклинаний",
+            "Пассивно: усиленный магический резонанс", Branch.MAGIC, 2, 34, "arcane_resonance"));
+        nodes.add(passive("vital_spark", "Искра жизни",
+            "Пассивно: периодическое восстановление", Branch.RECOVERY, 1, 4, ""));
+
+        // Existing upgrades still improve the patron's signature ability.
+        nodes.add(passive("divine_resonance", "Резонанс божества",
+            "Увеличивает длительность умения и радиус его действия",
+            Branch.DIVINE, 2, 12, "patron_awakening"));
+        nodes.add(passive("divine_mastery", "Мастерство божества",
+            "Усиливает эффекты уникальной способности",
+            Branch.DIVINE, 3, 36, "divine_resonance"));
+        nodes.add(passive("divine_transcendence", "Божественное превосходство",
+            "Сокращает перезарядку способности",
+            Branch.DIVINE, 4, 82, "divine_mastery"));
+        nodes.add(passive("divine_avatar", "Аватар покровителя",
+            "Максимальное усиление способности и дополнительное исцеление",
+            Branch.DIVINE, 6, 120, "divine_transcendence"));
+
+        // Twelve original passives keep their IDs and their existing effects.
+        nodes.add(passive("warrior_heart", "Сердце воина",
+            "Пассивно: физический урон +5%, включая Epic Fight",
+            Branch.COMBAT, 1, 8, "combat_edge"));
+        nodes.add(passive("predator_instinct", "Инстинкт хищника",
+            "Пассивно: +12% урона целям с 35% здоровья или меньше",
+            Branch.COMBAT, 3, 44, "warrior_heart"));
+        nodes.add(passive("bastion_skin", "Кожа бастиона",
+            "Пассивно: входящий урон дополнительно −5%",
+            Branch.DEFENSE, 1, 10, "divine_guard"));
+        nodes.add(passive("last_stand", "Последний рубеж",
+            "Пассивно: при здоровье ниже 30% входящий урон −12%",
+            Branch.DEFENSE, 3, 58, "bastion_skin"));
+        nodes.add(passive("pathfinder_stride", "Шаг следопыта",
+            "Пассивно: защита от падения при длительном падении",
+            Branch.MOBILITY, 1, 10, "swift_step"));
+        nodes.add(passive("evasive_instinct", "Инстинкт уклонения",
+            "Пассивно: во время бега входящий урон −6%",
+            Branch.MOBILITY, 3, 48, "pathfinder_stride"));
+        nodes.add(passive("arcane_efficiency", "Тайна экономии маны",
+            "Пассивно: стоимость заклинаний Iron's Spells ещё −5%",
+            Branch.MAGIC, 2, 16, "arcane_resonance"));
+        nodes.add(passive("spell_echo", "Эхо заклинаний",
+            "Пассивно: урон заклинаний Iron's Spells +8%",
+            Branch.MAGIC, 3, 62, "arcane_efficiency"));
+        nodes.add(passive("vital_surge", "Живительный поток",
+            "Пассивно: усиленная регенерация от «Искры жизни»",
+            Branch.RECOVERY, 2, 18, "vital_spark"));
+        nodes.add(passive("sanctuary_pulse", "Пульс святилища",
+            "Пассивно: периодическое поглощение урона ниже 50% здоровья",
+            Branch.RECOVERY, 4, 72, "vital_surge"));
+        nodes.add(passive("divine_bounty", "Божественная щедрость",
+            "Пассивно: крупные награды благосклонности +10%",
+            Branch.DIVINE, 2, 28, "divine_resonance"));
+        nodes.add(passive("celestial_reserve", "Небесный резерв",
+            "Пассивно: перезарядка способности покровителя −5%",
+            Branch.DIVINE, 5, 129, "divine_avatar"));
+
+        // 35 additional passive ranks, spread across six branches.
+        String[][] passiveNames = {
+            {"Решимость клинка", "Кровь титана", "Жажда победы", "Идеальный удар", "Охотничий азарт", "Последний выпад"},
+            {"Крепость духа", "Стальная кожа", "Несокрушимость", "Щит хранителя", "Оплот жизни", "Вечная стойкость"},
+            {"Лёгкая поступь", "Порыв ветра", "Быстрая реакция", "Тихий след", "Грация странника", "Молниеносный шаг"},
+            {"Поток маны", "Знание рун", "Сила заклинаний", "Магический запас", "Точный расчёт", "Арканная вспышка"},
+            {"Живое сердце", "Глубокое дыхание", "Восстановление сил", "Целебный покой", "Второе дыхание", "Источник жизни"},
+            {"Божественная искра", "Благословенный путь", "Воля покровителя", "Небесный резонанс", "Звёздная удача"}
+        };
+        Branch[] branches = Branch.values();
+        String[] roots = {
+            "warrior_heart", "bastion_skin", "pathfinder_stride",
+            "arcane_efficiency", "vital_surge", "divine_avatar"
+        };
+        for (int branchIndex = 0; branchIndex < branches.length; branchIndex++) {
+            String previous = roots[branchIndex];
+            String[] names = passiveNames[branchIndex];
+            for (int rank = 0; rank < names.length; rank++) {
+                String id = "passive_" + branches[branchIndex].name().toLowerCase()
+                    + "_" + String.format(java.util.Locale.ROOT, "%02d", rank + 1);
+                int level = 35 + (rank + 1) * (DivineProgress.MAX_LEVEL - 35) / (names.length + 1);
+                nodes.add(passive(id, names[rank],
+                    "Пассивный ранг: усиливает направление «" + branchLabel(branches[branchIndex]) + "»",
+                    branches[branchIndex], 2, level, previous));
+                previous = id;
+            }
+        }
+
+        // Exactly 190 attribute nodes: 24 for six attributes and 23 for two.
+        for (int attributeIndex = 0; attributeIndex < ATTRIBUTE_ORDER.length; attributeIndex++) {
+            DivineProgress.Attribute attribute = ATTRIBUTE_ORDER[attributeIndex];
+            String previous = "";
+            int count = ATTRIBUTE_NODE_COUNTS[attributeIndex];
+            for (int rank = 1; rank <= count; rank++) {
+                String suffix = String.format(java.util.Locale.ROOT, "%02d", rank);
+                String id = "attribute_" + attribute.id() + "_" + suffix;
+                int level = count == 1 ? 1
+                    : 1 + (rank - 1) * (DivineProgress.MAX_LEVEL - 1) / (count - 1);
+                nodes.add(new Node(id, attribute.displayName() + " +" + rank,
+                    "Постоянно повышает характеристику «" + attribute.displayName() + "» на 1",
+                    Branch.DIVINE, 1, level, previous, NodeType.ATTRIBUTE, attribute));
+                previous = id;
+            }
+        }
+
+        if (nodes.size() != 253) {
+            throw new IllegalStateException("Divine Path must contain exactly 253 nodes, got " + nodes.size());
+        }
+        return List.copyOf(nodes);
+    }
+
+    private static String branchLabel(Branch branch) {
+        return switch (branch) {
+            case COMBAT -> "бой";
+            case DEFENSE -> "защита";
+            case MOBILITY -> "мобильность";
+            case MAGIC -> "магия";
+            case RECOVERY -> "восстановление";
+            case DIVINE -> "божественный путь";
+        };
+    }
 
     private static CompoundTag data(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
@@ -66,6 +215,42 @@ public final class DivineSkillTree {
     }
 
     public static List<Node> nodes() { return BASE_NODES; }
+
+    public static int activeNodeCount() {
+        return (int) BASE_NODES.stream().filter(node -> node.type() == NodeType.ACTIVE).count();
+    }
+
+    public static int passiveNodeCount() {
+        return (int) BASE_NODES.stream().filter(node -> node.type() == NodeType.PASSIVE).count();
+    }
+
+    public static int attributeNodeCount() {
+        return (int) BASE_NODES.stream().filter(node -> node.type() == NodeType.ATTRIBUTE).count();
+    }
+
+    public static int attributeBonus(ServerPlayer player, DivineProgress.Attribute attribute) {
+        if (attribute == null) return 0;
+        int bonus = 0;
+        CompoundTag unlocked = unlocked(player);
+        for (Node node : BASE_NODES) {
+            if (node.type() == NodeType.ATTRIBUTE && node.attribute() == attribute
+                && unlocked.getBoolean(node.id())) bonus++;
+        }
+        return bonus;
+    }
+
+    /** Number of unlocked passive nodes in one specialization branch. */
+    public static int passiveRanks(ServerPlayer player, Branch branch) {
+        if (branch == null) return 0;
+        int count = 0;
+        CompoundTag unlocked = unlocked(player);
+        for (Node node : BASE_NODES) {
+            if (node.type() == NodeType.PASSIVE && node.branch() == branch
+                && unlocked.getBoolean(node.id())) count++;
+        }
+        return count;
+    }
+
     public static boolean hasNode(ServerPlayer player, String id) {
         return unlocked(player).getBoolean(id);
     }
@@ -76,6 +261,8 @@ public final class DivineSkillTree {
         int availablePoints = DivineProgress.getPoints(player);
         int pathLevel = DivineProgress.getPathLevel(player);
         if (pathLevel < node.requiredLevel() || availablePoints < node.cost()) return false;
+        if (node.type() == NodeType.ATTRIBUTE
+            && DivineProgress.getAttributeValue(player, node.attribute()) >= DivineProgress.MAX_ATTRIBUTE) return false;
         return node.prerequisite().isBlank() || hasNode(player, node.prerequisite());
     }
 
@@ -108,7 +295,7 @@ public final class DivineSkillTree {
         return restored;
     }
 
-    /** Clears level-purchased nodes when the entire train-to-level progression is respecced. */
+    /** Clears all level-purchased nodes when the entire path progression is respecced. */
     public static void resetForAttributeRefund(ServerPlayer player) {
         CompoundTag unlocked = unlocked(player);
         for (Node node : BASE_NODES) unlocked.putBoolean(node.id(), false);
@@ -120,7 +307,7 @@ public final class DivineSkillTree {
         return count;
     }
 
-    /** Sum the historical point cost of all acquired tree nodes for save migration. */
+    /** Sum historical point cost of all acquired nodes for safe save migration. */
     public static int spentPoints(ServerPlayer player) {
         int spent = 0;
         for (Node node : BASE_NODES) {
