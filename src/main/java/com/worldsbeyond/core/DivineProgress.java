@@ -6,10 +6,10 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * Server-owned Divine Path progression.
  *
- * Combat and patron-contract XP advances the 129-level Divine Path
+ * Combat and patron-contract XP advances the 364-level Divine Path
  * automatically. Each level adds to a shared upgrade-point budget that
- * reaches exactly 250 points at level 129. Players spend those points on
- * eight attributes, connected passive nodes and patron-ability upgrades.
+ * reaches exactly 729 points at level 364. Players spend those points on
+ * eight attributes, connected active skills, passives and attribute nodes.
  */
 public final class DivineProgress {
     private static final String DATA_KEY = "WorldsBeyondDivinePath";
