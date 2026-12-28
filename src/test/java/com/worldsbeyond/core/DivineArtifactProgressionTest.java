@@ -213,4 +213,18 @@ class DivineArtifactProgressionTest {
         assertEquals(2, DivineArtifactPowerCatalog.passiveRankBonusForTier(99));
     }
 
+    @Test
+    void everyDeityHasAnExplicitPassiveTriggerAndSeveralTriggerFamilies() {
+        Set<DivineArtifactPowerCatalog.Trigger> triggers = new HashSet<>();
+        for (DivineCatalog.Deity deity : DivineCatalog.all()) {
+            DivineArtifactPowerCatalog.Trigger trigger =
+                DivineArtifactPowerCatalog.triggerForDeityId(deity.id());
+            assertNotNull(trigger, "Missing passive trigger for " + deity.id());
+            assertNotNull(DivineArtifactPowerCatalog.triggerDescription(deity.id()));
+            triggers.add(trigger);
+        }
+        assertTrue(triggers.size() >= 10,
+            "Relic passives should include at least ten distinct activation styles");
+    }
+
 }
