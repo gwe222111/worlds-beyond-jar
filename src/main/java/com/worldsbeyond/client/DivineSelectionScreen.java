@@ -537,12 +537,12 @@ public final class DivineSelectionScreen extends Screen {
                 0.0F, 0.0F, iconSize, iconSize, 64, 64);
             if (selected) {
                 // Warm selection wash mirrors the gold frame used by the full-size panel.
-                g.fill(x - 2, y - 2, x + iconWidth + 2, y + iconHeight + 2, 0x33FFD700);
-                g.fill(x - 2, y - 2, x + iconWidth + 2, y - 1, 0xFFFFD700);
-                g.fill(x - 2, y + iconHeight + 1, x + iconWidth + 2, y + iconHeight + 2, 0xFFFFD700);
+                g.fill(x - 2, y - 2, x + iconSize + 2, y + iconSize + 2, 0x33FFD700);
+                g.fill(x - 2, y - 2, x + iconSize + 2, y - 1, 0xFFFFD700);
+                g.fill(x - 2, y + iconSize + 1, x + iconSize + 2, y + iconSize + 2, 0xFFFFD700);
             } else {
-                g.fill(x - 2, y - 2, x + iconWidth + 2, y - 1, pantheonTheme.border());
-                g.fill(x - 2, y + iconHeight + 1, x + iconWidth + 2, y + iconHeight + 2, pantheonTheme.border());
+                g.fill(x - 2, y - 2, x + iconSize + 2, y - 1, pantheonTheme.border());
+                g.fill(x - 2, y + iconSize + 1, x + iconSize + 2, y + iconSize + 2, pantheonTheme.border());
             }
             int count = DivineCatalog.byPantheon(pantheon).size();
             int barWidth = Math.min(20, count * 2);
