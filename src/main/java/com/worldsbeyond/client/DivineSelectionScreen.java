@@ -726,6 +726,8 @@ public final class DivineSelectionScreen extends Screen {
         if (artWidth > 0) {
             int artX = cardRight - 52;
             int auraY = cardTop + Math.min(70, cardHeight - 62);
+            g.blit(pantheonPanelTexture(), artX - 42, auraY - 30,
+                0, 0, 84, 63, 320, 240);
             renderGodAura(g, artX, auraY);
             renderGodModel(g, artX, auraY + 30, 25, mouseX, mouseY);
         }
