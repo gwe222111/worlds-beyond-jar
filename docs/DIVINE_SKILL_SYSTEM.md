@@ -17,6 +17,14 @@ Examples:
 - Sun Wukong — **Облачный прыжок**: speed, jump and slow falling.
 - Shiva — **Танец разрушения**: combat power, resistance and fire protection.
 
+## Patron focus and path stages
+
+The path has seven automatic stages at levels 1, 25, 75, 129, 211, 313 and 364. Each stage raises a focus rank for the selected deity. Combat, magic, defense, recovery, exploration, elemental and balanced patrons receive different bonuses; these are derived from the chosen deity's existing `Focus` and do not spend upgrade points. The Atlas shows the current stage, next milestone and focus bonus.
+
+The 60 passive nodes are six specialization branches. Every three purchased passives unlock one mastery seal at ranks 3, 6 and 9. Combat seals improve damage against elites, wounded targets and bosses. Defense seals mitigate projectiles and bosses, then create a once-per-minute emergency ward at critical health. Mobility seals add movement speed. Magic seals improve spell resonance, absorption and regeneration. Recovery seals add healing, periodic cleansing and nearby ally support. Divine seals strengthen the selected patron ability. The mastery tier is calculated from already-unlocked passive nodes, so old saves keep their unlock IDs and automatically benefit from the new branch milestones.
+
+Adventure now has a concrete gameplay effect: attribute values 25, 60 and 90 periodically grant Luck I, II and III. This fills out the previously descriptive-only exploration attribute.
+
 ## Attribute training and level progression
 
 Combat progression and point spending are separate:
