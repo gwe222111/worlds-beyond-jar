@@ -50,6 +50,25 @@ public final class WorldsBeyond {
         serverTicksUntilTerrainPrune = 0;
     }
 
+    /** Prefix the normal tab-list name without overwriting names supplied by other mods. */
+    @SubscribeEvent
+    public void formatTitleInTabList(PlayerEvent.TabListNameFormat event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        TitleCatalog.Title title = TitleCatalog.byId(TitleProgress.activeId(player));
+        if (title == null) return;
+
+        Component base = event.getDisplayName();
+        if (base == null) {
+            base = TitleProgress.originalCustomName(player);
+            if (base == null) base = Component.literal(player.getGameProfile().getName());
+        }
+        Component decorated = Component.literal("[" + title.name() + "] ")
+            .withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(
+                net.minecraft.network.chat.TextColor.fromRgb(title.rarity().color())))
+            .append(base);
+        event.setDisplayName(decorated);
+    }
+
     /** Initialize title unlocks and send the player's title book state on login. */
     @SubscribeEvent
     public void syncTitlesOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
