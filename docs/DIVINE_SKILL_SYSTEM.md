@@ -22,7 +22,7 @@ Examples:
 Combat progression and point spending are separate:
 
 - Hostile kills and completed patron contracts award Divine Path XP. The XP automatically fills the level bar and raises the path level when its threshold is reached.
-- The level curve is `ceil(22 × level^1.5 + 150)`; the full path requires about 22.4 million XP, scaling progression with the larger level and point budgets. the maximum level is **364**.
+- The level curve is `ceil(22 × level^1.5 + 150)`; the full path requires about 22.2 million XP, scaling progression with the larger level and point budgets. the maximum level is **364**.
 - The shared upgrade budget starts at 1 point on level 1 and reaches exactly **729 points at level 364**. Every level after the first grants 2 or 3 points by a deterministic entitlement curve and one free skill-tree refund.
 - The same point pool is spent on the eight attributes (Strength, Physique, Agility, Intelligence, Memory, Charisma, Energy and Adventure) and the connected 253-node skill tree. Attribute values are capped at 99. The tree has exactly 3 active skills, 60 passive upgrades and 190 permanent +1 attribute nodes. Buying every tree node costs 377 points, leaving 352 of the full 729-point budget for direct attribute training.
 - The next direct attribute-training increment costs `1 + floor(attributeValue / 20)` upgrade points, where attributeValue includes bonuses from already unlocked attribute nodes. The Atlas UI exposes attribute training and the skill tree as separate tabs. The skill tree is filtered into Active, Passive and Attribute categories, with 25 nodes per page.
