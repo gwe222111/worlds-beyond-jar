@@ -223,8 +223,22 @@ class DivineArtifactProgressionTest {
             assertNotNull(DivineArtifactPowerCatalog.triggerDescription(deity.id()));
             triggers.add(trigger);
         }
-        assertTrue(triggers.size() >= 10,
+        assertTrue(triggers.size() >= 15,
             "Relic passives should include at least ten distinct activation styles");
+    }
+
+    @Test
+    void bossAndArtisanRelicsHaveDedicatedPassiveTriggers() {
+        assertEquals(DivineArtifactPowerCatalog.Trigger.ON_BOSS_HIT,
+            DivineArtifactPowerCatalog.triggerForDeityId("marduk"));
+        assertEquals(DivineArtifactPowerCatalog.Trigger.ON_BLOCK_BREAK,
+            DivineArtifactPowerCatalog.triggerForDeityId("hephaestus"));
+        assertEquals(DivineArtifactPowerCatalog.Trigger.ON_BLOCK_BREAK,
+            DivineArtifactPowerCatalog.triggerForDeityId("svarog"));
+        assertEquals(DivineArtifactPowerCatalog.Trigger.RAIN,
+            DivineArtifactPowerCatalog.triggerForDeityId("tlaloc"));
+        assertEquals(DivineArtifactPowerCatalog.Trigger.FULL_HEALTH,
+            DivineArtifactPowerCatalog.triggerForDeityId("baldr"));
     }
 
 }
