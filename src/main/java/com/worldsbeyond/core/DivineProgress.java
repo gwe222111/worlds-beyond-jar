@@ -176,6 +176,19 @@ public final class DivineProgress {
      * One-time migration for existing saves. Preserve unspent points and account
      * for already unlocked nodes before calculating the remaining level rewards.
      */
+    /** Reconstruct points spent on direct attribute training in older saves. */
+    private static int pointsSpentOnDirectAttributes(ServerPlayer player) {
+        int spent = 0;
+        for (Attribute attribute : Attribute.values()) {
+            int trained = getTrainedAttributeValue(player, attribute);
+            for (int increment = 0; increment < trained; increment++) {
+                spent += 1 + increment / 20;
+                if (spent >= MAX_UPGRADE_POINTS) return MAX_UPGRADE_POINTS;
+            }
+        }
+        return spent;
+    }
+
     private static void ensurePointEconomy(ServerPlayer player) {
         ensureTrainingData(player);
         CompoundTag tag = data(player);
@@ -183,7 +196,7 @@ public final class DivineProgress {
 
         int level = Math.max(1, Math.min(MAX_LEVEL, tag.getInt(LEVEL_KEY)));
         int unspent = Math.max(0, Math.min(MAX_UPGRADE_POINTS, tag.getInt(POINTS_KEY)));
-        int alreadySpent = DivineSkillTree.spentPoints(player);
+        int alreadySpent = DivineSkillTree.spentPoints(player) + pointsSpentOnDirectAttributes(player);
         int legacyEarned = Math.min(MAX_UPGRADE_POINTS, unspent + alreadySpent);
         int levelEntitlement = pointsEarnedAtLevel(level);
         int earned = Math.max(legacyEarned, levelEntitlement);
