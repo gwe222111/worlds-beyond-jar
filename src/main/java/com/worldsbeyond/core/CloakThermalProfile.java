@@ -23,14 +23,19 @@ public final class CloakThermalProfile {
     /**
      * Resolves a cloak profile from its registry path.
      *
+     * Normal cloaks and chest-slot gliding cloaks share the same thermal
+     * ecosystem. A gliding variant keeps the theme of its base cloak, so a
+     * gliding frost cloak remains cold-oriented and a gliding desert cloak
+     * remains heat-oriented.
+     *
      * Theme matching uses complete path tokens rather than substring matches:
      * this prevents names such as "price_cloak" or "sunday_cloak" from gaining
-     * unintended elemental bonuses. Elemental themes are checked before mantle.
+     * unintended elemental bonuses.
      */
     public static Resistance forRegistryPath(String path) {
         if (path == null) return null;
         String id = path.toLowerCase(Locale.ROOT);
-        if (!isWearableCloakPath(id)) return null;
+        if (!isThermalCloakPath(id)) return null;
 
         if (containsToken(id, "mirage")) return MIRAGE;
         if (containsAnyToken(id, "frost", "frosted", "frosty", "frozen",
@@ -48,18 +53,36 @@ public final class CloakThermalProfile {
     }
 
     /**
-     * Only wearable cloak and mantle items are accepted.
-     * Gliding variants must remain in the chest slot so their elytra behaviour
-     * is preserved; scarves, turbans, crowns and other accessories are excluded.
+     * Items eligible for the dedicated Curios cloak slot.
+     * Gliding variants deliberately stay out of Curios because Capes & Cloaks
+     * uses the chest equipment slot to preserve elytra flight behaviour.
      */
     public static boolean isWearableCloakPath(String path) {
         if (path == null) return false;
         String id = path.toLowerCase(Locale.ROOT);
-        if (containsAnyToken(id, "glide", "gliding", "glider", "elytra",
-            "wing", "winged", "flight")) {
+        if (isGlidingCloakPath(id) || containsAnyToken(id, "wing", "wings",
+            "winged", "flight", "flying")) {
             return false;
         }
         return id.contains("cloak") || id.contains("mantle");
+    }
+
+    /**
+     * Recognizes Capes & Cloaks' winged/gliding transformations by registry
+     * path. These remain chest-slot equipment; this predicate only connects
+     * them to the shared thermal system and tooltip.
+     */
+    public static boolean isGlidingCloakPath(String path) {
+        if (path == null) return false;
+        String id = path.toLowerCase(Locale.ROOT);
+        if (!id.contains("cloak")) return false;
+        return containsAnyToken(id, "glide", "gliding", "glider", "elytra",
+            "wing", "wings", "winged", "flight", "flying");
+    }
+
+    /** All Capes & Cloaks variants that can receive thermal protection. */
+    public static boolean isThermalCloakPath(String path) {
+        return isWearableCloakPath(path) || isGlidingCloakPath(path);
     }
 
     /**
