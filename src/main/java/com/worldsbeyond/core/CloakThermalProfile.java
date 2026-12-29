@@ -23,22 +23,24 @@ public final class CloakThermalProfile {
     /**
      * Resolves a cloak profile from its registry path.
      *
-     * Theme keywords are checked before the generic mantle fallback, so a
-     * future ice- or fire-themed mantle keeps its intended elemental identity.
-     * Unknown cloaks receive only the modest balanced profile.
+     * Theme matching uses complete path tokens rather than substring matches:
+     * this prevents names such as "price_cloak" or "sunday_cloak" from gaining
+     * unintended elemental bonuses. Elemental themes are checked before mantle.
      */
     public static Resistance forRegistryPath(String path) {
         if (path == null) return null;
         String id = path.toLowerCase(Locale.ROOT);
         if (!isWearableCloakPath(id)) return null;
 
-        if (id.contains("mirage")) return MIRAGE;
-        if (containsAny(id, "frost", "frozen", "ice", "snow", "winter",
-            "arctic", "glacier", "blizzard")) {
+        if (containsToken(id, "mirage")) return MIRAGE;
+        if (containsAnyToken(id, "frost", "frosted", "frosty", "frozen",
+            "ice", "icy", "snow", "snowy", "winter", "arctic",
+            "glacier", "glacial", "blizzard")) {
             return COLD;
         }
-        if (containsAny(id, "desert", "sun", "ember", "fire", "ash",
-            "volcanic", "lava", "flame", "heat")) {
+        if (containsAnyToken(id, "desert", "sun", "solar", "ember", "fire",
+            "fiery", "ash", "volcanic", "volcano", "lava", "flame",
+            "heat", "inferno", "burning")) {
             return HOT;
         }
         if (id.contains("mantle")) return MANTLE;
@@ -53,13 +55,50 @@ public final class CloakThermalProfile {
     public static boolean isWearableCloakPath(String path) {
         if (path == null) return false;
         String id = path.toLowerCase(Locale.ROOT);
-        if (containsAny(id, "gliding", "glider", "elytra", "winged")) return false;
+        if (containsAnyToken(id, "glide", "gliding", "glider", "elytra",
+            "wing", "winged", "flight")) {
+            return false;
+        }
         return id.contains("cloak") || id.contains("mantle");
     }
 
-    private static boolean containsAny(String value, String... fragments) {
-        for (String fragment : fragments) {
-            if (value.contains(fragment)) return true;
+    /**
+     * Chooses one best profile from all equipped cloaks. Values are never added:
+     * the strongest overall single cloak wins. Balanced profiles win exact-power
+     * ties, then a cold-oriented profile is used as a stable final tie-breaker.
+     */
+    public static Resistance strongestSingleProfile(Iterable<Resistance> profiles) {
+        Resistance best = null;
+        for (Resistance candidate : profiles) {
+            if (candidate == null) continue;
+            if (best == null || compareStrength(candidate, best) > 0) {
+                best = candidate;
+            }
+        }
+        return best;
+    }
+
+    private static int compareStrength(Resistance left, Resistance right) {
+        int total = Double.compare(left.cold() + left.heat(), right.cold() + right.heat());
+        if (total != 0) return total;
+
+        int balance = Double.compare(Math.min(left.cold(), left.heat()),
+            Math.min(right.cold(), right.heat()));
+        if (balance != 0) return balance;
+
+        return Double.compare(left.cold(), right.cold());
+    }
+
+    private static boolean containsAnyToken(String value, String... tokens) {
+        for (String token : tokens) {
+            if (containsToken(value, token)) return true;
+        }
+        return false;
+    }
+
+    private static boolean containsToken(String value, String expected) {
+        for (String token : value.split("[^a-z0-9]+")) {
+            if (expected.equals(token)) return true;
         }
         return false;
     }
