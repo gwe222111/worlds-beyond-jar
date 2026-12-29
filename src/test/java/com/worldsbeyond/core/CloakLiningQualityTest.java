@@ -27,22 +27,28 @@ class CloakLiningQualityTest {
     }
 
     @Test
-    void integerQualityValuesFromOneToFiveAreReadAsStarRatings() {
+    void weaversParadiseHalfStarQualityScaleIsConvertedToFiveStarScore() {
         CompoundTag fiveStars = new CompoundTag();
-        fiveStars.putInt("quality", 5);
-        CompoundTag threeStars = new CompoundTag();
-        threeStars.putInt("quality", 3);
+        fiveStars.putInt("quality", 10);
+        CompoundTag twoAndHalfStars = new CompoundTag();
+        twoAndHalfStars.putInt("quality", 5);
 
         assertEquals(1.0D, CloakLiningQuality.readFabricQuality(fiveStars).orElseThrow(), 0.0001D);
-        assertEquals(0.6D, CloakLiningQuality.readFabricQuality(threeStars).orElseThrow(), 0.0001D);
+        assertEquals(0.5D, CloakLiningQuality.readFabricQuality(twoAndHalfStars).orElseThrow(), 0.0001D);
     }
 
     @Test
-    void longIntegerQualityValuesAreAlsoReadAsStarRatings() {
-        CompoundTag tag = new CompoundTag();
-        tag.putLong("quality", 1L);
+    void explicitStarAndRatingKeysKeepTheOneToFiveScale() {
+        CompoundTag fiveStars = new CompoundTag();
+        fiveStars.putInt("stars", 5);
+        CompoundTag threeStars = new CompoundTag();
+        threeStars.putInt("quality_rating", 3);
+        CompoundTag longOneStar = new CompoundTag();
+        longOneStar.putLong("stars", 1L);
 
-        assertEquals(0.2D, CloakLiningQuality.readFabricQuality(tag).orElseThrow(), 0.0001D);
+        assertEquals(1.0D, CloakLiningQuality.readFabricQuality(fiveStars).orElseThrow(), 0.0001D);
+        assertEquals(0.6D, CloakLiningQuality.readFabricQuality(threeStars).orElseThrow(), 0.0001D);
+        assertEquals(0.2D, CloakLiningQuality.readFabricQuality(longOneStar).orElseThrow(), 0.0001D);
     }
 
     @Test
