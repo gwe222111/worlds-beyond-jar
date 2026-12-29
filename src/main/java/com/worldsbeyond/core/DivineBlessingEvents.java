@@ -126,6 +126,7 @@ public final class DivineBlessingEvents {
         PlayerQuestProgress.rewardMobKill(player, event.getEntity());
 
         if (!PlayerQuestProgress.isRewardEligibleMob(event.getEntity())) return;
+        DivineQuestSystem.recordEnemyDefeat(player, event.getEntity());
         if (!DivineProgress.hasPatron(player)) return;
 
         int floor = Math.max(1, FloorProgress.get(player));
