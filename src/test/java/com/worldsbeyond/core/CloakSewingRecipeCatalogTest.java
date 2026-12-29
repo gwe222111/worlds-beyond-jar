@@ -16,10 +16,10 @@ class CloakSewingRecipeCatalogTest {
     private static final Map<String, String> CLOAK_OUTPUTS = new LinkedHashMap<>();
 
     static {
-        CLOAK_OUTPUTS.put("shadow_cloak", "shadow_cloak");
+        CLOAK_OUTPUTS.put("shadow_cloak", "cloak");
         CLOAK_OUTPUTS.put("mirage_cloak", "mirage_cloak");
         CLOAK_OUTPUTS.put("wayward_cloak", "wayward_cloak");
-        CLOAK_OUTPUTS.put("dread_cloak", "dread_cloak");
+        CLOAK_OUTPUTS.put("dread_cloak", "dark_cloak");
         CLOAK_OUTPUTS.put("inkblot_cloak", "inkblot_cloak");
         CLOAK_OUTPUTS.put("eclipse_cloak", "eclipse_cloak");
         CLOAK_OUTPUTS.put("raven_cloak", "raven_cloak");
@@ -29,12 +29,12 @@ class CloakSewingRecipeCatalogTest {
         CLOAK_OUTPUTS.put("runic_cloak", "runic_cloak");
         CLOAK_OUTPUTS.put("desert_wanderer_cloak", "desert_wanderer_cloak");
         CLOAK_OUTPUTS.put("horizon_cloak", "horizon_cloak");
-        CLOAK_OUTPUTS.put("kings_cloak", "kings_cloak");
-        CLOAK_OUTPUTS.put("crimson_kings_cloak", "crimson_kings_cloak");
-        CLOAK_OUTPUTS.put("commanders_cloak", "commanders_cloak");
-        CLOAK_OUTPUTS.put("burgundy_commanders_cloak", "burgundy_commanders_cloak");
-        CLOAK_OUTPUTS.put("knights_mantle", "knights_mantle");
-        CLOAK_OUTPUTS.put("silver_knights_mantle", "silver_knights_mantle");
+        CLOAK_OUTPUTS.put("kings_cloak", "royal_cloak");
+        CLOAK_OUTPUTS.put("crimson_kings_cloak", "crimson_cloak");
+        CLOAK_OUTPUTS.put("commanders_cloak", "commander_cloak");
+        CLOAK_OUTPUTS.put("burgundy_commanders_cloak", "burgundy_commander_cloak");
+        CLOAK_OUTPUTS.put("knights_mantle", "knight_cloak");
+        CLOAK_OUTPUTS.put("silver_knights_mantle", "silver_knight_cloak");
         CLOAK_OUTPUTS.put("cowboy_cloak", "cowboy_cloak");
         CLOAK_OUTPUTS.put("wizard_cloak", "wizard_cloak");
         CLOAK_OUTPUTS.put("elven_cloak", "elven_cloak");
