@@ -75,6 +75,12 @@ class TitleCatalogTest {
             TitleCatalog.Category.STORIES, TitleCatalog.Category.DIVINE,
             TitleCatalog.Category.GUILD, TitleCatalog.Category.COMBAT), categories);
         assertEquals(TitleCatalog.Category.ALL, TitleCatalog.categoryOf(null));
+        for (TitleCatalog.Title title : TitleCatalog.all()) {
+            if (title.id().contains("tale") && title.id().endsWith("_finished")) {
+                assertEquals(TitleCatalog.Category.STORIES, TitleCatalog.categoryOf(title),
+                    "Completed story titles belong in the stories filter: " + title.id());
+            }
+        }
     }
 
     @Test
