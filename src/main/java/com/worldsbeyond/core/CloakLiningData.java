@@ -29,9 +29,9 @@ public final class CloakLiningData {
         if (!root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return base;
 
         CompoundTag data = root.getCompound(CloakLiningItem.NBT_KEY);
-        int tierOrdinal = data.getInt("Tier");
-        if (CloakLiningItem.Tier.byOrdinal(tierOrdinal) == null) return base;
-        return withLining(base, tierOrdinal, data.getFloat("Quality"));
+        CloakLiningItem.Tier tier = tierFromData(data);
+        if (tier == null) return base;
+        return withLining(base, tier.ordinal(), data.getFloat("Quality"));
     }
 
     /** Pure calculation entry point used by tests and data-driven integrations. */
