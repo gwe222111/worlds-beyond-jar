@@ -139,5 +139,6 @@
   "item.worldsbeyond.tangaroa_relic": "Раковина Океанского Владыки — Тангароа",
   "item.worldsbeyond.tane_relic": "Семя Мирового Древа — Тане",
   "item.worldsbeyond.weapon_sheath": "Ножны для оружия",
-  "key.worldsbeyond.toggle_weapon_sheath": "Достать / убрать оружие в ножны"
+  "key.worldsbeyond.toggle_weapon_sheath": "Достать / убрать оружие в ножны",
+  "curios.identifier.worldsbeyond_cloak": "Плащ"
 }
