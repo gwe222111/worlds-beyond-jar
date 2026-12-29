@@ -8,8 +8,8 @@ import top.theillusivec4.curios.api.CuriosApi;
 /**
  * Optional Capes & Cloaks integration.
  *
- * The validator identifies cloak and mantle items by their registry namespace,
- * so new cloaks added by Capes & Cloaks do not need to be hard-coded here.
+ * The validator identifies cloak and mantle items by namespace and item path,
+ * so newly added cloaks do not need to be hard-coded in a registry list.
  */
 public final class CapesAndCloaksCuriosCompat {
     public static final String SLOT_ID = "worldsbeyond_cloak";
@@ -18,9 +18,10 @@ public final class CapesAndCloaksCuriosCompat {
 
     private CapesAndCloaksCuriosCompat() {}
 
-    /** Must be called during mod construction, before Curios loads slot datapacks. */
+    /** Register before server datapacks are loaded. */
     public static void registerValidator() {
-        CuriosApi.registerPredicate(VALIDATOR_ID,
+        // Curios 5.8+ uses the plural API name for custom slot predicates.
+        CuriosApi.registerCurioPredicates(VALIDATOR_ID,
             slotResult -> isCloak(slotResult.stack()));
     }
 
@@ -28,11 +29,6 @@ public final class CapesAndCloaksCuriosCompat {
         if (stack == null || stack.isEmpty()) return false;
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id == null || !"capesandcloaks".equals(id.getNamespace())) return false;
-
-        String path = id.getPath();
-        // Gliding cloaks must remain in the chest slot: Capes & Cloaks only
-        // enables elytra-style flight there, not from Curios.
-        if (path.contains("gliding")) return false;
-        return path.contains("cloak") || path.contains("mantle");
+        return CloakThermalProfile.isWearableCloakPath(id.getPath());
     }
 }
