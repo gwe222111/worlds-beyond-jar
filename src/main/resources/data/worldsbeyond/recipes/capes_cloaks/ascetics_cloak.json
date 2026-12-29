@@ -1,0 +1,46 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "botania"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:wool_cape"
+          },
+          {
+            "item": "botania:terrasteel_ingot"
+          },
+          {
+            "item": "eternal_tales:livetree_sawdust"
+          },
+          {
+            "item": "minecraft:fern"
+          }
+        ],
+        "result": {
+          "item": "capesandcloaks:ascetic_cloak",
+          "count": 1
+        }
+      }
+    }
+  ]
+}
