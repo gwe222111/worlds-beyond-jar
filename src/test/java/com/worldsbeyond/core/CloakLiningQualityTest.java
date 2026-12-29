@@ -57,6 +57,33 @@ class CloakLiningQualityTest {
     }
 
     @Test
+    void explicitPercentStringsKeepTheirPercentUnit() {
+        CompoundTag fivePercent = new CompoundTag();
+        fivePercent.putString("quality", "5%");
+
+        assertEquals(0.05D, CloakLiningQuality.readFabricQuality(fivePercent).orElseThrow(), 0.0001D);
+    }
+
+    @Test
+    void percentageFieldsDoNotBecomeStarRatings() {
+        CompoundTag fivePercent = new CompoundTag();
+        fivePercent.putInt("quality_percent", 5);
+
+        assertEquals(0.05D, CloakLiningQuality.readFabricQuality(fivePercent).orElseThrow(), 0.0001D);
+    }
+
+    @Test
+    void commaDecimalsAndFivePointFractionsAreAccepted() {
+        CompoundTag commaDecimal = new CompoundTag();
+        commaDecimal.putString("quality", "65,5%");
+        CompoundTag fraction = new CompoundTag();
+        fraction.putString("quality_rating", "4/5");
+
+        assertEquals(0.655D, CloakLiningQuality.readFabricQuality(commaDecimal).orElseThrow(), 0.0001D);
+        assertEquals(0.8D, CloakLiningQuality.readFabricQuality(fraction).orElseThrow(), 0.0001D);
+    }
+
+    @Test
     void missingQualityUsesEmptyResultRatherThanInventingAScore() {
         assertTrue(CloakLiningQuality.readFabricQuality(new CompoundTag()).isEmpty());
     }
