@@ -12,16 +12,18 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.event.CurioChangeEvent;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.UUID;
 
 /**
- * Optional Cold Sweat bridge. A cloak's material/theme selects a modest
- * cold-and-heat resistance profile while it is worn in Curios.
+ * Optional Cold Sweat bridge. A cloak's theme selects a modest cold-and-heat
+ * resistance profile while it is worn in any supported Curios slot.
  *
- * Cold Sweat is accessed only through its registered attributes, so it remains
- * optional and is never loaded as a compile-time dependency.
+ * CurioChangeEvent applies changes immediately; the periodic player tick is a
+ * low-frequency recovery path for login, clone, or third-party inventory edits.
+ * Cold Sweat is accessed only through registered attributes, so it remains optional.
  */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class CloakTemperatureCompat {
@@ -35,16 +37,61 @@ public final class CloakTemperatureCompat {
     private static final UUID HEAT_MODIFIER_ID =
         UUID.fromString("b7dff99e-3154-4d1c-9951-46cf04f0f9b2");
 
+    private static final int FALLBACK_REFRESH_TICKS = 20;
+
     private CloakTemperatureCompat() {}
 
+    /**
+     * Reconcile every second as a safety net. Normal Curios equip/unequip changes
+     * are handled immediately by {@link CurioChangeEvent}.
+     */
     @SubscribeEvent
     public static void updateCloakInsulation(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
-        if (event.phase != TickEvent.Phase.END || player.level().isClientSide()
-            || player.tickCount % 20 != 0 || !ModList.get().isLoaded("cold_sweat")) {
+        if (event.phase != TickEvent.Phase.END
+            || !isThermalIntegrationAvailable(player)
+            || player.tickCount % FALLBACK_REFRESH_TICKS != 0) {
             return;
         }
 
+        refreshCloakInsulation(player);
+    }
+
+    /** Apply or remove the temperature modifiers as soon as Curios reports a cloak change. */
+    @SubscribeEvent
+    public static void updateCloakInsulationOnCurioChange(CurioChangeEvent event) {
+        if (!(event.getEntity() instanceof Player player)
+            || !isThermalIntegrationAvailable(player)) {
+            return;
+        }
+
+        // Ignore unrelated ring, necklace, artifact, and other Curios changes.
+        if (!CapesAndCloaksCuriosCompat.isCloak(event.getFrom())
+            && !CapesAndCloaksCuriosCompat.isCloak(event.getTo())) {
+            return;
+        }
+
+        refreshCloakInsulation(player);
+    }
+
+    @SubscribeEvent
+    public static void clearCloakInsulationOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof Player player)
+            || !isThermalIntegrationAvailable(player)) {
+            return;
+        }
+
+        applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
+            "worldsbeyond_cloak_cold_resistance", 0.0D);
+        applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
+            "worldsbeyond_cloak_heat_resistance", 0.0D);
+    }
+
+    private static boolean isThermalIntegrationAvailable(Player player) {
+        return !player.level().isClientSide() && ModList.get().isLoaded("cold_sweat");
+    }
+
+    private static void refreshCloakInsulation(Player player) {
         CloakThermalProfile.Resistance resistance = findEquippedCloakResistance(player);
         double coldModifier = resistance == null ? 0.0D : resistance.freezingPointModifier();
         double heatModifier = resistance == null ? 0.0D : resistance.burningPointModifier();
@@ -53,17 +100,6 @@ public final class CloakTemperatureCompat {
             "worldsbeyond_cloak_cold_resistance", coldModifier);
         applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
             "worldsbeyond_cloak_heat_resistance", heatModifier);
-    }
-
-    @SubscribeEvent
-    public static void clearCloakInsulationOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!ModList.get().isLoaded("cold_sweat")
-            || event.getEntity().level().isClientSide()) return;
-        Player player = event.getEntity();
-        applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
-            "worldsbeyond_cloak_cold_resistance", 0.0D);
-        applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
-            "worldsbeyond_cloak_heat_resistance", 0.0D);
     }
 
     private static CloakThermalProfile.Resistance findEquippedCloakResistance(Player player) {
