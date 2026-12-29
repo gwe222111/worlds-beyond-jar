@@ -23,13 +23,13 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        return findInputs(inventory) != null;
+        return inventory.getMenu() instanceof CloakSewingMenu && findInputs(inventory) != null;
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         Inputs inputs = findInputs(inventory);
-        if (inputs == null) return ItemStack.EMPTY;
+        if (!(inventory.getMenu() instanceof CloakSewingMenu) || inputs == null) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
         result.getOrCreateTag().remove(CloakLiningItem.NBT_KEY);
@@ -41,7 +41,7 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         NonNullList<ItemStack> remaining =
             NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         Inputs inputs = findInputs(inventory);
-        if (inputs == null) return remaining;
+        if (!(inventory.getMenu() instanceof CloakSewingMenu) || inputs == null) return remaining;
 
         CompoundTag data = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier tier = CloakLiningData.tierFromData(data);
