@@ -177,5 +177,7 @@
   "tooltip.worldsbeyond.lining.grade.2": "Добротная",
   "tooltip.worldsbeyond.lining.grade.3": "Качественная",
   "tooltip.worldsbeyond.lining.grade.4": "Мастерская",
-  "tooltip.worldsbeyond.lining.grade.5": "Легендарная"
+  "tooltip.worldsbeyond.lining.grade.5": "Легендарная",
+  "item.worldsbeyond.botania_cloak_lining": "Подкладка Маны и Живого леса",
+  "item.worldsbeyond.extrabotany_cloak_lining": "Астральная подкладка Экстработании"
 }

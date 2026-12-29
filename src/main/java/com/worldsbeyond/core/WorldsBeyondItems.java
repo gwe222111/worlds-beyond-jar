@@ -35,6 +35,8 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> STORM_CLOAK_LINING = lining("storm_cloak_lining", CloakLiningItem.Tier.STORM);
     public static final RegistryObject<Item> VERDANT_CLOAK_LINING = lining("verdant_cloak_lining", CloakLiningItem.Tier.VERDANT);
     public static final RegistryObject<Item> ICHOR_CLOAK_LINING = lining("ichor_cloak_lining", CloakLiningItem.Tier.ICHOR);
+    public static final RegistryObject<Item> BOTANIA_CLOAK_LINING = lining("botania_cloak_lining", CloakLiningItem.Tier.BOTANIA);
+    public static final RegistryObject<Item> EXTRABOTANY_CLOAK_LINING = lining("extrabotany_cloak_lining", CloakLiningItem.Tier.EXTRABOTANY);
 
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
@@ -140,6 +142,8 @@ public final class WorldsBeyondItems {
                 output.accept(STORM_CLOAK_LINING.get());
                 output.accept(VERDANT_CLOAK_LINING.get());
                 output.accept(ICHOR_CLOAK_LINING.get());
+                output.accept(BOTANIA_CLOAK_LINING.get());
+                output.accept(EXTRABOTANY_CLOAK_LINING.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());

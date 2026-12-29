@@ -103,7 +103,11 @@ public final class CloakLiningItem extends Item {
         TIDAL("tidal_cloak_lining", 0.075D, 0.020D, 0.15D, 0.70D, 0.10D),
         STORM("storm_cloak_lining", 0.050D, 0.055D, 0.40D, 0.35D, 0.05D),
         VERDANT("verdant_cloak_lining", 0.055D, 0.025D, 0.10D, 0.75D, 0.15D),
-        ICHOR("ichor_cloak_lining", 0.080D, 0.075D, 0.65D, 0.65D, 0.20D);
+        ICHOR("ichor_cloak_lining", 0.080D, 0.075D, 0.65D, 0.65D, 0.20D),
+        // Mana-infused botanical weave: balanced elemental protection and defence.
+        BOTANIA("botania_cloak_lining", 0.060D, 0.045D, 0.30D, 0.85D, 0.15D),
+        // ExtraBotany endgame weave: stronger mixed resistance and a little more toughness.
+        EXTRABOTANY("extrabotany_cloak_lining", 0.070D, 0.070D, 0.70D, 0.95D, 0.30D);
 
         private final String itemId;
         private final double coldBonus;

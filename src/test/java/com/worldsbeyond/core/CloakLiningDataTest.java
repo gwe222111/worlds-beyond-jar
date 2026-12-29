@@ -27,6 +27,29 @@ class CloakLiningDataTest {
     }
 
     @Test
+    void botaniaAndExtraBotanyLiningsHaveDistinctProgressionAndKeepExistingOrdinals() {
+        assertEquals(7, CloakLiningItem.Tier.ICHOR.ordinal());
+        assertEquals(8, CloakLiningItem.Tier.BOTANIA.ordinal());
+        assertEquals(9, CloakLiningItem.Tier.EXTRABOTANY.ordinal());
+        assertEquals("botania_cloak_lining", CloakLiningItem.Tier.BOTANIA.itemId());
+        assertEquals("extrabotany_cloak_lining", CloakLiningItem.Tier.EXTRABOTANY.itemId());
+    }
+
+    @Test
+    void extraBotanyLiningHasHigherEndgameDefenceThanBotaniaLining() {
+        CloakCombatProfile.Stats botanical = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.BOTANIA.ordinal(), 1.0F);
+        CloakCombatProfile.Stats extraBotany = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.EXTRABOTANY.ordinal(), 1.0F);
+
+        assertEquals(0.85D, botanical.armor(), 0.0001D);
+        assertEquals(0.95D, extraBotany.armor(), 0.0001D);
+        assertEquals(0.30D, extraBotany.armorToughness(), 0.0001D);
+    }
+
+    @Test
     void finalTemperatureBonusesRespectTheThirtyTwoPercentCap() {
         CloakThermalProfile.Resistance result = CloakLiningData.withLining(
             new CloakThermalProfile.Resistance(0.22D, 0.22D),
