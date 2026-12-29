@@ -137,5 +137,15 @@
   "tooltip.worldsbeyond.lining.specialization.gaia": "Gaia Spirit: the strongest defensive specialization.",
   "tooltip.worldsbeyond.lining.specialization.sanguine": "Blood rune: a hybrid of arcane damage and defence.",
   "tooltip.worldsbeyond.lining.remove": "Recover this lining with shears in the sewing grid (Shift + right-click the station).",
-  "tooltip.worldsbeyond.lining.recovered": "Lining recovered without losing its quality."
+  "tooltip.worldsbeyond.lining.recovered": "Lining recovered without losing its quality.",
+  "item.worldsbeyond.frostbound_cloak_lining": "Permafrost Cloak Lining",
+  "item.worldsbeyond.pyrebound_cloak_lining": "Pyrium Fireweave Lining",
+  "item.worldsbeyond.eldritch_cloak_lining": "Eldritch Cloak Lining",
+  "item.worldsbeyond.elementium_cloak_lining": "Elementium Living-Metal Lining",
+  "item.worldsbeyond.shadowium_cloak_lining": "Shadowium Voidweave Lining",
+  "tooltip.worldsbeyond.lining.specialization.frostbound": "Ice rune and permafrost: strong cold resistance with reliable armour.",
+  "tooltip.worldsbeyond.lining.specialization.pyrebound": "Fire rune and pyrium: high heat resistance with strong offensive power.",
+  "tooltip.worldsbeyond.lining.specialization.eldritch": "Eldritch magic: a rare combination of damage, armour and elemental resistance.",
+  "tooltip.worldsbeyond.lining.specialization.elementium": "Botania living metal: reinforced armour and balanced temperature protection.",
+  "tooltip.worldsbeyond.lining.specialization.shadowium": "Shadowium and spirit fuel: a powerful void-themed combat specialization."
 }
