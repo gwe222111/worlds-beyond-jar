@@ -6,6 +6,7 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,7 +27,7 @@ public final class CloakSewingStationEvents {
 
     @SubscribeEvent
     public static void onSneakRightClickStation(PlayerInteractEvent.RightClickBlock event) {
-        if (!event.getEntity().isShiftKeyDown()) return;
+        if (event.getHand() != InteractionHand.MAIN_HAND || !event.getEntity().isShiftKeyDown()) return;
         ResourceLocation blockId = ForgeRegistries.BLOCKS.getKey(
             event.getLevel().getBlockState(event.getPos()).getBlock());
         if (!WEAVERS_CLOTHCRAFTING_STATION.equals(blockId)) return;
