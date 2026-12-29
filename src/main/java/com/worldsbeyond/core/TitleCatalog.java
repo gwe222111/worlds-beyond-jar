@@ -1,8 +1,6 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffects;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -54,70 +52,47 @@ public final class TitleCatalog {
 
     /** One active title grants one controlled passive profile; profiles never stack. */
     public enum Bonus {
-        NONE("Без усиления", "Этот титул — знак пройденного испытания без боевого эффекта.",
-            null, -1, null, -1),
-        TRAVELER("Скорость I", "Скорость I: немного быстрее передвижение по этажам.",
-            MobEffects.MOVEMENT_SPEED, 0, null, -1),
-        SCOUT("Ночное зрение I + Медленное падение I",
-            "Ночное зрение I и Медленное падение I помогают исследовать высоту и темноту.",
-            MobEffects.NIGHT_VISION, 0, MobEffects.SLOW_FALLING, 0),
-        VANGUARD("Сила I", "Сила I: небольшой прирост урона в ближнем бою.",
-            MobEffects.DAMAGE_BOOST, 0, null, -1),
-        WARDEN("Сопротивление I", "Сопротивление I: уменьшает получаемый урон.",
-            MobEffects.DAMAGE_RESISTANCE, 0, null, -1),
-        PATHFINDER("Скорость I + Прыгучесть I",
-            "Скорость I и Прыгучесть I делают перемещение по опасным местам удобнее.",
-            MobEffects.MOVEMENT_SPEED, 0, MobEffects.JUMP, 0),
-        CARTOGRAPHER("Ночное зрение I + Удача I",
-            "Ночное зрение I и Удача I — бонус для исследователя и собирателя.",
-            MobEffects.NIGHT_VISION, 0, MobEffects.LUCK, 0),
-        CHRONICLER("Удача I + Спешка I",
-            "Удача I и Спешка I помогают находить полезное и быстрее добывать ресурсы.",
-            MobEffects.LUCK, 0, MobEffects.DIG_SPEED, 0),
-        STORYKEEPER("Регенерация I + Поглощение I",
-            "Регенерация I и Поглощение I дают устойчивость в долгих приключениях.",
-            MobEffects.REGENERATION, 0, MobEffects.ABSORPTION, 0),
-        DIVINE("Сопротивление I + Поглощение I",
-            "Сопротивление I и Поглощение I отражают благословение покровителя.",
-            MobEffects.DAMAGE_RESISTANCE, 0, MobEffects.ABSORPTION, 0),
-        ELITE("Сила I + Скорость I",
-            "Сила I и Скорость I подходят для активного боевого стиля.",
-            MobEffects.DAMAGE_BOOST, 0, MobEffects.MOVEMENT_SPEED, 0),
-        BOSS("Сила I + Сопротивление I",
-            "Сила I и Сопротивление I помогают против сильных противников.",
-            MobEffects.DAMAGE_BOOST, 0, MobEffects.DAMAGE_RESISTANCE, 0),
-        ASCENDANT("Сила II + Сопротивление II",
-            "Сила II и Сопротивление II — сильный, но ограниченный бонус высшего титула.",
-            MobEffects.DAMAGE_BOOST, 1, MobEffects.DAMAGE_RESISTANCE, 1),
-        MASTER("Регенерация I + Сопротивление I",
-            "Регенерация I и Сопротивление I повышают выживаемость.",
-            MobEffects.REGENERATION, 0, MobEffects.DAMAGE_RESISTANCE, 0),
-        RANK("Спешка I + Скорость I",
-            "Спешка I и Скорость I усиливают темп добычи и перемещения.",
-            MobEffects.DIG_SPEED, 0, MobEffects.MOVEMENT_SPEED, 0);
+        NONE("Без усиления", "Этот титул — знак пройденного испытания без боевого эффекта.", null, -1, null, -1),
+        TRAVELER("Скорость I", "Скорость I: немного быстрее передвижение по этажам.", "minecraft:speed", 0, null, -1),
+        SCOUT("Ночное зрение I + Медленное падение I", "Ночное зрение I и Медленное падение I помогают исследовать высоту и темноту.", "minecraft:night_vision", 0, "minecraft:slow_falling", 0),
+        VANGUARD("Сила I", "Сила I: небольшой прирост урона в ближнем бою.", "minecraft:strength", 0, null, -1),
+        WARDEN("Сопротивление I", "Сопротивление I: уменьшает получаемый урон.", "minecraft:resistance", 0, null, -1),
+        PATHFINDER("Скорость I + Прыгучесть I", "Скорость I и Прыгучесть I делают перемещение по опасным местам удобнее.", "minecraft:speed", 0, "minecraft:jump_boost", 0),
+        CARTOGRAPHER("Ночное зрение I + Удача I", "Ночное зрение I и Удача I — бонус для исследователя и собирателя.", "minecraft:night_vision", 0, "minecraft:luck", 0),
+        CHRONICLER("Удача I + Спешка I", "Удача I и Спешка I помогают находить полезное и быстрее добывать ресурсы.", "minecraft:luck", 0, "minecraft:haste", 0),
+        STORYKEEPER("Регенерация I + Поглощение I", "Регенерация I и Поглощение I дают устойчивость в долгих приключениях.", "minecraft:regeneration", 0, "minecraft:absorption", 0),
+        DIVINE("Сопротивление I + Поглощение I", "Сопротивление I и Поглощение I отражают благословение покровителя.", "minecraft:resistance", 0, "minecraft:absorption", 0),
+        ELITE("Сила I + Скорость I", "Сила I и Скорость I подходят для активного боевого стиля.", "minecraft:strength", 0, "minecraft:speed", 0),
+        BOSS("Сила I + Сопротивление I", "Сила I и Сопротивление I помогают против сильных противников.", "minecraft:strength", 0, "minecraft:resistance", 0),
+        ASCENDANT("Сила II + Сопротивление II", "Сила II и Сопротивление II — сильный, но ограниченный бонус высшего титула.", "minecraft:strength", 1, "minecraft:resistance", 1),
+        MASTER("Регенерация I + Сопротивление I", "Регенерация I и Сопротивление I повышают выживаемость.", "minecraft:regeneration", 0, "minecraft:resistance", 0),
+        RANK("Спешка I + Скорость I", "Спешка I и Скорость I усиливают темп добычи и перемещения.", "minecraft:haste", 0, "minecraft:speed", 0),
+        DIVER("Подводное дыхание I + Ночное зрение I", "Подводное дыхание I и Ночное зрение I помогают исследовать затопленные руины.", "minecraft:water_breathing", 0, "minecraft:night_vision", 0),
+        EMBER_GUARDIAN("Огнестойкость I + Сопротивление I", "Огнестойкость I и Сопротивление I помогают пережить опасные жаркие области.", "minecraft:fire_resistance", 0, "minecraft:resistance", 0),
+        BATTLEMAGE("Сила I + Спешка I", "Сила I и Спешка I усиливают бой и скорость подготовки к следующему удару.", "minecraft:strength", 0, "minecraft:haste", 0);
 
         private final String displayName;
         private final String description;
-        private final MobEffect primaryEffect;
+        private final String primaryEffectId;
         private final int primaryAmplifier;
-        private final MobEffect secondaryEffect;
+        private final String secondaryEffectId;
         private final int secondaryAmplifier;
 
-        Bonus(String displayName, String description, MobEffect primaryEffect, int primaryAmplifier,
-              MobEffect secondaryEffect, int secondaryAmplifier) {
+        Bonus(String displayName, String description, String primaryEffectId, int primaryAmplifier,
+              String secondaryEffectId, int secondaryAmplifier) {
             this.displayName = displayName;
             this.description = description;
-            this.primaryEffect = primaryEffect;
+            this.primaryEffectId = primaryEffectId;
             this.primaryAmplifier = primaryAmplifier;
-            this.secondaryEffect = secondaryEffect;
+            this.secondaryEffectId = secondaryEffectId;
             this.secondaryAmplifier = secondaryAmplifier;
         }
 
         public String displayName() { return displayName; }
         public String description() { return description; }
-        public MobEffect primaryEffect() { return primaryEffect; }
+        public String primaryEffectId() { return primaryEffectId; }
         public int primaryAmplifier() { return primaryAmplifier; }
-        public MobEffect secondaryEffect() { return secondaryEffect; }
+        public String secondaryEffectId() { return secondaryEffectId; }
         public int secondaryAmplifier() { return secondaryAmplifier; }
     }
 
@@ -223,6 +198,12 @@ public final class TitleCatalog {
             Rarity.LEGENDARY, Bonus.BOSS),
         floorTitle("last_gate", "Последние врата", "Тебя отделяет от вершины всего один рубеж.", 99,
             Rarity.LEGENDARY, Bonus.MASTER),
+        floorTitle("floor_fifty_five", "Покоритель пятидесяти пяти", "Ты прошёл через ещё один суровый участок Башни.", 55,
+            Rarity.EPIC, Bonus.BATTLEMAGE),
+        floorTitle("floor_eighty", "Страж восьмидесятого рубежа", "Ты выдержал испытания верхних этажей.", 80,
+            Rarity.LEGENDARY, Bonus.EMBER_GUARDIAN),
+        floorTitle("floor_ninety_five", "Почти у вершины", "До последнего этажа остались считаные шаги.", 95,
+            Rarity.LEGENDARY, Bonus.ASCENDANT),
 
         // Atlas achievements reward actual discoveries, not merely opening the book.
         markerTitle("boss_scout", "Следопыт боссов", "Ты отметил в Атласе несколько опасных мест.", 3,
@@ -237,6 +218,8 @@ public final class TitleCatalog {
             Rarity.LEGENDARY, Bonus.MASTER),
         markerTitle("world_mapper", "Нанёсший миры на карту", "Твои открытия охватили почти все известные земли.", 75,
             Rarity.MYTHIC, Bonus.ASCENDANT),
+        markerTitle("atlas_legend", "Легенда карт", "Ты собрал сто открытий и превратил Атлас в летопись миров.", 100,
+            Rarity.MYTHIC, Bonus.DIVER),
 
         // Stories have separate milestones for starting and truly completing them.
         startedStoryTitle("story_collector", "Собиратель сюжетов", "Ты начал большую коллекцию историй.", 25,
@@ -249,6 +232,10 @@ public final class TitleCatalog {
             Rarity.LEGENDARY, Bonus.CHRONICLER),
         completedStoryTitle("fifty_tales_finished", "Живая легенда", "Пятьдесят историй завершены твоими руками.", 50,
             Rarity.MYTHIC, Bonus.ASCENDANT),
+        completedStoryTitle("ten_tales_finished", "Мастер десяти историй", "Десять завершённых историй стали частью твоего наследия.", 10,
+            Rarity.LEGENDARY, Bonus.STORYKEEPER),
+        completedStoryTitle("one_hundred_tales_finished", "Вечный летописец", "Сто историй завершены и сохранены в памяти миров.", 100,
+            Rarity.MYTHIC, Bonus.MASTER),
 
         // Divine Path milestones use the actual 364-level progression cap.
         pathTitle("divine_disciple", "Ученик покровителя", "Ты освоил первые ступени Божественного пути.", 12,
@@ -265,6 +252,8 @@ public final class TitleCatalog {
             Rarity.MYTHIC, Bonus.ASCENDANT),
 
         // Rank milestones are independent from Divine Path level.
+        rankTitle("rank_e", "Новобранец гильдии", "Ты вступил на путь искателя и получил первый знак гильдии.", "E",
+            Rarity.COMMON, Bonus.TRAVELER),
         rankTitle("rank_d", "Подмастерье гильдии", "Твои первые задания принесли признание.", "D",
             Rarity.COMMON, Bonus.RANK),
         rankTitle("rank_c", "Проверенный искатель", "Гильдия доверяет тебе более серьёзные поручения.", "C",
@@ -293,18 +282,24 @@ public final class TitleCatalog {
             Rarity.EPIC, Bonus.BOSS),
         killTitle("two_thousand_souls", "Бесконечная охота", "Две тысячи побед — доказательство твоего опыта.", 2000,
             Rarity.LEGENDARY, Bonus.MASTER),
+        killTitle("five_thousand_souls", "Легенда истребления", "Пять тысяч враждебных существ пали в твоих странствиях.", 5000,
+            Rarity.MYTHIC, Bonus.ASCENDANT),
         eliteKillTitle("elite_breaker", "Крушитель элиты", "Ты победил десять особо сильных существ.", 10,
             Rarity.RARE, Bonus.ELITE),
         eliteKillTitle("apex_predator", "Вершинный хищник", "Пятьдесят элитных противников пали от твоей руки.", 50,
             Rarity.LEGENDARY, Bonus.BOSS),
         eliteKillTitle("apex_conqueror", "Покоритель сильнейших", "Ты одолел сотню элитных противников.", 100,
             Rarity.MYTHIC, Bonus.ASCENDANT),
+        eliteKillTitle("elite_master", "Гроза элиты", "Двести пятьдесят элитных противников не смогли тебя остановить.", 250,
+            Rarity.MYTHIC, Bonus.BATTLEMAGE),
         bossKillTitle("boss_breaker", "Разрушитель боссов", "Пять противников высшего класса повержены.", 5,
             Rarity.EPIC, Bonus.BOSS),
         bossKillTitle("boss_executioner", "Палач титанов", "Двадцать пять боссов больше не угрожают мирам.", 25,
             Rarity.LEGENDARY, Bonus.MASTER),
         bossKillTitle("world_end_hunter", "Гроза мировых чудовищ", "Пятьдесят боссов стали частью твоей летописи.", 50,
-            Rarity.MYTHIC, Bonus.ASCENDANT)
+            Rarity.MYTHIC, Bonus.ASCENDANT),
+        bossKillTitle("hundred_bosses", "Палач сотни боссов", "Сто великих противников повержены твоей рукой.", 100,
+            Rarity.MYTHIC, Bonus.EMBER_GUARDIAN)
     );
 
     private TitleCatalog() {}
@@ -318,7 +313,7 @@ public final class TitleCatalog {
         if (id.equals("cartographer") || id.equals("boss_hunter")
                 || id.equals("boss_scout") || id.endsWith("_of_atlas")
                 || id.contains("cartographer") || id.equals("atlas_sentinel")
-                || id.equals("world_mapper")) return Category.EXPLORATION;
+                || id.equals("world_mapper") || id.startsWith("atlas_")) return Category.EXPLORATION;
         if (id.equals("first_blood") || id.equals("monster_slayer")
                 || id.endsWith("_souls") || id.startsWith("elite_")
                 || id.startsWith("apex_") || id.startsWith("boss_breaker")
@@ -355,6 +350,9 @@ public final class TitleCatalog {
             case "upper_reaches" -> 66;
             case "skyline" -> 88;
             case "last_gate" -> 99;
+            case "floor_fifty_five" -> 55;
+            case "floor_eighty" -> 80;
+            case "floor_ninety_five" -> 95;
             default -> 0;
         };
         if (floorTarget > 0) {
@@ -369,6 +367,7 @@ public final class TitleCatalog {
             case "master_cartographer" -> 35;
             case "atlas_sentinel" -> 50;
             case "world_mapper" -> 75;
+            case "atlas_legend" -> 100;
             default -> 0;
         };
         if (markerTarget > 0) {
@@ -395,6 +394,8 @@ public final class TitleCatalog {
             case "five_tales_finished" -> 5;
             case "twenty_tales_finished" -> 20;
             case "fifty_tales_finished" -> 50;
+            case "ten_tales_finished" -> 10;
+            case "one_hundred_tales_finished" -> 100;
             default -> 0;
         };
         if (completedTarget > 0) {
@@ -425,7 +426,8 @@ public final class TitleCatalog {
         if (id.startsWith("rank_")) {
             String requiredRank = id.substring("rank_".length()).toUpperCase(java.util.Locale.ROOT);
             int currentRank = PlayerQuestProgress.getRankIndex(PlayerQuestProgress.getRank(player));
-            return new Progress(currentRank, PlayerQuestProgress.getRankIndex(requiredRank));
+            return new Progress(currentRank + 1,
+                Math.max(1, PlayerQuestProgress.getRankIndex(requiredRank) + 1));
         }
 
         int killTarget = switch (id) {
@@ -433,6 +435,7 @@ public final class TitleCatalog {
             case "monster_slayer" -> 500;
             case "thousand_souls" -> 1000;
             case "two_thousand_souls" -> 2000;
+            case "five_thousand_souls" -> 5000;
             default -> 0;
         };
         if (killTarget > 0) return new Progress(TitleProgress.getMobKills(player), killTarget);
@@ -441,6 +444,7 @@ public final class TitleCatalog {
             case "elite_breaker" -> 10;
             case "apex_predator" -> 50;
             case "apex_conqueror" -> 100;
+            case "elite_master" -> 250;
             default -> 0;
         };
         if (eliteTarget > 0) return new Progress(TitleProgress.getEliteKills(player), eliteTarget);
@@ -449,6 +453,7 @@ public final class TitleCatalog {
             case "boss_breaker" -> 5;
             case "boss_executioner" -> 25;
             case "world_end_hunter" -> 50;
+            case "hundred_bosses" -> 100;
             default -> 0;
         };
         if (bossTarget > 0) return new Progress(TitleProgress.getBossKills(player), bossTarget);
