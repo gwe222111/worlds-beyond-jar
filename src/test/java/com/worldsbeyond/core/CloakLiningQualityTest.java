@@ -38,6 +38,14 @@ class CloakLiningQualityTest {
     }
 
     @Test
+    void longIntegerQualityValuesAreAlsoReadAsStarRatings() {
+        CompoundTag tag = new CompoundTag();
+        tag.putLong("quality", 1L);
+
+        assertEquals(0.2D, CloakLiningQuality.readFabricQuality(tag).orElseThrow(), 0.0001D);
+    }
+
+    @Test
     void stringStarRatingsAreRecognized() {
         CompoundTag tag = new CompoundTag();
         tag.putString("fabric_quality", "★★★★☆");
