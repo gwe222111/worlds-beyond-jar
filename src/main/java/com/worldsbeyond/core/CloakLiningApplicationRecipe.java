@@ -35,7 +35,9 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
         float quality = CloakLiningQuality.readStoredQuality(inputs.lining());
 
         CompoundTag liningData = new CompoundTag();
-        liningData.putInt("Tier", tier.ordinal());
+        liningData.putInt("SchemaVersion", 1);
+        liningData.putInt("Tier", tier.ordinal()); // Legacy-compatible ordinal for old readers.
+        liningData.putString("TierId", tier.itemId()); // Stable identifier for future enum reordering.
         liningData.putFloat("Quality", quality);
         liningData.putString("Item", tier.itemId());
         liningData.putString("QualitySource", CloakLiningQuality.source(inputs.lining()));
@@ -87,11 +89,13 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
 
         if (!cloak.hasTag() || !cloak.getTag().contains(CloakLiningItem.NBT_KEY, 10)) return true;
         CompoundTag old = cloak.getTag().getCompound(CloakLiningItem.NBT_KEY);
-        int oldTier = old.getInt("Tier");
+        CloakLiningItem.Tier oldTier = CloakLiningData.tierFromData(old);
+        if (oldTier == null) return true;
         float oldQuality = old.getFloat("Quality");
-        int newTier = liningItem.tier().ordinal();
+        CloakLiningItem.Tier newTier = liningItem.tier();
         float newQuality = CloakLiningQuality.readStoredQuality(lining);
-        return newTier > oldTier || (newTier == oldTier && newQuality > oldQuality + 0.0001F);
+        return newTier.progressionRank() > oldTier.progressionRank()
+            || (newTier == oldTier && newQuality > oldQuality + 0.0001F);
     }
 
     private record Inputs(ItemStack cloak, ItemStack lining) {}
