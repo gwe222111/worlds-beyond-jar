@@ -52,7 +52,7 @@ public final class CloakLiningCraftingEvents {
             || !result.hasTag() || !result.getTag().contains(CloakLiningItem.NBT_KEY, 10)) return;
 
         CompoundTag data = result.getTag().getCompound(CloakLiningItem.NBT_KEY);
-        CloakLiningItem.Tier tier = CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
+        CloakLiningItem.Tier tier = CloakLiningData.tierFromData(data);
         if (tier == null) return;
         float quality = data.getFloat("Quality");
         event.getEntity().displayClientMessage(Component.translatable("message.worldsbeyond.lining.applied",
