@@ -43,6 +43,11 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> PYRONZYTE_CLOAK_LINING = lining("pyronzyte_cloak_lining", CloakLiningItem.Tier.PYRONZYTE);
     public static final RegistryObject<Item> GAIA_CLOAK_LINING = lining("gaia_cloak_lining", CloakLiningItem.Tier.GAIA);
     public static final RegistryObject<Item> SANGUINE_CLOAK_LINING = lining("sanguine_cloak_lining", CloakLiningItem.Tier.SANGUINE);
+    public static final RegistryObject<Item> FROSTBOUND_CLOAK_LINING = lining("frostbound_cloak_lining", CloakLiningItem.Tier.FROSTBOUND);
+    public static final RegistryObject<Item> PYREBOUND_CLOAK_LINING = lining("pyrebound_cloak_lining", CloakLiningItem.Tier.PYREBOUND);
+    public static final RegistryObject<Item> ELDRITCH_CLOAK_LINING = lining("eldritch_cloak_lining", CloakLiningItem.Tier.ELDRITCH);
+    public static final RegistryObject<Item> ELEMENTIUM_CLOAK_LINING = lining("elementium_cloak_lining", CloakLiningItem.Tier.ELEMENTIUM);
+    public static final RegistryObject<Item> SHADOWIUM_CLOAK_LINING = lining("shadowium_cloak_lining", CloakLiningItem.Tier.SHADOWIUM);
 
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
@@ -156,6 +161,11 @@ public final class WorldsBeyondItems {
                 output.accept(PYRONZYTE_CLOAK_LINING.get());
                 output.accept(GAIA_CLOAK_LINING.get());
                 output.accept(SANGUINE_CLOAK_LINING.get());
+                output.accept(FROSTBOUND_CLOAK_LINING.get());
+                output.accept(PYREBOUND_CLOAK_LINING.get());
+                output.accept(ELDRITCH_CLOAK_LINING.get());
+                output.accept(ELEMENTIUM_CLOAK_LINING.get());
+                output.accept(SHADOWIUM_CLOAK_LINING.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());
