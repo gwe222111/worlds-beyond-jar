@@ -236,13 +236,15 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
-    void artifactPassiveStrengthensAtTheFirstFifthAndEighthRanks() {
+    void artifactPassiveStrengthensAtTheThirdSixthAndEighthRanks() {
         assertEquals(0, DivineArtifactPowerCatalog.passiveRankBonusForTier(1));
-        assertEquals(0, DivineArtifactPowerCatalog.passiveRankBonusForTier(4));
+        assertEquals(0, DivineArtifactPowerCatalog.passiveRankBonusForTier(2));
+        assertEquals(1, DivineArtifactPowerCatalog.passiveRankBonusForTier(3));
         assertEquals(1, DivineArtifactPowerCatalog.passiveRankBonusForTier(5));
-        assertEquals(1, DivineArtifactPowerCatalog.passiveRankBonusForTier(7));
-        assertEquals(2, DivineArtifactPowerCatalog.passiveRankBonusForTier(8));
-        assertEquals(2, DivineArtifactPowerCatalog.passiveRankBonusForTier(99));
+        assertEquals(2, DivineArtifactPowerCatalog.passiveRankBonusForTier(6));
+        assertEquals(2, DivineArtifactPowerCatalog.passiveRankBonusForTier(7));
+        assertEquals(3, DivineArtifactPowerCatalog.passiveRankBonusForTier(8));
+        assertEquals(3, DivineArtifactPowerCatalog.passiveRankBonusForTier(99));
     }
 
     @Test
