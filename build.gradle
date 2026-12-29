@@ -151,7 +151,9 @@ def worldsBeyondItemIds = [
     'executioner_essence', 'deep_essence', 'ash_essence', 'rift_essence',
     'archon_essence', 'architect_essence',
     'forest_heart', 'desert_seal', 'ice_core', 'life_seed', 'executioner_medallion',
-    'deep_heart', 'ash_shard', 'rift_shard', 'archon_crown', 'architect_heart'
+    'deep_heart', 'ash_shard', 'rift_shard', 'archon_crown', 'architect_heart',
+    'cotton_cloak_lining', 'wool_cloak_lining', 'silk_cloak_lining', 'cursed_cloak_lining',
+    'tidal_cloak_lining', 'storm_cloak_lining', 'verdant_cloak_lining', 'ichor_cloak_lining'
 ]
 
 def worldsBeyondRelicsByPantheon = [
@@ -208,7 +210,15 @@ def worldsBeyondTexturePalettes = [
     ash_shard: [0xA94C25, 0xFFB44F, 0x451D18, 0xFFF0A0],
     rift_shard: [0x5B379B, 0xC99AFF, 0x21123F, 0x75F3E2],
     archon_crown: [0xA88A35, 0xFFF0A0, 0x4B3519, 0xFFFFFF],
-    architect_heart: [0x465F9A, 0xD6E8FF, 0x1B2450, 0xF7D77B]
+    architect_heart: [0x465F9A, 0xD6E8FF, 0x1B2450, 0xF7D77B],
+    cotton_cloak_lining: [0x9E8357, 0xEAD7A1, 0x4D3927, 0xFFF0C1],
+    wool_cloak_lining: [0x6C755B, 0xC8D1A8, 0x2F3A31, 0xEEF0CE],
+    silk_cloak_lining: [0x8B6DB3, 0xE5D6FF, 0x3D2B5B, 0xFFF1D6],
+    cursed_cloak_lining: [0x552A60, 0xB45E9A, 0x21142B, 0xDAB3FF],
+    tidal_cloak_lining: [0x2C8495, 0x9CE7E5, 0x153D5A, 0xE2FCFF],
+    storm_cloak_lining: [0x4A637F, 0xBAC9E2, 0x202B4A, 0xF4D783],
+    verdant_cloak_lining: [0x39734B, 0xA8D979, 0x1B3B2A, 0xE6F3B1],
+    ichor_cloak_lining: [0x8A3F4A, 0xD59AA2, 0x341B2B, 0xF2D1A0]
 ]
 
 def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')

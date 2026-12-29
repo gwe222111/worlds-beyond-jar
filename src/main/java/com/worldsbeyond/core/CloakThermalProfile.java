@@ -11,7 +11,7 @@ import java.util.Locale;
  * inherit the profile of the cloak they were made from.
  */
 public final class CloakThermalProfile {
-    private static final double MAX_RESISTANCE = 0.22D;
+    private static final double MAX_RESISTANCE = 0.32D;
 
     private static final Resistance SHADOW = new Resistance(0.18D, 0.10D);
     private static final Resistance MIRAGE = new Resistance(0.14D, 0.14D);

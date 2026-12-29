@@ -26,6 +26,16 @@ public final class WorldsBeyondItems {
         "round_table_talent_book", () -> new TalentBookItem(new Item.Properties(),
             "round_table", "round_table", 1));
 
+    // Quality-based fabric linings for Capes & Cloaks.
+    public static final RegistryObject<Item> COTTON_CLOAK_LINING = lining("cotton_cloak_lining", CloakLiningItem.Tier.COTTON);
+    public static final RegistryObject<Item> WOOL_CLOAK_LINING = lining("wool_cloak_lining", CloakLiningItem.Tier.WOOL);
+    public static final RegistryObject<Item> SILK_CLOAK_LINING = lining("silk_cloak_lining", CloakLiningItem.Tier.SILK);
+    public static final RegistryObject<Item> CURSED_CLOAK_LINING = lining("cursed_cloak_lining", CloakLiningItem.Tier.CURSED);
+    public static final RegistryObject<Item> TIDAL_CLOAK_LINING = lining("tidal_cloak_lining", CloakLiningItem.Tier.TIDAL);
+    public static final RegistryObject<Item> STORM_CLOAK_LINING = lining("storm_cloak_lining", CloakLiningItem.Tier.STORM);
+    public static final RegistryObject<Item> VERDANT_CLOAK_LINING = lining("verdant_cloak_lining", CloakLiningItem.Tier.VERDANT);
+    public static final RegistryObject<Item> ICHOR_CLOAK_LINING = lining("ichor_cloak_lining", CloakLiningItem.Tier.ICHOR);
+
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
     public static final RegistryObject<Item> ICE_ESSENCE = essence("ice_essence");
@@ -122,6 +132,14 @@ public final class WorldsBeyondItems {
             .displayItems((parameters, output) -> {
                 output.accept(EXPLORER_ATLAS.get());
                 output.accept(WEAPON_SHEATH.get());
+                output.accept(COTTON_CLOAK_LINING.get());
+                output.accept(WOOL_CLOAK_LINING.get());
+                output.accept(SILK_CLOAK_LINING.get());
+                output.accept(CURSED_CLOAK_LINING.get());
+                output.accept(TIDAL_CLOAK_LINING.get());
+                output.accept(STORM_CLOAK_LINING.get());
+                output.accept(VERDANT_CLOAK_LINING.get());
+                output.accept(ICHOR_CLOAK_LINING.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());
@@ -288,6 +306,10 @@ public final class WorldsBeyondItems {
     }
 
     private WorldsBeyondItems() {}
+
+    private static RegistryObject<Item> lining(String id, CloakLiningItem.Tier tier) {
+        return ITEMS.register(id, () -> new CloakLiningItem(new Item.Properties().stacksTo(16), tier));
+    }
 
     private static RegistryObject<Item> essence(String id) {
         return ITEMS.register(id, () -> new LoreItem(id));

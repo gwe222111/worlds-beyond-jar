@@ -39,10 +39,10 @@ public final class CloakWardrobeScreen extends Screen {
 
     @Override
     protected void init() {
-        rebuildWidgets();
+        rebuildWardrobeWidgets();
     }
 
-    private void rebuildWidgets() {
+    private void rebuildWardrobeWidgets() {
         clearWidgets();
         tiles.clear();
 
@@ -79,12 +79,12 @@ public final class CloakWardrobeScreen extends Screen {
         if (pageCount > 1) {
             addRenderableWidget(Button.builder(Component.literal("‹"), button -> {
                 page = Math.max(0, page - 1);
-                rebuildWidgets();
+                rebuildWardrobeWidgets();
             }).bounds(left, top + 4 * (TILE_HEIGHT + GAP) + 1, 24, 20).build());
 
             addRenderableWidget(Button.builder(Component.literal("›"), button -> {
                 page = Math.min(pageCount - 1, page + 1);
-                rebuildWidgets();
+                rebuildWardrobeWidgets();
             }).bounds(left + panelWidth - 24, top + 4 * (TILE_HEIGHT + GAP) + 1, 24, 20).build());
         }
     }

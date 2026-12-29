@@ -141,7 +141,7 @@ public final class CloakTemperatureCompat {
 
                 String slotId = result.slotContext().identifier();
                 equippedProfiles.add(new EquippedCloakProfile(
-                    slotPriority(slotId), profile));
+                    slotPriority(slotId), CloakLiningData.withLining(profile, result.stack())));
             }
         }
 
@@ -154,7 +154,7 @@ public final class CloakTemperatureCompat {
                 CloakThermalProfile.Resistance profile =
                     CloakThermalProfile.forRegistryPath(itemId.getPath());
                 if (profile != null) {
-                    equippedProfiles.add(new EquippedCloakProfile(3, profile));
+                    equippedProfiles.add(new EquippedCloakProfile(3, CloakLiningData.withLining(profile, chestItem)));
                 }
             }
         }

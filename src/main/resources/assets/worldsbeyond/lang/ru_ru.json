@@ -149,5 +149,20 @@
   "screen.worldsbeyond.cloak_wardrobe.close": "Закрыть",
   "screen.worldsbeyond.cloak_wardrobe.empty": "В коллекции пока нет предметов Capes & Cloaks.",
   "screen.worldsbeyond.cloak_wardrobe.owned": "Доступно образов: %s",
-  "screen.worldsbeyond.cloak_wardrobe.find_first": "Найди плащ, чтобы открыть его внешний вид."
+  "screen.worldsbeyond.cloak_wardrobe.find_first": "Найди плащ, чтобы открыть его внешний вид.",
+  "item.worldsbeyond.cotton_cloak_lining": "Хлопковая подкладка плаща",
+  "item.worldsbeyond.wool_cloak_lining": "Шерстяная подкладка плаща",
+  "item.worldsbeyond.silk_cloak_lining": "Шёлковая подкладка плаща",
+  "item.worldsbeyond.cursed_cloak_lining": "Проклятая шёлковая подкладка",
+  "item.worldsbeyond.tidal_cloak_lining": "Подкладка Морской призмы",
+  "item.worldsbeyond.storm_cloak_lining": "Штормовая подкладка",
+  "item.worldsbeyond.verdant_cloak_lining": "Подкладка Живого древа",
+  "item.worldsbeyond.ichor_cloak_lining": "Подкладка Икора",
+  "tooltip.worldsbeyond.lining.use": "Держи плащ во второй руке и используй подкладку.",
+  "tooltip.worldsbeyond.lining.bonus": "Потенциальный бонус: холод +%s%% / жара +%s%%",
+  "tooltip.worldsbeyond.lining.quality": "Качество ткани: %s%%",
+  "tooltip.worldsbeyond.lining.applied": "Подкладка: %s (качество %s%%)",
+  "message.worldsbeyond.lining.hold_cloak": "Возьми плащ Capes & Cloaks в другую руку.",
+  "message.worldsbeyond.lining.not_better": "Эта подкладка не лучше уже пришитой.",
+  "message.worldsbeyond.lining.applied": "Пришита подкладка «%s», качество ткани — %s%%."
 }

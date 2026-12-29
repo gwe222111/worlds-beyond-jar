@@ -80,5 +80,20 @@
   "screen.worldsbeyond.cloak_wardrobe.close": "Close",
   "screen.worldsbeyond.cloak_wardrobe.empty": "No Capes & Cloaks items found in your collection.",
   "screen.worldsbeyond.cloak_wardrobe.owned": "Owned looks: %s",
-  "screen.worldsbeyond.cloak_wardrobe.find_first": "Find a cloak to unlock its appearance."
+  "screen.worldsbeyond.cloak_wardrobe.find_first": "Find a cloak to unlock its appearance.",
+  "item.worldsbeyond.cotton_cloak_lining": "Cotton Cloak Lining",
+  "item.worldsbeyond.wool_cloak_lining": "Wool Cloak Lining",
+  "item.worldsbeyond.silk_cloak_lining": "Silk Cloak Lining",
+  "item.worldsbeyond.cursed_cloak_lining": "Cursed Silk Lining",
+  "item.worldsbeyond.tidal_cloak_lining": "Sea Prism Lining",
+  "item.worldsbeyond.storm_cloak_lining": "Stormweave Lining",
+  "item.worldsbeyond.verdant_cloak_lining": "Livetree Weave",
+  "item.worldsbeyond.ichor_cloak_lining": "Ichorweave Lining",
+  "tooltip.worldsbeyond.lining.use": "Hold a cloak in your offhand and use this lining.",
+  "tooltip.worldsbeyond.lining.bonus": "Potential bonus: cold +%s%% / heat +%s%%",
+  "tooltip.worldsbeyond.lining.quality": "Fabric quality: %s%%",
+  "tooltip.worldsbeyond.lining.applied": "Lining: %s (%s%% quality)",
+  "message.worldsbeyond.lining.hold_cloak": "Hold a Capes & Cloaks garment in your other hand.",
+  "message.worldsbeyond.lining.not_better": "This lining is not better than the one already sewn in.",
+  "message.worldsbeyond.lining.applied": "Applied %s with %s%% fabric quality."
 }
