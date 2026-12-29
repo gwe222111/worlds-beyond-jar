@@ -17,6 +17,9 @@ public final class DivineQuestSystem {
     private static final String PROGRESS = "Progress";
     private static final String LAST_OFFER_DAY = "LastOfferDay";
     private static final String HAS_OFFER_DAY = "HasOfferDay";
+    private static final String ACCEPTED_DAY = "AcceptedDay";
+    private static final String HAS_ACCEPTED_DAY = "HasAcceptedDay";
+    public static final long CONTRACT_DURATION_DAYS = 3L;
 
     public record Contract(String id, String title, String objective, QuestCatalog.Rank rank,
                            int minFloor, int favorReward, int requiredProgress) {}
@@ -87,6 +90,44 @@ public final class DivineQuestSystem {
         Contract selected = available.get(random.nextInt(available.size()));
         tag.putString(OFFER, selected.id());
         return selected;
+    }
+
+    /** A contract expires after three complete in-game days; clock rollback never causes expiry. */
+    public static boolean hasContractExpired(long acceptedDay, long currentDay) {
+        return currentDay >= acceptedDay
+            && currentDay - acceptedDay >= CONTRACT_DURATION_DAYS;
+    }
+
+    /**
+     * Expire an overdue contract once. Legacy active contracts without a timestamp
+     * receive a fresh deadline on their first check instead of failing immediately.
+     */
+    public static boolean expireActiveIfNeeded(ServerPlayer player, long dayTime) {
+        if (player == null || getActive(player) == null) return false;
+        CompoundTag tag = data(player);
+        long currentDay = Math.floorDiv(dayTime, 24000L);
+        if (!tag.getBoolean(HAS_ACCEPTED_DAY)) {
+            tag.putLong(ACCEPTED_DAY, currentDay);
+            tag.putBoolean(HAS_ACCEPTED_DAY, true);
+            return false;
+        }
+        long acceptedDay = tag.getLong(ACCEPTED_DAY);
+        if (!hasContractExpired(acceptedDay, currentDay)) return false;
+        Contract expired = getActive(player);
+        if (!failActive(player)) return false;
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+            "Срок поручения «" + expired.title() + "» истёк. Покровитель снизил твой текущий ранг на 10%."));
+        return true;
+    }
+
+    /** In-game days remaining, rounded up; zero means expired or no active contract. */
+    public static int getRemainingDays(ServerPlayer player, long dayTime) {
+        if (player == null || getActive(player) == null) return 0;
+        CompoundTag tag = data(player);
+        if (!tag.getBoolean(HAS_ACCEPTED_DAY)) return (int) CONTRACT_DURATION_DAYS;
+        long currentDay = Math.floorDiv(dayTime, 24000L);
+        long elapsed = Math.max(0L, currentDay - tag.getLong(ACCEPTED_DAY));
+        return (int) Math.max(0L, CONTRACT_DURATION_DAYS - elapsed);
     }
 
     public static boolean acceptOffer(ServerPlayer player) {
