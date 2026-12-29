@@ -1,6 +1,9 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -39,6 +42,24 @@ public final class CloakLiningCraftingEvents {
         CloakLiningQuality.storeQuality(result,
             foundQuality ? bestQuality : FALLBACK_QUALITY,
             foundQuality ? CloakLiningQuality.SOURCE_WEAVERS_PARADISE : CloakLiningQuality.SOURCE_FALLBACK);
+    }
+
+    /** Notify the player when the station's dynamic recipe attaches a lining to a cloak. */
+    @SubscribeEvent
+    public static void onLiningApplied(PlayerEvent.ItemCraftedEvent event) {
+        ItemStack result = event.getCrafting();
+        if (!CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(result)
+            || !result.hasTag() || !result.getTag().contains(CloakLiningItem.NBT_KEY, 10)) return;
+
+        CompoundTag data = result.getTag().getCompound(CloakLiningItem.NBT_KEY);
+        CloakLiningItem.Tier tier = CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
+        if (tier == null) return;
+        float quality = data.getFloat("Quality");
+        event.getEntity().displayClientMessage(Component.translatable("message.worldsbeyond.lining.applied",
+            Component.translatable("item.worldsbeyond." + tier.itemId()),
+            Math.round(quality * 100.0F),
+            Component.translatable(CloakLiningQuality.gradeKey(quality)))
+            .withStyle(ChatFormatting.GREEN), true);
     }
 
     /**
