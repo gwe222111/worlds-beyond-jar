@@ -96,6 +96,11 @@ class CloakSewingRecipeCatalogTest {
         assertLiningIntegration("pyronzyte_cloak_lining", "eternal_tales", "eternal_tales:flame_sphere");
         assertLiningIntegration("gaia_cloak_lining", "botania", "botania:gaia_ingot");
         assertLiningIntegration("sanguine_cloak_lining", "irons_spellbooks", "irons_spellbooks:blood_rune");
+        assertLiningIntegration("frostbound_cloak_lining", "irons_spellbooks", "irons_spellbooks:ice_rune");
+        assertLiningIntegration("pyrebound_cloak_lining", "irons_spellbooks", "irons_spellbooks:fire_rune");
+        assertLiningIntegration("eldritch_cloak_lining", "irons_spellbooks", "irons_spellbooks:eldritch_manuscript");
+        assertLiningIntegration("elementium_cloak_lining", "botania", "botania:elementium_ingot");
+        assertLiningIntegration("shadowium_cloak_lining", "extrabotany", "extrabotany:shadowium");
 
         String arcaneRecipe = Files.readString(Path.of(
             "src/main/resources/data/worldsbeyond/recipes/arcane_cloak_lining.json"));
@@ -136,6 +141,11 @@ class CloakSewingRecipeCatalogTest {
         assertTrue(applicationSource.contains("inputs.cloak().copyWithCount(1)"),
             "Applying a lining must preserve the exact cloak item and its existing NBT.");
         assertTrue(applicationSource.contains("CloakLiningQuality.readStoredQuality"));
+        assertTrue(applicationSource.contains("getRemainingItems")
+            && applicationSource.contains("oldData.getFloat(\"Quality\")"),
+            "Replacing a lining must return the old lining with its quality.");
+        assertTrue(removalJava.contains("setDamageValue"),
+            "Removing a lining must consume one shears durability.");
     }
 
     private static void assertLiningIntegration(String id, String modId, String material) throws Exception {
