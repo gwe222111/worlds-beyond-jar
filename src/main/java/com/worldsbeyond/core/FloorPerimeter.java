@@ -20,8 +20,8 @@ import java.util.Set;
  * so those mods remain optional dependencies.
  */
 public final class FloorPerimeter {
-    // 35 blocks total: relative Y runs from 0 through 34.
-    private static final int WALL_HEIGHT = 34;
+    // Exactly 35 full-block layers from the buried foundation to the top cap.
+    static final int WALL_HEIGHT_BLOCKS = 35;
     private static final int MIN = FloorBounds.MIN_OFFSET;
     private static final int MAX = FloorBounds.MAX_OFFSET;
     private static final Set<String> MOD_NAMESPACES = Set.of(
@@ -63,10 +63,10 @@ public final class FloorPerimeter {
         boolean corner = edgeX && edgeZ;
         boolean tower = corner || Math.floorMod(x + z, 8) == 0 && (edgeX || edgeZ);
 
-        for (int y = baseY; y <= baseY + WALL_HEIGHT; y++) {
-            int relative = y - baseY;
+        for (int relative = 0; relative < WALL_HEIGHT_BLOCKS; relative++) {
+            int y = baseY + relative;
             Block block;
-            if (relative == WALL_HEIGHT || relative == WALL_HEIGHT - 1) {
+            if (relative >= WALL_HEIGHT_BLOCKS - 2) {
                 block = p.cap();
             } else if (tower && (relative % 5 == 0 || relative == 0)) {
                 block = p.pillar();
@@ -85,7 +85,7 @@ public final class FloorPerimeter {
         int ground = level.getHeight(
             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
         int baseY = Math.max(level.getMinBuildHeight() + 1, ground - 2);
-        int topY = baseY + WALL_HEIGHT;
+        int topY = baseY + WALL_HEIGHT_BLOCKS - 1;
         return level.getBlockState(new BlockPos(x, topY, z)).is(palette.cap())
             && level.getBlockState(new BlockPos(x, topY - 1, z)).is(palette.cap());
     }
@@ -108,27 +108,27 @@ public final class FloorPerimeter {
     private static Palette createPalette(int floor) {
         Palette vanilla;
         if (floor <= 10) vanilla = new Palette(Blocks.MOSSY_STONE_BRICKS, Blocks.STONE_BRICKS,
-            Blocks.MOSSY_STONE_BRICK_SLAB, Blocks.CHISELED_STONE_BRICKS);
+            Blocks.MOSSY_STONE_BRICKS, Blocks.CHISELED_STONE_BRICKS);
         else if (floor <= 20) vanilla = new Palette(Blocks.CUT_SANDSTONE, Blocks.CHISELED_SANDSTONE,
-            Blocks.SANDSTONE_SLAB, Blocks.SMOOTH_SANDSTONE);
+            Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE);
         else if (floor <= 30) vanilla = new Palette(Blocks.PACKED_ICE, Blocks.BLUE_ICE,
             Blocks.PACKED_ICE, Blocks.BLUE_ICE);
         else if (floor <= 40) vanilla = new Palette(Blocks.MOSSY_STONE_BRICKS, Blocks.MOSS_BLOCK,
             Blocks.MOSSY_STONE_BRICK_SLAB, Blocks.CHISELED_STONE_BRICKS);
         else if (floor <= 50) vanilla = new Palette(Blocks.DEEPSLATE_BRICKS, Blocks.CRACKED_DEEPSLATE_BRICKS,
-            Blocks.DEEPSLATE_BRICK_SLAB, Blocks.CHISELED_DEEPSLATE);
+            Blocks.DEEPSLATE_BRICKS, Blocks.CHISELED_DEEPSLATE);
         else if (floor <= 60) vanilla = new Palette(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS,
-            Blocks.POLISHED_BLACKSTONE_BRICK_SLAB, Blocks.CHISELED_POLISHED_BLACKSTONE);
+            Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.CHISELED_POLISHED_BLACKSTONE);
         else if (floor <= 70) vanilla = new Palette(Blocks.PRISMARINE_BRICKS, Blocks.DARK_PRISMARINE,
-            Blocks.PRISMARINE_BRICK_SLAB, Blocks.PRISMARINE);
+            Blocks.PRISMARINE_BRICKS, Blocks.PRISMARINE);
         else if (floor <= 80) vanilla = new Palette(Blocks.NETHER_BRICKS, Blocks.RED_NETHER_BRICKS,
-            Blocks.NETHER_BRICK_SLAB, Blocks.CHISELED_NETHER_BRICKS);
+            Blocks.NETHER_BRICKS, Blocks.CHISELED_NETHER_BRICKS);
         else if (floor <= 90) vanilla = new Palette(Blocks.END_STONE_BRICKS, Blocks.PURPUR_BLOCK,
-            Blocks.END_STONE_BRICK_SLAB, Blocks.PURPUR_PILLAR);
+            Blocks.END_STONE_BRICKS, Blocks.PURPUR_PILLAR);
         else if (floor <= 99) vanilla = new Palette(Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN,
-            Blocks.POLISHED_BLACKSTONE_BRICK_SLAB, Blocks.CRYING_OBSIDIAN);
+            Blocks.OBSIDIAN, Blocks.CRYING_OBSIDIAN);
         else vanilla = new Palette(Blocks.REINFORCED_DEEPSLATE, Blocks.OBSIDIAN,
-            Blocks.POLISHED_BLACKSTONE_BRICK_SLAB, Blocks.REINFORCED_DEEPSLATE);
+            Blocks.REINFORCED_DEEPSLATE, Blocks.REINFORCED_DEEPSLATE);
 
         Block modMain = findModdedBrick(floor, false);
         if (modMain == null) return vanilla;
