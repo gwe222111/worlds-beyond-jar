@@ -4,7 +4,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -126,7 +125,7 @@ public final class DivineBlessingEvents {
         // Player rank is independent from patron selection and Divine Path ownership.
         PlayerQuestProgress.rewardMobKill(player, event.getEntity());
 
-        if (!(event.getEntity() instanceof Monster)) return;
+        if (!PlayerQuestProgress.isRewardEligibleMob(event.getEntity())) return;
         if (!DivineProgress.hasPatron(player)) return;
 
         int floor = Math.max(1, FloorProgress.get(player));
