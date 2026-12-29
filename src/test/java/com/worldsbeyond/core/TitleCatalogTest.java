@@ -46,7 +46,7 @@ class TitleCatalogTest {
     void catalogueUsesDistinctGameplayBonusProfiles() {
         Set<TitleCatalog.Bonus> bonuses = new HashSet<>();
         TitleCatalog.all().forEach(title -> bonuses.add(title.bonus()));
-        assertTrue(bonuses.size() >= 14, "The title catalogue should cover exploration, combat, defence and progression bonuses");
+        assertTrue(bonuses.size() >= 17, "The title catalogue should offer seventeen distinct passive profiles");
         for (TitleCatalog.Title title : TitleCatalog.all()) {
             if (title.bonus() == TitleCatalog.Bonus.NONE) continue;
             assertTrue(title.bonus().primaryEffectId() != null
@@ -85,6 +85,12 @@ class TitleCatalogTest {
             TitleCatalog.Category.STORIES, TitleCatalog.Category.DIVINE,
             TitleCatalog.Category.GUILD, TitleCatalog.Category.COMBAT), categories);
         assertEquals(TitleCatalog.Category.ALL, TitleCatalog.categoryOf(null));
+        assertEquals(TitleCatalog.Category.EXPLORATION,
+            TitleCatalog.categoryOf(TitleCatalog.byId("atlas_legend")));
+        assertEquals(TitleCatalog.Category.COMBAT,
+            TitleCatalog.categoryOf(TitleCatalog.byId("hundred_bosses")));
+        assertEquals(TitleCatalog.Category.GUILD,
+            TitleCatalog.categoryOf(TitleCatalog.byId("rank_e")));
         for (TitleCatalog.Title title : TitleCatalog.all()) {
             if (title.id().contains("tale") && title.id().endsWith("_finished")) {
                 assertEquals(TitleCatalog.Category.STORIES, TitleCatalog.categoryOf(title),
