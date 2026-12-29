@@ -206,5 +206,15 @@
   "tooltip.worldsbeyond.lining.specialization.gaia": "Дух Гайи: максимальная защитная специализация.",
   "tooltip.worldsbeyond.lining.specialization.sanguine": "Кровавая руна: гибрид арканного урона и защиты.",
   "tooltip.worldsbeyond.lining.remove": "Снять и вернуть подкладку можно ножницами в сетке пошива (Shift+ПКМ по столу).",
-  "tooltip.worldsbeyond.lining.recovered": "Подкладка снята без потери качества."
+  "tooltip.worldsbeyond.lining.recovered": "Подкладка снята без потери качества.",
+  "item.worldsbeyond.frostbound_cloak_lining": "Подкладка Вечной мерзлоты",
+  "item.worldsbeyond.pyrebound_cloak_lining": "Огненная подкладка Пирия",
+  "item.worldsbeyond.eldritch_cloak_lining": "Эльдрическая подкладка",
+  "item.worldsbeyond.elementium_cloak_lining": "Элементиевая подкладка",
+  "item.worldsbeyond.shadowium_cloak_lining": "Теневая подкладка Шадоувиума",
+  "tooltip.worldsbeyond.lining.specialization.frostbound": "Ледяная руна и вечная мерзлота: максимальная защита от холода и крепкая броня.",
+  "tooltip.worldsbeyond.lining.specialization.pyrebound": "Огненная руна и Пирий: сильный атакующий эффект и высокая защита от жары.",
+  "tooltip.worldsbeyond.lining.specialization.eldritch": "Эльдрическая магия: редкое сочетание атаки, брони и сопротивления стихиям.",
+  "tooltip.worldsbeyond.lining.specialization.elementium": "Живой металл Botania: усиленная броня и сбалансированная защита.",
+  "tooltip.worldsbeyond.lining.specialization.shadowium": "Шадоувиум и духовное топливо: мощная теневая боевая специализация."
 }
