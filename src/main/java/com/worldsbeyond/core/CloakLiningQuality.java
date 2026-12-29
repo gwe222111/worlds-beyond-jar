@@ -8,19 +8,26 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Locale;
 import java.util.OptionalDouble;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Extracts numeric or star-based fabric quality saved by Weavers Paradise. */
 public final class CloakLiningQuality {
     public static final String QUALITY_KEY = "WorldsBeyondLiningQuality";
     private static final float DEFAULT_QUALITY = 0.65F;
+    private static final Pattern STAR_FRACTION = Pattern.compile(
+        "^([0-5](?:[.,]\\d+)?)\\s*(?:/|of)\\s*5(?:\\s*stars?)?$");
+    private static final Pattern STAR_WORDS = Pattern.compile(
+        "^([0-5](?:[.,]\\d+)?)\\s*stars?$");
+    private static final Pattern NUMBER = Pattern.compile("^[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)$");
 
     private CloakLiningQuality() {}
 
     public static float readStoredQuality(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return DEFAULT_QUALITY;
-        CompoundTag tag = stack.getTag();
-        if (tag.contains(QUALITY_KEY)) return clamp(tag.getFloat(QUALITY_KEY));
-        OptionalDouble value = readFabricQuality(tag);
+        Tag stored = stack.getTag().get(QUALITY_KEY);
+        if (stored instanceof NumericTag number) return clamp((float) number.getAsDouble());
+        OptionalDouble value = readFabricQuality(stack.getTag());
         return value.isPresent() ? clamp((float) value.getAsDouble()) : DEFAULT_QUALITY;
     }
 
@@ -89,14 +96,26 @@ public final class CloakLiningQuality {
             || compact.contains("star") || compact.contains("rating");
     }
 
+    private static boolean isStarKey(String key) {
+        return key.contains("star") || key.contains("rating");
+    }
+
+    private static boolean isPercentageKey(String key) {
+        String compact = key.replaceAll("[^a-z0-9]", "");
+        return compact.contains("percent") || compact.endsWith("pct");
+    }
+
     private static OptionalDouble parseQuality(String key, Tag tag) {
         if (tag instanceof NumericTag number) {
             double raw = number.getAsDouble();
-            if ((key.contains("star") || key.contains("rating"))
-                && raw >= 0.0D && raw <= 5.0D) {
+            if (isStarKey(key) && raw >= 0.0D && raw <= 5.0D) {
                 return OptionalDouble.of(clamp((float) (raw / 5.0D)));
             }
-            // Weavers Paradise can store an integer star count as item quality.
+            if (isPercentageKey(key)) {
+                return OptionalDouble.of(clamp((float) (raw / 100.0D)));
+            }
+            // Legacy Weavers Paradise versions may save a whole-number star count
+            // under the generic "quality" key rather than "stars" or "rating".
             if ((tag.getId() == Tag.TAG_BYTE || tag.getId() == Tag.TAG_SHORT || tag.getId() == Tag.TAG_INT)
                 && raw >= 1.0D && raw <= 5.0D) {
                 return OptionalDouble.of(clamp((float) (raw / 5.0D)));
@@ -104,26 +123,42 @@ public final class CloakLiningQuality {
             return OptionalDouble.of(normalizeQuality(raw));
         }
 
-        if (tag != null) {
-            String text = tag.getAsString().trim();
-            long filledStars = text.chars().filter(character -> character == '★' || character == '⭐').count();
-            if (filledStars > 0L) {
-                return OptionalDouble.of(clamp(filledStars / 5.0F));
-            }
-            try {
-                String numericText = text.replace("%", "").trim();
-                if (numericText.matches("[1-5]\\s*/\\s*5")) {
-                    return OptionalDouble.of(Integer.parseInt(numericText.substring(0, 1)) / 5.0D);
-                }
-                if (numericText.matches("[1-5]\\s*stars?")) {
-                    return OptionalDouble.of(Integer.parseInt(numericText.substring(0, 1)) / 5.0D);
-                }
-                if (!numericText.isEmpty()) return OptionalDouble.of(normalizeQuality(Double.parseDouble(numericText)));
-            } catch (NumberFormatException ignored) {
-                // Unknown quality labels use the safe baseline.
-            }
+        if (tag == null) return OptionalDouble.empty();
+        return parseTextQuality(key, tag.getAsString());
+    }
+
+    private static OptionalDouble parseTextQuality(String key, String value) {
+        String text = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+        if (text.isEmpty()) return OptionalDouble.empty();
+
+        long filledStars = text.chars().filter(character -> character == '★' || character == '⭐').count();
+        if (filledStars > 0L) {
+            return OptionalDouble.of(clamp(filledStars / 5.0F));
         }
-        return OptionalDouble.empty();
+
+        String normalized = text.replace(',', '.');
+        Matcher fraction = STAR_FRACTION.matcher(normalized);
+        if (fraction.matches()) {
+            return OptionalDouble.of(clamp((float) (Double.parseDouble(fraction.group(1)) / 5.0D)));
+        }
+        Matcher starWords = STAR_WORDS.matcher(normalized);
+        if (starWords.matches()) {
+            return OptionalDouble.of(clamp((float) (Double.parseDouble(starWords.group(1)) / 5.0D)));
+        }
+
+        boolean explicitPercent = normalized.endsWith("%")
+            || normalized.endsWith("percent") || normalized.endsWith("pct")
+            || isPercentageKey(key);
+        String numericText = normalized.replace("%", "")
+            .replace("percent", "").replace("pct", "").trim();
+        if (!NUMBER.matcher(numericText).matches()) return OptionalDouble.empty();
+
+        double numeric = Double.parseDouble(numericText);
+        if (explicitPercent) return OptionalDouble.of(clamp((float) (numeric / 100.0D)));
+        if (isStarKey(key) && numeric >= 0.0D && numeric <= 5.0D) {
+            return OptionalDouble.of(clamp((float) (numeric / 5.0D)));
+        }
+        return OptionalDouble.of(normalizeQuality(numeric));
     }
 
     private static float clamp(float value) {
