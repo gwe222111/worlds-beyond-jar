@@ -126,7 +126,7 @@ public final class TitleProgress {
         if (effect == null || amplifier < 0) return;
         MobEffectInstance current = player.getEffect(effect);
         if (current != null && current.getAmplifier() > amplifier) return;
-        player.addEffect(new MobEffectInstance(effect, 30, amplifier, true, false, true));
+        player.addEffect(new MobEffectInstance(effect, 30, amplifier, true, false, false));
     }
 
     public static String activeId(ServerPlayer player) {
