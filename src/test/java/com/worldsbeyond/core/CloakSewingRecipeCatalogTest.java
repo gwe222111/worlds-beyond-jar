@@ -68,9 +68,32 @@ class CloakSewingRecipeCatalogTest {
     }
 
     @Test
-    void botaniaAndExtraBotanyLiningsHaveTheirModelsAndConditionalRecipes() throws Exception {
+    void botaniaExtraBotanyAndIronSpellsLiningsHaveModelsAndConditionalRecipes() throws Exception {
         assertLiningIntegration("botania_cloak_lining", "botania", "botania:mana_pearl");
         assertLiningIntegration("extrabotany_cloak_lining", "extrabotany", "extrabotany:spirit_fragment");
+        assertLiningIntegration("arcane_cloak_lining", "irons_spellbooks", "irons_spellbooks:magic_cloth");
+
+        String arcaneRecipe = Files.readString(Path.of(
+            "src/main/resources/data/worldsbeyond/recipes/arcane_cloak_lining.json"));
+        assertTrue(arcaneRecipe.contains("irons_spellbooks:arcane_essence"),
+            "Arcane lining must use Arcane Essence as well as Arcane Cloth.");
+    }
+
+    @Test
+    void stationHasASeparateSewingModeAndDynamicLiningApplicationRecipe() throws Exception {
+        Path recipe = Path.of("src/main/resources/data/worldsbeyond/recipes/cloak_lining_application.json");
+        Path stationEvents = Path.of("src/main/java/com/worldsbeyond/core/CloakSewingStationEvents.java");
+        Path application = Path.of("src/main/java/com/worldsbeyond/core/CloakLiningApplicationRecipe.java");
+
+        assertTrue(Files.isRegularFile(recipe), "Missing dynamic cloak-lining application recipe.");
+        assertTrue(Files.readString(recipe).contains("worldsbeyond:cloak_lining_application"));
+        assertTrue(Files.readString(stationEvents).contains("weaversparadise\\", \\"clothcrafting_station\\""),
+            "Sneak-right-click must target the original Weavers Paradise station.");
+        String applicationSource = Files.readString(application);
+        assertTrue(applicationSource.contains("CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak"));
+        assertTrue(applicationSource.contains("inputs.cloak().copyWithCount(1)"),
+            "Applying a lining must preserve the exact cloak item and its existing NBT.");
+        assertTrue(applicationSource.contains("CloakLiningQuality.readStoredQuality"));
     }
 
     private static void assertLiningIntegration(String id, String modId, String material) throws Exception {
