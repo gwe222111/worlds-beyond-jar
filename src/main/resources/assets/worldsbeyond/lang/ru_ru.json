@@ -162,7 +162,7 @@
   "tooltip.worldsbeyond.lining.bonus": "Потенциальный бонус: холод +%s%% / жара +%s%%",
   "tooltip.worldsbeyond.lining.quality": "Качество ткани: %s%%",
   "tooltip.worldsbeyond.lining.source.weavers_paradise": "Качество перенесено из Weavers Paradise",
-  "tooltip.worldsbeyond.lining.source.fallback": "Источник качества: базовые 65%% (оценка ткани не найдена)",
+  "tooltip.worldsbeyond.lining.source.fallback": "Источник качества: базовые 65 процентов (оценка ткани не найдена)",
   "tooltip.worldsbeyond.lining.applied": "Подкладка: %s (качество %s%%)",
   "message.worldsbeyond.lining.hold_cloak": "Возьми плащ Capes & Cloaks в другую руку.",
   "message.worldsbeyond.lining.not_better": "Эта подкладка не лучше уже пришитой.",
