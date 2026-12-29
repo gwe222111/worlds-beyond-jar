@@ -317,7 +317,8 @@ public final class TitleCatalog {
         if (id.equals("first_blood") || id.equals("monster_slayer")
                 || id.endsWith("_souls") || id.startsWith("elite_")
                 || id.startsWith("apex_") || id.startsWith("boss_breaker")
-                || id.startsWith("boss_executioner") || id.equals("world_end_hunter")) {
+                || id.startsWith("boss_executioner") || id.equals("world_end_hunter")
+                || id.endsWith("_bosses")) {
             return Category.COMBAT;
         }
         return Category.FLOORS;
