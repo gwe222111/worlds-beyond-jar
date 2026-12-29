@@ -17,14 +17,14 @@ class CloakThermalProfileTest {
     @Test
     void allTwentySevenCloakDesignsHaveIndividualProfiles() {
         String[] paths = {
-            "shadow_cloak", "mirage_cloak", "wayward_cloak", "dread_cloak",
+            "cloak", "mirage_cloak", "wayward_cloak", "dark_cloak",
             "inkblot_cloak", "eclipse_cloak", "raven_cloak", "ronin_cloak",
             "spider_cloak", "viper_cloak", "runic_cloak", "desert_wanderer_cloak",
-            "horizon_cloak", "kings_cloak", "crimson_kings_cloak",
-            "commanders_cloak", "burgundy_commanders_cloak", "knights_mantle",
-            "silver_knights_mantle", "cowboy_cloak", "wizards_cloak", "elven_cloak",
-            "ascetics_cloak", "shellguard_cloak", "zenith_cloak", "mentors_cloak",
-            "travelers_cloak"
+            "horizon_cloak", "royal_cloak", "crimson_cloak",
+            "commander_cloak", "burgundy_commander_cloak", "knight_cloak",
+            "silver_knight_cloak", "cowboy_cloak", "wizard_cloak", "elven_cloak",
+            "ascetic_cloak", "shellguard_cloak", "zenith_cloak", "mentor_cloak",
+            "traveler_cloak"
         };
 
         Set<CloakThermalProfile.Resistance> profiles = new HashSet<>();
