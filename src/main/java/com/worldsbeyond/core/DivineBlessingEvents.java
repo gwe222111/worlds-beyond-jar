@@ -131,15 +131,16 @@ public final class DivineBlessingEvents {
     public static void onHostileKilled(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player)) return;
 
-        // Player rank is independent from patron selection and Divine Path ownership.
+        // Player rank and title milestones are independent from patron selection.
         PlayerQuestProgress.rewardMobKill(player, event.getEntity());
-
         if (!PlayerQuestProgress.isRewardEligibleMob(event.getEntity())) return;
+
+        float maxHealth = event.getEntity().getMaxHealth();
+        TitleProgress.recordMobKill(player, maxHealth >= 80.0F, maxHealth >= 200.0F);
         DivineQuestSystem.recordEnemyDefeat(player, event.getEntity());
         if (!DivineProgress.hasPatron(player)) return;
 
         int floor = Math.max(1, FloorProgress.get(player));
-        float maxHealth = event.getEntity().getMaxHealth();
         int reward = 10 + Math.min(40, floor / 3);
         int favorReward = 1;
 
