@@ -5,7 +5,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Transfers Weavers Paradise fabric quality to the crafted lining item. */
+/** Transfers Weavers Paradise fabric quality to the crafted lining. */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class CloakLiningCraftingEvents {
     private CloakLiningCraftingEvents() {}
@@ -21,9 +21,7 @@ public final class CloakLiningCraftingEvents {
             ItemStack ingredient = event.getInventory().getItem(slot);
             java.util.OptionalDouble value = CloakLiningQuality.readFabricQuality(ingredient);
             if (value.isPresent()) {
-                double raw = value.getAsDouble();
-                float normalized = (float) (raw > 1.0D ? raw / 100.0D : raw);
-                normalized = Math.max(0.0F, Math.min(1.0F, normalized));
+                float normalized = (float) value.getAsDouble();
                 quality = found ? Math.max(quality, normalized) : normalized;
                 found = true;
             }
