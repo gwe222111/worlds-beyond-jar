@@ -89,7 +89,7 @@
   "item.worldsbeyond.storm_cloak_lining": "Stormweave Lining",
   "item.worldsbeyond.verdant_cloak_lining": "Livetree Weave",
   "item.worldsbeyond.ichor_cloak_lining": "Ichorweave Lining",
-  "tooltip.worldsbeyond.lining.use": "Hold a cloak in your offhand and use this lining.",
+  "tooltip.worldsbeyond.lining.use": "Put a cloak and lining in the sewing grid at the Clothcrafting Station (Shift + right-click).",
   "tooltip.worldsbeyond.lining.bonus": "Potential bonus: cold +%s%% / heat +%s%%",
   "tooltip.worldsbeyond.lining.quality": "Fabric quality: %s%%",
   "tooltip.worldsbeyond.lining.source.weavers_paradise": "Quality imported from Weavers Paradise",
@@ -111,4 +111,7 @@
   "tooltip.worldsbeyond.lining.grade.5": "Legendary",
   "item.worldsbeyond.botania_cloak_lining": "Manaweave Cloak Lining",
   "item.worldsbeyond.extrabotany_cloak_lining": "Astral ExtraBotany Cloak Lining"
+  "item.worldsbeyond.arcane_cloak_lining": "Arcane Cloak Lining",
+  "message.worldsbeyond.lining.use_station": "Use the Weavers Paradise Clothcrafting Station: sneak and right-click it to open the sewing grid.",
+  "screen.worldsbeyond.cloak_sewing": "Cloak Sewing"
 }
