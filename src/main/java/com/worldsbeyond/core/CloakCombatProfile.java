@@ -44,8 +44,13 @@ public final class CloakCombatProfile {
         if (path == null || !CloakThermalProfile.isThermalCloakPath(path)) return null;
         String id = path.toLowerCase(Locale.ROOT);
 
+        // Match the exact Capes & Cloaks 1.3.0 IDs as well as legacy aliases.
+        if (id.equals("cloak") || id.startsWith("cloak_")) return SHADOW;
+        if (containsToken(id, "crimson")) return CRIMSON_KINGS;
+        if (containsToken(id, "dark")) return DREAD;
+        if (containsToken(id, "royal")) return KINGS;
+
         if (containsToken(id, "mirage")) return MIRAGE;
-        if (containsToken(id, "crimson") && containsAny(id, "king", "kings")) return CRIMSON_KINGS;
         if (containsToken(id, "burgundy") && containsAny(id, "commander", "commanders")) return BURGUNDY_COMMANDERS;
         if (containsToken(id, "silver") && containsAny(id, "knight", "knights")) return SILVER_KNIGHTS_MANTLE;
         if (containsAll(id, "desert", "wanderer")) return DESERT_WANDERER;
