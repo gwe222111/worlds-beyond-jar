@@ -1,13 +1,19 @@
 package com.worldsbeyond.core;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.OptionalDouble;
 
 /** Transfers Weavers Paradise fabric quality to the crafted lining. */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class CloakLiningCraftingEvents {
+    private static final float FALLBACK_QUALITY = 0.65F;
+
     private CloakLiningCraftingEvents() {}
 
     @SubscribeEvent
@@ -15,17 +21,32 @@ public final class CloakLiningCraftingEvents {
         ItemStack result = event.getCrafting();
         if (result.isEmpty() || !(result.getItem() instanceof CloakLiningItem)) return;
 
-        float quality = 0.0F;
-        boolean found = false;
+        float bestQuality = 0.0F;
+        boolean foundQuality = false;
         for (int slot = 0; slot < event.getInventory().getContainerSize(); slot++) {
             ItemStack ingredient = event.getInventory().getItem(slot);
-            java.util.OptionalDouble value = CloakLiningQuality.readFabricQuality(ingredient);
-            if (value.isPresent()) {
-                float normalized = (float) value.getAsDouble();
-                quality = found ? Math.max(quality, normalized) : normalized;
-                found = true;
-            }
+            if (!isWeaversParadiseFabric(ingredient)) continue;
+
+            OptionalDouble value = CloakLiningQuality.readFabricQuality(ingredient);
+            if (value.isEmpty()) continue;
+
+            bestQuality = foundQuality
+                ? Math.max(bestQuality, (float) value.getAsDouble())
+                : (float) value.getAsDouble();
+            foundQuality = true;
         }
-        CloakLiningQuality.storeQuality(result, found ? quality : 0.65F);
+
+        CloakLiningQuality.storeQuality(result,
+            foundQuality ? bestQuality : FALLBACK_QUALITY,
+            foundQuality ? CloakLiningQuality.SOURCE_WEAVERS_PARADISE : CloakLiningQuality.SOURCE_FALLBACK);
+    }
+
+    /** Only actual Weavers Paradise cloth inputs may contribute to a lining's quality. */
+    private static boolean isWeaversParadiseFabric(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (id == null || !"weaversparadise".equals(id.getNamespace())) return false;
+        String path = id.getPath();
+        return path.endsWith("_cloth") || path.endsWith("_cloth_block");
     }
 }
