@@ -170,7 +170,7 @@
   "tooltip.worldsbeyond.cloak_attack_damage": "Дополнительный урон при ношении: +%s",
   "tooltip.worldsbeyond.cloak_armor": "Дополнительная защита при ношении: +%s",
   "tooltip.worldsbeyond.cloak_toughness": "Твёрдость брони при ношении: +%s",
-  "tooltip.worldsbeyond.lining.quality_multiplier": "Эффективность ткани: %s%% от базового бонуса",
+  "tooltip.worldsbeyond.lining.quality_multiplier": "Множитель бонусов подкладки: %s%% от базового значения",
   "tooltip.worldsbeyond.lining.grade.1": "Простая",
   "tooltip.worldsbeyond.lining.grade.2": "Добротная",
   "tooltip.worldsbeyond.lining.grade.3": "Качественная",
