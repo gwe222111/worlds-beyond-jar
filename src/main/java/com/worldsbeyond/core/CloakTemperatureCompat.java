@@ -1,11 +1,14 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -21,12 +24,13 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Optional Cold Sweat bridge. A cloak's theme selects a modest cold-and-heat
- * resistance profile while it is worn in any supported Curios slot.
+ * Optional Cold Sweat bridge. Ordinary cloaks, mantles and chest-slot gliding
+ * cloaks share one thermal system. A gliding cloak stays in the chest slot so
+ * Capes & Cloaks can keep its native elytra flight behaviour.
  *
- * CurioChangeEvent reconciles equipment changes; the periodic player tick is a
- * low-frequency recovery path for login, clone, or third-party inventory edits.
- * Cold Sweat is accessed only through registered attributes, so it remains optional.
+ * CurioChangeEvent and LivingEquipmentChangeEvent reconcile equipment changes;
+ * the periodic player tick is a recovery path for login, clone, or third-party
+ * inventory edits. Cold Sweat is accessed only through registered attributes.
  */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class CloakTemperatureCompat {
@@ -44,10 +48,7 @@ public final class CloakTemperatureCompat {
 
     private CloakTemperatureCompat() {}
 
-    /**
-     * Curios posts this event when its inventory state changes (including login
-     * and entity cloning). It is server-side and may fire for unrelated slots.
-     */
+    /** Curios reports changes in the accessory slots. */
     @SubscribeEvent
     public static void updateCloakInsulationOnCurioChange(CurioChangeEvent event) {
         if (!(event.getEntity() instanceof Player player)
@@ -64,9 +65,29 @@ public final class CloakTemperatureCompat {
     }
 
     /**
-     * Reconcile every second as a safety net for unusual inventory mutations
-     * that do not produce a CurioChangeEvent.
+     * Forge fires this on the server when chest equipment changes. It catches
+     * gliding cloaks because they intentionally cannot enter the custom Curios
+     * slot. The old and new stacks are both checked so removing a glider also
+     * removes its temperature modifiers immediately.
      */
+    @SubscribeEvent
+    public static void updateCloakInsulationOnChestEquipmentChange(
+        LivingEquipmentChangeEvent event) {
+        if (!(event.getEntity() instanceof Player player)
+            || event.getSlot() != EquipmentSlot.CHEST
+            || !isThermalIntegrationAvailable(player)) {
+            return;
+        }
+
+        if (!CapesAndCloaksCuriosCompat.isGlidingCloak(event.getFrom())
+            && !CapesAndCloaksCuriosCompat.isGlidingCloak(event.getTo())) {
+            return;
+        }
+
+        refreshCloakInsulation(player);
+    }
+
+    /** Reconcile every second as a safety net for unusual inventory mutations. */
     @SubscribeEvent
     public static void updateCloakInsulation(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
@@ -107,26 +128,41 @@ public final class CloakTemperatureCompat {
 
     private static CloakThermalProfile.Resistance findEquippedCloakResistance(Player player) {
         ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
-        if (curios == null) return null;
-
         List<EquippedCloakProfile> equippedProfiles = new ArrayList<>();
-        for (SlotResult result : curios.findCurios(CapesAndCloaksCuriosCompat::isCloak)) {
-            ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(result.stack().getItem());
-            if (itemId == null) continue;
 
-            CloakThermalProfile.Resistance resistance =
-                CloakThermalProfile.forRegistryPath(itemId.getPath());
-            if (resistance == null) continue;
+        if (curios != null) {
+            for (SlotResult result : curios.findCurios(CapesAndCloaksCuriosCompat::isCloak)) {
+                ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(result.stack().getItem());
+                if (itemId == null) continue;
 
-            String slotId = result.slotContext().identifier();
-            equippedProfiles.add(new EquippedCloakProfile(
-                slotPriority(slotId), resistance));
+                CloakThermalProfile.Resistance resistance =
+                    CloakThermalProfile.forRegistryPath(itemId.getPath());
+                if (resistance == null) continue;
+
+                String slotId = result.slotContext().identifier();
+                equippedProfiles.add(new EquippedCloakProfile(
+                    slotPriority(slotId), resistance));
+            }
+        }
+
+        // A gliding cloak is the active flight garment. It has priority over a
+        // cosmetic Curios cloak, and its own base-cloak theme determines the profile.
+        ItemStack chestItem = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (CapesAndCloaksCuriosCompat.isGlidingCloak(chestItem)) {
+            ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(chestItem.getItem());
+            if (itemId != null) {
+                CloakThermalProfile.Resistance resistance =
+                    CloakThermalProfile.forRegistryPath(itemId.getPath());
+                if (resistance != null) {
+                    equippedProfiles.add(new EquippedCloakProfile(3, resistance));
+                }
+            }
         }
 
         if (equippedProfiles.isEmpty()) return null;
 
-        // The dedicated Worlds Beyond slot is authoritative. The official Capes & Cloaks
-        // body slot is a rendering-compatible fallback; other Curios slots are last resort.
+        // Only one profile is active. The gliding cloak wins while worn in the
+        // chest slot; otherwise Worlds Beyond slot > official body > other Curios.
         int preferredSlot = equippedProfiles.stream()
             .mapToInt(EquippedCloakProfile::slotPriority).max().orElse(0);
 
@@ -135,7 +171,6 @@ public final class CloakTemperatureCompat {
             .map(EquippedCloakProfile::resistance)
             .toList();
 
-        // Never stack two profiles, even if a cloak is also present in another Curios slot.
         return CloakThermalProfile.strongestSingleProfile(preferredProfiles);
     }
 
