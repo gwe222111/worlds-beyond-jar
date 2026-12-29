@@ -1,0 +1,89 @@
+package com.worldsbeyond.core;
+
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** Static data-pack checks for the two-stage quality-preserving cloak sewing flow. */
+class CloakSewingRecipeCatalogTest {
+    private static final Map<String, String> CLOAK_OUTPUTS = new LinkedHashMap<>();
+
+    static {
+        CLOAK_OUTPUTS.put("shadow_cloak", "shadow_cloak");
+        CLOAK_OUTPUTS.put("mirage_cloak", "mirage_cloak");
+        CLOAK_OUTPUTS.put("wayward_cloak", "wayward_cloak");
+        CLOAK_OUTPUTS.put("dread_cloak", "dread_cloak");
+        CLOAK_OUTPUTS.put("inkblot_cloak", "inkblot_cloak");
+        CLOAK_OUTPUTS.put("eclipse_cloak", "eclipse_cloak");
+        CLOAK_OUTPUTS.put("raven_cloak", "raven_cloak");
+        CLOAK_OUTPUTS.put("ronin_cloak", "ronin_cloak");
+        CLOAK_OUTPUTS.put("spider_cloak", "spider_cloak");
+        CLOAK_OUTPUTS.put("viper_cloak", "viper_cloak");
+        CLOAK_OUTPUTS.put("runic_cloak", "runic_cloak");
+        CLOAK_OUTPUTS.put("desert_wanderer_cloak", "desert_wanderer_cloak");
+        CLOAK_OUTPUTS.put("horizon_cloak", "horizon_cloak");
+        CLOAK_OUTPUTS.put("kings_cloak", "kings_cloak");
+        CLOAK_OUTPUTS.put("crimson_kings_cloak", "crimson_kings_cloak");
+        CLOAK_OUTPUTS.put("commanders_cloak", "commanders_cloak");
+        CLOAK_OUTPUTS.put("burgundy_commanders_cloak", "burgundy_commanders_cloak");
+        CLOAK_OUTPUTS.put("knights_mantle", "knights_mantle");
+        CLOAK_OUTPUTS.put("silver_knights_mantle", "silver_knights_mantle");
+        CLOAK_OUTPUTS.put("cowboy_cloak", "cowboy_cloak");
+        CLOAK_OUTPUTS.put("wizard_cloak", "wizard_cloak");
+        CLOAK_OUTPUTS.put("elven_cloak", "elven_cloak");
+        CLOAK_OUTPUTS.put("ascetics_cloak", "ascetic_cloak");
+        CLOAK_OUTPUTS.put("shellguard_cloak", "shellguard_cloak");
+        CLOAK_OUTPUTS.put("zenith_cloak", "zenith_cloak");
+        CLOAK_OUTPUTS.put("mentors_cloak", "mentor_cloak");
+        CLOAK_OUTPUTS.put("travelers_cloak", "traveler_cloak");
+    }
+
+    @Test
+    void everySupportedCloakHasAnIndividualQualityPreservingRecipe() throws Exception {
+        assertEquals(27, CLOAK_OUTPUTS.size());
+
+        for (Map.Entry<String, String> entry : CLOAK_OUTPUTS.entrySet()) {
+            Path path = Path.of("src/main/resources/data/worldsbeyond/recipes/capes_cloaks",
+                entry.getKey() + ".json");
+            assertTrue(Files.isRegularFile(path), "Missing cloak recipe: " + entry.getKey());
+
+            String json = Files.readString(path);
+            JsonParser.parseString(json);
+            assertTrue(json.contains("weaversparadise:quality_shapeless_crafting"),
+                "Recipe must preserve the Weavers Paradise quality score: " + entry.getKey());
+            assertTrue(json.contains("\"modid\": \"weaversparadise\""),
+                "Recipe must require Weavers Paradise: " + entry.getKey());
+            assertTrue(json.contains("\"modid\": \"capesandcloaks\""),
+                "Recipe must require Capes & Cloaks: " + entry.getKey());
+            assertTrue(json.contains("capesandcloaks:" + entry.getValue()),
+                "Recipe output does not match the cloak catalog: " + entry.getKey());
+        }
+    }
+
+    @Test
+    void botaniaAndExtraBotanyLiningsHaveTheirModelsAndConditionalRecipes() throws Exception {
+        assertLiningIntegration("botania_cloak_lining", "botania", "botania:mana_pearl");
+        assertLiningIntegration("extrabotany_cloak_lining", "extrabotany", "extrabotany:spirit_fragment");
+    }
+
+    private static void assertLiningIntegration(String id, String modId, String material) throws Exception {
+        Path recipe = Path.of("src/main/resources/data/worldsbeyond/recipes", id + ".json");
+        Path model = Path.of("src/main/resources/assets/worldsbeyond/models/item", id + ".json");
+
+        assertTrue(Files.isRegularFile(recipe), "Missing lining recipe: " + id);
+        assertTrue(Files.isRegularFile(model), "Missing lining item model: " + id);
+
+        String recipeJson = Files.readString(recipe);
+        JsonParser.parseString(recipeJson);
+        assertTrue(recipeJson.contains("\"modid\": \"" + modId + "\""));
+        assertTrue(recipeJson.contains(material));
+        assertTrue(recipeJson.contains("worldsbeyond:" + id));
+    }
+}
