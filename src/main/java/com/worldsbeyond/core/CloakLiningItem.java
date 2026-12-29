@@ -45,6 +45,9 @@ public final class CloakLiningItem extends Item {
         double multiplier = CloakLiningData.qualityMultiplier(quality);
 
         tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.use").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.stage",
+            tier.ordinal() + 1, Tier.values().length).withStyle(ChatFormatting.DARK_AQUA));
+        tooltip.add(Component.translatable(tier.specializationKey()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.quality",
             Math.round(quality * 100.0F)).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal(CloakLiningQuality.starString(quality))
@@ -82,7 +85,17 @@ public final class CloakLiningItem extends Item {
         // ExtraBotany endgame weave: stronger mixed resistance and a little more toughness.
         EXTRABOTANY("extrabotany_cloak_lining", 0.070D, 0.070D, 0.70D, 0.95D, 0.30D),
         // Arcane Cloth from Iron's Spells adds a balanced magical insulation layer.
-        ARCANE("arcane_cloak_lining", 0.045D, 0.080D, 0.50D, 0.75D, 0.10D);
+        ARCANE("arcane_cloak_lining", 0.045D, 0.080D, 0.50D, 0.75D, 0.10D),
+        // Dungeons & Combat blood-metal weave: aggressive offence with a crimson heat barrier.
+        CRIMSON("crimson_cloak_lining", 0.025D, 0.075D, 0.95D, 0.35D, 0.05D),
+        // Ebony soulweave: heavy protection with a modest offensive edge.
+        EBONY("ebony_cloak_lining", 0.060D, 0.020D, 0.60D, 1.00D, 0.35D),
+        // Eternal Tales pyronzyte weave: high heat resistance and offensive power.
+        PYRONZYTE("pyronzyte_cloak_lining", 0.015D, 0.095D, 0.90D, 0.60D, 0.18D),
+        // Gaia Spirit weave: defensive endgame lining with balanced temperature protection.
+        GAIA("gaia_cloak_lining", 0.080D, 0.055D, 0.35D, 1.05D, 0.40D),
+        // Blood rune weave: hybrid arcane offence and protection.
+        SANGUINE("sanguine_cloak_lining", 0.045D, 0.080D, 0.85D, 0.60D, 0.20D);
 
         private final String itemId;
         private final double coldBonus;
@@ -102,6 +115,18 @@ public final class CloakLiningItem extends Item {
         }
 
         public String itemId() { return itemId; }
+        public int progressionRank() { return ordinal() + 1; }
+        public String specializationKey() {
+            String shortId = itemId.endsWith("_cloak_lining")
+                ? itemId.substring(0, itemId.length() - "_cloak_lining".length())
+                : itemId;
+            return "tooltip.worldsbeyond.lining.specialization." + shortId;
+        }
+        public static Tier byId(String itemId) {
+            if (itemId == null || itemId.isBlank()) return null;
+            for (Tier tier : values()) if (tier.itemId.equals(itemId)) return tier;
+            return null;
+        }
         public double coldBonus() { return coldBonus; }
         public double heatBonus() { return heatBonus; }
         public double damageBonus() { return damageBonus; }
