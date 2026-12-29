@@ -63,11 +63,17 @@ public final class DivineQuestSystem {
      * allows an offer roll on day zero instead of accidentally skipping it.
      * A 1-in-12 chance keeps patron contracts uncommon.
      */
+    /** Pure day-boundary guard; a fresh save must be allowed to roll on day zero. */
+    public static boolean shouldRollDailyOffer(boolean initialized, long lastOfferDay, long currentDay) {
+        return !initialized || lastOfferDay != currentDay;
+    }
+
     public static Contract tryCreateDailyOffer(ServerPlayer player, long dayTime, Random random) {
         if (player == null || random == null || !DivineProgress.hasPatron(player)) return null;
         CompoundTag tag = data(player);
         long day = Math.floorDiv(dayTime, 24000L);
-        if (tag.getBoolean(HAS_OFFER_DAY) && tag.getLong(LAST_OFFER_DAY) == day) return null;
+        if (!shouldRollDailyOffer(tag.getBoolean(HAS_OFFER_DAY),
+            tag.getLong(LAST_OFFER_DAY), day)) return null;
         tag.putLong(LAST_OFFER_DAY, day);
         tag.putBoolean(HAS_OFFER_DAY, true);
 
