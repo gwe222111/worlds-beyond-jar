@@ -153,7 +153,8 @@ def worldsBeyondItemIds = [
     'deep_heart', 'ash_shard', 'rift_shard', 'archon_crown', 'architect_heart',
     'cotton_cloak_lining', 'wool_cloak_lining', 'silk_cloak_lining', 'cursed_cloak_lining',
     'tidal_cloak_lining', 'storm_cloak_lining', 'verdant_cloak_lining', 'ichor_cloak_lining', 'botania_cloak_lining', 'extrabotany_cloak_lining', 'arcane_cloak_lining',
-    'crimson_cloak_lining', 'ebony_cloak_lining', 'pyronzyte_cloak_lining', 'gaia_cloak_lining', 'sanguine_cloak_lining'
+    'crimson_cloak_lining', 'ebony_cloak_lining', 'pyronzyte_cloak_lining', 'gaia_cloak_lining', 'sanguine_cloak_lining',
+    'frostbound_cloak_lining', 'pyrebound_cloak_lining', 'eldritch_cloak_lining', 'elementium_cloak_lining', 'shadowium_cloak_lining'
 ]
 
 def worldsBeyondRelicsByPantheon = [
@@ -226,7 +227,12 @@ def worldsBeyondTexturePalettes = [
     ebony_cloak_lining: [0x343238, 0x85808E, 0x17151C, 0xC5A3FF],
     pyronzyte_cloak_lining: [0xA84B25, 0xFFB44F, 0x431E1B, 0xFFE59B],
     gaia_cloak_lining: [0x367D54, 0xB5E5A0, 0x173A2D, 0xF5D87A],
-    sanguine_cloak_lining: [0x60264C, 0xCE6C9D, 0x25142A, 0xA8D9FF]
+    sanguine_cloak_lining: [0x60264C, 0xCE6C9D, 0x25142A, 0xA8D9FF],
+    frostbound_cloak_lining: [0x397D9B, 0xC8F6FF, 0x142C4B, 0xE7FFFF],
+    pyrebound_cloak_lining: [0xA94C22, 0xFFB44F, 0x411B18, 0xFFF0A0],
+    eldritch_cloak_lining: [0x4C326F, 0xC2A6F0, 0x1C1630, 0x73E8E6],
+    elementium_cloak_lining: [0x4E977A, 0xB7F3D0, 0x173B36, 0xF5D87A],
+    shadowium_cloak_lining: [0x37343D, 0xA8A2B5, 0x17141E, 0xD6B9FF]
 ]
 
 def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')
@@ -397,6 +403,30 @@ tasks.register('generateItemTextures') {
                     g.setColor(light); g.fillPolygon([16, 22, 16, 10] as int[],
                         [10, 16, 23, 16] as int[], 4)
                     g.setColor(dark); g.fillRect(15, 13, 3, 7)
+                } else if (itemId.contains('frostbound')) {
+                    g.setColor(accent); g.drawLine(16, 5, 16, 27); g.drawLine(5, 10, 27, 22)
+                    g.drawLine(5, 22, 27, 10); g.drawLine(12, 9, 16, 5); g.drawLine(20, 9, 16, 5)
+                    g.drawLine(12, 23, 16, 27); g.drawLine(20, 23, 16, 27)
+                    g.setColor(light); g.fillOval(13, 13, 6, 6)
+                } else if (itemId.contains('pyrebound')) {
+                    g.setColor(accent); g.fillPolygon([16, 11, 13, 8, 16, 24, 19, 21] as int[],
+                        [5, 14, 14, 22, 27, 21, 14, 14] as int[], 8)
+                    g.setColor(light); g.fillPolygon([16, 13, 16, 20] as int[],
+                        [11, 18, 24, 18] as int[], 4)
+                    g.setColor(dark); g.fillRect(15, 17, 2, 4)
+                } else if (itemId.contains('eldritch')) {
+                    g.setColor(accent); g.drawOval(5, 6, 22, 20); g.drawLine(8, 8, 24, 24)
+                    g.drawLine(24, 8, 8, 24); g.setColor(light)
+                    g.fillOval(12, 12, 8, 8); g.setColor(dark); g.fillOval(15, 15, 3, 3)
+                } else if (itemId.contains('elementium')) {
+                    g.setColor(accent); g.drawOval(8, 6, 16, 20)
+                    g.setColor(light); g.fillOval(10, 8, 12, 16)
+                    g.setColor(dark); g.drawLine(10, 23, 22, 9); g.drawLine(13, 19, 9, 17)
+                    g.drawLine(17, 15, 23, 16)
+                } else if (itemId.contains('shadowium')) {
+                    g.setColor(accent); g.drawOval(7, 7, 18, 18); g.drawArc(9, 9, 14, 14, 35, 285)
+                    g.drawArc(9, 9, 14, 14, 215, 285)
+                    g.setColor(light); g.fillOval(12, 12, 8, 8); g.setColor(dark); g.fillRect(15, 15, 2, 2)
                 } else {
                     g.fillOval(11, 9, 11, 14); g.fillPolygon([11, 16, 22] as int[], [17, 25, 17] as int[], 3)
                     g.setColor(accent); g.fillOval(14, 13, 4, 5)
