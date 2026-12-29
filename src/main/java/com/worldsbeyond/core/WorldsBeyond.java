@@ -137,12 +137,18 @@ public final class WorldsBeyond {
         if (!(event.player instanceof ServerPlayer player)) return;
         if (!player.level().dimension().location().getNamespace().equals(MOD_ID)) return;
         String path = player.level().dimension().location().getPath();
-        if (!path.matches("floor_[0-9]+")) return;
+        if (!path.startsWith("floor_")) return;
+        final int floor;
+        try {
+            floor = Integer.parseInt(path.substring("floor_".length()));
+        } catch (NumberFormatException ignored) {
+            return;
+        }
+        if (floor < 1 || floor > 100) return;
         if (player.tickCount % 20 == 0) {
             FloorBounds.ensureWorldBorder(player.serverLevel());
             BossArenaSite.discoverNearby(player);
             AdditionalStorySite.discoverNearby(player);
-            int floor = Integer.parseInt(path.substring("floor_".length()));
             // Record the player's newly explored map cells once per second.
             // AtlasTerrainMap samples only chunks already loaded around the player.
             AtlasTerrainMap.discoverAroundPlayer(player, player.serverLevel(), floor);
@@ -158,7 +164,14 @@ public final class WorldsBeyond {
         if (x != player.getX() || z != player.getZ()) {
             player.teleportTo(level, x, player.getY(), z, java.util.Set.of(),
                 player.getYRot(), player.getXRot());
-            player.sendSystemMessage(Component.literal("Ты достиг границы этажа 128 × 128 чанков."));
+            CompoundTag playerData = player.getPersistentData();
+            long now = level.getGameTime();
+            long lastWarning = playerData.getLong("WorldsBeyondBoundaryWarningTick");
+            if (lastWarning <= 0L || now < lastWarning || now - lastWarning >= 100L) {
+                playerData.putLong("WorldsBeyondBoundaryWarningTick", now);
+                player.sendSystemMessage(Component.literal(
+                    "Ты достиг границы этажа 128 × 128 чанков."));
+            }
         }
     }
 
