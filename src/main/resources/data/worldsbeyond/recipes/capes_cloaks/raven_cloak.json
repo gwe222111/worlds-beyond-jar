@@ -1,0 +1,38 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:wool_cape"
+          },
+          {
+            "item": "minecraft:feather"
+          },
+          {
+            "item": "minecraft:black_dye"
+          },
+          {
+            "item": "minecraft:coal"
+          }
+        ],
+        "result": {
+          "item": "capesandcloaks:raven_cloak",
+          "count": 1
+        }
+      }
+    }
+  ]
+}
