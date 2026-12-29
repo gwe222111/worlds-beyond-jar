@@ -4,5 +4,6 @@
   "add_cosmetic": false,
   "validators": [
     "worldsbeyond:capes_and_cloaks"
-  ]
+  ],
+  "icon": "worldsbeyond:slot/cloak"
 }
