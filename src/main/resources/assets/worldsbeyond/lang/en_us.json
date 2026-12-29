@@ -135,5 +135,7 @@
   "tooltip.worldsbeyond.lining.specialization.ebony": "Ebony and fractured soul: stronger armour and toughness.",
   "tooltip.worldsbeyond.lining.specialization.pyronzyte": "Pyronzyte and flame: high heat resistance and offensive power.",
   "tooltip.worldsbeyond.lining.specialization.gaia": "Gaia Spirit: the strongest defensive specialization.",
-  "tooltip.worldsbeyond.lining.specialization.sanguine": "Blood rune: a hybrid of arcane damage and defence."
+  "tooltip.worldsbeyond.lining.specialization.sanguine": "Blood rune: a hybrid of arcane damage and defence.",
+  "tooltip.worldsbeyond.lining.remove": "Recover this lining with shears in the sewing grid (Shift + right-click the station).",
+  "tooltip.worldsbeyond.lining.recovered": "Lining recovered without losing its quality."
 }
