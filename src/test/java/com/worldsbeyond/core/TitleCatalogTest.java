@@ -59,4 +59,34 @@ class TitleCatalogTest {
         assertNull(TitleCatalog.byId(""));
         assertNull(TitleCatalog.byId("not_a_real_title"));
     }
+
+    @Test
+    void titlesAreOrganizedIntoEveryProgressionCategory() {
+        Set<TitleCatalog.Category> categories = new HashSet<>();
+        for (TitleCatalog.Title title : TitleCatalog.all()) {
+            TitleCatalog.Category category = TitleCatalog.categoryOf(title);
+            assertNotNull(category);
+            assertNotEquals(TitleCatalog.Category.ALL, category,
+                "A title should belong to a real category: " + title.id());
+            categories.add(category);
+        }
+
+        assertEquals(Set.of(TitleCatalog.Category.FLOORS, TitleCatalog.Category.EXPLORATION,
+            TitleCatalog.Category.STORIES, TitleCatalog.Category.DIVINE,
+            TitleCatalog.Category.GUILD, TitleCatalog.Category.COMBAT), categories);
+        assertEquals(TitleCatalog.Category.ALL, TitleCatalog.categoryOf(null));
+    }
+
+    @Test
+    void titleProgressIsAlwaysSafeForRendering() {
+        TitleCatalog.Progress belowZero = new TitleCatalog.Progress(-5, 0);
+        assertEquals(0, belowZero.current());
+        assertEquals(1, belowZero.target());
+        assertEquals(0.0F, belowZero.fraction());
+
+        TitleCatalog.Progress complete = new TitleCatalog.Progress(500, 100);
+        assertEquals(100, complete.current());
+        assertEquals(100, complete.target());
+        assertEquals(1.0F, complete.fraction());
+    }
 }
