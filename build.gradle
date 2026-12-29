@@ -152,7 +152,8 @@ def worldsBeyondItemIds = [
     'forest_heart', 'desert_seal', 'ice_core', 'life_seed', 'executioner_medallion',
     'deep_heart', 'ash_shard', 'rift_shard', 'archon_crown', 'architect_heart',
     'cotton_cloak_lining', 'wool_cloak_lining', 'silk_cloak_lining', 'cursed_cloak_lining',
-    'tidal_cloak_lining', 'storm_cloak_lining', 'verdant_cloak_lining', 'ichor_cloak_lining', 'botania_cloak_lining', 'extrabotany_cloak_lining', 'arcane_cloak_lining'
+    'tidal_cloak_lining', 'storm_cloak_lining', 'verdant_cloak_lining', 'ichor_cloak_lining', 'botania_cloak_lining', 'extrabotany_cloak_lining', 'arcane_cloak_lining',
+    'crimson_cloak_lining', 'ebony_cloak_lining', 'pyronzyte_cloak_lining', 'gaia_cloak_lining', 'sanguine_cloak_lining'
 ]
 
 def worldsBeyondRelicsByPantheon = [
@@ -220,7 +221,12 @@ def worldsBeyondTexturePalettes = [
     ichor_cloak_lining: [0x8A3F4A, 0xD59AA2, 0x341B2B, 0xF2D1A0],
     botania_cloak_lining: [0x347D52, 0xB6F0A2, 0x183E35, 0xE2D17D],
     extrabotany_cloak_lining: [0x4C3D7F, 0xD7C8FF, 0x211638, 0xFFDC82],
-    arcane_cloak_lining: [0x514A9A, 0xB9B7FF, 0x211D48, 0x74E5FF]
+    arcane_cloak_lining: [0x514A9A, 0xB9B7FF, 0x211D48, 0x74E5FF],
+    crimson_cloak_lining: [0x782C3F, 0xE56C80, 0x2E1726, 0xFFD0A8],
+    ebony_cloak_lining: [0x343238, 0x85808E, 0x17151C, 0xC5A3FF],
+    pyronzyte_cloak_lining: [0xA84B25, 0xFFB44F, 0x431E1B, 0xFFE59B],
+    gaia_cloak_lining: [0x367D54, 0xB5E5A0, 0x173A2D, 0xF5D87A],
+    sanguine_cloak_lining: [0x60264C, 0xCE6C9D, 0x25142A, 0xA8D9FF]
 ]
 
 def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')
@@ -358,6 +364,39 @@ tasks.register('generateItemTextures') {
                     g.drawLine(4, 16, 9, 16); g.drawLine(23, 16, 28, 16)
                     g.setColor(light); g.fillOval(13, 13, 6, 6)
                     g.setColor(dark); g.fillOval(15, 15, 2, 2)
+                } else if (itemId.contains('crimson')) {
+                    // A blood-red cross stitch and a central drop for Dungeons & Combat.
+                    g.setColor(accent); g.drawLine(16, 6, 16, 11); g.drawLine(16, 21, 16, 26)
+                    g.drawLine(6, 16, 11, 16); g.drawLine(21, 16, 26, 16)
+                    g.setColor(light); g.fillOval(12, 10, 8, 9); g.fillOval(14, 17, 4, 6)
+                    g.setColor(dark); g.drawLine(16, 8, 16, 24)
+                } else if (itemId.contains('ebony')) {
+                    // A dark soul-knot embroidered in violet thread.
+                    g.setColor(accent); g.drawOval(8, 8, 16, 16)
+                    g.drawArc(10, 9, 12, 14, 35, 285); g.drawArc(10, 9, 12, 14, 215, 285)
+                    g.setColor(light); g.fillOval(13, 13, 6, 6)
+                    g.setColor(dark); g.fillRect(15, 15, 2, 2)
+                } else if (itemId.contains('pyronzyte')) {
+                    // A flame-shaped stitch marks the high-heat pyronzyte weave.
+                    g.setColor(accent)
+                    g.fillPolygon([16, 11, 13, 8, 16, 24, 19, 21] as int[],
+                        [5, 14, 14, 22, 27, 21, 14, 14] as int[], 8)
+                    g.setColor(light); g.fillPolygon([16, 12, 16, 20] as int[],
+                        [11, 18, 24, 18] as int[], 4)
+                    g.setColor(dark); g.fillRect(15, 17, 2, 4)
+                } else if (itemId.contains('gaia')) {
+                    // A Gaia leaf and diamond mark the defensive botanical weave.
+                    g.setColor(accent); g.drawOval(9, 8, 14, 16)
+                    g.setColor(light); g.fillOval(11, 9, 8, 12); g.fillOval(15, 13, 7, 9)
+                    g.setColor(dark); g.drawLine(11, 22, 22, 10)
+                    g.setColor(accent); g.drawLine(8, 17, 13, 17); g.drawLine(19, 17, 24, 17)
+                } else if (itemId.contains('sanguine')) {
+                    // A crimson rune sits inside a pale spell circle.
+                    g.setColor(accent); g.drawOval(8, 8, 16, 16)
+                    g.drawLine(16, 5, 16, 11); g.drawLine(10, 20, 22, 20)
+                    g.setColor(light); g.fillPolygon([16, 22, 16, 10] as int[],
+                        [10, 16, 23, 16] as int[], 4)
+                    g.setColor(dark); g.fillRect(15, 13, 3, 7)
                 } else {
                     g.fillOval(11, 9, 11, 14); g.fillPolygon([11, 16, 22] as int[], [17, 25, 17] as int[], 3)
                     g.setColor(accent); g.fillOval(14, 13, 4, 5)
