@@ -108,6 +108,26 @@ public final class WorldsBeyond {
         }
     }
 
+    /** Roll one rare patron contract offer per in-game day for each player. */
+    @SubscribeEvent
+    public void updateDivineQuestOffers(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
+            || !(event.player instanceof ServerPlayer player)
+            || player.tickCount % 200 != 0 || !DivineProgress.hasPatron(player)) return;
+
+        long dayTime = player.level().getDayTime();
+        long day = Math.floorDiv(dayTime, 24000L);
+        DivineQuestSystem.Contract offer = DivineQuestSystem.tryCreateDailyOffer(
+            player, dayTime,
+            new java.util.Random(player.getUUID().getLeastSignificantBits() ^ day));
+        if (offer != null) {
+            player.sendSystemMessage(Component.literal(
+                "Покровитель предлагает редкое поручение: «" + offer.title() + "». "
+                    + offer.objective() + ". Награда: " + offer.favorReward()
+                    + " благосклонности и +10% текущего ранга. Принять: /worldsbeyond divinequest accept"));
+        }
+    }
+
     /**
      * New worlds start directly on floor 1. This runs once per player/world,
      * so normal reconnects and returning from the Overworld do not reset travel.
@@ -334,6 +354,62 @@ public final class WorldsBeyond {
                             () -> Component.literal(QuestCatalog.describeAt(floor)), false);
                         return 1;
                     })
+                )
+                .then(Commands.literal("divinequest")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        DivineQuestSystem.Contract active = DivineQuestSystem.getActive(player);
+                        DivineQuestSystem.Contract offer = DivineQuestSystem.getOffer(player);
+                        if (active != null) {
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal("Активное поручение: «" + active.title() + "». "
+                                    + active.objective() + ". Прогресс: "
+                                    + DivineQuestSystem.getProgress(player) + "/"
+                                    + active.requiredProgress()
+                                    + ". Отказ: /worldsbeyond divinequest abandon"),
+                                false);
+                        } else if (offer != null) {
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal("Предложение покровителя: «" + offer.title() + "». "
+                                    + offer.objective() + ". Принять: /worldsbeyond divinequest accept"),
+                                false);
+                        } else {
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal(DivineProgress.hasPatron(player)
+                                    ? "Активного поручения нет. Новое редкое предложение может появиться в следующий игровой день."
+                                    : "Сначала выбери божественного покровителя."),
+                                false);
+                        }
+                        return 1;
+                    })
+                    .then(Commands.literal("accept")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            if (!DivineQuestSystem.acceptOffer(player)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Нет доступного предложения или уже выполняется другое поручение."));
+                                return 0;
+                            }
+                            DivineQuestSystem.Contract active = DivineQuestSystem.getActive(player);
+                            player.sendSystemMessage(Component.literal(
+                                "Поручение принято: «" + active.title() + "». "
+                                    + active.objective() + ". Прогресс: 0/" + active.requiredProgress() + "."));
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("abandon")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            if (!DivineQuestSystem.failActive(player)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "У тебя нет активного поручения покровителя."));
+                                return 0;
+                            }
+                            player.sendSystemMessage(Component.literal(
+                                "Поручение оставлено. Текущий ранг потерял 10% прогресса шкалы."));
+                            return 1;
+                        })
+                    )
                 )
                 .then(Commands.literal("rank")
                     .executes(ctx -> {
