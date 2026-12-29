@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CloakThermalProfileTest {
     @Test
-    void allTwentySevenCloakDesignsHaveIndividualProfiles() {
+    void allTwentyEightRegisteredCloakDesignsHaveIndividualProfiles() {
         String[] paths = {
             "cloak", "mirage_cloak", "wayward_cloak", "dark_cloak",
             "inkblot_cloak", "eclipse_cloak", "raven_cloak", "ronin_cloak",
@@ -24,7 +24,8 @@ class CloakThermalProfileTest {
             "commander_cloak", "burgundy_commander_cloak", "knight_cloak",
             "silver_knight_cloak", "cowboy_cloak", "wizard_cloak", "elven_cloak",
             "ascetic_cloak", "shellguard_cloak", "zenith_cloak", "mentor_cloak",
-            "traveler_cloak"
+            "traveler_cloak",
+            "umbral_coat"
         };
 
         Set<CloakThermalProfile.Resistance> profiles = new HashSet<>();
@@ -36,7 +37,7 @@ class CloakThermalProfileTest {
             assertTrue(resistance.heat() <= 0.22D, path);
             profiles.add(resistance);
         }
-        assertEquals(27, profiles.size(), "Every cloak design must have its own profile");
+        assertEquals(28, profiles.size(), "Every registered cloak design must have its own profile");
     }
 
     @Test
@@ -53,8 +54,8 @@ class CloakThermalProfileTest {
             CloakThermalProfile.forRegistryPath("desert_wanderer_cloak"));
         assertEquals(new CloakThermalProfile.Resistance(0.22D, 0.11D),
             CloakThermalProfile.forRegistryPath("shellguard_cloak"));
-        assertEquals(new CloakThermalProfile.Resistance(0.12D, 0.12D),
-            CloakThermalProfile.forRegistryPath("travelers_cloak"));
+        assertEquals(new CloakThermalProfile.Resistance(0.17D, 0.17D),
+            CloakThermalProfile.forRegistryPath("umbral_coat"));
     }
 
     @Test

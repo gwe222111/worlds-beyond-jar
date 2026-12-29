@@ -3,7 +3,7 @@ package com.worldsbeyond.core;
 import java.util.Locale;
 
 /**
- * Small, identity-preserving combat bonuses for the 27 supported Capes & Cloaks
+ * Small, identity-preserving combat bonuses for the 28 supported Capes & Cloaks
  * designs. Bonuses are additive attribute modifiers while the functional cloak
  * is worn; cosmetic wardrobe appearances never activate them.
  */
@@ -35,6 +35,7 @@ public final class CloakCombatProfile {
     private static final Stats ZENITH = new Stats(0.70D, 0.45D, 0.05D);
     private static final Stats MENTOR = new Stats(0.40D, 0.90D, 0.15D);
     private static final Stats TRAVELER = new Stats(0.35D, 0.70D, 0.00D);
+    private static final Stats UMBRAL = new Stats(0.75D, 0.85D, 0.10D);
     private static final Stats UNKNOWN = new Stats(0.15D, 0.40D, 0.00D);
 
     private CloakCombatProfile() {}
@@ -49,6 +50,7 @@ public final class CloakCombatProfile {
         if (containsToken(id, "crimson")) return CRIMSON_KINGS;
         if (containsToken(id, "dark")) return DREAD;
         if (containsToken(id, "royal")) return KINGS;
+        if (containsToken(id, "umbral")) return UMBRAL;
 
         if (containsToken(id, "mirage")) return MIRAGE;
         if (containsToken(id, "burgundy") && containsAny(id, "commander", "commanders")) return BURGUNDY_COMMANDERS;

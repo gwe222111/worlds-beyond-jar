@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CloakCombatProfileTest {
     @Test
-    void allTwentySevenCloaksHaveDistinctCombatProfiles() {
+    void allTwentyEightRegisteredCloaksHaveDistinctCombatProfiles() {
         String[] paths = {
             "cloak", "mirage_cloak", "wayward_cloak", "dark_cloak",
             "inkblot_cloak", "eclipse_cloak", "raven_cloak", "ronin_cloak",
@@ -21,7 +21,8 @@ class CloakCombatProfileTest {
             "commander_cloak", "burgundy_commander_cloak", "knight_cloak",
             "silver_knight_cloak", "cowboy_cloak", "wizard_cloak", "elven_cloak",
             "ascetic_cloak", "shellguard_cloak", "zenith_cloak", "mentor_cloak",
-            "traveler_cloak"
+            "traveler_cloak",
+            "umbral_coat"
         };
 
         Set<CloakCombatProfile.Stats> profiles = new HashSet<>();
@@ -32,7 +33,13 @@ class CloakCombatProfileTest {
             assertTrue(stats.armor() > 0.0D, path);
             profiles.add(stats);
         }
-        assertEquals(27, profiles.size());
+        assertEquals(28, profiles.size());
+    }
+
+    @Test
+    void umbralCoatHasItsOwnEndgameCombatProfile() {
+        assertEquals(new CloakCombatProfile.Stats(0.75D, 0.85D, 0.10D),
+            CloakCombatProfile.forRegistryPath("umbral_coat"));
     }
 
     @Test

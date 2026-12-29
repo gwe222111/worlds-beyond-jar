@@ -43,11 +43,12 @@ class CloakSewingRecipeCatalogTest {
         CLOAK_OUTPUTS.put("zenith_cloak", "zenith_cloak");
         CLOAK_OUTPUTS.put("mentors_cloak", "mentor_cloak");
         CLOAK_OUTPUTS.put("travelers_cloak", "traveler_cloak");
+        CLOAK_OUTPUTS.put("umbral_coat", "umbral_coat");
     }
 
     @Test
     void everySupportedCloakHasAnIndividualQualityPreservingRecipe() throws Exception {
-        assertEquals(27, CLOAK_OUTPUTS.size());
+        assertEquals(28, CLOAK_OUTPUTS.size());
 
         for (Map.Entry<String, String> entry : CLOAK_OUTPUTS.entrySet()) {
             Path path = Path.of("src/main/resources/data/worldsbeyond/recipes/capes_cloaks",

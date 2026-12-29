@@ -3,7 +3,7 @@ package com.worldsbeyond.core;
 import java.util.Locale;
 
 /**
- * Individual, deliberately modest temperature profiles for all 27 Capes & Cloaks
+ * Individual, deliberately modest temperature profiles for all 28 Capes & Cloaks
  * cloak designs documented for the supported 1.20.1 release.
  *
  * Percentages are represented as fractions and capped at 22% per temperature
@@ -41,6 +41,7 @@ public final class CloakThermalProfile {
     private static final Resistance MENTOR = new Resistance(0.18D, 0.13D);
     private static final Resistance TRAVELER = new Resistance(0.12D, 0.12D);
 
+    private static final Resistance UMBRAL = new Resistance(0.17D, 0.17D);
     private static final Resistance UNKNOWN = new Resistance(0.10D, 0.10D);
 
     private CloakThermalProfile() {}
@@ -62,6 +63,7 @@ public final class CloakThermalProfile {
         if (containsToken(id, "crimson")) return CRIMSON_KINGS;
         if (containsToken(id, "dark")) return DREAD;
         if (containsToken(id, "royal")) return KINGS;
+        if (containsToken(id, "umbral")) return UMBRAL;
 
         // Compound names must be checked before their shorter components.
         if (containsToken(id, "mirage")) return MIRAGE;
@@ -104,7 +106,7 @@ public final class CloakThermalProfile {
             "winged", "flight", "flying")) {
             return false;
         }
-        return id.contains("cloak") || id.contains("mantle");
+        return id.contains("cloak") || id.contains("mantle") || containsToken(id, "coat");
     }
 
     /** Gliding transformations remain in the vanilla chest slot. */
