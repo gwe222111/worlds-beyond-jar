@@ -96,5 +96,9 @@
   "message.worldsbeyond.lining.hold_cloak": "Hold a Capes & Cloaks garment in your other hand.",
   "message.worldsbeyond.lining.not_better": "This lining is not better than the one already sewn in.",
   "message.worldsbeyond.lining.applied": "Applied %s with %s%% fabric quality.",
-  "tooltip.worldsbeyond.cloak_appearance_only": "Cosmetic appearance: no stat changes while worn in the body slot."
+  "tooltip.worldsbeyond.cloak_appearance_only": "Cosmetic appearance: no stat changes while worn in the body slot.",
+  "tooltip.worldsbeyond.lining.combat_bonus": "Lining combat bonuses: damage +%s / defence +%s / toughness +%s",
+  "tooltip.worldsbeyond.cloak_attack_damage": "Additional attack damage while worn: +%s",
+  "tooltip.worldsbeyond.cloak_armor": "Additional defence while worn: +%s",
+  "tooltip.worldsbeyond.cloak_toughness": "Armour toughness while worn: +%s"
 }
