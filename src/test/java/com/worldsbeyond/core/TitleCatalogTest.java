@@ -10,13 +10,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class TitleCatalogTest {
     @Test
     void everyTitleHasUniqueStableIdAndDisplayName() {
-        assertTrue(TitleCatalog.all().size() >= 40, "The title collection should contain at least forty milestones");
+        assertTrue(TitleCatalog.all().size() >= 60, "The title collection should contain at least sixty milestones");
 
         Set<String> ids = new HashSet<>();
         Set<String> names = new HashSet<>();
         for (TitleCatalog.Title title : TitleCatalog.all()) {
             assertNotNull(title.rarity(), "Missing rarity for " + title.id());
+            assertNotNull(title.bonus(), "Missing passive bonus profile for " + title.id());
             assertNotNull(title.unlockCondition(), "Missing unlock condition for " + title.id());
+            assertFalse(title.bonus().displayName().isBlank(), "Missing bonus label for " + title.id());
+            assertFalse(title.bonus().description().isBlank(), "Missing bonus description for " + title.id());
             assertTrue(ids.add(title.id()), "Duplicate title ID: " + title.id());
             assertTrue(names.add(title.name()), "Duplicate title name: " + title.name());
             assertFalse(title.id().isBlank());
@@ -35,6 +38,19 @@ class TitleCatalogTest {
         assertEquals(Set.of(TitleCatalog.Rarity.COMMON, TitleCatalog.Rarity.UNCOMMON,
             TitleCatalog.Rarity.RARE, TitleCatalog.Rarity.EPIC,
             TitleCatalog.Rarity.LEGENDARY, TitleCatalog.Rarity.MYTHIC), rarities);
+    }
+
+    @Test
+    void catalogueUsesDistinctGameplayBonusProfiles() {
+        Set<TitleCatalog.Bonus> bonuses = new HashSet<>();
+        TitleCatalog.all().forEach(title -> bonuses.add(title.bonus()));
+        assertTrue(bonuses.size() >= 14, "The title catalogue should cover exploration, combat, defence and progression bonuses");
+        for (TitleCatalog.Title title : TitleCatalog.all()) {
+            if (title.bonus() == TitleCatalog.Bonus.NONE) continue;
+            assertTrue(title.bonus().primaryEffect() != null
+                    || title.bonus().secondaryEffect() != null,
+                "A gameplay bonus must provide at least one effect: " + title.id());
+        }
     }
 
     @Test
