@@ -10,8 +10,8 @@ import top.theillusivec4.curios.api.CuriosApi;
  *
  * The Curios validator identifies ordinary cloak and mantle items by namespace
  * and item path, so newly added cloaks do not need to be hard-coded in a list.
- * Gliding variants are deliberately excluded from this Curios slot and are
- * recognized separately while equipped in the vanilla chest slot.
+ * Gliding variants stay in the chest slot; the thermal bridge also recognizes
+ * ordinary cloak registry IDs there, so it does not depend on a special glider ID.
  */
 public final class CapesAndCloaksCuriosCompat {
     public static final String SLOT_ID = "worldsbeyond_cloak";
@@ -28,6 +28,7 @@ public final class CapesAndCloaksCuriosCompat {
             slotResult -> isCloak(slotResult.stack()));
     }
 
+    /** Ordinary cloaks and mantles eligible for the dedicated cosmetic Curios slot. */
     public static boolean isCloak(ItemStack stack) {
         ResourceLocation id = getItemId(stack);
         return id != null && MOD_ID.equals(id.getNamespace())
@@ -35,9 +36,18 @@ public final class CapesAndCloaksCuriosCompat {
     }
 
     /**
-     * Gliding cloaks must remain in EquipmentSlot.CHEST. This predicate lets
-     * the thermal bridge recognize them without moving or wrapping the item.
+     * Any Capes & Cloaks cloak/mantle eligible for the shared thermal system.
+     * This intentionally recognizes the original cloak registry ID too: a
+     * gliding transformation may keep the base cloak ID and store its flight
+     * state on the stack rather than register a second item.
      */
+    public static boolean isCapesAndCloaksCloak(ItemStack stack) {
+        ResourceLocation id = getItemId(stack);
+        return id != null && MOD_ID.equals(id.getNamespace())
+            && CloakThermalProfile.isThermalCloakPath(id.getPath());
+    }
+
+    /** Recognizes glider-specific registry paths when a version uses them. */
     public static boolean isGlidingCloak(ItemStack stack) {
         ResourceLocation id = getItemId(stack);
         return id != null && MOD_ID.equals(id.getNamespace())
