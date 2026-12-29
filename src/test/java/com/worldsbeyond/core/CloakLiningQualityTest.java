@@ -47,6 +47,16 @@ class CloakLiningQualityTest {
     }
 
     @Test
+    void textualStarCountsAndGradeLabelsAreRecognized() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("fabric_quality", "4 stars");
+
+        assertEquals(0.8D, CloakLiningQuality.readFabricQuality(tag).orElseThrow(), 0.0001D);
+        assertEquals("tooltip.worldsbeyond.lining.grade.4", CloakLiningQuality.gradeKey(0.8F));
+        assertEquals("tooltip.worldsbeyond.lining.grade.5", CloakLiningQuality.gradeKey(1.0F));
+    }
+
+    @Test
     void missingQualityUsesEmptyResultRatherThanInventingAScore() {
         assertTrue(CloakLiningQuality.readFabricQuality(new CompoundTag()).isEmpty());
     }
