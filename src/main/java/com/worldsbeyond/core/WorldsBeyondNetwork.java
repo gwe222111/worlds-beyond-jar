@@ -29,8 +29,40 @@ public final class WorldsBeyondNetwork {
     );
     private static int packetId = 0;
     private static final Map<UUID, Long> LAST_TERRAIN_REFRESH = new HashMap<>();
+    private static final Map<UUID, Long> LAST_ATLAS_REQUEST = new HashMap<>();
+    private static final Map<UUID, Long> LAST_STORY_START = new HashMap<>();
+    private static final Map<UUID, Long> LAST_DIVINE_TREE_REQUEST = new HashMap<>();
 
     private WorldsBeyondNetwork() {}
+
+    private static boolean allowRequest(Map<UUID, Long> timestamps, ServerPlayer player, long cooldownMillis) {
+        if (player == null) return false;
+        long now = System.currentTimeMillis();
+        UUID playerId = player.getUUID();
+        Long previous = timestamps.get(playerId);
+        if (previous != null && now >= previous && now - previous < cooldownMillis) return false;
+        timestamps.put(playerId, now);
+        if (timestamps.size() > 512) {
+            timestamps.entrySet().removeIf(entry -> now < entry.getValue()
+                || now - entry.getValue() > 600_000L);
+        }
+        return true;
+    }
+
+    public static void clearPlayerRateLimits(UUID playerId) {
+        if (playerId == null) return;
+        LAST_TERRAIN_REFRESH.remove(playerId);
+        LAST_ATLAS_REQUEST.remove(playerId);
+        LAST_STORY_START.remove(playerId);
+        LAST_DIVINE_TREE_REQUEST.remove(playerId);
+    }
+
+    public static void clearRateLimits() {
+        LAST_TERRAIN_REFRESH.clear();
+        LAST_ATLAS_REQUEST.clear();
+        LAST_STORY_START.clear();
+        LAST_DIVINE_TREE_REQUEST.clear();
+    }
 
     public static void register() {
         CHANNEL.messageBuilder(RequestAtlas.class, packetId++)
@@ -209,13 +241,8 @@ public final class WorldsBeyondNetwork {
         private static void handle(RequestAtlasTerrain message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) {
-                long now = System.currentTimeMillis();
-                long previous = LAST_TERRAIN_REFRESH.getOrDefault(player.getUUID(), 0L);
-                if (now - previous >= 1500L) {
-                    LAST_TERRAIN_REFRESH.put(player.getUUID(), now);
-                    sendAtlasTerrain(player, message.floor());
-                }
+            if (player != null && allowRequest(LAST_TERRAIN_REFRESH, player, 1500L)) {
+                sendAtlasTerrain(player, message.floor());
             }
             context.setPacketHandled(true);
         }
@@ -225,7 +252,9 @@ public final class WorldsBeyondNetwork {
         private static void handle(RequestAtlas message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) sendAtlas(player, message.floor());
+            if (player != null && allowRequest(LAST_ATLAS_REQUEST, player, 250L)) {
+                sendAtlas(player, message.floor());
+            }
             context.setPacketHandled(true);
         }
     }
@@ -235,7 +264,9 @@ public final class WorldsBeyondNetwork {
                                    Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) syncDivineSkillTree(player);
+            if (player != null && allowRequest(LAST_DIVINE_TREE_REQUEST, player, 350L)) {
+                syncDivineSkillTree(player);
+            }
             context.setPacketHandled(true);
         }
     }
@@ -343,7 +374,7 @@ public final class WorldsBeyondNetwork {
         private static void handle(StartAdditionalStory message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) {
+            if (player != null && allowRequest(LAST_STORY_START, player, 1500L)) {
                 AdditionalStoryCatalog.Story story = AdditionalStoryCatalog.byId(message.id());
                 if (story == null || story.floor() != FloorProgress.get(player)) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
