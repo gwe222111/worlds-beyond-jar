@@ -17,12 +17,18 @@ public final class DivineBlessingEvents {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        if (player.tickCount % 100 != 0 || !DivineProgress.hasPatron(player)) return;
+        if (player.tickCount % 100 != 0) return;
+
+        // Title unlocks and their single themed passive work even without a deity.
+        TitleProgress.refreshUnlocks(player);
+        TitleProgress.applyTitleBlessing(player);
+        if (!DivineProgress.hasPatron(player)) return;
 
         DivineCatalog.Deity deity = DivineCatalog.byId(DivineProgress.getPatron(player));
         if (deity == null) return;
-        int favor = DivineProgress.getFavor(player);
-        int amplifier = favor >= 5000 ? 2 : favor >= 1500 ? 1 : 0;
+        // Patron blessing strength follows permanent Divine Path milestones, not spendable favor.
+        int stage = DivineProgress.pathStageIndex(DivineProgress.getPathLevel(player));
+        int amplifier = stage >= 6 ? 2 : stage >= 3 ? 1 : 0;
         applyFocus(player, deity.focus(), amplifier);
         applySignature(player, deity.id(), amplifier);
         applyAttributeBlessings(player);
@@ -114,6 +120,9 @@ public final class DivineBlessingEvents {
     }
 
     private static void give(ServerPlayer player, MobEffect effect, int duration, int amplifier) {
+        MobEffectInstance current = player.getEffect(effect);
+        // Never let a secondary patron/attribute blessing overwrite a stronger active tier.
+        if (current != null && current.getAmplifier() > amplifier) return;
         player.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, true));
     }
 
