@@ -5,6 +5,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
@@ -20,17 +21,17 @@ import top.theillusivec4.curios.api.event.CurioChangeEvent;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
 /**
- * Optional Cold Sweat bridge. Ordinary cloaks, mantles and chest-slot gliding
- * cloaks share one thermal system. A gliding cloak stays in the chest slot so
- * Capes & Cloaks can keep its native elytra flight behaviour.
+ * Keeps one functional cloak profile active. Temperature bonuses are optional
+ * through Cold Sweat; attack and defence bonuses use vanilla attributes and
+ * work even when Cold Sweat is not installed.
  *
- * CurioChangeEvent and LivingEquipmentChangeEvent reconcile equipment changes;
- * the periodic player tick is a recovery path for login, clone, or third-party
- * inventory edits. Cold Sweat is accessed only through registered attributes.
+ * A cosmetic wardrobe cloak in the native body slot is deliberately ignored.
+ * Gliding cloaks remain in the chest slot and keep the normal flight behaviour.
  */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class CloakTemperatureCompat {
@@ -43,138 +44,137 @@ public final class CloakTemperatureCompat {
         UUID.fromString("1e8b1aa2-6af2-47a0-95dc-b9d99dc28a11");
     private static final UUID HEAT_MODIFIER_ID =
         UUID.fromString("b7dff99e-3154-4d1c-9951-46cf04f0f9b2");
+    private static final UUID DAMAGE_MODIFIER_ID =
+        UUID.fromString("8ca5c53b-214e-4852-8e65-7c56e8830bd1");
+    private static final UUID ARMOR_MODIFIER_ID =
+        UUID.fromString("e9de72ea-490d-4c48-b2a7-c9d9c26e75ba");
+    private static final UUID TOUGHNESS_MODIFIER_ID =
+        UUID.fromString("cc5f2041-8d85-49c7-b09f-7c7dce78e9d8");
 
     private static final int FALLBACK_REFRESH_TICKS = 20;
 
     private CloakTemperatureCompat() {}
 
-    /** Curios reports changes in the accessory slots. */
     @SubscribeEvent
-    public static void updateCloakInsulationOnCurioChange(CurioChangeEvent event) {
-        if (!(event.getEntity() instanceof Player player)
-            || !isThermalIntegrationAvailable(player)) {
-            return;
-        }
-
+    public static void updateCloakEffectsOnCurioChange(CurioChangeEvent event) {
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) return;
         if (!CapesAndCloaksCuriosCompat.isCloak(event.getFrom())
-            && !CapesAndCloaksCuriosCompat.isCloak(event.getTo())) {
-            return;
-        }
-
-        refreshCloakInsulation(player);
+            && !CapesAndCloaksCuriosCompat.isCloak(event.getTo())) return;
+        refreshCloakEffects(player);
     }
 
-    /**
-     * Forge fires this on the server when chest equipment changes. Check any
-     * Capes & Cloaks cloak item, not just a guessed "gliding_*" registry path:
-     * a gliding transformation may keep its base cloak ID and store flight
-     * state in the stack. This catches both representations and preserves flight.
-     */
     @SubscribeEvent
-    public static void updateCloakInsulationOnChestEquipmentChange(
-        LivingEquipmentChangeEvent event) {
+    public static void updateCloakEffectsOnChestEquipmentChange(LivingEquipmentChangeEvent event) {
         if (!(event.getEntity() instanceof Player player)
-            || event.getSlot() != EquipmentSlot.CHEST
-            || !isThermalIntegrationAvailable(player)) {
-            return;
-        }
-
+            || player.level().isClientSide()
+            || event.getSlot() != EquipmentSlot.CHEST) return;
         if (!CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getFrom())
-            && !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getTo())) {
-            return;
-        }
-
-        refreshCloakInsulation(player);
+            && !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getTo())) return;
+        refreshCloakEffects(player);
     }
 
-    /** Reconcile every second as a safety net for unusual inventory mutations. */
+    /** Reconcile every second as a safety net for login, respawn and third-party inventory edits. */
     @SubscribeEvent
-    public static void updateCloakInsulation(TickEvent.PlayerTickEvent event) {
+    public static void updateCloakEffects(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
-        if (event.phase != TickEvent.Phase.END
-            || !isThermalIntegrationAvailable(player)
-            || player.tickCount % FALLBACK_REFRESH_TICKS != 0) {
-            return;
-        }
-
-        refreshCloakInsulation(player);
+        if (event.phase != TickEvent.Phase.END || player.level().isClientSide()
+            || player.tickCount % FALLBACK_REFRESH_TICKS != 0) return;
+        refreshCloakEffects(player);
     }
 
     @SubscribeEvent
-    public static void clearCloakInsulationOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+    public static void clearCloakEffectsOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         Player player = event.getEntity();
-        if (!isThermalIntegrationAvailable(player)) return;
+        if (player.level().isClientSide()) return;
 
+        applyModifier(player, Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID,
+            "worldsbeyond_cloak_damage", 0.0D);
+        applyModifier(player, Attributes.ARMOR, ARMOR_MODIFIER_ID,
+            "worldsbeyond_cloak_armor", 0.0D);
+        applyModifier(player, Attributes.ARMOR_TOUGHNESS, TOUGHNESS_MODIFIER_ID,
+            "worldsbeyond_cloak_toughness", 0.0D);
+
+        if (ModList.get().isLoaded("cold_sweat")) {
+            applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
+                "worldsbeyond_cloak_cold_resistance", 0.0D);
+            applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
+                "worldsbeyond_cloak_heat_resistance", 0.0D);
+        }
+    }
+
+    private static void refreshCloakEffects(Player player) {
+        EquippedCloakProfile active = findActiveCloak(player);
+        CloakCombatProfile.Stats combat = active == null
+            ? new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D)
+            : active.combat();
+
+        applyModifier(player, Attributes.ATTACK_DAMAGE, DAMAGE_MODIFIER_ID,
+            "worldsbeyond_cloak_damage", combat.attackDamage());
+        applyModifier(player, Attributes.ARMOR, ARMOR_MODIFIER_ID,
+            "worldsbeyond_cloak_armor", combat.armor());
+        applyModifier(player, Attributes.ARMOR_TOUGHNESS, TOUGHNESS_MODIFIER_ID,
+            "worldsbeyond_cloak_toughness", combat.armorToughness());
+
+        if (!ModList.get().isLoaded("cold_sweat")) return;
+        CloakThermalProfile.Resistance resistance = active == null
+            ? null : active.resistance();
         applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
-            "worldsbeyond_cloak_cold_resistance", 0.0D);
+            "worldsbeyond_cloak_cold_resistance",
+            resistance == null ? 0.0D : resistance.freezingPointModifier());
         applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
-            "worldsbeyond_cloak_heat_resistance", 0.0D);
+            "worldsbeyond_cloak_heat_resistance",
+            resistance == null ? 0.0D : resistance.burningPointModifier());
     }
 
-    private static boolean isThermalIntegrationAvailable(Player player) {
-        return !player.level().isClientSide() && ModList.get().isLoaded("cold_sweat");
-    }
-
-    private static void refreshCloakInsulation(Player player) {
-        CloakThermalProfile.Resistance resistance = findEquippedCloakResistance(player);
-        double coldModifier = resistance == null ? 0.0D : resistance.freezingPointModifier();
-        double heatModifier = resistance == null ? 0.0D : resistance.burningPointModifier();
-
-        applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
-            "worldsbeyond_cloak_cold_resistance", coldModifier);
-        applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
-            "worldsbeyond_cloak_heat_resistance", heatModifier);
-    }
-
-    private static CloakThermalProfile.Resistance findEquippedCloakResistance(Player player) {
+    private static EquippedCloakProfile findActiveCloak(Player player) {
         ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
-        List<EquippedCloakProfile> equippedProfiles = new ArrayList<>();
+        List<EquippedCloakProfile> profiles = new ArrayList<>();
 
         if (curios != null) {
             for (SlotResult result : curios.findCurios(CapesAndCloaksCuriosCompat::isCloak)) {
-                ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(result.stack().getItem());
-                if (itemId == null) continue;
-
-                CloakThermalProfile.Resistance profile =
-                    CloakThermalProfile.forRegistryPath(itemId.getPath());
-                if (profile == null) continue;
-
                 String slotId = result.slotContext().identifier();
-                // Wardrobe-selected body garments are visual-only; their lining and
-                // thermal profile become active again if the item is moved to a functional slot.
+                // Wardrobe-selected body garments are visual-only and provide no combat or temperature stats.
                 if ("body".equals(slotId) && CloakWardrobeService.isAppearanceOnly(result.stack())) continue;
-                equippedProfiles.add(new EquippedCloakProfile(
-                    slotPriority(slotId), CloakLiningData.withLining(profile, result.stack())));
+                addProfile(profiles, result.stack(), slotPriority(slotId));
             }
         }
 
-        // Any cloak worn in the chest slot gets its own profile. This includes
-        // gliding transformations regardless of whether they use a separate ID.
+        // Chest-slot cloaks include native gliding transformations and keep priority over cosmetic looks.
         ItemStack chestItem = player.getItemBySlot(EquipmentSlot.CHEST);
         if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(chestItem)) {
-            ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(chestItem.getItem());
-            if (itemId != null) {
-                CloakThermalProfile.Resistance profile =
-                    CloakThermalProfile.forRegistryPath(itemId.getPath());
-                if (profile != null) {
-                    equippedProfiles.add(new EquippedCloakProfile(3, CloakLiningData.withLining(profile, chestItem)));
-                }
-            }
+            addProfile(profiles, chestItem, 3);
         }
 
-        if (equippedProfiles.isEmpty()) return null;
-
-        // A chest-slot cloak is the active outer garment and wins over a
-        // cosmetic Curios cloak. Otherwise: Worlds Beyond slot > official body > other Curios.
-        int preferredSlot = equippedProfiles.stream()
+        if (profiles.isEmpty()) return null;
+        int preferredSlot = profiles.stream()
             .mapToInt(EquippedCloakProfile::slotPriority).max().orElse(0);
-
-        List<CloakThermalProfile.Resistance> preferredProfiles = equippedProfiles.stream()
+        return profiles.stream()
             .filter(profile -> profile.slotPriority() == preferredSlot)
-            .map(EquippedCloakProfile::resistance)
-            .toList();
+            .max(Comparator.comparingDouble(CloakTemperatureCompat::combinedProfileScore))
+            .orElse(null);
+    }
 
-        return CloakThermalProfile.strongestSingleProfile(preferredProfiles);
+    private static void addProfile(List<EquippedCloakProfile> target, ItemStack stack, int priority) {
+        if (stack == null || stack.isEmpty()) return;
+        ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (itemId == null) return;
+
+        CloakThermalProfile.Resistance thermal =
+            CloakThermalProfile.forRegistryPath(itemId.getPath());
+        CloakCombatProfile.Stats combat =
+            CloakCombatProfile.forRegistryPath(itemId.getPath());
+        if (thermal == null || combat == null) return;
+
+        target.add(new EquippedCloakProfile(priority,
+            CloakLiningData.withLining(thermal, stack),
+            CloakLiningData.withLining(combat, stack)));
+    }
+
+    private static double combinedProfileScore(EquippedCloakProfile profile) {
+        CloakCombatProfile.Stats stats = profile.combat();
+        CloakThermalProfile.Resistance thermal = profile.resistance();
+        return stats.attackDamage() + stats.armor() * 0.25D
+            + stats.armorToughness() * 0.75D + thermal.cold() + thermal.heat();
     }
 
     private static int slotPriority(String slotId) {
@@ -185,13 +185,17 @@ public final class CloakTemperatureCompat {
 
     private record EquippedCloakProfile(
         int slotPriority,
-        CloakThermalProfile.Resistance resistance) {}
+        CloakThermalProfile.Resistance resistance,
+        CloakCombatProfile.Stats combat) {}
 
     private static void applyModifier(Player player, ResourceLocation attributeId,
                                       UUID modifierId, String name, double amount) {
         Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
-        if (attribute == null) return;
+        if (attribute != null) applyModifier(player, attribute, modifierId, name, amount);
+    }
 
+    private static void applyModifier(Player player, Attribute attribute,
+                                      UUID modifierId, String name, double amount) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) return;
 
@@ -201,11 +205,8 @@ public final class CloakTemperatureCompat {
             return;
         }
 
-        if (existing != null
-            && existing.getAmount() == amount
-            && existing.getOperation() == AttributeModifier.Operation.ADDITION) {
-            return;
-        }
+        if (existing != null && existing.getAmount() == amount
+            && existing.getOperation() == AttributeModifier.Operation.ADDITION) return;
         if (existing != null) instance.removeModifier(modifierId);
         instance.addTransientModifier(new AttributeModifier(
             modifierId, name, amount, AttributeModifier.Operation.ADDITION));
