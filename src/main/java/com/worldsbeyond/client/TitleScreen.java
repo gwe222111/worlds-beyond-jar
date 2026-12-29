@@ -11,11 +11,12 @@ import java.util.List;
 
 /** Parchment title cabinet opened through the atlas' purple ribbon. */
 public final class TitleScreen extends Screen {
-    private static final int VISIBLE_ROWS = 13;
+    private static final int VISIBLE_ROWS = 12;
     private static final int ROW_HEIGHT = 17;
     private final List<TitleCatalog.Title> titles = TitleCatalog.all();
     private int selectedIndex;
     private int firstVisible;
+    private int categoryIndex;
 
     private TitleScreen() {
         super(Component.literal("Титулы странника"));
@@ -33,6 +34,12 @@ public final class TitleScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("← Атлас"),
             button -> AtlasSession.returnToAtlas())
             .bounds(left + 10, top + 8, 76, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("‹"),
+            button -> changeCategory(-1))
+            .bounds(left + 174, top + 35, 22, 18).build());
+        addRenderableWidget(Button.builder(Component.literal("›"),
+            button -> changeCategory(1))
+            .bounds(left + 199, top + 35, 22, 18).build());
         addRenderableWidget(Button.builder(Component.literal("Надеть"),
             button -> selectedTitle().ifPresent(title ->
                 WorldsBeyondNetwork.setActiveTitle(title.id())))
@@ -48,16 +55,40 @@ public final class TitleScreen extends Screen {
             .bounds(left + 218, top + 294, 24, 20).build());
     }
 
+    private List<TitleCatalog.Title> visibleTitles() {
+        TitleCatalog.Category category = currentCategory();
+        return category == TitleCatalog.Category.ALL ? titles
+            : titles.stream().filter(title -> TitleCatalog.categoryOf(title) == category).toList();
+    }
+
+    private TitleCatalog.Category currentCategory() {
+        TitleCatalog.Category[] categories = TitleCatalog.Category.values();
+        return categories[Math.max(0, Math.min(categoryIndex, categories.length - 1))];
+    }
+
     private java.util.Optional<TitleCatalog.Title> selectedTitle() {
-        return selectedIndex >= 0 && selectedIndex < titles.size()
-            ? java.util.Optional.of(titles.get(selectedIndex)) : java.util.Optional.empty();
+        List<TitleCatalog.Title> shown = visibleTitles();
+        return selectedIndex >= 0 && selectedIndex < shown.size()
+            ? java.util.Optional.of(shown.get(selectedIndex)) : java.util.Optional.empty();
+    }
+
+    private void changeCategory(int direction) {
+        TitleCatalog.Category[] categories = TitleCatalog.Category.values();
+        categoryIndex = Math.floorMod(categoryIndex + direction, categories.length);
+        selectedIndex = 0;
+        firstVisible = 0;
     }
 
     private void scrollList(int delta) {
-        int maxFirst = Math.max(0, titles.size() - VISIBLE_ROWS);
+        int size = visibleTitles().size();
+        int maxFirst = Math.max(0, size - VISIBLE_ROWS);
         firstVisible = Math.max(0, Math.min(maxFirst, firstVisible + delta));
-        selectedIndex = Math.max(firstVisible, Math.min(titles.size() - 1,
-            selectedIndex < firstVisible ? firstVisible : selectedIndex));
+        if (size == 0) {
+            selectedIndex = 0;
+        } else {
+            selectedIndex = Math.max(firstVisible, Math.min(size - 1,
+                selectedIndex < firstVisible ? firstVisible : selectedIndex));
+        }
     }
 
     @Override
@@ -79,7 +110,7 @@ public final class TitleScreen extends Screen {
                 && mouseY >= listY && mouseY < listY + listH) {
                 int row = (int) ((mouseY - listY) / ROW_HEIGHT);
                 int index = firstVisible + row;
-                if (index >= 0 && index < titles.size()) selectedIndex = index;
+                if (index >= 0 && index < visibleTitles().size()) selectedIndex = index;
                 return true;
             }
         }
@@ -111,13 +142,16 @@ public final class TitleScreen extends Screen {
         graphics.fill(left + 240, top + 37, left + 476, top + 284, 0xFFD9C69E);
         graphics.fill(left + 237, top + 37, left + 240, top + 284, 0xFF77502E);
         graphics.drawCenteredString(font, "ЗАЛ ТИТУЛОВ", left + 245, top + 14, 0xFF49301E);
-        graphics.drawString(font, "ТВОИ ЗНАКИ ПУТИ", left + 20, top + 39, 0xFF654527, false);
+        graphics.drawString(font, "ТВОИ ТИТУЛЫ", left + 20, top + 39, 0xFF654527, false);
+        graphics.drawString(font, font.plainSubstrByWidth(currentCategory().label(), 76),
+            left + 94, top + 39, 0xFF76502D, false);
         graphics.drawString(font, "СВЕДЕНИЯ О ТИТУЛЕ", left + 250, top + 39, 0xFF654527, false);
 
+        List<TitleCatalog.Title> shownTitles = visibleTitles();
         for (int row = 0; row < VISIBLE_ROWS; row++) {
             int index = firstVisible + row;
-            if (index >= titles.size()) break;
-            TitleCatalog.Title title = titles.get(index);
+            if (index >= shownTitles.size()) break;
+            TitleCatalog.Title title = shownTitles.get(index);
             int y = top + 49 + row * ROW_HEIGHT;
             boolean unlocked = TitleClientState.isUnlocked(title.id());
             boolean active = TitleClientState.isActive(title.id());
@@ -144,10 +178,19 @@ public final class TitleScreen extends Screen {
         graphics.drawString(font, "УСЛОВИЕ", left + 252, top + 149, 0xFF76502D, false);
         drawWrapped(graphics, selected.requirement(), left + 252, top + 162, 214, 10, 0xFF49301E);
 
-        graphics.drawString(font, "ПАССИВНЫЙ БОНУС", left + 252, top + 204, 0xFF76502D, false);
-        graphics.drawString(font, selected.bonus().displayName(), left + 252, top + 217,
+        TitleCatalog.Progress progress = TitleClientState.progress(selected.id());
+        graphics.drawString(font, "ПРОГРЕСС: " + progress.current() + " / " + progress.target(),
+            left + 252, top + 183, 0xFF654527, false);
+        graphics.fill(left + 252, top + 196, left + 466, top + 202, 0xFF9B896D);
+        int filled = Math.round(214 * progress.fraction());
+        if (filled > 0) {
+            graphics.fill(left + 252, top + 196, left + 252 + filled, top + 202, 0xFFB88A3B);
+        }
+
+        graphics.drawString(font, "ПАССИВНЫЙ БОНУС", left + 252, top + 211, 0xFF76502D, false);
+        graphics.drawString(font, selected.bonus().displayName(), left + 252, top + 224,
             selected.rarity().color(), false);
-        drawWrapped(graphics, selected.bonus().description(), left + 252, top + 230,
+        drawWrapped(graphics, selected.bonus().description(), left + 252, top + 237,
             214, 10, 0xFF49301E);
         if (!unlocked) {
             graphics.drawString(font, "Сначала выполни условие.", left + 252, top + 270,
