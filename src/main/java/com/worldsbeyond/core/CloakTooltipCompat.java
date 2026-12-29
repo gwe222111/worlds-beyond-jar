@@ -63,6 +63,8 @@ public final class CloakTooltipCompat {
                 .append(Component.literal("  "))
                 .append(Component.translatable(CloakLiningQuality.gradeKey(quality)))
                 .withStyle(ChatFormatting.GOLD));
+            event.getToolTip().add(Component.translatable(CloakLiningQuality.sourceKey(event.getItemStack()))
+                .withStyle(ChatFormatting.DARK_GRAY));
         }
 
         if (CloakWardrobeService.isAppearanceOnly(event.getItemStack())) {
