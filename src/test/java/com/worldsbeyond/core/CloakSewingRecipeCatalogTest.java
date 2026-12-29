@@ -116,6 +116,16 @@ class CloakSewingRecipeCatalogTest {
 
         assertTrue(Files.isRegularFile(recipe), "Missing dynamic cloak-lining application recipe.");
         assertTrue(Files.readString(recipe).contains("worldsbeyond:cloak_lining_application"));
+        Path removalRecipe = Path.of("src/main/resources/data/worldsbeyond/recipes/cloak_lining_removal.json");
+        Path removalSource = Path.of("src/main/java/com/worldsbeyond/core/CloakLiningRemovalRecipe.java");
+        assertTrue(Files.isRegularFile(removalRecipe), "Missing reversible lining removal recipe.");
+        assertTrue(Files.readString(removalRecipe).contains("worldsbeyond:cloak_lining_removal"));
+        String removalJava = Files.readString(removalSource);
+        assertTrue(removalJava.contains("getRemainingItems"),
+            "The removed lining must return to the player instead of being destroyed.");
+        assertTrue(removalJava.contains("data.getFloat(\"Quality\")"),
+            "Recovered linings must keep their original quality.");
+
         String stationSource = Files.readString(stationEvents);
         assertTrue(stationSource.contains("clothcrafting_station") && stationSource.contains("isShiftKeyDown"),
             "Sneak-right-click must target the original Weavers Paradise station.");
