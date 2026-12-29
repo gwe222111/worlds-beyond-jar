@@ -38,6 +38,11 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> BOTANIA_CLOAK_LINING = lining("botania_cloak_lining", CloakLiningItem.Tier.BOTANIA);
     public static final RegistryObject<Item> EXTRABOTANY_CLOAK_LINING = lining("extrabotany_cloak_lining", CloakLiningItem.Tier.EXTRABOTANY);
     public static final RegistryObject<Item> ARCANE_CLOAK_LINING = lining("arcane_cloak_lining", CloakLiningItem.Tier.ARCANE);
+    public static final RegistryObject<Item> CRIMSON_CLOAK_LINING = lining("crimson_cloak_lining", CloakLiningItem.Tier.CRIMSON);
+    public static final RegistryObject<Item> EBONY_CLOAK_LINING = lining("ebony_cloak_lining", CloakLiningItem.Tier.EBONY);
+    public static final RegistryObject<Item> PYRONZYTE_CLOAK_LINING = lining("pyronzyte_cloak_lining", CloakLiningItem.Tier.PYRONZYTE);
+    public static final RegistryObject<Item> GAIA_CLOAK_LINING = lining("gaia_cloak_lining", CloakLiningItem.Tier.GAIA);
+    public static final RegistryObject<Item> SANGUINE_CLOAK_LINING = lining("sanguine_cloak_lining", CloakLiningItem.Tier.SANGUINE);
 
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
@@ -146,6 +151,11 @@ public final class WorldsBeyondItems {
                 output.accept(BOTANIA_CLOAK_LINING.get());
                 output.accept(EXTRABOTANY_CLOAK_LINING.get());
                 output.accept(ARCANE_CLOAK_LINING.get());
+                output.accept(CRIMSON_CLOAK_LINING.get());
+                output.accept(EBONY_CLOAK_LINING.get());
+                output.accept(PYRONZYTE_CLOAK_LINING.get());
+                output.accept(GAIA_CLOAK_LINING.get());
+                output.accept(SANGUINE_CLOAK_LINING.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());
