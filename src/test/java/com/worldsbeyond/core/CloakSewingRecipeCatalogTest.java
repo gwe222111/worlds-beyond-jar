@@ -137,6 +137,15 @@ class CloakSewingRecipeCatalogTest {
                 "Missing Russian item name: " + itemId);
             assertTrue(en.contains("\"item.worldsbeyond." + itemId + "\""),
                 "Missing English item name: " + itemId);
+
+            Path recipePath = Path.of("src/main/resources/data/worldsbeyond/recipes", itemId + ".json");
+            Path modelPath = Path.of("src/main/resources/assets/worldsbeyond/models/item", itemId + ".json");
+            assertTrue(Files.isRegularFile(recipePath), "Missing lining recipe: " + itemId);
+            assertTrue(Files.isRegularFile(modelPath), "Missing lining item model: " + itemId);
+            String recipeJson = Files.readString(recipePath);
+            JsonParser.parseString(recipeJson);
+            assertTrue(recipeJson.contains("worldsbeyond:" + itemId),
+                "Lining recipe output mismatch: " + itemId);
         }
     }
 
