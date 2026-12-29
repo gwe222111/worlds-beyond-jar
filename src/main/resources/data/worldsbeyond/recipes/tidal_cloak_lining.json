@@ -1,0 +1,43 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weavers_paradise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          [
+            {
+              "item": "weaversparadise:silk_cloth_block"
+            },
+            {
+              "item": "weaversparadise:silk_cloth"
+            }
+          ],
+          {
+            "item": "eternal_tales:sea_prism"
+          },
+          {
+            "item": "minecraft:nautilus_shell"
+          },
+          {
+            "item": "minecraft:string"
+          }
+        ],
+        "result": {
+          "item": "worldsbeyond:tidal_cloak_lining",
+          "count": 1
+        }
+      }
+    }
+  ]
+}
