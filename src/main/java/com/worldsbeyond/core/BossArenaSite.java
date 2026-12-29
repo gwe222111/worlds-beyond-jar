@@ -34,7 +34,7 @@ import net.minecraft.util.RandomSource;
  * encounter logic are handled separately once each entity integration is verified.
  */
 public final class BossArenaSite {
-    private static final Map<String, Optional<BlockPos>> REMNANTIA_ARENAS = new ConcurrentHashMap<>();
+    private static final Map<String, Optional<BlockPos>> ARENA_POSITIONS = new ConcurrentHashMap<>();
 
     private BossArenaSite() {}
 
@@ -120,12 +120,13 @@ public final class BossArenaSite {
     }
 
     private static BlockPos locate(ServerLevel level, BossCatalog.Boss boss) {
-        if (boss.floor() == 1) {
-            String key = level.getSeed() + "|" + level.dimension().location();
-            return REMNANTIA_ARENAS.computeIfAbsent(key,
-                ignored -> Optional.ofNullable(locateRemnantiaArena(level))).orElse(null);
-        }
+        String key = level.getSeed() + "|" + level.dimension().location() + "|" + boss.id();
+        return ARENA_POSITIONS.computeIfAbsent(key, ignored -> Optional.ofNullable(
+            boss.floor() == 1 ? locateRemnantiaArena(level) : locateProceduralArena(level, boss))).orElse(null);
+    }
 
+    /** Expensive heightmap and clearance checks are cached for each world/boss pair. */
+    private static BlockPos locateProceduralArena(ServerLevel level, BossCatalog.Boss boss) {
         long seed = level.getSeed() ^ ((long) boss.id().hashCode() * 0xD6E8FEB86659FD93L);
         RandomSource random = RandomSource.create(seed);
         BlockPos spawn = level.getSharedSpawnPos();
