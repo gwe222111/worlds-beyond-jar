@@ -7,6 +7,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DivineArtifactProgressionTest {
@@ -160,6 +161,8 @@ class DivineArtifactProgressionTest {
         Set<String> ids = new HashSet<>();
         for (DivineSkillTree.Node node : DivineSkillTree.nodes()) {
             assertTrue(ids.add(node.id()), "Duplicate skill node: " + node.id());
+            assertEquals(node, DivineSkillTree.byId(node.id()),
+                "Indexed node lookup must return the catalogue node: " + node.id());
             if (!node.prerequisite().isBlank()) {
                 assertTrue(ids.contains(node.prerequisite())
                     || DivineSkillTree.nodes().stream().anyMatch(parent ->
@@ -167,6 +170,8 @@ class DivineArtifactProgressionTest {
                     "Missing prerequisite for " + node.id());
             }
         }
+        assertNull(DivineSkillTree.byId("not_a_real_node"));
+        assertNull(DivineSkillTree.byId(null));
         assertTrue(ids.containsAll(Set.of(
             "warrior_heart", "predator_instinct", "bastion_skin", "last_stand",
             "pathfinder_stride", "evasive_instinct", "arcane_efficiency", "spell_echo",
