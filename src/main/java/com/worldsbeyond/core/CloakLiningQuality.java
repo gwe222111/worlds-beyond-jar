@@ -115,7 +115,7 @@ public final class CloakLiningQuality {
                 if (numericText.matches("[1-5]\\s*/\\s*5")) {
                     return OptionalDouble.of(Integer.parseInt(numericText.substring(0, 1)) / 5.0D);
                 }
-                if (numericText.matches("[1-5]\\\\s*(?:stars?|\\\\u0437\\\\u0432\\\\u0451\\\\u0437\\\\u0434(?:\\\\u044b|\\\\u0430)?)")) {
+                if (numericText.matches("[1-5]\\s*stars?")) {
                     return OptionalDouble.of(Integer.parseInt(numericText.substring(0, 1)) / 5.0D);
                 }
                 if (!numericText.isEmpty()) return OptionalDouble.of(normalizeQuality(Double.parseDouble(numericText)));
