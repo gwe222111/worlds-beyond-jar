@@ -27,6 +27,26 @@ class CloakLiningQualityTest {
     }
 
     @Test
+    void integerQualityValuesFromOneToFiveAreReadAsStarRatings() {
+        CompoundTag fiveStars = new CompoundTag();
+        fiveStars.putInt("quality", 5);
+        CompoundTag threeStars = new CompoundTag();
+        threeStars.putInt("quality", 3);
+
+        assertEquals(1.0D, CloakLiningQuality.readFabricQuality(fiveStars).orElseThrow(), 0.0001D);
+        assertEquals(0.6D, CloakLiningQuality.readFabricQuality(threeStars).orElseThrow(), 0.0001D);
+    }
+
+    @Test
+    void stringStarRatingsAreRecognized() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("fabric_quality", "★★★★☆");
+
+        assertEquals(0.8D, CloakLiningQuality.readFabricQuality(tag).orElseThrow(), 0.0001D);
+        assertEquals("★★★★☆", CloakLiningQuality.starString(0.8F));
+    }
+
+    @Test
     void missingQualityUsesEmptyResultRatherThanInventingAScore() {
         assertTrue(CloakLiningQuality.readFabricQuality(new CompoundTag()).isEmpty());
     }
