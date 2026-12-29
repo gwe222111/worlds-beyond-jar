@@ -45,6 +45,7 @@ public final class CloakLiningItem extends Item {
         double multiplier = CloakLiningData.qualityMultiplier(quality);
 
         tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.use").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.remove").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.stage",
             tier.ordinal() + 1, Tier.values().length).withStyle(ChatFormatting.DARK_AQUA));
         tooltip.add(Component.translatable(tier.specializationKey()).withStyle(ChatFormatting.GRAY));
