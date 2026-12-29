@@ -12,16 +12,20 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotResult;
 import top.theillusivec4.curios.api.event.CurioChangeEvent;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * Optional Cold Sweat bridge. A cloak's theme selects a modest cold-and-heat
  * resistance profile while it is worn in any supported Curios slot.
  *
- * CurioChangeEvent applies changes immediately; the periodic player tick is a
+ * CurioChangeEvent reconciles equipment changes; the periodic player tick is a
  * low-frequency recovery path for login, clone, or third-party inventory edits.
  * Cold Sweat is accessed only through registered attributes, so it remains optional.
  */
@@ -42,22 +46,9 @@ public final class CloakTemperatureCompat {
     private CloakTemperatureCompat() {}
 
     /**
-     * Reconcile every second as a safety net. Normal Curios equip/unequip changes
-     * are handled immediately by {@link CurioChangeEvent}.
+     * Curios posts this event when its inventory state changes (including login
+     * and entity cloning). It is server-side and may fire for unrelated slots.
      */
-    @SubscribeEvent
-    public static void updateCloakInsulation(TickEvent.PlayerTickEvent event) {
-        Player player = event.player;
-        if (event.phase != TickEvent.Phase.END
-            || !isThermalIntegrationAvailable(player)
-            || player.tickCount % FALLBACK_REFRESH_TICKS != 0) {
-            return;
-        }
-
-        refreshCloakInsulation(player);
-    }
-
-    /** Apply or remove the temperature modifiers as soon as Curios reports a cloak change. */
     @SubscribeEvent
     public static void updateCloakInsulationOnCurioChange(CurioChangeEvent event) {
         if (!(event.getEntity() instanceof Player player)
@@ -65,9 +56,24 @@ public final class CloakTemperatureCompat {
             return;
         }
 
-        // Ignore unrelated ring, necklace, artifact, and other Curios changes.
         if (!CapesAndCloaksCuriosCompat.isCloak(event.getFrom())
             && !CapesAndCloaksCuriosCompat.isCloak(event.getTo())) {
+            return;
+        }
+
+        refreshCloakInsulation(player);
+    }
+
+    /**
+     * Reconcile every second as a safety net for unusual inventory mutations
+     * that do not produce a CurioChangeEvent.
+     */
+    @SubscribeEvent
+    public static void updateCloakInsulation(TickEvent.PlayerTickEvent event) {
+        Player player = event.player;
+        if (event.phase != TickEvent.Phase.END
+            || !isThermalIntegrationAvailable(player)
+            || player.tickCount % FALLBACK_REFRESH_TICKS != 0) {
             return;
         }
 
@@ -104,13 +110,21 @@ public final class CloakTemperatureCompat {
         ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
         if (curios == null) return null;
 
-        return curios.findFirstCurio(CapesAndCloaksCuriosCompat::isCloak)
-            .map(result -> {
-                ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(result.stack().getItem());
-                return itemId == null ? null
-                    : CloakThermalProfile.forRegistryPath(itemId.getPath());
-            })
-            .orElse(null);
+        List<CloakThermalProfile.Resistance> profiles = new ArrayList<>();
+        List<SlotResult> equippedCloaks =
+            curios.findCurios(CapesAndCloaksCuriosCompat::isCloak);
+
+        for (SlotResult result : equippedCloaks) {
+            ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(result.stack().getItem());
+            if (itemId == null) continue;
+
+            CloakThermalProfile.Resistance resistance =
+                CloakThermalProfile.forRegistryPath(itemId.getPath());
+            if (resistance != null) profiles.add(resistance);
+        }
+
+        // Do not stack bonuses when a player has a cloak in both body and custom slots.
+        return CloakThermalProfile.strongestSingleProfile(profiles);
     }
 
     private static void applyModifier(Player player, ResourceLocation attributeId,
