@@ -4,10 +4,12 @@ import com.worldsbeyond.core.TitleCatalog;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
+import java.util.Locale;
 
 /** Parchment title cabinet opened through the atlas' purple ribbon. */
 public final class TitleScreen extends Screen {
@@ -17,6 +19,7 @@ public final class TitleScreen extends Screen {
     private int selectedIndex;
     private int firstVisible;
     private int categoryIndex;
+    private EditBox searchBox;
 
     private TitleScreen() {
         super(Component.literal("Титулы странника"));
@@ -34,6 +37,15 @@ public final class TitleScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("← Атлас"),
             button -> AtlasSession.returnToAtlas())
             .bounds(left + 10, top + 8, 76, 20).build());
+        searchBox = new EditBox(font, left + 12, top + 35, 155, 18,
+            Component.literal("Поиск титулов"));
+        searchBox.setMaxLength(40);
+        searchBox.setHint(Component.literal("Название, условие, бонус..."));
+        searchBox.setResponder(value -> {
+            selectedIndex = 0;
+            firstVisible = 0;
+        });
+        addRenderableWidget(searchBox);
         addRenderableWidget(Button.builder(Component.literal("‹"),
             button -> changeCategory(-1))
             .bounds(left + 174, top + 35, 22, 18).build());
@@ -57,8 +69,18 @@ public final class TitleScreen extends Screen {
 
     private List<TitleCatalog.Title> visibleTitles() {
         TitleCatalog.Category category = currentCategory();
-        return category == TitleCatalog.Category.ALL ? titles
-            : titles.stream().filter(title -> TitleCatalog.categoryOf(title) == category).toList();
+        String query = searchBox == null ? "" : searchBox.getValue().trim().toLowerCase(Locale.ROOT);
+        return titles.stream()
+            .filter(title -> category == TitleCatalog.Category.ALL
+                || TitleCatalog.categoryOf(title) == category)
+            .filter(title -> query.isEmpty() || searchableText(title).contains(query))
+            .toList();
+    }
+
+    private static String searchableText(TitleCatalog.Title title) {
+        return (title.id() + " " + title.name() + " " + title.description() + " "
+            + title.requirement() + " " + title.rarity().displayName() + " "
+            + title.bonus().displayName()).toLowerCase(Locale.ROOT);
     }
 
     private TitleCatalog.Category currentCategory() {
@@ -142,9 +164,9 @@ public final class TitleScreen extends Screen {
         graphics.fill(left + 240, top + 37, left + 476, top + 284, 0xFFD9C69E);
         graphics.fill(left + 237, top + 37, left + 240, top + 284, 0xFF77502E);
         graphics.drawCenteredString(font, "ЗАЛ ТИТУЛОВ", left + 245, top + 14, 0xFF49301E);
-        graphics.drawString(font, "ТВОИ ТИТУЛЫ", left + 20, top + 39, 0xFF654527, false);
-        graphics.drawString(font, font.plainSubstrByWidth(currentCategory().label(), 76),
-            left + 94, top + 39, 0xFF76502D, false);
+        graphics.drawString(font, "ПОИСК", left + 12, top + 25, 0xFF654527, false);
+        graphics.drawString(font, font.plainSubstrByWidth(currentCategory().label(), 84),
+            left + 176, top + 25, 0xFF76502D, false);
         graphics.drawString(font, "СВЕДЕНИЯ О ТИТУЛЕ", left + 250, top + 39, 0xFF654527, false);
 
         List<TitleCatalog.Title> shownTitles = visibleTitles();
@@ -205,7 +227,7 @@ public final class TitleScreen extends Screen {
 
         graphics.drawString(font, "Открыто: " + TitleClientState.unlockedIds().size()
             + "/" + titles.size(), left + 18, top + 299, 0xFF49301E, false);
-        graphics.drawString(font, "Выбери запись, чтобы посмотреть условие.",
+        graphics.drawString(font, "Найдено: " + shownTitles.size() + " / " + titles.size(),
             left + 18, top + 311, 0xFF654527, false);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
