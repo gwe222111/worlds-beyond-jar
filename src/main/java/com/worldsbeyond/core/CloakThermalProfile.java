@@ -56,9 +56,15 @@ public final class CloakThermalProfile {
         String id = path.toLowerCase(Locale.ROOT);
         if (!isThermalCloakPath(id)) return null;
 
+        // These aliases match the real Capes & Cloaks 1.3.0 registry IDs.
+        // "cloak" is the base Shadow Cloak; its visual variants share the profile.
+        if (id.equals("cloak") || id.startsWith("cloak_")) return SHADOW;
+        if (containsToken(id, "crimson")) return CRIMSON_KINGS;
+        if (containsToken(id, "dark")) return DREAD;
+        if (containsToken(id, "royal")) return KINGS;
+
         // Compound names must be checked before their shorter components.
         if (containsToken(id, "mirage")) return MIRAGE;
-        if (containsToken(id, "crimson") && containsAnyToken(id, "king", "kings")) return CRIMSON_KINGS;
         if (containsToken(id, "burgundy") && containsAnyToken(id, "commander", "commanders")) return BURGUNDY_COMMANDERS;
         if (containsToken(id, "silver") && containsAnyToken(id, "knight", "knights")) return SILVER_KNIGHTS_MANTLE;
         if (containsAllTokens(id, "desert", "wanderer")) return DESERT_WANDERER;
