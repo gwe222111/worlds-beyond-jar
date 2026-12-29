@@ -196,11 +196,18 @@ public final class PlayerQuestProgress {
         setRank(player, "S");
     }
 
+    /** Saturating rank arithmetic avoids int overflow from oversized reward sources. */
+    static int cappedProgress(int current, int amount) {
+        long safeCurrent = Math.max(0L, Math.min(maxProgress(), (long) current));
+        if (amount <= 0) return (int) safeCurrent;
+        return (int) Math.min(maxProgress(), safeCurrent + (long) amount);
+    }
+
     public static void addProgress(ServerPlayer player, int amount) {
         if (amount <= 0) return;
         int oldRank = rankIndex(getProgress(player));
         CompoundTag tag = data(player);
-        tag.putInt(PROGRESS, Math.min(maxProgress(), getProgress(player) + amount));
+        tag.putInt(PROGRESS, cappedProgress(getProgress(player), amount));
         int newRank = rankIndex(getProgress(player));
         if (newRank > oldRank) {
             player.sendSystemMessage(Component.literal(
