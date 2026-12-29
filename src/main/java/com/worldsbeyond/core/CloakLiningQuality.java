@@ -108,18 +108,18 @@ public final class CloakLiningQuality {
     private static OptionalDouble parseQuality(String key, Tag tag) {
         if (tag instanceof NumericTag number) {
             double raw = number.getAsDouble();
-            if (isStarKey(key) && raw >= 0.0D && raw <= 5.0D) {
-                return OptionalDouble.of(clamp((float) (raw / 5.0D)));
-            }
             if (isPercentageKey(key)) {
                 return OptionalDouble.of(clamp((float) (raw / 100.0D)));
             }
-            // Legacy Weavers Paradise versions may save a whole-number star count
-            // under the generic "quality" key rather than "stars" or "rating".
-            if ((tag.getId() == Tag.TAG_BYTE || tag.getId() == Tag.TAG_SHORT || tag.getId() == Tag.TAG_INT
-                || tag.getId() == Tag.TAG_LONG)
-                && raw >= 1.0D && raw <= 5.0D) {
+            if (isStarKey(key) && raw >= 0.0D && raw <= 5.0D) {
                 return OptionalDouble.of(clamp((float) (raw / 5.0D)));
+            }
+            // Weavers Paradise stores cloth quality as an integer from 0 to 10.
+            // Every two points are one full star, so its five-star cloth is quality=10.
+            // Treat the exact generic "quality" key as that half-star scale.
+            if (key.replaceAll("[^a-z0-9]", "").equals("quality")
+                && raw >= 0.0D && raw <= 10.0D && raw == Math.rint(raw)) {
+                return OptionalDouble.of(clamp((float) (raw / 10.0D)));
             }
             return OptionalDouble.of(normalizeQuality(raw));
         }
