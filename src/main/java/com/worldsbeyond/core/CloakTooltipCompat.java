@@ -60,6 +60,8 @@ public final class CloakTooltipCompat {
                 Component.translatable("item.worldsbeyond." + lining.itemId()),
                 Math.round(quality * 100.0F)).withStyle(ChatFormatting.LIGHT_PURPLE));
             event.getToolTip().add(Component.literal(CloakLiningQuality.starString(quality))
+                .append(Component.literal("  "))
+                .append(Component.translatable(CloakLiningQuality.gradeKey(quality)))
                 .withStyle(ChatFormatting.GOLD));
         }
 
