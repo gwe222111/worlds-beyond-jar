@@ -2,147 +2,133 @@ package com.worldsbeyond.core;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CloakThermalProfileTest {
     @Test
-    void ordinaryCloaksGiveModestBalancedProtection() {
-        CloakThermalProfile.Resistance resistance =
-            CloakThermalProfile.forRegistryPath("traveler_cloak");
-        assertEquals(0.12D, resistance.cold(), 0.0001D);
-        assertEquals(0.12D, resistance.heat(), 0.0001D);
-        assertEquals(-0.12D, resistance.freezingPointModifier(), 0.0001D);
-        assertEquals(0.12D, resistance.burningPointModifier(), 0.0001D);
-    }
+    void allTwentySevenCloakDesignsHaveIndividualProfiles() {
+        String[] paths = {
+            "shadow_cloak", "mirage_cloak", "wayward_cloak", "dread_cloak",
+            "inkblot_cloak", "eclipse_cloak", "raven_cloak", "ronin_cloak",
+            "spider_cloak", "viper_cloak", "runic_cloak", "desert_wanderer_cloak",
+            "horizon_cloak", "king_cloak", "crimson_king_cloak",
+            "commander_cloak", "burgundy_commander_cloak", "knight_mantle",
+            "silver_knight_mantle", "cowboy_cloak", "wizard_cloak", "elven_cloak",
+            "ascetics_cloak", "shellguard_cloak", "zenith_cloak", "mentor_cloak",
+            "traveler_cloak"
+        };
 
-    @Test
-    void oneSidedMantlesGiveReducedProtection() {
-        CloakThermalProfile.Resistance resistance =
-            CloakThermalProfile.forRegistryPath("silver_knight_mantle");
-        assertEquals(0.08D, resistance.cold(), 0.0001D);
-        assertEquals(0.08D, resistance.heat(), 0.0001D);
-    }
-
-    @Test
-    void coldThemedCloaksFavorColdProtection() {
-        for (String path : new String[] {
-            "frost_cloak", "glacier_cloak", "snowy_mantle", "arctic_cloak"
-        }) {
+        Set<CloakThermalProfile.Resistance> profiles = new HashSet<>();
+        for (String path : paths) {
             CloakThermalProfile.Resistance resistance =
                 CloakThermalProfile.forRegistryPath(path);
-            assertEquals(0.22D, resistance.cold(), 0.0001D, path);
-            assertEquals(0.05D, resistance.heat(), 0.0001D, path);
+            assertNotNull(resistance, path);
+            assertTrue(resistance.cold() <= 0.22D, path);
+            assertTrue(resistance.heat() <= 0.22D, path);
+            profiles.add(resistance);
         }
+        assertEquals(27, profiles.size(), "Every cloak design must have its own profile");
     }
 
     @Test
-    void hotThemedCloaksFavorHeatProtection() {
-        for (String path : new String[] {
-            "desert_wanderer_cloak", "volcanic_cloak", "flame_mantle", "solar_cloak"
-        }) {
-            CloakThermalProfile.Resistance resistance =
-                CloakThermalProfile.forRegistryPath(path);
-            assertEquals(0.05D, resistance.cold(), 0.0001D, path);
-            assertEquals(0.22D, resistance.heat(), 0.0001D, path);
-        }
+    void namedCloakProfilesMatchTheirDesignAndTheme() {
+        assertEquals(new CloakThermalProfile.Resistance(0.18D, 0.10D),
+            CloakThermalProfile.forRegistryPath("shadow_cloak"));
+        assertEquals(new CloakThermalProfile.Resistance(0.14D, 0.14D),
+            CloakThermalProfile.forRegistryPath("mirage_cloak"));
+        assertEquals(new CloakThermalProfile.Resistance(0.16D, 0.18D),
+            CloakThermalProfile.forRegistryPath("wayward_cloak"));
+        assertEquals(new CloakThermalProfile.Resistance(0.07D, 0.22D),
+            CloakThermalProfile.forRegistryPath("dread_cloak"));
+        assertEquals(new CloakThermalProfile.Resistance(0.05D, 0.22D),
+            CloakThermalProfile.forRegistryPath("desert_wanderer_cloak"));
+        assertEquals(new CloakThermalProfile.Resistance(0.22D, 0.11D),
+            CloakThermalProfile.forRegistryPath("shellguard_cloak"));
+        assertEquals(new CloakThermalProfile.Resistance(0.12D, 0.12D),
+            CloakThermalProfile.forRegistryPath("traveler_cloak"));
     }
 
     @Test
-    void mirageCloakHasItsOwnBalancedProfile() {
-        CloakThermalProfile.Resistance resistance =
-            CloakThermalProfile.forRegistryPath("mirage_cloak");
-        assertEquals(0.14D, resistance.cold(), 0.0001D);
-        assertEquals(0.14D, resistance.heat(), 0.0001D);
+    void compoundNamesAreResolvedBeforeTheirShorterTokens() {
+        assertNotEquals(CloakThermalProfile.forRegistryPath("king_cloak"),
+            CloakThermalProfile.forRegistryPath("crimson_king_cloak"));
+        assertNotEquals(CloakThermalProfile.forRegistryPath("commander_cloak"),
+            CloakThermalProfile.forRegistryPath("burgundy_commander_cloak"));
+        assertNotEquals(CloakThermalProfile.forRegistryPath("knight_mantle"),
+            CloakThermalProfile.forRegistryPath("silver_knight_mantle"));
     }
 
     @Test
-    void themeDetectionUsesWholeTokensAndAvoidsAccidentalMatches() {
-        CloakThermalProfile.Resistance price =
-            CloakThermalProfile.forRegistryPath("price_cloak");
-        CloakThermalProfile.Resistance sunday =
-            CloakThermalProfile.forRegistryPath("sunday_cloak");
-        assertEquals(0.12D, price.cold(), 0.0001D);
-        assertEquals(0.12D, sunday.heat(), 0.0001D);
+    void glidingCloaksKeepTheProfileOfTheirBaseDesign() {
+        assertEquals(CloakThermalProfile.forRegistryPath("shadow_cloak"),
+            CloakThermalProfile.forRegistryPath("gliding_shadow_cloak"));
+        assertEquals(CloakThermalProfile.forRegistryPath("desert_wanderer_cloak"),
+            CloakThermalProfile.forRegistryPath("gliding_desert_wanderer_cloak"));
+        assertEquals(CloakThermalProfile.forRegistryPath("mirage_cloak"),
+            CloakThermalProfile.forRegistryPath("gliding_mirage_cloak"));
+        assertTrue(CloakThermalProfile.isGlidingCloakPath("gliding_shadow_cloak"));
+        assertTrue(CloakThermalProfile.isThermalCloakPath("gliding_shadow_cloak"));
+        assertFalse(CloakThermalProfile.isWearableCloakPath("gliding_shadow_cloak"));
+    }
+
+    @Test
+    void newLooksShareTheirBaseCloaksProfile() {
+        // Shadow's four looks and Wayward's three looks are visual variants,
+        // not separate thermal categories or separate equipment identities.
+        assertEquals(CloakThermalProfile.forRegistryPath("shadow_cloak"),
+            CloakThermalProfile.forRegistryPath("weathered_shadow_cloak"));
+        assertEquals(CloakThermalProfile.forRegistryPath("wayward_cloak"),
+            CloakThermalProfile.forRegistryPath("starstitch_wayward_cloak"));
+    }
+
+    @Test
+    void accessoriesThatAreNotCloaksStayExcluded() {
+        assertNull(CloakThermalProfile.forRegistryPath("kings_crown"));
+        assertNull(CloakThermalProfile.forRegistryPath("dread_crown"));
+        assertNull(CloakThermalProfile.forRegistryPath("cowboy_hat"));
+        assertNull(CloakThermalProfile.forRegistryPath("wizards_hat"));
+        assertNull(CloakThermalProfile.forRegistryPath("elven_crown"));
+        assertNull(CloakThermalProfile.forRegistryPath("mentor_turban"));
+        assertNull(CloakThermalProfile.forRegistryPath("drifters_scarf"));
+        assertFalse(CloakThermalProfile.isWearableCloakPath("drifters_scarf"));
+        assertFalse(CloakThermalProfile.isWearableCloakPath("mentor_turban"));
+    }
+
+    @Test
+    void unknownCloaksGetOnlyModestFallbackProtection() {
+        CloakThermalProfile.Resistance unknown =
+            CloakThermalProfile.forRegistryPath("new_unlisted_cloak");
+        assertEquals(new CloakThermalProfile.Resistance(0.10D, 0.10D), unknown);
+    }
+
+    @Test
+    void accidentalKeywordMatchesDoNotGiveElementalBonuses() {
+        assertEquals(new CloakThermalProfile.Resistance(0.10D, 0.10D),
+            CloakThermalProfile.forRegistryPath("price_cloak"));
+        assertEquals(new CloakThermalProfile.Resistance(0.10D, 0.10D),
+            CloakThermalProfile.forRegistryPath("sunday_cloak"));
     }
 
     @Test
     void selectingMultipleEquippedCloaksNeverStacksTheirProtection() {
-        CloakThermalProfile.Resistance cold =
-            CloakThermalProfile.forRegistryPath("frost_cloak");
-        CloakThermalProfile.Resistance hot =
-            CloakThermalProfile.forRegistryPath("fire_cloak");
-        CloakThermalProfile.Resistance mantle =
-            CloakThermalProfile.forRegistryPath("silver_mantle");
+        CloakThermalProfile.Resistance cold = new CloakThermalProfile.Resistance(0.22D, 0.05D);
+        CloakThermalProfile.Resistance hot = new CloakThermalProfile.Resistance(0.05D, 0.22D);
+        CloakThermalProfile.Resistance mantle = new CloakThermalProfile.Resistance(0.08D, 0.08D);
 
         CloakThermalProfile.Resistance selected =
             CloakThermalProfile.strongestSingleProfile(List.of(cold, hot, mantle));
 
-        assertEquals(0.22D, selected.cold(), 0.0001D);
-        assertEquals(0.05D, selected.heat(), 0.0001D);
+        assertEquals(cold, selected);
         assertEquals(0.27D, selected.cold() + selected.heat(), 0.0001D);
-    }
-
-    @Test
-    void newNeutralCloaksKeepTheStandardProfile() {
-        for (String path : new String[] {
-            "ascetics_cloak", "shellguard_cloak", "zenith_cloak", "mentors_cloak"
-        }) {
-            CloakThermalProfile.Resistance resistance =
-                CloakThermalProfile.forRegistryPath(path);
-            assertEquals(0.12D, resistance.cold(), 0.0001D, path);
-            assertEquals(0.12D, resistance.heat(), 0.0001D, path);
-        }
-    }
-
-    @Test
-    void glidingCloaksStayOutOfCuriosButRemainInTheThermalEcosystem() {
-        String[] paths = {
-            "gliding_shadow_cloak",
-            "glider_traveler_cloak",
-            "elytra_mirage_cloak",
-            "winged_frost_cloak"
-        };
-
-        for (String path : paths) {
-            assertTrue(CloakThermalProfile.isGlidingCloakPath(path), path);
-            assertTrue(CloakThermalProfile.isThermalCloakPath(path), path);
-            assertFalse(CloakThermalProfile.isWearableCloakPath(path), path);
-            assertTrue(CloakThermalProfile.forRegistryPath(path) != null, path);
-        }
-    }
-
-    @Test
-    void glidingVariantsKeepTheirBaseCloaksElementalProfile() {
-        CloakThermalProfile.Resistance glidingFrost =
-            CloakThermalProfile.forRegistryPath("gliding_frost_cloak");
-        CloakThermalProfile.Resistance glidingDesert =
-            CloakThermalProfile.forRegistryPath("gliding_desert_wanderer_cloak");
-        CloakThermalProfile.Resistance glidingMirage =
-            CloakThermalProfile.forRegistryPath("gliding_mirage_cloak");
-
-        assertEquals(0.22D, glidingFrost.cold(), 0.0001D);
-        assertEquals(0.05D, glidingFrost.heat(), 0.0001D);
-        assertEquals(0.05D, glidingDesert.cold(), 0.0001D);
-        assertEquals(0.22D, glidingDesert.heat(), 0.0001D);
-        assertEquals(0.14D, glidingMirage.cold(), 0.0001D);
-        assertEquals(0.14D, glidingMirage.heat(), 0.0001D);
-    }
-
-    @Test
-    void nonCloakFlightAccessoriesStayExcluded() {
-        assertNull(CloakThermalProfile.forRegistryPath("winged_harness"));
-        assertNull(CloakThermalProfile.forRegistryPath("elytra"));
-        assertNull(CloakThermalProfile.forRegistryPath("kings_crown"));
-        assertNull(CloakThermalProfile.forRegistryPath("drifters_scarf"));
-        assertNull(CloakThermalProfile.forRegistryPath("mentor_turban"));
-        assertFalse(CloakThermalProfile.isWearableCloakPath("drifters_scarf"));
-        assertFalse(CloakThermalProfile.isWearableCloakPath("mentor_turban"));
-        assertTrue(CloakThermalProfile.isWearableCloakPath("wayward_cloak"));
     }
 
     @Test
