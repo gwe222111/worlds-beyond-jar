@@ -705,11 +705,17 @@ public final class DivineProgress {
         return Math.max(0, Math.min(MAX_UPGRADE_POINTS, data(player).getInt(POINTS_EARNED_KEY)));
     }
 
+    /** Saturating arithmetic shared with tests so extreme rewards cannot wrap negative. */
+    static int cappedPointTotal(int current, int amount) {
+        long safeCurrent = Math.max(0L, Math.min(MAX_UPGRADE_POINTS, (long) current));
+        if (amount <= 0) return (int) safeCurrent;
+        return (int) Math.min(MAX_UPGRADE_POINTS, safeCurrent + (long) amount);
+    }
+
     public static void addPoints(ServerPlayer player, int amount) {
         if (amount > 0) {
             ensurePointEconomy(player);
-            data(player).putInt(POINTS_KEY,
-                Math.min(MAX_UPGRADE_POINTS, getPoints(player) + amount));
+            data(player).putInt(POINTS_KEY, cappedPointTotal(getPoints(player), amount));
         }
     }
 
