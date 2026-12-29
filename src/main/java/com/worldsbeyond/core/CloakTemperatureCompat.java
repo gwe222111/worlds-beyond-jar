@@ -6,6 +6,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
@@ -16,10 +17,11 @@ import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 import java.util.UUID;
 
 /**
- * Optional Cold Sweat bridge. Wearing a Capes & Cloaks cape in Curios slightly
- * widens the player's comfortable temperature range in both directions.
+ * Optional Cold Sweat bridge. A cloak's material/theme selects a modest
+ * cold-and-heat resistance profile while it is worn in Curios.
  *
- * No Cold Sweat classes are linked at compile time, so the mod remains optional.
+ * Cold Sweat is accessed only through its registered attributes, so it remains
+ * optional and is never loaded as a compile-time dependency.
  */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class CloakTemperatureCompat {
@@ -33,32 +35,54 @@ public final class CloakTemperatureCompat {
     private static final UUID HEAT_MODIFIER_ID =
         UUID.fromString("b7dff99e-3154-4d1c-9951-46cf04f0f9b2");
 
+    private static final boolean COLD_SWEAT_LOADED =
+        ModList.get().isLoaded("cold_sweat");
+
     private CloakTemperatureCompat() {}
 
     @SubscribeEvent
     public static void updateCloakInsulation(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
-        if (event.phase != TickEvent.Phase.END || player.level().isClientSide()
-            || player.tickCount % 20 != 0) {
+        if (!COLD_SWEAT_LOADED || event.phase != TickEvent.Phase.END
+            || player.level().isClientSide() || player.tickCount % 20 != 0) {
             return;
         }
 
-        // Do not link or require Cold Sweat when it is absent from the pack.
-        if (!ModList.get().isLoaded("cold_sweat")) return;
-
-        ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
-        boolean wearingCloak = curios != null
-            && curios.findFirstCurio(CapesAndCloaksCuriosCompat::isCloak).isPresent();
+        CloakThermalProfile.Resistance resistance = findEquippedCloakResistance(player);
+        double coldModifier = resistance == null ? 0.0D : resistance.freezingPointModifier();
+        double heatModifier = resistance == null ? 0.0D : resistance.burningPointModifier();
 
         applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
-            "worldsbeyond_cloak_cold_resistance", -0.15D, wearingCloak);
+            "worldsbeyond_cloak_cold_resistance", coldModifier);
         applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
-            "worldsbeyond_cloak_heat_resistance", 0.15D, wearingCloak);
+            "worldsbeyond_cloak_heat_resistance", heatModifier);
+    }
+
+    @SubscribeEvent
+    public static void clearCloakInsulationOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!COLD_SWEAT_LOADED || event.getEntity().level().isClientSide()) return;
+        Player player = event.getEntity();
+        applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
+            "worldsbeyond_cloak_cold_resistance", 0.0D);
+        applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
+            "worldsbeyond_cloak_heat_resistance", 0.0D);
+    }
+
+    private static CloakThermalProfile.Resistance findEquippedCloakResistance(Player player) {
+        ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
+        if (curios == null) return null;
+
+        return curios.findFirstCurio(CapesAndCloaksCuriosCompat::isCloak)
+            .map(result -> {
+                ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(result.stack().getItem());
+                return itemId == null ? null
+                    : CloakThermalProfile.forRegistryPath(itemId.getPath());
+            })
+            .orElse(null);
     }
 
     private static void applyModifier(Player player, ResourceLocation attributeId,
-                                      UUID modifierId, String name, double amount,
-                                      boolean enabled) {
+                                      UUID modifierId, String name, double amount) {
         Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
         if (attribute == null) return;
 
@@ -66,13 +90,18 @@ public final class CloakTemperatureCompat {
         if (instance == null) return;
 
         AttributeModifier existing = instance.getModifier(modifierId);
-        if (enabled) {
-            if (existing == null) {
-                instance.addTransientModifier(new AttributeModifier(
-                    modifierId, name, amount, AttributeModifier.Operation.ADDITION));
-            }
-        } else if (existing != null) {
-            instance.removeModifier(modifierId);
+        if (amount <= 0.0D) {
+            if (existing != null) instance.removeModifier(modifierId);
+            return;
         }
+
+        if (existing != null
+            && existing.getAmount() == amount
+            && existing.getOperation() == AttributeModifier.Operation.ADDITION) {
+            return;
+        }
+        if (existing != null) instance.removeModifier(modifierId);
+        instance.addTransientModifier(new AttributeModifier(
+            modifierId, name, amount, AttributeModifier.Operation.ADDITION));
     }
 }
