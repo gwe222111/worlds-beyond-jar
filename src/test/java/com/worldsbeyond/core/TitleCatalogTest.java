@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TitleCatalogTest {
     @Test
     void everyTitleHasUniqueStableIdAndDisplayName() {
-        assertTrue(TitleCatalog.all().size() >= 16);
+        assertTrue(TitleCatalog.all().size() >= 40, "The title collection should contain at least forty milestones");
 
         Set<String> ids = new HashSet<>();
         Set<String> names = new HashSet<>();
