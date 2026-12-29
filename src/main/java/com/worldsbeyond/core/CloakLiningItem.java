@@ -12,6 +12,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
+import java.util.Locale;
 
 /** A sewn fabric lining applied to a Capes & Cloaks garment held in the other hand. */
 public final class CloakLiningItem extends Item {
@@ -66,37 +67,60 @@ public final class CloakLiningItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
+        float quality = CloakLiningQuality.readStoredQuality(stack);
+        double multiplier = CloakLiningData.qualityMultiplier(quality);
+
         tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.use").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.bonus",
-            Math.round(tier.coldBonus() * 100.0D), Math.round(tier.heatBonus() * 100.0D))
-            .withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.quality",
-            Math.round(CloakLiningQuality.readStoredQuality(stack) * 100.0F)).withStyle(ChatFormatting.GOLD));
+            Math.round(quality * 100.0F)).withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal(CloakLiningQuality.starString(quality))
+            .withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.bonus",
+            Math.round(tier.coldBonus() * multiplier * 100.0D),
+            Math.round(tier.heatBonus() * multiplier * 100.0D)).withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.combat_bonus",
+            decimal(tier.damageBonus() * multiplier),
+            decimal(tier.armorBonus() * multiplier),
+            decimal(tier.toughnessBonus() * multiplier)).withStyle(ChatFormatting.RED));
+    }
+
+    private static String decimal(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     public enum Tier {
-        COTTON("cotton_cloak_lining", 0.015D, 0.010D),
-        WOOL("wool_cloak_lining", 0.055D, 0.000D),
-        SILK("silk_cloak_lining", 0.025D, 0.035D),
-        CURSED("cursed_cloak_lining", 0.035D, 0.065D),
-        TIDAL("tidal_cloak_lining", 0.075D, 0.020D),
-        STORM("storm_cloak_lining", 0.050D, 0.055D),
-        VERDANT("verdant_cloak_lining", 0.055D, 0.025D),
-        ICHOR("ichor_cloak_lining", 0.080D, 0.075D);
+        COTTON("cotton_cloak_lining", 0.015D, 0.010D, 0.05D, 0.30D, 0.00D),
+        WOOL("wool_cloak_lining", 0.055D, 0.000D, 0.00D, 0.75D, 0.00D),
+        SILK("silk_cloak_lining", 0.025D, 0.035D, 0.35D, 0.10D, 0.00D),
+        CURSED("cursed_cloak_lining", 0.035D, 0.065D, 0.55D, 0.25D, 0.00D),
+        TIDAL("tidal_cloak_lining", 0.075D, 0.020D, 0.15D, 0.70D, 0.10D),
+        STORM("storm_cloak_lining", 0.050D, 0.055D, 0.40D, 0.35D, 0.05D),
+        VERDANT("verdant_cloak_lining", 0.055D, 0.025D, 0.10D, 0.75D, 0.15D),
+        ICHOR("ichor_cloak_lining", 0.080D, 0.075D, 0.65D, 0.65D, 0.20D);
 
         private final String itemId;
         private final double coldBonus;
         private final double heatBonus;
+        private final double damageBonus;
+        private final double armorBonus;
+        private final double toughnessBonus;
 
-        Tier(String itemId, double coldBonus, double heatBonus) {
+        Tier(String itemId, double coldBonus, double heatBonus,
+             double damageBonus, double armorBonus, double toughnessBonus) {
             this.itemId = itemId;
             this.coldBonus = coldBonus;
             this.heatBonus = heatBonus;
+            this.damageBonus = damageBonus;
+            this.armorBonus = armorBonus;
+            this.toughnessBonus = toughnessBonus;
         }
 
         public String itemId() { return itemId; }
         public double coldBonus() { return coldBonus; }
         public double heatBonus() { return heatBonus; }
+        public double damageBonus() { return damageBonus; }
+        public double armorBonus() { return armorBonus; }
+        public double toughnessBonus() { return toughnessBonus; }
 
         public static Tier byOrdinal(int ordinal) {
             Tier[] values = values();
