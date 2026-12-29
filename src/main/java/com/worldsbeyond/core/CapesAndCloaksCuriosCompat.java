@@ -21,7 +21,7 @@ public final class CapesAndCloaksCuriosCompat {
     /** Register before server datapacks are loaded. */
     public static void registerValidator() {
         // Curios 5.8+ uses the plural API name for custom slot predicates.
-        CuriosApi.registerCurioPredicates(VALIDATOR_ID,
+        CuriosApi.registerCurioPredicate(VALIDATOR_ID,
             slotResult -> isCloak(slotResult.stack()));
     }
 
