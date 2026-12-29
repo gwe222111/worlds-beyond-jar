@@ -21,7 +21,17 @@ public final class CloakLiningData {
         if (tier == null) return base;
 
         float quality = Math.max(0.0F, Math.min(1.0F, data.getFloat("Quality")));
-        double multiplier = 0.65D + quality * 0.75D;
+        return withLining(base, tier.ordinal(), data.getFloat("Quality"));
+    }
+
+    /** Pure calculation entry point used by tests and data-driven integrations. */
+    static CloakThermalProfile.Resistance withLining(
+        CloakThermalProfile.Resistance base, int tierOrdinal, float quality) {
+        if (base == null) return null;
+        CloakLiningItem.Tier tier = CloakLiningItem.Tier.byOrdinal(tierOrdinal);
+        if (tier == null) return base;
+        float boundedQuality = Float.isNaN(quality) ? 0.65F : Math.max(0.0F, Math.min(1.0F, quality));
+        double multiplier = 0.65D + boundedQuality * 0.75D;
         double cold = Math.min(MAX_TOTAL_RESISTANCE, base.cold() + tier.coldBonus() * multiplier);
         double heat = Math.min(MAX_TOTAL_RESISTANCE, base.heat() + tier.heatBonus() * multiplier);
         return new CloakThermalProfile.Resistance(cold, heat);

@@ -20,13 +20,23 @@ public final class CloakLiningQuality {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return DEFAULT_QUALITY;
         CompoundTag tag = stack.getTag();
         if (tag.contains(QUALITY_KEY)) return clamp(tag.getFloat(QUALITY_KEY));
-        OptionalDouble value = findQuality(tag, 0);
-        return value.isPresent() ? normalize(value.getAsDouble()) : DEFAULT_QUALITY;
+        OptionalDouble value = readFabricQuality(tag);
+        return value.isPresent() ? normalizeQuality(value.getAsDouble()) : DEFAULT_QUALITY;
     }
 
     public static OptionalDouble readFabricQuality(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return OptionalDouble.empty();
-        return findQuality(stack.getTag(), 0);
+        return readFabricQuality(stack.getTag());
+    }
+
+    /** Reads quality from any NBT compound, including nested cloth-block data. */
+    public static OptionalDouble readFabricQuality(CompoundTag tag) {
+        return tag == null ? OptionalDouble.empty() : findQuality(tag, 0);
+    }
+
+    /** Normalizes either a 0..1 score or a percentage and clamps it to 0..1. */
+    public static float normalizeQuality(double value) {
+        return normalize(value);
     }
 
     public static void storeQuality(ItemStack lining, float quality) {
