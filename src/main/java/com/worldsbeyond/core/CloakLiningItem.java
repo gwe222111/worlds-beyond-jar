@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 import java.util.Locale;
 
-/** A sewn fabric lining applied to a Capes & Cloaks garment held in the other hand. */
+/** A fabric lining that is sewn onto a Capes & Cloaks garment at the shared station. */
 public final class CloakLiningItem extends Item {
     public static final String NBT_KEY = "WorldsBeyondCloakLining";
     private final Tier tier;
