@@ -17,9 +17,9 @@ public final class CloakLiningData {
         if (!root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return base;
 
         CompoundTag data = root.getCompound(CloakLiningItem.NBT_KEY);
-        int tierOrdinal = data.getInt("Tier");
-        if (CloakLiningItem.Tier.byOrdinal(tierOrdinal) == null) return base;
-        return withLining(base, tierOrdinal, data.getFloat("Quality"));
+        CloakLiningItem.Tier tier = tierFromData(data);
+        if (tier == null) return base;
+        return withLining(base, tier.ordinal(), data.getFloat("Quality"));
     }
 
     public static CloakCombatProfile.Stats withLining(
@@ -69,7 +69,14 @@ public final class CloakLiningData {
     public static CloakLiningItem.Tier tier(ItemStack cloak) {
         if (cloak == null || cloak.isEmpty() || !cloak.hasTag()) return null;
         CompoundTag data = cloak.getTag().getCompound(CloakLiningItem.NBT_KEY);
-        return CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
+        return tierFromData(data);
+    }
+
+    /** Stable-id-first NBT reader with ordinal fallback for older released/test builds. */
+    public static CloakLiningItem.Tier tierFromData(CompoundTag data) {
+        if (data == null) return null;
+        CloakLiningItem.Tier byId = CloakLiningItem.Tier.byId(data.getString("TierId"));
+        return byId != null ? byId : CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
     }
 
     public static float quality(ItemStack cloak) {
