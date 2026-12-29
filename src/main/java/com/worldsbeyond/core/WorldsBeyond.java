@@ -33,6 +33,7 @@ public final class WorldsBeyond {
 
     public WorldsBeyond(FMLJavaModLoadingContext context) {
         WorldsBeyondItems.register(context.getModEventBus());
+        WorldsBeyondRecipes.register(context.getModEventBus());
         CapesAndCloaksCuriosCompat.registerValidator();
         WorldsBeyondParticles.register(context.getModEventBus());
         WorldsBeyondNetwork.register();
