@@ -1,11 +1,15 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -52,6 +56,33 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
     /**
      * When replacing an existing lining, return the old one with its exact
      * quality/provenance to the original cloak grid slot. This makes upgrades reversible.
+     */
+    @Override
+    public NonNullList<ItemStack> getRemainingItems(CraftingContainer inventory) {
+        NonNullList<ItemStack> remaining =
+            NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
+        Inputs inputs = findInputs(inventory);
+        if (inputs == null || !inputs.cloak().hasTag()
+            || !inputs.cloak().getTag().contains(CloakLiningItem.NBT_KEY, 10)) return remaining;
+
+        CompoundTag oldData = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
+        CloakLiningItem.Tier oldTier = CloakLiningData.tierFromData(oldData);
+        if (oldTier == null) return remaining;
+
+        Item oldItem = ForgeRegistries.ITEMS.getValue(
+            new ResourceLocation(WorldsBeyond.MOD_ID, oldTier.itemId()));
+        if (oldItem == null) return remaining;
+
+        ItemStack recovered = new ItemStack(oldItem);
+        CloakLiningQuality.storeQuality(recovered, oldData.getFloat("Quality"),
+            oldData.getString("QualitySource"));
+        remaining.set(inputs.cloakSlot(), recovered);
+        return remaining;
+    }
+
+    /**
+     * Replacing a lining is a non-destructive upgrade: the previous one is
+     * returned to the grid with its original quality and provenance metadata.
      */
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingContainer inventory) {
