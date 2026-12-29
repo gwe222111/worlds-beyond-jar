@@ -46,6 +46,7 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         CompoundTag data = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier tier = CloakLiningData.tierFromData(data);
         if (tier == null) return remaining;
+        remaining.set(inputs.shearsSlot(), inputs.shears().copy());
 
         net.minecraft.world.item.Item recoveredItem = ForgeRegistries.ITEMS.getValue(
             new net.minecraft.resources.ResourceLocation(WorldsBeyond.MOD_ID, tier.itemId()));
@@ -56,7 +57,6 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
                 data.getString("QualitySource"));
             remaining.set(inputs.cloakSlot(), recovered);
         }
-        remaining.set(inputs.shearsSlot(), inputs.shears().copy());
         return remaining;
     }
 
