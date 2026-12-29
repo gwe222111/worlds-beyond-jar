@@ -4,7 +4,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Connected, server-authoritative Divine Path tree.
@@ -39,8 +41,24 @@ public final class DivineSkillTree {
     private static final int[] ATTRIBUTE_NODE_COUNTS = {24, 24, 24, 24, 24, 24, 23, 23};
     // Build the catalogue only after all data used by buildNodes() is initialized.
     private static final List<Node> BASE_NODES = buildNodes();
+    private static final Map<String, Node> NODES_BY_ID = indexNodes();
 
     private DivineSkillTree() {}
+
+    private static Map<String, Node> indexNodes() {
+        Map<String, Node> index = new LinkedHashMap<>();
+        for (Node node : BASE_NODES) {
+            if (index.putIfAbsent(node.id(), node) != null) {
+                throw new IllegalStateException("Duplicate Divine Path node ID: " + node.id());
+            }
+        }
+        return Map.copyOf(index);
+    }
+
+    /** Fast stable-ID lookup; returns null for an unknown node. */
+    public static Node byId(String id) {
+        return id == null ? null : NODES_BY_ID.get(id);
+    }
 
     private static Node active(String id, String name, String description, Branch branch,
                                int cost, int level, String prerequisite) {
@@ -355,7 +373,7 @@ public final class DivineSkillTree {
     }
 
     public static boolean canUnlock(ServerPlayer player, String id) {
-        Node node = BASE_NODES.stream().filter(n -> n.id().equals(id)).findFirst().orElse(null);
+        Node node = byId(id);
         if (node == null || !DivineProgress.hasPatron(player) || hasNode(player, id)) return false;
         int availablePoints = DivineProgress.getPoints(player);
         int pathLevel = DivineProgress.getPathLevel(player);
@@ -367,7 +385,8 @@ public final class DivineSkillTree {
 
     public static boolean unlock(ServerPlayer player, String id) {
         if (!canUnlock(player, id)) return false;
-        Node node = BASE_NODES.stream().filter(n -> n.id().equals(id)).findFirst().orElseThrow();
+        Node node = byId(id);
+        if (node == null) return false;
         if (!DivineProgress.spendPoints(player, node.cost())) return false;
         unlocked(player).putBoolean(id, true);
         return true;
