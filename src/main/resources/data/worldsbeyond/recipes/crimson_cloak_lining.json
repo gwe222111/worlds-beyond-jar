@@ -1,0 +1,22 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        { "type": "forge:mod_loaded", "modid": "weaversparadise" },
+        { "type": "forge:mod_loaded", "modid": "dungeons_and_combat" }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          [ { "item": "weaversparadise:silk_cloth" }, { "item": "weaversparadise:silk_cloth_block" } ],
+          { "item": "dungeons_and_combat:crimson_ingot" },
+          { "item": "dungeons_and_combat:blood_vial" },
+          { "item": "dungeons_and_combat:divine_blood_vial" },
+          { "item": "minecraft:netherite_scrap" }
+        ],
+        "result": { "item": "worldsbeyond:crimson_cloak_lining", "count": 1 }
+      }
+    }
+  ]
+}
