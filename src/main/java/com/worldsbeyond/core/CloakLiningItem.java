@@ -74,7 +74,11 @@ public final class CloakLiningItem extends Item {
         tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.quality",
             Math.round(quality * 100.0F)).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal(CloakLiningQuality.starString(quality))
+            .append(Component.literal("  "))
+            .append(Component.translatable(CloakLiningQuality.gradeKey(quality)))
             .withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.quality_multiplier",
+            String.format(Locale.ROOT, "%.0f", multiplier * 100.0D)).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("tooltip.worldsbeyond.lining.bonus",
             Math.round(tier.coldBonus() * multiplier * 100.0D),
             Math.round(tier.heatBonus() * multiplier * 100.0D)).withStyle(ChatFormatting.AQUA));
