@@ -7,6 +7,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -139,6 +141,50 @@ public final class TitleProgress {
         tag.remove(ORIGINAL_NAME_VISIBLE_KEY);
         tag.remove(DISPLAY_BACKUP_KEY);
         player.refreshTabListName();
+    }
+
+
+    /**
+     * A single equipped title grants one modest, themed passive.
+     * The effect is refreshed on the server and never stacks with other title bonuses.
+     */
+    public static void applyTitleBlessing(ServerPlayer player) {
+        if (player == null) return;
+        String id = activeId(player);
+        if (id.isEmpty()) return;
+
+        if (id.startsWith("boss_") || id.equals("floor_20_conqueror")
+                || id.equals("floor_30_veteran") || id.equals("floor_40_champion")) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 140, 0, true, false, true));
+        } else if (id.startsWith("atlas_") || id.equals("cartographer")) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 220, 0, true, false, true));
+        } else if (id.startsWith("story_")) {
+            player.addEffect(new MobEffectInstance(MobEffects.LUCK, 140, 0, true, false, true));
+        } else if (id.startsWith("rank_")) {
+            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 140, 0, true, false, true));
+        } else if (id.startsWith("divine_") || id.equals("divine_chosen")
+                || id.equals("relic_awakened") || id.equals("divine_core")
+                || id.equals("divine_avatar") || id.equals("divine_perfection")) {
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 140, 0, true, false, true));
+        } else if (id.equals("strength_adept")) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 140, 0, true, false, true));
+        } else if (id.equals("physique_adept")) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 140, 0, true, false, true));
+        } else if (id.equals("agility_adept") || id.equals("woodland_vanguard")) {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 140, 0, true, false, true));
+        } else if (id.equals("intellect_adept") || id.equals("memory_adept")) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 140, 0, true, false, true));
+        } else if (id.equals("charisma_adept")) {
+            player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 140, 0, true, false, true));
+        } else if (id.equals("energy_adept")) {
+            player.addEffect(new MobEffectInstance(MobEffects.JUMP, 140, 0, true, false, true));
+        } else if (id.equals("adventure_adept") || id.equals("atlas_scout")) {
+            player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 140, 0, true, false, true));
+        } else if (id.equals("first_steps")) {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 140, 0, true, false, true));
+        } else if (id.startsWith("floor_")) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 140, 0, true, false, true));
+        }
     }
 
     /** Copy title progress when Forge replaces a player entity after death or dimension clone. */
