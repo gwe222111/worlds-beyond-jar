@@ -38,6 +38,26 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void relicPassiveResonanceGrowsAtThreeSixAndEightRanks() {
+        int[] ranks = {0, 1, 2, 3, 4, 5, 6, 7, 8, 99};
+        int[] bonuses = {0, 0, 0, 1, 1, 1, 2, 2, 3, 3};
+        for (int i = 0; i < ranks.length; i++) {
+            assertEquals(bonuses[i], DivineArtifactPowerCatalog.passiveRankBonusForTier(ranks[i]),
+                "Unexpected passive awakening at relic rank " + ranks[i]);
+        }
+    }
+
+    @Test
+    void relicPassiveProcCooldownImprovesWithRankAndMasteryButKeepsSafetyFloor() {
+        assertEquals(100, DivineArtifactPowerCatalog.scaledProcCooldownTicks(100, 1, 0));
+        assertEquals(77, DivineArtifactPowerCatalog.scaledProcCooldownTicks(100, 8, 3));
+        assertEquals(123, DivineArtifactPowerCatalog.scaledProcCooldownTicks(160, 8, 3));
+        assertEquals(40, DivineArtifactPowerCatalog.scaledProcCooldownTicks(40, 8, 3));
+        assertEquals(40, DivineArtifactPowerCatalog.scaledProcCooldownTicks(1, 8, 3));
+        assertEquals(100, DivineArtifactPowerCatalog.scaledProcCooldownTicks(100, 0, 0));
+    }
+
+    @Test
     void everyArtifactTierHasAnExactLevelMilestoneAndNextMilestone() {
         int[] milestoneLevels = {5, 57, 108, 159, 211, 262, 313, 364};
         for (int tier = 1; tier <= milestoneLevels.length; tier++) {
