@@ -83,6 +83,9 @@ Worlds Beyond сохраняет восемь основных подкладо�
 | Штормовая | Шерсть + Storm Emblem + Sea Prism; Weavers Paradise и Eternal Tales |
 | Живого древа | Хлопок + Livetree Sawdust + Storm Emblem; Weavers Paradise и Eternal Tales |
 | Ихора | Шёлк + Ichor + Dark Ichor + Pyronzyte Ingot; Weavers Paradise и Eternal Tales |
+| Маны и Живого леса (Botania) | Silk Cloth / Silk Cloth Block + Mana Pearl + Pixie Dust + Terrasteel Ingot + Mana String; Weavers Paradise и Botania |
+| Астральная (ExtraBotany) | Silk Cloth / Silk Cloth Block + Spirit Fragment + Orichalcos Ingot + Photonium Ingot + Gaia Quartz; Weavers Paradise и ExtraBotany |
+| Арканная (Iron’s Spells) | Silk Cloth / Silk Cloth Block + Arcane Cloth + Arcane Essence + Amethyst Shard + Glow Ink Sac; Weavers Paradise и Iron’s Spells ’n Spellbooks |
 
 Чтобы пришить подкладку, подойди к Clothcrafting Station Weavers Paradise, присядь и нажми ПКМ. Откроется обычная сетка 3×3 в режиме шитья: положи в неё один плащ Capes & Cloaks и одну подкладку. Более высокая ступень заменяет предыдущую; подкладка той же ступени может улучшить качество. Результат — тот же предмет плаща с исходной прочностью, зачарованиями, окраской и NBT плюс данными подкладки. Планерные плащи тоже могут иметь подкладку — они остаются в нагрудном слоте.
 
