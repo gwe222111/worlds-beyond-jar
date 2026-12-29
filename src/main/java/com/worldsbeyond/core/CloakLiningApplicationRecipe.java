@@ -25,13 +25,15 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
         Inputs inputs = findInputs(inventory);
-        return inputs != null && canApply(inputs.cloak(), inputs.lining());
+        return inventory.getMenu() instanceof CloakSewingMenu
+            && inputs != null && canApply(inputs.cloak(), inputs.lining());
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         Inputs inputs = findInputs(inventory);
-        if (inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
+        if (!(inventory.getMenu() instanceof CloakSewingMenu)
+            || inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
         CloakLiningItem liningItem = (CloakLiningItem) inputs.lining().getItem();
