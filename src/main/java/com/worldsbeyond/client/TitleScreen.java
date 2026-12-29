@@ -133,24 +133,31 @@ public final class TitleScreen extends Screen {
         TitleCatalog.Title selected = selectedTitle().orElse(titles.get(0));
         boolean unlocked = TitleClientState.isUnlocked(selected.id());
         boolean active = TitleClientState.isActive(selected.id());
-        graphics.drawString(font, selected.name(), left + 252, top + 58,
+        graphics.drawString(font, selected.name(), left + 252, top + 53,
             selected.rarity().color(), false);
-        graphics.drawString(font, selected.rarity().displayName(), left + 252, top + 74,
+        graphics.drawString(font, selected.rarity().displayName(), left + 252, top + 67,
             selected.rarity().color(), false);
         graphics.drawString(font, "Состояние: " + (active ? "Надет" : unlocked ? "Открыт" : "Не открыт"),
-            left + 252, top + 94, 0xFF49301E, false);
-        drawWrapped(graphics, selected.description(), left + 252, top + 120, 214, 12, 0xFF49301E);
-        graphics.drawString(font, "УСЛОВИЕ", left + 252, top + 190, 0xFF76502D, false);
-        drawWrapped(graphics, selected.requirement(), left + 252, top + 207, 214, 12, 0xFF49301E);
+            left + 252, top + 83, 0xFF49301E, false);
+        drawWrapped(graphics, selected.description(), left + 252, top + 101, 214, 10, 0xFF49301E);
+
+        graphics.drawString(font, "УСЛОВИЕ", left + 252, top + 149, 0xFF76502D, false);
+        drawWrapped(graphics, selected.requirement(), left + 252, top + 162, 214, 10, 0xFF49301E);
+
+        graphics.drawString(font, "ПАССИВНЫЙ БОНУС", left + 252, top + 204, 0xFF76502D, false);
+        graphics.drawString(font, selected.bonus().displayName(), left + 252, top + 217,
+            selected.rarity().color(), false);
+        drawWrapped(graphics, selected.bonus().description(), left + 252, top + 230,
+            214, 10, 0xFF49301E);
         if (!unlocked) {
-            graphics.drawString(font, "Сначала выполни условие.", left + 252, top + 257,
+            graphics.drawString(font, "Сначала выполни условие.", left + 252, top + 270,
                 0xFF76502D, false);
         } else if (active) {
-            graphics.drawString(font, "Этот титул отображается рядом с твоим именем.",
-                left + 252, top + 257, 0xFF76502D, false);
+            graphics.drawString(font, "Титул надет и усиливает тебя.", left + 252, top + 270,
+                0xFF76502D, false);
         } else {
-            graphics.drawString(font, "Титул готов к экипировке.",
-                left + 252, top + 257, 0xFF76502D, false);
+            graphics.drawString(font, "Надень титул, чтобы получить бонус.", left + 252, top + 270,
+                0xFF76502D, false);
         }
 
         graphics.drawString(font, "Открыто: " + TitleClientState.unlockedIds().size()
