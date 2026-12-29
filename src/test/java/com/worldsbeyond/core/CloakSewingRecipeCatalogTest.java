@@ -100,7 +100,7 @@ class CloakSewingRecipeCatalogTest {
         assertLiningIntegration("pyrebound_cloak_lining", "irons_spellbooks", "irons_spellbooks:fire_rune");
         assertLiningIntegration("eldritch_cloak_lining", "irons_spellbooks", "irons_spellbooks:eldritch_manuscript");
         assertLiningIntegration("elementium_cloak_lining", "botania", "botania:elementium_ingot");
-        assertLiningIntegration("shadowium_cloak_lining", "extrabotany", "extrabotany:shadowium");
+        assertLiningIntegration("shadowium_cloak_lining", "extrabotany", "extrabotany:shadowium_ingot");
 
         String arcaneRecipe = Files.readString(Path.of(
             "src/main/resources/data/worldsbeyond/recipes/arcane_cloak_lining.json"));
