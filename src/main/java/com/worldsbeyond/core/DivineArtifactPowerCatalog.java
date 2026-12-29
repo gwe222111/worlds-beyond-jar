@@ -269,9 +269,29 @@ public final class DivineArtifactPowerCatalog {
         };
     }
 
-    /** Breakpoints are shared by every relic: rank 1 awakens, rank 5 strengthens, rank 8 reaches true form. */
+    /**
+     * Passive resonance grows in three deliberate awakenings across the eight relic ranks:
+     * rank 3 (level 108), rank 6 (level 262), and the true form at rank 8 (level 364).
+     */
     public static int passiveRankBonusForTier(int tier) {
-        return tier >= 8 ? 2 : (tier >= 5 ? 1 : 0);
+        int rank = Math.max(0, Math.min(8, tier));
+        if (rank >= 8) return 3;
+        if (rank >= 6) return 2;
+        if (rank >= 3) return 1;
+        return 0;
+    }
+
+    /**
+     * Triggered relic passives recover faster as the relic awakens and its owner
+     * masters the matching Divine branch. The 2-second floor prevents proc spam.
+     */
+    public static int scaledProcCooldownTicks(int baseCooldownTicks, int artifactTier,
+                                               int masteryTier) {
+        int base = Math.max(40, baseCooldownTicks);
+        int rankProgress = Math.max(0, Math.min(8, artifactTier) - 1);
+        int mastery = Math.max(0, Math.min(3, masteryTier));
+        double factor = 1.0D / (1.0D + rankProgress * 0.035D + mastery * 0.02D);
+        return Math.max(40, (int) Math.ceil(base * factor));
     }
 
     private static void applySelfBlessing(ServerPlayer player, Power power, int tier, int duration) {
@@ -298,12 +318,15 @@ public final class DivineArtifactPowerCatalog {
         }
     }
 
-    private static boolean procReady(ServerPlayer player, String id, int cooldownTicks) {
+    private static boolean procReady(ServerPlayer player, String id,
+                                     int baseCooldownTicks, int artifactTier) {
         String key = "WorldsBeyondRelicProc_" + id;
         long now = player.level().getGameTime();
         long nextUse = player.getPersistentData().getLong(key);
         if (now < nextUse) return false;
-        player.getPersistentData().putLong(key, now + cooldownTicks);
+        int mastery = DivineSkillTree.patronMasteryTier(player);
+        int cooldown = scaledProcCooldownTicks(baseCooldownTicks, artifactTier, mastery);
+        player.getPersistentData().putLong(key, now + cooldown);
         return true;
     }
 
@@ -316,7 +339,7 @@ public final class DivineArtifactPowerCatalog {
         if (tier <= 0 || !hostileTarget
             || (trigger != Trigger.ON_HIT && trigger != Trigger.ON_BOSS_HIT)
             || (trigger == Trigger.ON_BOSS_HIT && !bossTarget)
-            || !procReady(player, id, trigger == Trigger.ON_BOSS_HIT ? 140 : 100)) return 1.0F;
+            || !procReady(player, id, trigger == Trigger.ON_BOSS_HIT ? 140 : 100, tier)) return 1.0F;
         Power power = byDeityId(id);
         if (power == null) return 1.0F;
         applySelfBlessing(player, power, tier, 100 + tier * 10);
@@ -335,7 +358,8 @@ public final class DivineArtifactPowerCatalog {
     /** Artisan relics briefly awaken when their owner breaks a block. */
     public static void applyOnBlockBreak(ServerPlayer player, int tier) {
         String id = DivineProgress.getPatron(player);
-        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_BLOCK_BREAK || !procReady(player, id, 60)) return;
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_BLOCK_BREAK
+            || !procReady(player, id, 60, tier)) return;
         Power power = byDeityId(id);
         if (power != null) applySelfBlessing(player, power, tier, 100 + tier * 10);
     }
@@ -343,7 +367,8 @@ public final class DivineArtifactPowerCatalog {
     /** Finishing a hostile foe can trigger the relic's recovery/empowerment blessing. */
     public static void applyOnKill(ServerPlayer player, int tier) {
         String id = DivineProgress.getPatron(player);
-        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_KILL || !procReady(player, id, 120)) return;
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_KILL
+            || !procReady(player, id, 120, tier)) return;
         Power power = byDeityId(id);
         if (power == null) return;
         player.heal(1.5F + tier * 0.35F);
@@ -353,7 +378,8 @@ public final class DivineArtifactPowerCatalog {
     /** Defensive relics create a short emergency ward after a meaningful hit. */
     public static void applyOnHurt(ServerPlayer player, int tier) {
         String id = DivineProgress.getPatron(player);
-        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_HURT || !procReady(player, id, 160)) return;
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.ON_HURT
+            || !procReady(player, id, 160, tier)) return;
         Power power = byDeityId(id);
         if (power == null) return;
         applySelfBlessing(player, power, tier, 100 + tier * 10);
@@ -366,7 +392,8 @@ public final class DivineArtifactPowerCatalog {
     /** Arcane patrons receive a brief blessing after a spell is successfully cast. */
     public static void applyOnSpellCast(ServerPlayer player, int tier) {
         String id = DivineProgress.getPatron(player);
-        if (tier <= 0 || triggerForDeityId(id) != Trigger.SPELL_CAST || !procReady(player, id, 100)) return;
+        if (tier <= 0 || triggerForDeityId(id) != Trigger.SPELL_CAST
+            || !procReady(player, id, 100, tier)) return;
         Power power = byDeityId(id);
         if (power != null) applySelfBlessing(player, power, tier, 100 + tier * 12);
     }
