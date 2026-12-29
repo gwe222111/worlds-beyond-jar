@@ -15,6 +15,9 @@ public final class WorldsBeyondRecipes {
     public static final RegistryObject<RecipeSerializer<?>> CLOAK_LINING_APPLICATION =
         SERIALIZERS.register("cloak_lining_application",
             () -> new SimpleCraftingRecipeSerializer<>(CloakLiningApplicationRecipe::new));
+    public static final RegistryObject<RecipeSerializer<?>> CLOAK_LINING_REMOVAL =
+        SERIALIZERS.register("cloak_lining_removal",
+            () -> new SimpleCraftingRecipeSerializer<>(CloakLiningRemovalRecipe::new));
 
     private WorldsBeyondRecipes() {}
 
