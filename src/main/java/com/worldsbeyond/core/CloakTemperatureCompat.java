@@ -140,6 +140,9 @@ public final class CloakTemperatureCompat {
                 if (profile == null) continue;
 
                 String slotId = result.slotContext().identifier();
+                // Wardrobe-selected body garments are visual-only; their lining and
+                // thermal profile become active again if the item is moved to a functional slot.
+                if ("body".equals(slotId) && CloakWardrobeService.isAppearanceOnly(result.stack())) continue;
                 equippedProfiles.add(new EquippedCloakProfile(
                     slotPriority(slotId), CloakLiningData.withLining(profile, result.stack())));
             }

@@ -164,5 +164,6 @@
   "tooltip.worldsbeyond.lining.applied": "Подкладка: %s (качество %s%%)",
   "message.worldsbeyond.lining.hold_cloak": "Возьми плащ Capes & Cloaks в другую руку.",
   "message.worldsbeyond.lining.not_better": "Эта подкладка не лучше уже пришитой.",
-  "message.worldsbeyond.lining.applied": "Пришита подкладка «%s», качество ткани — %s%%."
+  "message.worldsbeyond.lining.applied": "Пришита подкладка «%s», качество ткани — %s%%.",
+  "tooltip.worldsbeyond.cloak_appearance_only": "Косметический образ: не меняет характеристики, пока надет в слоте body."
 }

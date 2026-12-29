@@ -26,6 +26,7 @@ import java.util.TreeSet;
  */
 public final class CloakWardrobeService {
     private static final String BODY_SLOT = "body";
+    public static final String APPEARANCE_ONLY_TAG = "WorldsBeyondWardrobeAppearance";
 
     private CloakWardrobeService() {}
 
@@ -138,12 +139,18 @@ public final class CloakWardrobeService {
             return;
         }
 
+        newAppearance.getOrCreateTag().putBoolean(APPEARANCE_ONLY_TAG, true);
         curios.setEquippedCurio(BODY_SLOT, 0, newAppearance);
         if (!oldAppearance.isEmpty()) returnToInventoryOrDrop(player, oldAppearance);
 
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
             "Внешний вид плаща изменён: ").append(newAppearance.getHoverName()).append("."));
         open(player);
+    }
+
+    public static boolean isAppearanceOnly(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.hasTag()
+            && stack.getTag().getBoolean(APPEARANCE_ONLY_TAG);
     }
 
     private static ItemStack takeOwnedCloak(ServerPlayer player, ICuriosItemHandler curios,

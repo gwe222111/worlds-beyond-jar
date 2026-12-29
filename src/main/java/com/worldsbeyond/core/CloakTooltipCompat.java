@@ -33,6 +33,11 @@ public final class CloakTooltipCompat {
             "tooltip.worldsbeyond.cloak_heat_resistance",
             Math.round(resistance.heat() * 100.0D)).withStyle(ChatFormatting.GOLD));
 
+        if (CloakWardrobeService.isAppearanceOnly(event.getItemStack())) {
+            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_appearance_only")
+                .withStyle(ChatFormatting.GRAY));
+        }
+
         CloakLiningItem.Tier lining = CloakLiningData.tier(event.getItemStack());
         if (lining != null) {
             event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.lining.applied",
