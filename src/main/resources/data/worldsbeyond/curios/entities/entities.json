@@ -3,6 +3,7 @@
     "minecraft:player"
   ],
   "slots": [
-    "worldsbeyond_artifact"
+    "worldsbeyond_artifact",
+    "worldsbeyond_cloak"
   ]
 }
