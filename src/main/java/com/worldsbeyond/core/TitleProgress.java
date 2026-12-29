@@ -1,5 +1,7 @@
 package com.worldsbeyond.core;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -118,15 +120,21 @@ public final class TitleProgress {
         if (title == null) return;
         TitleCatalog.Bonus bonus = title.bonus();
         if (bonus == null) return;
-        applyBonusEffect(player, bonus.primaryEffect(), bonus.primaryAmplifier());
-        applyBonusEffect(player, bonus.secondaryEffect(), bonus.secondaryAmplifier());
+        applyBonusEffect(player, bonus.primaryEffectId(), bonus.primaryAmplifier());
+        applyBonusEffect(player, bonus.secondaryEffectId(), bonus.secondaryAmplifier());
     }
 
-    private static void applyBonusEffect(ServerPlayer player, MobEffect effect, int amplifier) {
-        if (effect == null || amplifier < 0) return;
+    /** Resolve effect registry entries only when the server applies an equipped title. */
+    private static void applyBonusEffect(ServerPlayer player, String effectId, int amplifier) {
+        if (effectId == null || effectId.isBlank() || amplifier < 0) return;
+        ResourceLocation location = ResourceLocation.tryParse(effectId);
+        if (location == null) return;
+        MobEffect effect = BuiltInRegistries.MOB_EFFECT.getOptional(location).orElse(null);
+        if (effect == null) return;
         MobEffectInstance current = player.getEffect(effect);
         if (current != null && current.getAmplifier() > amplifier) return;
-        player.addEffect(new MobEffectInstance(effect, 30, amplifier, true, false, false));
+        // Hidden particles and icon keep title bonuses from cluttering the HUD.
+        player.addEffect(new MobEffectInstance(effect, 40, amplifier, true, false, false));
     }
 
     public static String activeId(ServerPlayer player) {
