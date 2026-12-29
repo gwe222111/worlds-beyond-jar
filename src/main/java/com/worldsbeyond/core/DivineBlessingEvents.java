@@ -122,7 +122,7 @@ public final class DivineBlessingEvents {
         MobEffectInstance current = player.getEffect(effect);
         // Never let a secondary patron/attribute blessing overwrite a stronger active tier.
         if (current != null && current.getAmplifier() > amplifier) return;
-        player.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, true));
+        player.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, false));
     }
 
     /** Monster kills award banked training XP; spending that XP, not merely earning it, levels the path. */
