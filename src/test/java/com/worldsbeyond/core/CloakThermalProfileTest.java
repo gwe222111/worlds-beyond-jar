@@ -8,8 +8,8 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,11 +20,11 @@ class CloakThermalProfileTest {
             "shadow_cloak", "mirage_cloak", "wayward_cloak", "dread_cloak",
             "inkblot_cloak", "eclipse_cloak", "raven_cloak", "ronin_cloak",
             "spider_cloak", "viper_cloak", "runic_cloak", "desert_wanderer_cloak",
-            "horizon_cloak", "king_cloak", "crimson_king_cloak",
-            "commander_cloak", "burgundy_commander_cloak", "knight_mantle",
-            "silver_knight_mantle", "cowboy_cloak", "wizard_cloak", "elven_cloak",
-            "ascetics_cloak", "shellguard_cloak", "zenith_cloak", "mentor_cloak",
-            "traveler_cloak"
+            "horizon_cloak", "kings_cloak", "crimson_kings_cloak",
+            "commanders_cloak", "burgundy_commanders_cloak", "knights_mantle",
+            "silver_knights_mantle", "cowboy_cloak", "wizards_cloak", "elven_cloak",
+            "ascetics_cloak", "shellguard_cloak", "zenith_cloak", "mentors_cloak",
+            "travelers_cloak"
         };
 
         Set<CloakThermalProfile.Resistance> profiles = new HashSet<>();
@@ -54,17 +54,17 @@ class CloakThermalProfileTest {
         assertEquals(new CloakThermalProfile.Resistance(0.22D, 0.11D),
             CloakThermalProfile.forRegistryPath("shellguard_cloak"));
         assertEquals(new CloakThermalProfile.Resistance(0.12D, 0.12D),
-            CloakThermalProfile.forRegistryPath("traveler_cloak"));
+            CloakThermalProfile.forRegistryPath("travelers_cloak"));
     }
 
     @Test
     void compoundNamesAreResolvedBeforeTheirShorterTokens() {
-        assertNotEquals(CloakThermalProfile.forRegistryPath("king_cloak"),
-            CloakThermalProfile.forRegistryPath("crimson_king_cloak"));
-        assertNotEquals(CloakThermalProfile.forRegistryPath("commander_cloak"),
-            CloakThermalProfile.forRegistryPath("burgundy_commander_cloak"));
-        assertNotEquals(CloakThermalProfile.forRegistryPath("knight_mantle"),
-            CloakThermalProfile.forRegistryPath("silver_knight_mantle"));
+        assertNotEquals(CloakThermalProfile.forRegistryPath("kings_cloak"),
+            CloakThermalProfile.forRegistryPath("crimson_kings_cloak"));
+        assertNotEquals(CloakThermalProfile.forRegistryPath("commanders_cloak"),
+            CloakThermalProfile.forRegistryPath("burgundy_commanders_cloak"));
+        assertNotEquals(CloakThermalProfile.forRegistryPath("knights_mantle"),
+            CloakThermalProfile.forRegistryPath("silver_knights_mantle"));
     }
 
     @Test
@@ -82,8 +82,6 @@ class CloakThermalProfileTest {
 
     @Test
     void newLooksShareTheirBaseCloaksProfile() {
-        // Shadow's four looks and Wayward's three looks are visual variants,
-        // not separate thermal categories or separate equipment identities.
         assertEquals(CloakThermalProfile.forRegistryPath("shadow_cloak"),
             CloakThermalProfile.forRegistryPath("weathered_shadow_cloak"));
         assertEquals(CloakThermalProfile.forRegistryPath("wayward_cloak"),
