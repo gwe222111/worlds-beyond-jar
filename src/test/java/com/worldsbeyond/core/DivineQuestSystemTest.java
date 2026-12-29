@@ -1,0 +1,42 @@
+package com.worldsbeyond.core;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class DivineQuestSystemTest {
+    @Test
+    void aFreshSaveCanRollItsFirstOfferOnDayZero() {
+        assertTrue(DivineQuestSystem.shouldRollDailyOffer(false, 0L, 0L));
+        assertFalse(DivineQuestSystem.shouldRollDailyOffer(true, 0L, 0L));
+        assertTrue(DivineQuestSystem.shouldRollDailyOffer(true, 0L, 1L));
+        assertTrue(DivineQuestSystem.shouldRollDailyOffer(true, 7L, 6L));
+    }
+
+    @Test
+    void everyPatronContractHasAUniqueIdAndPositiveProgressTarget() {
+        Set<String> ids = new HashSet<>();
+        for (DivineQuestSystem.Contract contract : DivineQuestSystem.allContracts()) {
+            assertTrue(ids.add(contract.id()), "Duplicate patron contract ID: " + contract.id());
+            assertTrue(contract.requiredProgress() > 0,
+                "Contract must require at least one objective step: " + contract.id());
+            assertTrue(contract.favorReward() > 0,
+                "Contract must reward favor: " + contract.id());
+        }
+        assertEquals(4, ids.size());
+    }
+
+    @Test
+    void contractsUnlockAtTheirIntendedFloorMilestones() {
+        var contracts = DivineQuestSystem.allContracts();
+        assertEquals(1, contracts.get(0).minFloor());
+        assertEquals(11, contracts.get(1).minFloor());
+        assertEquals(21, contracts.get(2).minFloor());
+        assertEquals(41, contracts.get(3).minFloor());
+    }
+}
