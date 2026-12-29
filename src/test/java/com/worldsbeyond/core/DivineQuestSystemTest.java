@@ -19,6 +19,18 @@ class DivineQuestSystemTest {
     }
 
     @Test
+    void acceptedContractsExpireAfterThreeFullInGameDays() {
+        assertFalse(DivineQuestSystem.hasContractExpired(10L, 10L));
+        assertFalse(DivineQuestSystem.hasContractExpired(10L, 11L));
+        assertFalse(DivineQuestSystem.hasContractExpired(10L, 12L));
+        assertTrue(DivineQuestSystem.hasContractExpired(10L, 13L));
+        assertTrue(DivineQuestSystem.hasContractExpired(10L, 20L));
+        assertFalse(DivineQuestSystem.hasContractExpired(10L, 9L),
+            "A backwards day-time adjustment must not expire a contract");
+        assertEquals(3L, DivineQuestSystem.CONTRACT_DURATION_DAYS);
+    }
+
+    @Test
     void everyPatronContractHasAUniqueIdAndPositiveProgressTarget() {
         Set<String> ids = new HashSet<>();
         for (DivineQuestSystem.Contract contract : DivineQuestSystem.allContracts()) {
