@@ -96,7 +96,17 @@ public final class CloakLiningItem extends Item {
         // Gaia Spirit weave: defensive endgame lining with balanced temperature protection.
         GAIA("gaia_cloak_lining", 0.080D, 0.055D, 0.35D, 1.05D, 0.40D),
         // Blood rune weave: hybrid arcane offence and protection.
-        SANGUINE("sanguine_cloak_lining", 0.045D, 0.080D, 0.85D, 0.60D, 0.20D);
+        SANGUINE("sanguine_cloak_lining", 0.045D, 0.080D, 0.85D, 0.60D, 0.20D),
+        // Iron's Spells ice-school weave: exceptional insulation and dependable defence.
+        FROSTBOUND("frostbound_cloak_lining", 0.110D, 0.015D, 0.25D, 0.90D, 0.28D),
+        // Iron's Spells fire-school weave: offensive heat channel and controlled protection.
+        PYREBOUND("pyrebound_cloak_lining", 0.015D, 0.120D, 0.95D, 0.55D, 0.18D),
+        // Eldritch manuscripts bind a void-resistant cloth with balanced high-tier stats.
+        ELDRITCH("eldritch_cloak_lining", 0.065D, 0.080D, 1.15D, 0.80D, 0.25D),
+        // Botania Elementium and Dragonstone create a resilient living-metal textile.
+        ELEMENTIUM("elementium_cloak_lining", 0.055D, 0.055D, 0.45D, 1.15D, 0.30D),
+        // ExtraBotany Shadowium weave trades a little warmth for powerful mixed combat traits.
+        SHADOWIUM("shadowium_cloak_lining", 0.060D, 0.040D, 1.05D, 0.80D, 0.35D);
 
         private final String itemId;
         private final double coldBonus;
