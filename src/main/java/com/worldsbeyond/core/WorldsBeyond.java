@@ -43,12 +43,16 @@ public final class WorldsBeyond {
     public void onServerAboutToStart(ServerAboutToStartEvent event) {
         serverTicksUntilTerrainPrune = 0;
         WorldsBeyondNetwork.clearRateLimits();
+        AdditionalStorySite.clearCache();
+        BossArenaSite.clearCache();
     }
 
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
         serverTicksUntilTerrainPrune = 0;
         WorldsBeyondNetwork.clearRateLimits();
+        AdditionalStorySite.clearCache();
+        BossArenaSite.clearCache();
     }
 
     @SubscribeEvent
