@@ -1007,3 +1007,34 @@ tasks.named('processResources') {
 }
 
 
+
+
+// Temporary CI diagnostic: read the optional Capes & Cloaks JAR to confirm
+// the exact registered item-model names before authoring compatibility recipes.
+tasks.register('inspectCapesAndCloaks') {
+    doLast {
+        def matches = configurations.runtimeClasspath.files.findAll {
+            it.isFile() && it.name.toLowerCase().contains('capes')
+        }
+        if (matches.isEmpty()) {
+            throw new GradleException('Capes & Cloaks runtime JAR was not resolved')
+        }
+        matches.each { modJar ->
+            println("WB_CLOAK_JAR=" + modJar.name)
+            new java.util.zip.ZipFile(modJar).withCloseable { archive ->
+                def models = archive.entries().findAll {
+                    it.name.startsWith('assets/capesandcloaks/models/item/') && it.name.endsWith('.json')
+                }.collect { it.name.substring('assets/capesandcloaks/models/item/'.length()).replace('.json', '') }.sort()
+                models.each { println("WB_CLOAK_MODEL=" + it) }
+                def lang = archive.getEntry('assets/capesandcloaks/lang/en_us.json')
+                if (lang != null) {
+                    def reader = new java.io.InputStreamReader(archive.getInputStream(lang), 'UTF-8')
+                    def json = new groovy.json.JsonSlurper().parse(reader)
+                    json.findAll { k, v -> k.startsWith('item.capesandcloaks.') }.each { k, v ->
+                        println("WB_CLOAK_LANG=" + k + "=" + v)
+                    }
+                }
+            }
+        }
+    }
+}
