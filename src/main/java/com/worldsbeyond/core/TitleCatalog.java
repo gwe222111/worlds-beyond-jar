@@ -29,6 +29,29 @@ public final class TitleCatalog {
         public int color() { return color; }
     }
 
+    public enum Category {
+        ALL("Все титулы"),
+        FLOORS("Этажи"),
+        EXPLORATION("Атлас"),
+        STORIES("Истории"),
+        DIVINE("Божественный путь"),
+        GUILD("Гильдия"),
+        COMBAT("Сражения");
+
+        private final String label;
+        Category(String label) { this.label = label; }
+        public String label() { return label; }
+    }
+
+    /** Snapshot of one title's server-calculated unlock progress. */
+    public record Progress(int current, int target) {
+        public Progress {
+            target = Math.max(1, target);
+            current = Math.max(0, Math.min(current, target));
+        }
+        public float fraction() { return (float) current / (float) target; }
+    }
+
     /** One active title grants one controlled passive profile; profiles never stack. */
     public enum Bonus {
         NONE("Без усиления", "Этот титул — знак пройденного испытания без боевого эффекта.",
@@ -285,6 +308,153 @@ public final class TitleCatalog {
     );
 
     private TitleCatalog() {}
+
+    public static Category categoryOf(Title title) {
+        if (title == null) return Category.ALL;
+        String id = title.id();
+        if (id.startsWith("rank_")) return Category.GUILD;
+        if (id.startsWith("story_") || id.endsWith("_tale_finished")) return Category.STORIES;
+        if (id.startsWith("divine_") || id.equals("relic_awakened")) return Category.DIVINE;
+        if (id.equals("cartographer") || id.equals("boss_hunter")
+                || id.equals("boss_scout") || id.endsWith("_of_atlas")
+                || id.contains("cartographer") || id.equals("atlas_sentinel")
+                || id.equals("world_mapper")) return Category.EXPLORATION;
+        if (id.equals("first_blood") || id.equals("monster_slayer")
+                || id.endsWith("_souls") || id.startsWith("elite_")
+                || id.startsWith("apex_") || id.startsWith("boss_breaker")
+                || id.startsWith("boss_executioner") || id.equals("world_end_hunter")) {
+            return Category.COMBAT;
+        }
+        return Category.FLOORS;
+    }
+
+    /** Calculates useful progress for every milestone; unknown legacy milestones stay binary. */
+    public static Progress progress(ServerPlayer player, Title title) {
+        if (player == null || title == null) return new Progress(0, 1);
+        String id = title.id();
+
+        int floorTarget = switch (id) {
+            case "first_steps" -> 1;
+            case "woodland_vanguard" -> 5;
+            case "first_bastion" -> 10;
+            case "quarterway_pioneer" -> 25;
+            case "halfway_pioneer" -> 50;
+            case "hundredth_ascendant" -> 100;
+            case "first_bloom" -> 2;
+            case "young_explorer" -> 3;
+            case "forest_wayfarer" -> 7;
+            case "fifteenth_step" -> 15;
+            case "twentieth_gate" -> 20;
+            case "deep_walker" -> 30;
+            case "forty_mark" -> 40;
+            case "sixty_mark" -> 60;
+            case "seventy_fifth_mark" -> 75;
+            case "ninety_mark" -> 90;
+            case "eleventh_horizon" -> 11;
+            case "third_tier" -> 33;
+            case "upper_reaches" -> 66;
+            case "skyline" -> 88;
+            case "last_gate" -> 99;
+            default -> 0;
+        };
+        if (floorTarget > 0) {
+            return new Progress(FloorProgress.getHighestUnlocked(player), floorTarget);
+        }
+
+        int markerTarget = switch (id) {
+            case "cartographer" -> 10;
+            case "boss_scout" -> 3;
+            case "warden_of_atlas" -> 8;
+            case "pathfinder_cartographer" -> 20;
+            case "master_cartographer" -> 35;
+            case "atlas_sentinel" -> 50;
+            case "world_mapper" -> 75;
+            default -> 0;
+        };
+        if (markerTarget > 0) {
+            return new Progress(AtlasDiscovery.discovered(player).size(), markerTarget);
+        }
+        if (id.equals("boss_hunter")) {
+            boolean found = AtlasDiscovery.discovered(player).stream()
+                .anyMatch(marker -> marker.kind() != null && marker.kind().contains("BOSS"));
+            return new Progress(found ? 1 : 0, 1);
+        }
+
+        int startedTarget = switch (id) {
+            case "story_seeker" -> 1;
+            case "story_chronicler" -> 3;
+            case "story_legend" -> 10;
+            case "story_collector" -> 25;
+            default -> 0;
+        };
+        if (startedTarget > 0) {
+            return new Progress(AdditionalStoryProgress.startedCount(player), startedTarget);
+        }
+        int completedTarget = switch (id) {
+            case "first_tale_finished" -> 1;
+            case "five_tales_finished" -> 5;
+            case "twenty_tales_finished" -> 20;
+            case "fifty_tales_finished" -> 50;
+            default -> 0;
+        };
+        if (completedTarget > 0) {
+            return new Progress(AdditionalStoryProgress.completedCount(player), completedTarget);
+        }
+
+        if (id.equals("divine_chosen")) {
+            return new Progress(DivineProgress.hasPatron(player) ? 1 : 0, 1);
+        }
+        int pathTarget = switch (id) {
+            case "relic_awakened" -> 5;
+            case "divine_core" -> 108;
+            case "divine_avatar" -> 211;
+            case "divine_perfection" -> 364;
+            case "divine_disciple" -> 12;
+            case "divine_vessel" -> 40;
+            case "divine_guardian" -> 80;
+            case "divine_pillar" -> 159;
+            case "divine_sovereign" -> 262;
+            case "divine_transcendent" -> 313;
+            default -> 0;
+        };
+        if (pathTarget > 0) {
+            return new Progress(DivineProgress.hasPatron(player)
+                ? DivineProgress.getPathLevel(player) : 0, pathTarget);
+        }
+
+        if (id.startsWith("rank_")) {
+            String requiredRank = id.substring("rank_".length()).toUpperCase(java.util.Locale.ROOT);
+            int currentRank = PlayerQuestProgress.getRankIndex(PlayerQuestProgress.getRank(player));
+            return new Progress(currentRank, PlayerQuestProgress.getRankIndex(requiredRank));
+        }
+
+        int killTarget = switch (id) {
+            case "first_blood" -> 100;
+            case "monster_slayer" -> 500;
+            case "thousand_souls" -> 1000;
+            case "two_thousand_souls" -> 2000;
+            default -> 0;
+        };
+        if (killTarget > 0) return new Progress(TitleProgress.getMobKills(player), killTarget);
+
+        int eliteTarget = switch (id) {
+            case "elite_breaker" -> 10;
+            case "apex_predator" -> 50;
+            case "apex_conqueror" -> 100;
+            default -> 0;
+        };
+        if (eliteTarget > 0) return new Progress(TitleProgress.getEliteKills(player), eliteTarget);
+
+        int bossTarget = switch (id) {
+            case "boss_breaker" -> 5;
+            case "boss_executioner" -> 25;
+            case "world_end_hunter" -> 50;
+            default -> 0;
+        };
+        if (bossTarget > 0) return new Progress(TitleProgress.getBossKills(player), bossTarget);
+
+        return new Progress(title.unlockCondition().test(player) ? 1 : 0, 1);
+    }
 
     private static Title title(String id, String name, String description, String requirement,
                                Rarity rarity, Bonus bonus, Predicate<ServerPlayer> condition) {
