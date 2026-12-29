@@ -52,6 +52,11 @@ public final class CloakLiningQuality {
         return "★".repeat(count) + "☆".repeat(5 - count);
     }
 
+    /** Stable localized grade key for the five visible fabric-quality ranks. */
+    public static String gradeKey(float quality) {
+        return "tooltip.worldsbeyond.lining.grade." + Math.max(1, stars(quality));
+    }
+
     public static void storeQuality(ItemStack lining, float quality) {
         lining.getOrCreateTag().putFloat(QUALITY_KEY, clamp(quality));
     }
@@ -108,6 +113,9 @@ public final class CloakLiningQuality {
             try {
                 String numericText = text.replace("%", "").trim();
                 if (numericText.matches("[1-5]\\s*/\\s*5")) {
+                    return OptionalDouble.of(Integer.parseInt(numericText.substring(0, 1)) / 5.0D);
+                }
+                if (numericText.matches("[1-5]\\\\s*(?:stars?|\\\\u0437\\\\u0432\\\\u0451\\\\u0437\\\\u0434(?:\\\\u044b|\\\\u0430)?)")) {
                     return OptionalDouble.of(Integer.parseInt(numericText.substring(0, 1)) / 5.0D);
                 }
                 if (!numericText.isEmpty()) return OptionalDouble.of(normalizeQuality(Double.parseDouble(numericText)));
