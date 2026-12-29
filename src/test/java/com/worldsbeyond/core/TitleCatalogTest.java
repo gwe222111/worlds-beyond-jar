@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class TitleCatalogTest {
     @Test
     void everyTitleHasUniqueStableIdAndDisplayName() {
-        assertTrue(TitleCatalog.all().size() >= 60, "The title collection should contain at least sixty milestones");
+        assertTrue(TitleCatalog.all().size() >= 77, "The title collection should contain at least seventy-seven milestones");
 
         Set<String> ids = new HashSet<>();
         Set<String> names = new HashSet<>();
@@ -20,6 +20,8 @@ class TitleCatalogTest {
             assertNotNull(title.unlockCondition(), "Missing unlock condition for " + title.id());
             assertFalse(title.bonus().displayName().isBlank(), "Missing bonus label for " + title.id());
             assertFalse(title.bonus().description().isBlank(), "Missing bonus description for " + title.id());
+            assertEffectId(title.bonus().primaryEffectId(), title.id() + " primary");
+            assertEffectId(title.bonus().secondaryEffectId(), title.id() + " secondary");
             assertTrue(ids.add(title.id()), "Duplicate title ID: " + title.id());
             assertTrue(names.add(title.name()), "Duplicate title name: " + title.name());
             assertFalse(title.id().isBlank());
@@ -47,10 +49,18 @@ class TitleCatalogTest {
         assertTrue(bonuses.size() >= 14, "The title catalogue should cover exploration, combat, defence and progression bonuses");
         for (TitleCatalog.Title title : TitleCatalog.all()) {
             if (title.bonus() == TitleCatalog.Bonus.NONE) continue;
-            assertTrue(title.bonus().primaryEffect() != null
-                    || title.bonus().secondaryEffect() != null,
+            assertTrue(title.bonus().primaryEffectId() != null
+                    || title.bonus().secondaryEffectId() != null,
                 "A gameplay bonus must provide at least one effect: " + title.id());
         }
+        assertTrue(bonuses.size() >= 17,
+            "The title catalogue should offer at least seventeen distinct passive profiles");
+    }
+
+    private static void assertEffectId(String effectId, String label) {
+        if (effectId == null) return;
+        assertTrue(effectId.matches("[a-z0-9_.-]+:[a-z0-9/._-]+"),
+            "Invalid namespaced effect id for " + label + ": " + effectId);
     }
 
     @Test
