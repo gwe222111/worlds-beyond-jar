@@ -3,60 +3,93 @@ package com.worldsbeyond.core;
 import java.util.Locale;
 
 /**
- * Small, data-free thermal profiles for Capes & Cloaks items.
+ * Individual, deliberately modest temperature profiles for all 27 Capes & Cloaks
+ * cloak designs documented for the supported 1.20.1 release.
  *
- * The result is deliberately capped below 0.25 per temperature threshold:
- * a cosmetic cloak helps with weather, but does not replace proper armor,
- * food, insulation items or environmental preparation.
+ * Percentages are represented as fractions and capped at 22% per temperature
+ * threshold. Visual recolours of one cloak share its profile; gliding variants
+ * inherit the profile of the cloak they were made from.
  */
 public final class CloakThermalProfile {
     private static final double MAX_RESISTANCE = 0.22D;
 
-    private static final Resistance MANTLE = new Resistance(0.08D, 0.08D);
-    private static final Resistance BALANCED = new Resistance(0.12D, 0.12D);
+    private static final Resistance SHADOW = new Resistance(0.18D, 0.10D);
     private static final Resistance MIRAGE = new Resistance(0.14D, 0.14D);
-    private static final Resistance COLD = new Resistance(0.22D, 0.05D);
-    private static final Resistance HOT = new Resistance(0.05D, 0.22D);
+    private static final Resistance WAYWARD = new Resistance(0.16D, 0.18D);
+    private static final Resistance DREAD = new Resistance(0.07D, 0.22D);
+    private static final Resistance INKBLOT = new Resistance(0.11D, 0.16D);
+    private static final Resistance ECLIPSE = new Resistance(0.16D, 0.13D);
+    private static final Resistance RAVEN = new Resistance(0.20D, 0.08D);
+    private static final Resistance RONIN = new Resistance(0.12D, 0.17D);
+    private static final Resistance SPIDER = new Resistance(0.10D, 0.15D);
+    private static final Resistance VIPER = new Resistance(0.06D, 0.21D);
+    private static final Resistance RUNIC = new Resistance(0.21D, 0.09D);
+    private static final Resistance DESERT_WANDERER = new Resistance(0.05D, 0.22D);
+    private static final Resistance HORIZON = new Resistance(0.13D, 0.15D);
+    private static final Resistance KINGS = new Resistance(0.20D, 0.12D);
+    private static final Resistance CRIMSON_KINGS = new Resistance(0.14D, 0.19D);
+    private static final Resistance COMMANDERS = new Resistance(0.17D, 0.12D);
+    private static final Resistance BURGUNDY_COMMANDERS = new Resistance(0.15D, 0.18D);
+    private static final Resistance KNIGHTS_MANTLE = new Resistance(0.08D, 0.08D);
+    private static final Resistance SILVER_KNIGHTS_MANTLE = new Resistance(0.10D, 0.12D);
+    private static final Resistance COWBOY = new Resistance(0.11D, 0.20D);
+    private static final Resistance WIZARD = new Resistance(0.19D, 0.15D);
+    private static final Resistance ELVEN = new Resistance(0.21D, 0.08D);
+    private static final Resistance ASCETIC = new Resistance(0.20D, 0.09D);
+    private static final Resistance SHELLGUARD = new Resistance(0.22D, 0.11D);
+    private static final Resistance ZENITH = new Resistance(0.12D, 0.21D);
+    private static final Resistance MENTOR = new Resistance(0.18D, 0.13D);
+    private static final Resistance TRAVELER = new Resistance(0.12D, 0.12D);
+
+    private static final Resistance UNKNOWN = new Resistance(0.10D, 0.10D);
 
     private CloakThermalProfile() {}
 
     /**
-     * Resolves a cloak profile from its registry path.
-     *
-     * Normal cloaks and chest-slot gliding cloaks share the same thermal
-     * ecosystem. A gliding variant keeps the theme of its base cloak, so a
-     * gliding frost cloak remains cold-oriented and a gliding desert cloak
-     * remains heat-oriented.
-     *
-     * Theme matching uses complete path tokens rather than substring matches:
-     * this prevents names such as "price_cloak" or "sunday_cloak" from gaining
-     * unintended elemental bonuses.
+     * Resolves the item's own profile by its Capes & Cloaks registry path.
+     * Known cloak names are matched as full tokens so unrelated words cannot
+     * accidentally activate an elemental category.
      */
     public static Resistance forRegistryPath(String path) {
         if (path == null) return null;
         String id = path.toLowerCase(Locale.ROOT);
         if (!isThermalCloakPath(id)) return null;
 
+        // Compound names must be checked before their shorter components.
         if (containsToken(id, "mirage")) return MIRAGE;
-        if (containsAnyToken(id, "frost", "frosted", "frosty", "frozen",
-            "ice", "icy", "snow", "snowy", "winter", "arctic",
-            "glacier", "glacial", "blizzard")) {
-            return COLD;
-        }
-        if (containsAnyToken(id, "desert", "sun", "solar", "ember", "fire",
-            "fiery", "ash", "volcanic", "volcano", "lava", "flame",
-            "heat", "inferno", "burning")) {
-            return HOT;
-        }
-        if (id.contains("mantle")) return MANTLE;
-        return BALANCED;
+        if (containsAllTokens(id, "crimson", "king")) return CRIMSON_KINGS;
+        if (containsAllTokens(id, "burgundy", "commander")) return BURGUNDY_COMMANDERS;
+        if (containsAllTokens(id, "silver", "knight")) return SILVER_KNIGHTS_MANTLE;
+        if (containsAllTokens(id, "desert", "wanderer")) return DESERT_WANDERER;
+        if (containsToken(id, "shadow")) return SHADOW;
+        if (containsToken(id, "wayward")) return WAYWARD;
+        if (containsToken(id, "dread")) return DREAD;
+        if (containsToken(id, "inkblot")) return INKBLOT;
+        if (containsToken(id, "eclipse")) return ECLIPSE;
+        if (containsToken(id, "raven")) return RAVEN;
+        if (containsToken(id, "ronin")) return RONIN;
+        if (containsToken(id, "spider")) return SPIDER;
+        if (containsToken(id, "viper")) return VIPER;
+        if (containsToken(id, "runic")) return RUNIC;
+        if (containsToken(id, "horizon")) return HORIZON;
+        if (containsToken(id, "king")) return KINGS;
+        if (containsToken(id, "commander")) return COMMANDERS;
+        if (containsToken(id, "knight") || containsToken(id, "mantle")) return KNIGHTS_MANTLE;
+        if (containsToken(id, "cowboy")) return COWBOY;
+        if (containsToken(id, "wizard")) return WIZARD;
+        if (containsToken(id, "elven")) return ELVEN;
+        if (containsToken(id, "ascetic")) return ASCETIC;
+        if (containsToken(id, "shellguard")) return SHELLGUARD;
+        if (containsToken(id, "zenith")) return ZENITH;
+        if (containsToken(id, "mentor")) return MENTOR;
+        if (containsToken(id, "traveler")) return TRAVELER;
+
+        // New or third-party-looking cloak IDs remain modest rather than receiving
+        // a strong elemental bonus based on a guessed name.
+        return UNKNOWN;
     }
 
-    /**
-     * Items eligible for the dedicated Curios cloak slot.
-     * Gliding variants deliberately stay out of Curios because Capes & Cloaks
-     * uses the chest equipment slot to preserve elytra flight behaviour.
-     */
+    /** Items eligible for the dedicated Curios cloak slot. */
     public static boolean isWearableCloakPath(String path) {
         if (path == null) return false;
         String id = path.toLowerCase(Locale.ROOT);
@@ -67,11 +100,7 @@ public final class CloakThermalProfile {
         return id.contains("cloak") || id.contains("mantle");
     }
 
-    /**
-     * Recognizes Capes & Cloaks' winged/gliding transformations by registry
-     * path. These remain chest-slot equipment; this predicate only connects
-     * them to the shared thermal system and tooltip.
-     */
+    /** Gliding transformations remain in the vanilla chest slot. */
     public static boolean isGlidingCloakPath(String path) {
         if (path == null) return false;
         String id = path.toLowerCase(Locale.ROOT);
@@ -80,7 +109,7 @@ public final class CloakThermalProfile {
             "wing", "wings", "winged", "flight", "flying");
     }
 
-    /** All Capes & Cloaks variants that can receive thermal protection. */
+    /** All Capes & Cloaks cloak categories eligible for temperature protection. */
     public static boolean isThermalCloakPath(String path) {
         return isWearableCloakPath(path) || isGlidingCloakPath(path);
     }
@@ -110,6 +139,13 @@ public final class CloakThermalProfile {
         if (balance != 0) return balance;
 
         return Double.compare(left.cold(), right.cold());
+    }
+
+    private static boolean containsAllTokens(String value, String... expected) {
+        for (String token : expected) {
+            if (!containsToken(value, token)) return false;
+        }
+        return true;
     }
 
     private static boolean containsAnyToken(String value, String... tokens) {
