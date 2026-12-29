@@ -15,7 +15,7 @@ public final class CloakLiningCraftingEvents {
         ItemStack result = event.getCrafting();
         if (result.isEmpty() || !(result.getItem() instanceof CloakLiningItem)) return;
 
-        float quality = 0.65F;
+        float quality = 0.0F;
         boolean found = false;
         for (int slot = 0; slot < event.getInventory().getContainerSize(); slot++) {
             ItemStack ingredient = event.getInventory().getItem(slot);
@@ -28,6 +28,6 @@ public final class CloakLiningCraftingEvents {
                 found = true;
             }
         }
-        CloakLiningQuality.storeQuality(result, quality);
+        CloakLiningQuality.storeQuality(result, found ? quality : 0.65F);
     }
 }

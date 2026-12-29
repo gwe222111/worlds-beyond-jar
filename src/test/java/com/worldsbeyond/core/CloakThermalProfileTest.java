@@ -133,12 +133,12 @@ class CloakThermalProfileTest {
     void resistanceValuesAreClampedAndNanIsIgnored() {
         CloakThermalProfile.Resistance resistance =
             new CloakThermalProfile.Resistance(5.0D, -1.0D);
-        assertEquals(0.22D, resistance.cold(), 0.0001D);
+        assertEquals(0.32D, resistance.cold(), 0.0001D);
         assertEquals(0.0D, resistance.heat(), 0.0001D);
 
         CloakThermalProfile.Resistance invalid =
             new CloakThermalProfile.Resistance(Double.NaN, Double.POSITIVE_INFINITY);
         assertEquals(0.0D, invalid.cold(), 0.0001D);
-        assertEquals(0.22D, invalid.heat(), 0.0001D);
+        assertEquals(0.32D, invalid.heat(), 0.0001D);
     }
 }

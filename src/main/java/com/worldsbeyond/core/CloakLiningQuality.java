@@ -56,9 +56,8 @@ public final class CloakLiningQuality {
     }
 
     private static boolean isQualityKey(String key) {
-        return key.equals("quality") || key.equals("clothquality") || key.equals("fabricquality")
-            || key.equals("weavingquality") || key.equals("weavequality")
-            || key.equals("score") || key.equals("weavingscore") || key.equals("clothscore");
+        String compact = key.replaceAll("[^a-z0-9]", "");
+        return compact.contains("quality") || compact.endsWith("score");
     }
 
     private static OptionalDouble numeric(Tag tag) {
