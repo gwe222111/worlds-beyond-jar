@@ -17,12 +17,11 @@ public final class DivineBlessingEvents {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        if (player.tickCount % 100 != 0) return;
 
-        // Title unlocks and their single themed passive work even without a deity.
-        TitleProgress.refreshUnlocks(player);
-        TitleProgress.applyTitleBlessing(player);
-        if (!DivineProgress.hasPatron(player)) return;
+        // Refresh title passives more frequently so switching or unequipping a title
+        // does not leave its previous bonus active for several seconds.
+        if (player.tickCount % 20 == 0) TitleProgress.applyTitleBlessing(player);
+        if (player.tickCount % 100 != 0 || !DivineProgress.hasPatron(player)) return;
 
         DivineCatalog.Deity deity = DivineCatalog.byId(DivineProgress.getPatron(player));
         if (deity == null) return;
