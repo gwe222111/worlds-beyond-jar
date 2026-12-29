@@ -44,9 +44,9 @@ class CloakLiningDataTest {
             new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
             CloakLiningItem.Tier.EXTRABOTANY.ordinal(), 1.0F);
 
-        assertEquals(0.85D, botanical.armor(), 0.0001D);
-        assertEquals(0.95D, extraBotany.armor(), 0.0001D);
-        assertEquals(0.30D, extraBotany.armorToughness(), 0.0001D);
+        assertEquals(1.19D, botanical.armor(), 0.0001D);
+        assertEquals(1.33D, extraBotany.armor(), 0.0001D);
+        assertEquals(0.42D, extraBotany.armorToughness(), 0.0001D);
     }
 
     @Test
