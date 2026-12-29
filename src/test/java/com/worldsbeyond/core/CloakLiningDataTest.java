@@ -38,6 +38,11 @@ class CloakLiningDataTest {
         assertEquals(13, CloakLiningItem.Tier.PYRONZYTE.ordinal());
         assertEquals(14, CloakLiningItem.Tier.GAIA.ordinal());
         assertEquals(15, CloakLiningItem.Tier.SANGUINE.ordinal());
+        assertEquals(16, CloakLiningItem.Tier.FROSTBOUND.ordinal());
+        assertEquals(17, CloakLiningItem.Tier.PYREBOUND.ordinal());
+        assertEquals(18, CloakLiningItem.Tier.ELDRITCH.ordinal());
+        assertEquals(19, CloakLiningItem.Tier.ELEMENTIUM.ordinal());
+        assertEquals(20, CloakLiningItem.Tier.SHADOWIUM.ordinal());
         assertEquals("botania_cloak_lining", CloakLiningItem.Tier.BOTANIA.itemId());
         assertEquals("extrabotany_cloak_lining", CloakLiningItem.Tier.EXTRABOTANY.itemId());
     }
@@ -93,6 +98,31 @@ class CloakLiningDataTest {
         assertEquals(1.47D, gaia.armor(), 0.0001D);
         assertEquals(0.56D, gaia.armorToughness(), 0.0001D);
         assertEquals(1.19D, sanguine.attackDamage(), 0.0001D);
+    }
+
+    @Test
+    void elementalBotanicalAndEldritchTiersRetainDistinctFiveStarCombatRoles() {
+        CloakCombatProfile.Stats frost = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.FROSTBOUND.ordinal(), 1.0F);
+        CloakCombatProfile.Stats pyre = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.PYREBOUND.ordinal(), 1.0F);
+        CloakCombatProfile.Stats eldritch = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.ELDRITCH.ordinal(), 1.0F);
+        CloakCombatProfile.Stats elementium = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.ELEMENTIUM.ordinal(), 1.0F);
+        CloakCombatProfile.Stats shadowium = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.SHADOWIUM.ordinal(), 1.0F);
+
+        assertEquals(1.26D, frost.armor(), 0.0001D);
+        assertEquals(1.33D, pyre.attackDamage(), 0.0001D);
+        assertEquals(1.61D, eldritch.attackDamage(), 0.0001D);
+        assertEquals(1.61D, elementium.armor(), 0.0001D);
+        assertEquals(1.47D, shadowium.attackDamage(), 0.0001D);
     }
 
     @Test
