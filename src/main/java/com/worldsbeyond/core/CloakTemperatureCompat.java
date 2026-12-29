@@ -35,16 +35,13 @@ public final class CloakTemperatureCompat {
     private static final UUID HEAT_MODIFIER_ID =
         UUID.fromString("b7dff99e-3154-4d1c-9951-46cf04f0f9b2");
 
-    private static final boolean COLD_SWEAT_LOADED =
-        ModList.get().isLoaded("cold_sweat");
-
     private CloakTemperatureCompat() {}
 
     @SubscribeEvent
     public static void updateCloakInsulation(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
-        if (!COLD_SWEAT_LOADED || event.phase != TickEvent.Phase.END
-            || player.level().isClientSide() || player.tickCount % 20 != 0) {
+        if (event.phase != TickEvent.Phase.END || player.level().isClientSide()
+            || player.tickCount % 20 != 0 || !ModList.get().isLoaded("cold_sweat")) {
             return;
         }
 
@@ -60,7 +57,8 @@ public final class CloakTemperatureCompat {
 
     @SubscribeEvent
     public static void clearCloakInsulationOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!COLD_SWEAT_LOADED || event.getEntity().level().isClientSide()) return;
+        if (!ModList.get().isLoaded("cold_sweat")
+            || event.getEntity().level().isClientSide()) return;
         Player player = event.getEntity();
         applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
             "worldsbeyond_cloak_cold_resistance", 0.0D);
