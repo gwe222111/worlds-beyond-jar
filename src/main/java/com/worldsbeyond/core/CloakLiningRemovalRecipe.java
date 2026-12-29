@@ -47,9 +47,10 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         CloakLiningItem.Tier tier = CloakLiningData.tierFromData(data);
         if (tier == null) return remaining;
 
-        ItemStack recovered = new ItemStack(
-            ForgeRegistries.ITEMS.getValue(new net.minecraft.resources.ResourceLocation(
-                WorldsBeyond.MOD_ID, tier.itemId())));
+        net.minecraft.world.item.Item recoveredItem = ForgeRegistries.ITEMS.getValue(
+            new net.minecraft.resources.ResourceLocation(WorldsBeyond.MOD_ID, tier.itemId()));
+        if (recoveredItem == null) return remaining;
+        ItemStack recovered = new ItemStack(recoveredItem);
         if (!recovered.isEmpty()) {
             CloakLiningQuality.storeQuality(recovered, data.getFloat("Quality"),
                 data.getString("QualitySource"));
