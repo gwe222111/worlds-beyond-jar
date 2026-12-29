@@ -14,7 +14,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Reversible sewing operation: returns the same cloak without its lining,
- * puts the recovered lining into the consumed cloak's grid slot, and keeps shears.
+ * puts the recovered lining into the consumed cloak's grid slot, and damages (but does not consume) the shears.
  */
 public final class CloakLiningRemovalRecipe extends CustomRecipe {
     public CloakLiningRemovalRecipe(CraftingBookCategory category) {
