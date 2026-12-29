@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
-/** Applies a quality-scaled fabric lining bonus to a cloak's inherent thermal profile. */
+/** Applies quality-scaled fabric lining bonuses to a cloak's thermal and combat profiles. */
 public final class CloakLiningData {
     private static final double MAX_TOTAL_RESISTANCE = 0.32D;
 
@@ -17,11 +17,21 @@ public final class CloakLiningData {
         if (!root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return base;
 
         CompoundTag data = root.getCompound(CloakLiningItem.NBT_KEY);
-        CloakLiningItem.Tier tier = CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
-        if (tier == null) return base;
+        int tierOrdinal = data.getInt("Tier");
+        if (CloakLiningItem.Tier.byOrdinal(tierOrdinal) == null) return base;
+        return withLining(base, tierOrdinal, data.getFloat("Quality"));
+    }
 
-        float quality = Math.max(0.0F, Math.min(1.0F, data.getFloat("Quality")));
-        return withLining(base, tier.ordinal(), data.getFloat("Quality"));
+    public static CloakCombatProfile.Stats withLining(
+        CloakCombatProfile.Stats base, ItemStack cloak) {
+        if (base == null || cloak == null || cloak.isEmpty() || !cloak.hasTag()) return base;
+        CompoundTag root = cloak.getTag();
+        if (!root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return base;
+
+        CompoundTag data = root.getCompound(CloakLiningItem.NBT_KEY);
+        int tierOrdinal = data.getInt("Tier");
+        if (CloakLiningItem.Tier.byOrdinal(tierOrdinal) == null) return base;
+        return withLining(base, tierOrdinal, data.getFloat("Quality"));
     }
 
     /** Pure calculation entry point used by tests and data-driven integrations. */
@@ -30,11 +40,30 @@ public final class CloakLiningData {
         if (base == null) return null;
         CloakLiningItem.Tier tier = CloakLiningItem.Tier.byOrdinal(tierOrdinal);
         if (tier == null) return base;
-        float boundedQuality = Float.isNaN(quality) ? 0.65F : Math.max(0.0F, Math.min(1.0F, quality));
-        double multiplier = 0.65D + boundedQuality * 0.75D;
+
+        double multiplier = qualityMultiplier(quality);
         double cold = Math.min(MAX_TOTAL_RESISTANCE, base.cold() + tier.coldBonus() * multiplier);
         double heat = Math.min(MAX_TOTAL_RESISTANCE, base.heat() + tier.heatBonus() * multiplier);
         return new CloakThermalProfile.Resistance(cold, heat);
+    }
+
+    /** Pure calculation entry point for the additional attack and defence stats. */
+    static CloakCombatProfile.Stats withLining(
+        CloakCombatProfile.Stats base, int tierOrdinal, float quality) {
+        if (base == null) return null;
+        CloakLiningItem.Tier tier = CloakLiningItem.Tier.byOrdinal(tierOrdinal);
+        if (tier == null) return base;
+
+        double multiplier = qualityMultiplier(quality);
+        return base.plus(new CloakCombatProfile.Stats(
+            tier.damageBonus() * multiplier,
+            tier.armorBonus() * multiplier,
+            tier.toughnessBonus() * multiplier));
+    }
+
+    public static double qualityMultiplier(float quality) {
+        float bounded = Float.isNaN(quality) ? 0.65F : Math.max(0.0F, Math.min(1.0F, quality));
+        return 0.65D + bounded * 0.75D;
     }
 
     public static CloakLiningItem.Tier tier(ItemStack cloak) {
