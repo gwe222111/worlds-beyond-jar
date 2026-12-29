@@ -29,40 +29,13 @@ public final class CloakLiningItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack liningStack = player.getItemInHand(hand);
-        ItemStack cloakStack = player.getItemInHand(
-            hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-
-        if (cloakStack.isEmpty() || !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(cloakStack)) {
-            if (!level.isClientSide()) player.displayClientMessage(
-                Component.translatable("message.worldsbeyond.lining.hold_cloak").withStyle(ChatFormatting.RED), true);
-            return InteractionResultHolder.fail(liningStack);
+        if (!level.isClientSide()) {
+            player.displayClientMessage(Component.translatable("message.worldsbeyond.lining.use_station")
+                .withStyle(ChatFormatting.YELLOW), true);
         }
-        if (level.isClientSide()) return InteractionResultHolder.sidedSuccess(liningStack, true);
-
-        CompoundTag root = cloakStack.getOrCreateTag();
-        CompoundTag old = root.getCompound(NBT_KEY);
-        int oldTier = old.getInt("Tier");
-        float oldQuality = old.getFloat("Quality");
-        float newQuality = CloakLiningQuality.readStoredQuality(liningStack);
-        if (old.contains("Tier") && (oldTier > tier.ordinal()
-            || (oldTier == tier.ordinal() && oldQuality >= newQuality))) {
-            player.displayClientMessage(Component.translatable("message.worldsbeyond.lining.not_better")
-                .withStyle(ChatFormatting.RED), true);
-            return InteractionResultHolder.fail(liningStack);
-        }
-
-        CompoundTag data = new CompoundTag();
-        data.putInt("Tier", tier.ordinal());
-        data.putFloat("Quality", newQuality);
-        data.putString("Item", tier.itemId());
-        root.put(NBT_KEY, data);
-
-        if (!player.getAbilities().instabuild) liningStack.shrink(1);
-        player.displayClientMessage(Component.translatable("message.worldsbeyond.lining.applied",
-            Component.translatable(getDescriptionId()), Math.round(newQuality * 100.0F),
-            Component.translatable(CloakLiningQuality.gradeKey(newQuality)))
-            .withStyle(ChatFormatting.GREEN), true);
-        return InteractionResultHolder.sidedSuccess(liningStack, false);
+        // Linings are deliberately sewn through the shared station crafting grid,
+        // never applied directly from the hand.
+        return InteractionResultHolder.fail(liningStack);
     }
 
     @Override
@@ -107,7 +80,9 @@ public final class CloakLiningItem extends Item {
         // Mana-infused botanical weave: balanced elemental protection and defence.
         BOTANIA("botania_cloak_lining", 0.060D, 0.045D, 0.30D, 0.85D, 0.15D),
         // ExtraBotany endgame weave: stronger mixed resistance and a little more toughness.
-        EXTRABOTANY("extrabotany_cloak_lining", 0.070D, 0.070D, 0.70D, 0.95D, 0.30D);
+        EXTRABOTANY("extrabotany_cloak_lining", 0.070D, 0.070D, 0.70D, 0.95D, 0.30D),
+        // Arcane Cloth from Iron's Spells adds a balanced magical insulation layer.
+        ARCANE("arcane_cloak_lining", 0.045D, 0.080D, 0.50D, 0.75D, 0.10D);
 
         private final String itemId;
         private final double coldBonus;
