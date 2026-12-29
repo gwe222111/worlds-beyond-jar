@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 /**
  * Floor-specific optional story catalogue.
@@ -101,7 +102,7 @@ public final class AdditionalStoryCatalog {
     }
 
     public static String id(int floor, Difficulty difficulty) {
-        return "floor_" + floor + "_" + difficulty.name().toLowerCase();
+        return "floor_" + floor + "_" + difficulty.name().toLowerCase(Locale.ROOT);
     }
 
     private static String regionName(int floor) {
