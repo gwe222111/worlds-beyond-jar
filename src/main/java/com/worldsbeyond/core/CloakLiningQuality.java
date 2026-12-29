@@ -116,7 +116,8 @@ public final class CloakLiningQuality {
             }
             // Legacy Weavers Paradise versions may save a whole-number star count
             // under the generic "quality" key rather than "stars" or "rating".
-            if ((tag.getId() == Tag.TAG_BYTE || tag.getId() == Tag.TAG_SHORT || tag.getId() == Tag.TAG_INT)
+            if ((tag.getId() == Tag.TAG_BYTE || tag.getId() == Tag.TAG_SHORT || tag.getId() == Tag.TAG_INT
+                || tag.getId() == Tag.TAG_LONG)
                 && raw >= 1.0D && raw <= 5.0D) {
                 return OptionalDouble.of(clamp((float) (raw / 5.0D)));
             }
