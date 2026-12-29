@@ -103,6 +103,16 @@ class CloakLiningQualityTest {
     }
 
     @Test
+    void qualityAlreadyStoredOnAnItemStackIsReadBeforeSearchingRawFabricMetadata() {
+        net.minecraft.world.item.ItemStack stack =
+            new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER);
+        stack.getOrCreateTag().putInt("quality", 2);
+        stack.getOrCreateTag().putFloat(CloakLiningQuality.QUALITY_KEY, 0.87F);
+
+        assertEquals(0.87D, CloakLiningQuality.readFabricQuality(stack).orElseThrow(), 0.0001D);
+    }
+
+    @Test
     void missingQualityUsesEmptyResultRatherThanInventingAScore() {
         assertTrue(CloakLiningQuality.readFabricQuality(new CompoundTag()).isEmpty());
     }

@@ -37,6 +37,10 @@ public final class CloakLiningQuality {
 
     public static OptionalDouble readFabricQuality(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return OptionalDouble.empty();
+        Tag carriedQuality = stack.getTag().get(QUALITY_KEY);
+        if (carriedQuality instanceof NumericTag number) {
+            return OptionalDouble.of(clamp((float) number.getAsDouble()));
+        }
         return readFabricQuality(stack.getTag());
     }
 

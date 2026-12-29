@@ -41,12 +41,20 @@ public final class CloakLiningCraftingEvents {
             foundQuality ? CloakLiningQuality.SOURCE_WEAVERS_PARADISE : CloakLiningQuality.SOURCE_FALLBACK);
     }
 
-    /** Only actual Weavers Paradise cloth inputs may contribute to a lining's quality. */
+    /**
+     * Accept actual Weavers Paradise fabric/capes and quality-bearing Capes & Cloaks
+     * items. The source quality is read from the stack's NBT, never inferred from
+     * the item name or unrelated ingredients.
+     */
     private static boolean isWeaversParadiseFabric(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        if (id == null || !"weaversparadise".equals(id.getNamespace())) return false;
+        if (id == null) return false;
         String path = id.getPath();
-        return path.endsWith("_cloth") || path.endsWith("_cloth_block");
+        if ("weaversparadise".equals(id.getNamespace())) {
+            return path.endsWith("_cloth") || path.endsWith("_cloth_block") || path.endsWith("_cape");
+        }
+        return "capesandcloaks".equals(id.getNamespace())
+            && CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(stack);
     }
 }
