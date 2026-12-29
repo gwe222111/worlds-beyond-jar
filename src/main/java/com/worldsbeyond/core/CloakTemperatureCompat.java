@@ -65,10 +65,10 @@ public final class CloakTemperatureCompat {
     }
 
     /**
-     * Forge fires this on the server when chest equipment changes. It catches
-     * gliding cloaks because they intentionally cannot enter the custom Curios
-     * slot. The old and new stacks are both checked so removing a glider also
-     * removes its temperature modifiers immediately.
+     * Forge fires this on the server when chest equipment changes. Check any
+     * Capes & Cloaks cloak item, not just a guessed "gliding_*" registry path:
+     * a gliding transformation may keep its base cloak ID and store flight
+     * state in the stack. This catches both representations and preserves flight.
      */
     @SubscribeEvent
     public static void updateCloakInsulationOnChestEquipmentChange(
@@ -79,8 +79,8 @@ public final class CloakTemperatureCompat {
             return;
         }
 
-        if (!CapesAndCloaksCuriosCompat.isGlidingCloak(event.getFrom())
-            && !CapesAndCloaksCuriosCompat.isGlidingCloak(event.getTo())) {
+        if (!CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getFrom())
+            && !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getTo())) {
             return;
         }
 
@@ -135,34 +135,34 @@ public final class CloakTemperatureCompat {
                 ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(result.stack().getItem());
                 if (itemId == null) continue;
 
-                CloakThermalProfile.Resistance resistance =
+                CloakThermalProfile.Resistance profile =
                     CloakThermalProfile.forRegistryPath(itemId.getPath());
-                if (resistance == null) continue;
+                if (profile == null) continue;
 
                 String slotId = result.slotContext().identifier();
                 equippedProfiles.add(new EquippedCloakProfile(
-                    slotPriority(slotId), resistance));
+                    slotPriority(slotId), profile));
             }
         }
 
-        // A gliding cloak is the active flight garment. It has priority over a
-        // cosmetic Curios cloak, and its own base-cloak theme determines the profile.
+        // Any cloak worn in the chest slot gets its own profile. This includes
+        // gliding transformations regardless of whether they use a separate ID.
         ItemStack chestItem = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (CapesAndCloaksCuriosCompat.isGlidingCloak(chestItem)) {
+        if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(chestItem)) {
             ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(chestItem.getItem());
             if (itemId != null) {
-                CloakThermalProfile.Resistance resistance =
+                CloakThermalProfile.Resistance profile =
                     CloakThermalProfile.forRegistryPath(itemId.getPath());
-                if (resistance != null) {
-                    equippedProfiles.add(new EquippedCloakProfile(3, resistance));
+                if (profile != null) {
+                    equippedProfiles.add(new EquippedCloakProfile(3, profile));
                 }
             }
         }
 
         if (equippedProfiles.isEmpty()) return null;
 
-        // Only one profile is active. The gliding cloak wins while worn in the
-        // chest slot; otherwise Worlds Beyond slot > official body > other Curios.
+        // A chest-slot cloak is the active outer garment and wins over a
+        // cosmetic Curios cloak. Otherwise: Worlds Beyond slot > official body > other Curios.
         int preferredSlot = equippedProfiles.stream()
             .mapToInt(EquippedCloakProfile::slotPriority).max().orElse(0);
 
