@@ -3,30 +3,17 @@
   "recipes": [
     {
       "conditions": [
-        {
-          "type": "forge:mod_loaded",
-          "modid": "weaversparadise"
-        },
-        {
-          "type": "forge:mod_loaded",
-          "modid": "capesandcloaks"
-        }
+        { "type": "forge:mod_loaded", "modid": "weaversparadise" },
+        { "type": "forge:mod_loaded", "modid": "capesandcloaks" },
+        { "type": "forge:mod_loaded", "modid": "dungeons_and_combat" }
       ],
       "recipe": {
         "type": "weaversparadise:quality_shapeless_crafting",
         "ingredients": [
-          {
-            "item": "weaversparadise:cotton_cape"
-          },
-          {
-            "item": "minecraft:spider_eye"
-          },
-          {
-            "item": "minecraft:string"
-          },
-          {
-            "item": "minecraft:cobweb"
-          }
+          { "item": "weaversparadise:cotton_cape" },
+          { "item": "dungeons_and_combat:cursed_soul" },
+          { "item": "minecraft:spider_eye" },
+          { "item": "minecraft:cobweb" }
         ],
         "result": {
           "item": "capesandcloaks:spider_cloak",

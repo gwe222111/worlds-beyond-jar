@@ -67,6 +67,7 @@ dependencies {
     runtimeOnly fg.deobf('curse.maven:unionlib-367806:6813331')
     // Optional Capes & Cloaks 1.3.0 and Cold Sweat 2.4.5 for Forge 1.20.1 development testing.
     runtimeOnly fg.deobf('curse.maven:capes-cloaks-1885452:10705413')
+    runtimeOnly fg.deobf('curse.maven:weavers-paradise-1334789:9630246')
     runtimeOnly fg.deobf('curse.maven:cold-sweat-506194:9391559')
     // Optional world-generation add-ons for the Forge 1.20.1 development runtime.
     runtimeOnly fg.deobf('curse.maven:terralith-513688:4720221')
@@ -1056,6 +1057,36 @@ tasks.register('inspectCapesAndCloaks') {
                     def json = new groovy.json.JsonSlurper().parse(reader)
                     json.findAll { k, v -> k.startsWith('item.capesandcloaks.') }.each { k, v ->
                         println("WB_CLOAK_LANG=" + k + "=" + v)
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+// Temporary CI inspection of the Forge 1.20.1 Weavers Paradise station and recipe IDs.
+tasks.register('inspectWeaversParadise') {
+    doLast {
+        def matches = configurations.runtimeClasspath.files.findAll {
+            it.isFile() && it.name.toLowerCase().contains('weaversparadise')
+        }
+        if (matches.isEmpty()) throw new GradleException('Weavers Paradise runtime JAR was not resolved')
+        matches.each { modJar ->
+            println("WB_WEAVERS_JAR=" + modJar.name)
+            new java.util.zip.ZipFile(modJar).withCloseable { archive ->
+                archive.entries().findAll {
+                    it.name.toLowerCase().contains('clothcrafting') ||
+                    it.name.toLowerCase().contains('silk_cape') ||
+                    it.name.toLowerCase().contains('cotton_cape') ||
+                    it.name.toLowerCase().contains('wool_cape')
+                }.each { entry ->
+                    println("WB_WEAVERS_ENTRY=" + entry.name)
+                    if (entry.name.endsWith('.json')) {
+                        def raw = archive.getInputStream(entry).getText('UTF-8')
+                        if (raw.contains('quality_shapeless_crafting') || raw.contains('quality_crafting')) {
+                            println("WB_WEAVERS_RECIPE=" + entry.name + " " + raw.replaceAll(/[\\r\\n]+/, ' '))
+                        }
                     }
                 }
             }

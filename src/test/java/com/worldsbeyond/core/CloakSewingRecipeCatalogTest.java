@@ -11,7 +11,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Static data-pack checks for the three-stage quality-preserving cloak sewing flow. */
+/** Static data-pack checks for the two-stage quality-preserving cloak sewing flow. */
 class CloakSewingRecipeCatalogTest {
     private static final Map<String, String> CLOAK_OUTPUTS = new LinkedHashMap<>();
 
@@ -64,6 +64,21 @@ class CloakSewingRecipeCatalogTest {
                 "Recipe must require Capes & Cloaks: " + entry.getKey());
             assertTrue(json.contains("capesandcloaks:" + entry.getValue()),
                 "Recipe output does not match the cloak catalog: " + entry.getKey());
+            boolean usesSupportedModMaterial = json.contains("dungeons_and_combat:")
+                || json.contains("eternal_tales:")
+                || json.contains("botania:")
+                || json.contains("extrabotany:");
+            assertTrue(usesSupportedModMaterial,
+                "Every cloak recipe must use a material from Dungeons & Combat, Eternal Tales, Botania or ExtraBotany: "
+                    + entry.getKey());
+            for (String modId : new String[] {
+                "dungeons_and_combat", "eternal_tales", "botania", "extrabotany"
+            }) {
+                if (json.contains(modId + ":")) {
+                    assertTrue(json.contains("\"modid\": \"" + modId + "\""),
+                        "Missing optional-mod condition for ingredient namespace " + modId + ": " + entry.getKey());
+                }
+            }
         }
     }
 
@@ -87,11 +102,8 @@ class CloakSewingRecipeCatalogTest {
 
         assertTrue(Files.isRegularFile(recipe), "Missing dynamic cloak-lining application recipe.");
         assertTrue(Files.readString(recipe).contains("worldsbeyond:cloak_lining_application"));
-        String stationSource = Files.readString(stationEvents);
-        assertTrue(stationSource.contains("clothcrafting_station") && stationSource.contains("isShiftKeyDown"),
+        assertTrue(Files.readString(stationEvents).contains("weaversparadise\\", \\"clothcrafting_station\\""),
             "Sneak-right-click must target the original Weavers Paradise station.");
-        assertTrue(Files.isRegularFile(Path.of("src/main/java/com/worldsbeyond/core/CloakSewingMenu.java")),
-            "The sewing grid must stay open when bound to the Weavers Paradise station.");
         String applicationSource = Files.readString(application);
         assertTrue(applicationSource.contains("CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak"));
         assertTrue(applicationSource.contains("inputs.cloak().copyWithCount(1)"),

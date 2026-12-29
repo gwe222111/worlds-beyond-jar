@@ -83,9 +83,6 @@ Worlds Beyond сохраняет восемь основных подкладо�
 | Штормовая | Шерсть + Storm Emblem + Sea Prism; Weavers Paradise и Eternal Tales |
 | Живого древа | Хлопок + Livetree Sawdust + Storm Emblem; Weavers Paradise и Eternal Tales |
 | Ихора | Шёлк + Ichor + Dark Ichor + Pyronzyte Ingot; Weavers Paradise и Eternal Tales |
-| Маны и Живого леса (Botania) | Silk Cloth / Silk Cloth Block + Mana Pearl + Pixie Dust + Terrasteel Ingot + Mana String; Weavers Paradise и Botania |
-| Астральная (ExtraBotany) | Silk Cloth / Silk Cloth Block + Spirit Fragment + Orichalcos Ingot + Photonium Ingot + Gaia Quartz; Weavers Paradise и ExtraBotany |
-| Арканная (Iron’s Spells) | Silk Cloth / Silk Cloth Block + Arcane Cloth + Arcane Essence + Amethyst Shard + Glow Ink Sac; Weavers Paradise и Iron’s Spells ’n Spellbooks |
 
 Чтобы пришить подкладку, подойди к Clothcrafting Station Weavers Paradise, присядь и нажми ПКМ. Откроется обычная сетка 3×3 в режиме шитья: положи в неё один плащ Capes & Cloaks и одну подкладку. Более высокая ступень заменяет предыдущую; подкладка той же ступени может улучшить качество. Результат — тот же предмет плаща с исходной прочностью, зачарованиями, окраской и NBT плюс данными подкладки. Планерные плащи тоже могут иметь подкладку — они остаются в нагрудном слоте.
 
@@ -129,36 +126,36 @@ Worlds Beyond сохраняет восемь основных подкладо�
 2. На той же сетке базовый плащ используется как основа индивидуального рецепта Capes & Cloaks. Рецепты используют сериализатор `weaversparadise:quality_shapeless_crafting`, поэтому качество исходного плаща переносится на результат. Сами модели, капюшоны, физика ткани и полёт остаются реализацией Capes & Cloaks.
 3. На той же станции положи готовый плащ и одну подкладку в сетку шитья. Динамический рецепт возвращает тот же тип плаща с исходными данными и пришитой подкладкой. Он не заменяет cloak другим общим предметом и не сбрасывает прочность, зачарования или пользовательский NBT.
 
-Для каждого из 27 профилей добавлен собственный рецепт. Рецепты появляются только при наличии Weavers Paradise и Capes & Cloaks; дополнительные моды требуются только для тех рецептов, в которых используются их материалы.
+Для каждого из 27 профилей добавлен собственный рецепт. Рецепты появляются только при наличии Weavers Paradise и Capes & Cloaks; каждый плащ требует хотя бы один тематический материал из Dungeons & Combat, Eternal Tales, Botania или ExtraBotany. Рецепты с материалами дополнений скрываются, если соответствующий мод не установлен.
 
 | Плащ Capes & Cloaks | Основа Weavers Paradise | Особые материалы |
 |---|---|---|
-| Shadow Cloak | Silk Cape | Echo Shard, Black Dye, Ender Pearl |
+| Shadow Cloak | Silk Cape | Cursed Silk (Dungeons & Combat), Black Dye, Ender Pearl |
 | Mirage Cloak | Cotton Cape | Sea Prism (Eternal Tales), Glass, Gold Nugget |
-| Wayward Cloak | Wool Cape | Cursed Soul (Dungeons & Combat), Phantom Membrane |
+| Wayward Cloak | Wool Cape | Cursed Soul (Dungeons & Combat), Sea Prism (Eternal Tales), Phantom Membrane |
 | Dread Cloak | Wool Cape | Cursed Silk и Cursed Soul (Dungeons & Combat), Coal |
 | Inkblot Cloak | Silk Cape | Ink Sac, Black Dye, Cursed Silk (Dungeons & Combat) |
 | Eclipse Cloak | Silk Cape | Dark Ichor (Eternal Tales), Amethyst Shard, Glow Ink Sac |
-| Raven Cloak | Wool Cape | Feather, Black Dye, Coal |
-| Ronin Cloak | Silk Cape | Iron Ingot, Paper, String |
-| Spider Cloak | Cotton Cape | Spider Eye, String, Cobweb |
+| Raven Cloak | Wool Cape | Cursed Soul (Dungeons & Combat), Feather, Black Dye |
+| Ronin Cloak | Silk Cape | Cursed Silk (Dungeons & Combat), Iron Ingot, Paper |
+| Spider Cloak | Cotton Cape | Cursed Soul (Dungeons & Combat), Spider Eye, Cobweb |
 | Viper Cloak | Silk Cape | Spider Eye, Poisonous Potato, Pyronzyte Ingot (Eternal Tales) |
 | Runic Cloak | Silk Cape | Storm Emblem (Eternal Tales), Lapis Lazuli, Amethyst Shard |
 | Desert Wanderer's Cloak | Cotton Cape | Sand, Cactus, Pyronzyte Ingot (Eternal Tales) |
-| Horizon Cloak | Cotton Cape | Compass, Gold Ingot, Paper |
+| Horizon Cloak | Cotton Cape | Sea Prism (Eternal Tales), Compass, Paper |
 | King's Cloak | Silk Cape | Gold Ingot, Emerald, Mana Pearl (Botania) |
 | Crimson King's Cloak | Silk Cape | Cursed Silk и Cursed Soul (Dungeons & Combat), Gold Ingot |
-| Commander's Cloak | Wool Cape | Ominous Banner, Iron Ingot, Arrow |
+| Commander's Cloak | Wool Cape | Cursed Silk (Dungeons & Combat), Ominous Banner, Iron Ingot |
 | Burgundy Commander's Cloak | Silk Cape | Ominous Banner, Red Dye, Cursed Silk (Dungeons & Combat) |
-| Knight's Mantle | Wool Cape | Iron Ingot, Iron Nugget, Shield |
+| Knight's Mantle | Wool Cape | Manasteel Ingot (Botania), Iron Nugget, Shield |
 | Silver Knight's Mantle | Wool Cape | Manasteel Ingot и Mana String (Botania), Iron Nugget |
-| Cowboy Cloak | Cotton Cape | Leather, Brown Dye, Wheat |
+| Cowboy Cloak | Cotton Cape | Aerialite Ingot (ExtraBotany), Leather, Wheat |
 | Wizard's Cloak | Silk Cape | Mana Pearl (Botania), Blaze Powder, Ender Pearl |
 | Elven Cloak | Silk Cape | Pixie Dust, Life Essence и Mana String (Botania) |
 | Ascetic's Cloak | Wool Cape | Terrasteel Ingot (Botania), Livetree Sawdust (Eternal Tales), Fern |
 | Shellguard Cloak | Wool Cape | Sea Prism (Eternal Tales), Turtle Scute, Nautilus Shell |
 | Zenith Cloak | Silk Cape | Pyronzyte Ingot (Eternal Tales), Photonium Ingot (ExtraBotany), Blaze Rod |
 | Mentor's Cloak | Wool Cape | Life Essence (Botania), Spirit Fragment (ExtraBotany), Book |
-| Traveler's Cloak | Cotton Cape | Leather, Compass, String |
+| Traveler's Cloak | Cotton Cape | Ichor (Eternal Tales), Compass, String |
 
 Качество не заменяет характеристики базового плаща: оно остаётся отдельным параметром ткани, а пришитая подкладка продолжает давать температурные и боевые бонусы. Все одиннадцать подкладок доступны в системе: восемь базовых, затем Botania, ExtraBotany и Arcane (Iron’s Spells).
