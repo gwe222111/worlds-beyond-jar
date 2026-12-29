@@ -5,7 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.List;
@@ -133,13 +133,36 @@ public final class PlayerQuestProgress {
             }
         }
 
+        boolean hostile = defeated instanceof Enemy;
         boolean elite = namedBoss || defeated.getMaxHealth() >= 80.0F;
-        if (!elite && !(defeated instanceof Monster)) return 0;
+        if (!isRewardEligibleMob(hostile, namedBoss, defeated.getMaxHealth())) return 0;
 
         int reward = calculateMobKillReward(
             defeated.getMaxHealth(), Math.max(1, FloorProgress.get(player)), elite);
         addProgress(player, reward);
         return reward;
+    }
+
+    /**
+     * Includes modded mobs implementing Minecraft's Enemy interface, registered boss IDs,
+     * and oversized elite creatures that do not implement Enemy.
+     */
+    public static boolean isRewardEligibleMob(boolean hostile, boolean namedBoss, float maxHealth) {
+        return hostile || namedBoss || maxHealth >= 80.0F;
+    }
+
+    public static boolean isRewardEligibleMob(LivingEntity defeated) {
+        if (defeated == null) return false;
+        ResourceLocation entityKey = ForgeRegistries.ENTITY_TYPES.getKey(defeated.getType());
+        String entityId = entityKey == null ? "" : entityKey.toString().toLowerCase(Locale.ROOT);
+        boolean namedBoss = false;
+        for (String marker : BOSS_ID_MARKERS) {
+            if (entityId.contains(marker)) {
+                namedBoss = true;
+                break;
+            }
+        }
+        return isRewardEligibleMob(defeated instanceof Enemy, namedBoss, defeated.getMaxHealth());
     }
 
     /** Pure reward calculation: ordinary hostile mobs give 1–3, bosses/elites give a larger bounty. */
