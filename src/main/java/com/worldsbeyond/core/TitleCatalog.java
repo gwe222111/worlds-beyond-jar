@@ -313,7 +313,7 @@ public final class TitleCatalog {
         if (title == null) return Category.ALL;
         String id = title.id();
         if (id.startsWith("rank_")) return Category.GUILD;
-        if (id.startsWith("story_") || id.endsWith("_tale_finished")) return Category.STORIES;
+        if (id.startsWith("story_") || (id.contains("tale") && id.endsWith("_finished"))) return Category.STORIES;
         if (id.startsWith("divine_") || id.equals("relic_awakened")) return Category.DIVINE;
         if (id.equals("cartographer") || id.equals("boss_hunter")
                 || id.equals("boss_scout") || id.endsWith("_of_atlas")
