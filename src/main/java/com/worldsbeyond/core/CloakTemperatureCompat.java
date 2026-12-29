@@ -110,22 +110,45 @@ public final class CloakTemperatureCompat {
         ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
         if (curios == null) return null;
 
-        List<CloakThermalProfile.Resistance> profiles = new ArrayList<>();
-        List<SlotResult> equippedCloaks =
-            curios.findCurios(CapesAndCloaksCuriosCompat::isCloak);
-
-        for (SlotResult result : equippedCloaks) {
+        List<EquippedCloakProfile> equippedProfiles = new ArrayList<>();
+        for (SlotResult result : curios.findCurios(CapesAndCloaksCuriosCompat::isCloak)) {
             ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(result.stack().getItem());
             if (itemId == null) continue;
 
             CloakThermalProfile.Resistance resistance =
                 CloakThermalProfile.forRegistryPath(itemId.getPath());
-            if (resistance != null) profiles.add(resistance);
+            if (resistance == null) continue;
+
+            String slotId = result.slotContext().identifier();
+            equippedProfiles.add(new EquippedCloakProfile(
+                slotPriority(slotId), resistance));
         }
 
-        // Do not stack bonuses when a player has a cloak in both body and custom slots.
-        return CloakThermalProfile.strongestSingleProfile(profiles);
+        if (equippedProfiles.isEmpty()) return null;
+
+        // The dedicated Worlds Beyond slot is authoritative. The official Capes & Cloaks
+        // body slot is a rendering-compatible fallback; other Curios slots are last resort.
+        int preferredSlot = equippedProfiles.stream()
+            .mapToInt(EquippedCloakProfile::slotPriority).max().orElse(0);
+
+        List<CloakThermalProfile.Resistance> preferredProfiles = equippedProfiles.stream()
+            .filter(profile -> profile.slotPriority() == preferredSlot)
+            .map(EquippedCloakProfile::resistance)
+            .toList();
+
+        // Never stack two profiles, even if a cloak is also present in another Curios slot.
+        return CloakThermalProfile.strongestSingleProfile(preferredProfiles);
     }
+
+    private static int slotPriority(String slotId) {
+        if (CapesAndCloaksCuriosCompat.SLOT_ID.equals(slotId)) return 2;
+        if ("body".equals(slotId)) return 1;
+        return 0;
+    }
+
+    private record EquippedCloakProfile(
+        int slotPriority,
+        CloakThermalProfile.Resistance resistance) {}
 
     private static void applyModifier(Player player, ResourceLocation attributeId,
                                       UUID modifierId, String name, double amount) {
