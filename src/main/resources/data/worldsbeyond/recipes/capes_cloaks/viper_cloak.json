@@ -1,0 +1,42 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:silk_cape"
+          },
+          {
+            "item": "minecraft:spider_eye"
+          },
+          {
+            "item": "minecraft:poisonous_potato"
+          },
+          {
+            "item": "eternal_tales:pyronzyte_ingot"
+          }
+        ],
+        "result": {
+          "item": "capesandcloaks:viper_cloak",
+          "count": 1
+        }
+      }
+    }
+  ]
+}
