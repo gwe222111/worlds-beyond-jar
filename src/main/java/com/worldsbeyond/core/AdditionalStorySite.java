@@ -21,6 +21,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class AdditionalStorySite {
     private static final Map<String, Optional<BlockPos>> POSITION_CACHE = new ConcurrentHashMap<>();
 
+    /** Drop world-seed keyed placements when an integrated/dedicated server stops. */
+    public static void clearCache() {
+        POSITION_CACHE.clear();
+    }
+
     private AdditionalStorySite() {}
 
     public static void ensureFloor(ServerLevel level, int floor) {
