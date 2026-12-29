@@ -36,7 +36,7 @@ public final class CloakThermalProfile {
     public static boolean isWearableCloakPath(String path) {
         if (path == null) return false;
         String id = path.toLowerCase(Locale.ROOT);
-        if (id.contains("gliding") || id.contains("elytra_wing")) return false;
+        if (containsAny(id, "gliding", "elytra", "winged")) return false;
         return id.contains("cloak") || id.contains("mantle");
     }
 
