@@ -19,6 +19,14 @@ class CloakLiningQualityTest {
     }
 
     @Test
+    void wholeNumberDoubleQualityUsesTheSameWeaversParadiseScale() {
+        CompoundTag tag = new CompoundTag();
+        tag.putDouble("quality", 10.0D);
+
+        assertEquals(1.0D, CloakLiningQuality.readFabricQuality(tag).orElseThrow(), 0.0001D);
+    }
+
+    @Test
     void genericQualityKeyHasPriorityOverNestedAlternativeMetadata() {
         CompoundTag nested = new CompoundTag();
         nested.putInt("quality", 10);
