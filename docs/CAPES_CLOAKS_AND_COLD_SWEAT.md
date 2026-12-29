@@ -92,19 +92,31 @@ Worlds Beyond сохраняет восемь основных подкладо�
 Профиль подкладки прибавляется к индивидуальному профилю конкретного плаща и действует через Cold Sweat. Без Cold Sweat предметы, рецепты и сохранение подкладок остаются доступны, но температурные атрибуты не применяются.
 
 
-## Подкладки Botania, ExtraBotany и Iron’s Spells
+## Дополнительные подкладки: Botania, Dungeons & Combat, Eternal Tales и Iron’s Spells
 
-Существующие восемь подкладок сохранены. Добавлены три необязательные интеграционные ступени; каждая доступна только при установленном соответствующем моде и Weavers Paradise:
+К восьми базовым подкладкам добавлены ещё восемь независимых специализаций. Рецепты появляются только при наличии Weavers Paradise и указанного мода; обязательные зависимости мода не меняются.
 
 | Подкладка | Материалы и условие |
 |---|---|
-| Маны и Живого леса (Botania) | Silk Cloth / Silk Cloth Block + Mana Pearl + Pixie Dust + Terrasteel Ingot + Mana String; Weavers Paradise и Botania |
-| Астральная (ExtraBotany: Reburn) | Silk Cloth / Silk Cloth Block + Spirit Fragment + Orichalcos Ingot + Photonium Ingot + Gaia Quartz; Weavers Paradise и ExtraBotany: Reburn |
-| Арканная (Iron’s Spells ’n Spellbooks) | Silk Cloth / Silk Cloth Block + Arcane Cloth (`irons_spellbooks:magic_cloth`) + Arcane Essence + Amethyst Shard + Glow Ink Sac; Weavers Paradise и Iron’s Spells ’n Spellbooks |
+| Маны и Живого леса (Botania) | Silk Cloth / Silk Cloth Block + Mana Pearl + Pixie Dust + Terrasteel Ingot + Mana String; Botania |
+| Астральная (ExtraBotany) | Silk Cloth / Silk Cloth Block + Spirit Fragment + Orichalcos Ingot + Photonium Ingot + Gaia Quartz; ExtraBotany |
+| Арканная (Iron’s Spells) | Silk Cloth / Silk Cloth Block + Arcane Cloth + Arcane Essence + Amethyst Shard + Glow Ink Sac; Iron’s Spells ’n Spellbooks |
+| Кровавая (Dungeons & Combat) | Silk Cloth / Silk Cloth Block + Crimson Ingot + Blood Vial + Divine Blood Vial + Netherite Scrap; Dungeons & Combat |
+| Эбеновая (Dungeons & Combat) | Silk Cloth / Silk Cloth Block + Ebony Ingot + Fractured Soul + Cursed Soul + Echo Shard; Dungeons & Combat |
+| Пиронзитовая (Eternal Tales) | Silk Cloth / Silk Cloth Block + Pyronzyte Ingot + Flame Sphere + Storm Emblem + Blaze Powder; Eternal Tales |
+| Духа Гайи (Botania) | Silk Cloth / Silk Cloth Block + Gaia Spirit Ingot + Terrasteel Ingot + Pixie Dust + Mana Pearl; Botania |
+| Кровавой руны (Iron’s Spells) | Silk Cloth / Silk Cloth Block + Arcane Cloth + Arcane Ingot + Blood Rune + Arcane Essence; Iron’s Spells ’n Spellbooks |
 
-Все три интеграционные подкладки сохраняют качество ткани Weavers Paradise. Botania даёт сбалансированную защиту; ExtraBotany остаётся одной из сильнейших ступеней; арканная подкладка использует магическую ткань и эссенцию Iron’s Spells и ориентирована на защиту от жары с умеренным боевым усилением. Бонусы умножаются на качество ткани и действуют только на функционально надетый плащ.
+Подкладки не являются простыми цветовыми вариантами. Кровавая специализируется на уроне и жаростойкости; эбеновая — на броне и твёрдости; пиронзитовая — на жаростойкости и атаке; Дух Гайи — на защите; Кровавая руна — на смешанном арканном усилении. Botania, ExtraBotany и исходная Арканная подкладка сохраняют собственные роли.
 
-Существующие порядковые номера восьми базовых подкладок и двух уже добавленных интеграций не меняются: Arcane добавлена последней, поэтому NBT уже пришитых Botania/ExtraBotany подкладок остаётся совместимым.
+Все дополнительные подкладки читают качество базовой ткани Weavers Paradise. Для каждого рецепта качество берётся только из хлопковой/шерстяной/шёлковой ткани или её блока, а не из дорогих реагентов. Поэтому редкие материалы задают специализацию, а качество ткани — силу получаемой версии. При отсутствии числовой оценки используется безопасная базовая оценка 65%.
+
+Всего доступно **16 подкладок**: 8 базовых и 8 дополнительных. Первые 11 порядковых значений сохранены; новые ступени добавлены только в конец списка. На плаще одновременно хранится одна подкладка: более высокая ступень заменяет предыдущую, а та же ступень может заменить её только при лучшем качестве. Сохранение теперь записывает стабильный ID подкладки и версию данных, одновременно оставляя старое числовое поле для совместимости; если ID отсутствует в старом сохранении, используется прежний порядковый номер.
+
+### Снятие и повторный пошив
+
+Подкладку можно вернуть, не уничтожая плащ и качество ткани. На Clothcrafting Station открой режим шитья через **Shift+ПКМ**, положи плащ с подкладкой и ножницы. Результат — исходный плащ без подкладки; сама подкладка возвращается в сетку как остаток рецепта, сохраняя свой тип, качество и источник. Ножницы не расходуются. После этого можно изготовить другую специализацию или улучшенную по качеству версию.
+
 
 ## Боевые показатели плащей
 
@@ -160,4 +172,4 @@ Worlds Beyond сохраняет восемь основных подкладо�
 | Traveler's Cloak | Cotton Cape | Ichor (Eternal Tales), Compass, String |
 | Umbral Coat | Silk Cape | Orichalcos Ingot и Spirit Fragment (ExtraBotany), Cursed Soul (Dungeons & Combat) |
 
-Качество не заменяет характеристики базового плаща: оно остаётся отдельным параметром ткани, а пришитая подкладка продолжает давать температурные и боевые бонусы. Все одиннадцать подкладок доступны в системе: восемь базовых, затем Botania, ExtraBotany и Arcane (Iron’s Spells).
+Качество не заменяет характеристики базового плаща: оно остаётся отдельным параметром ткани, а пришитая подкладка продолжает давать температурные и боевые бонусы. Все шестнадцать подкладок доступны в системе: восемь базовых и восемь интеграционных специализаций. Снимать и возвращать подкладку можно ножницами на том же столе, не теряя качество.
