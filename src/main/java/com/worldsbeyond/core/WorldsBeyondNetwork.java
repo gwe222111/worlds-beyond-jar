@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "8";
+    private static final String VERSION = "9";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -129,8 +129,12 @@ public final class WorldsBeyondNetwork {
     public static void syncTitles(ServerPlayer player) {
         if (player == null) return;
         TitleProgress.refreshUnlocks(player);
+        List<TitleProgressView> progress = TitleCatalog.all().stream().map(title -> {
+            TitleCatalog.Progress value = TitleCatalog.progress(player, title);
+            return new TitleProgressView(title.id(), value.current(), value.target());
+        }).toList();
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-            new TitlesData(TitleProgress.unlockedIds(player), TitleProgress.activeId(player)));
+            new TitlesData(TitleProgress.unlockedIds(player), TitleProgress.activeId(player), progress));
     }
     public static void requestDivineSkillTreeState() {
         CHANNEL.sendToServer(new RequestDivineTreeState());
@@ -565,25 +569,46 @@ public final class WorldsBeyondNetwork {
         }
     }
 
-    private record TitlesData(List<String> unlocked, String activeId) {
+    private record TitleProgressView(String id, int current, int target) {}
+
+    private record TitlesData(List<String> unlocked, String activeId,
+                              List<TitleProgressView> progress) {
         private static void encode(TitlesData message, FriendlyByteBuf buf) {
             buf.writeVarInt(message.unlocked().size());
             for (String id : message.unlocked()) buf.writeUtf(id, 64);
             buf.writeUtf(message.activeId(), 64);
+            buf.writeVarInt(message.progress().size());
+            for (TitleProgressView entry : message.progress()) {
+                buf.writeUtf(entry.id(), 64);
+                buf.writeVarInt(entry.current());
+                buf.writeVarInt(entry.target());
+            }
         }
 
         private static TitlesData decode(FriendlyByteBuf buf) {
             int count = Math.max(0, Math.min(128, buf.readVarInt()));
             List<String> unlocked = new ArrayList<>();
             for (int i = 0; i < count; i++) unlocked.add(buf.readUtf(64));
-            return new TitlesData(List.copyOf(unlocked), buf.readUtf(64));
+            String activeId = buf.readUtf(64);
+            int progressCount = Math.max(0, Math.min(128, buf.readVarInt()));
+            List<TitleProgressView> progress = new ArrayList<>();
+            for (int i = 0; i < progressCount; i++) {
+                progress.add(new TitleProgressView(buf.readUtf(64),
+                    Math.max(0, buf.readVarInt()), Math.max(1, buf.readVarInt())));
+            }
+            return new TitlesData(List.copyOf(unlocked), activeId, List.copyOf(progress));
         }
 
         private static void handle(TitlesData message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
-            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> com.worldsbeyond.client.TitleClientState.update(
-                    new java.util.HashSet<>(message.unlocked()), message.activeId())));
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+                Map<String, TitleCatalog.Progress> progress = new HashMap<>();
+                for (TitleProgressView entry : message.progress()) {
+                    progress.put(entry.id(), new TitleCatalog.Progress(entry.current(), entry.target()));
+                }
+                com.worldsbeyond.client.TitleClientState.update(
+                    new java.util.HashSet<>(message.unlocked()), message.activeId(), progress);
+            }));
             context.setPacketHandled(true);
         }
     }
