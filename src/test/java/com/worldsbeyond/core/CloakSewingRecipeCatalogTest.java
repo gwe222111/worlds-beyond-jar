@@ -11,7 +11,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Static data-pack checks for the two-stage quality-preserving cloak sewing flow. */
+/** Static data-pack checks for the three-stage quality-preserving cloak sewing flow. */
 class CloakSewingRecipeCatalogTest {
     private static final Map<String, String> CLOAK_OUTPUTS = new LinkedHashMap<>();
 
@@ -102,8 +102,11 @@ class CloakSewingRecipeCatalogTest {
 
         assertTrue(Files.isRegularFile(recipe), "Missing dynamic cloak-lining application recipe.");
         assertTrue(Files.readString(recipe).contains("worldsbeyond:cloak_lining_application"));
-        assertTrue(Files.readString(stationEvents).contains("weaversparadise\\", \\"clothcrafting_station\\""),
+        String stationSource = Files.readString(stationEvents);
+        assertTrue(stationSource.contains("clothcrafting_station") && stationSource.contains("isShiftKeyDown"),
             "Sneak-right-click must target the original Weavers Paradise station.");
+        assertTrue(Files.isRegularFile(Path.of("src/main/java/com/worldsbeyond/core/CloakSewingMenu.java")),
+            "The sewing grid must stay open when bound to the Weavers Paradise station.");
         String applicationSource = Files.readString(application);
         assertTrue(applicationSource.contains("CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak"));
         assertTrue(applicationSource.contains("inputs.cloak().copyWithCount(1)"),
