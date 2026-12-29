@@ -63,8 +63,11 @@ class CloakSewingRecipeCatalogTest {
                 "Recipe must require Weavers Paradise: " + entry.getKey());
             assertTrue(json.contains("\"modid\": \"capesandcloaks\""),
                 "Recipe must require Capes & Cloaks: " + entry.getKey());
-            assertTrue(json.contains("capesandcloaks:" + entry.getValue()),
-                "Recipe output does not match the cloak catalog: " + entry.getKey());
+            assertTrue(json.contains("\"id\": \"capesandcloaks:" + entry.getValue() + "\""),
+                "Weavers Paradise quality recipes must use result.id for the Capes & Cloaks output: "
+                    + entry.getKey());
+            assertTrue(!json.contains("\"item\": \"capesandcloaks:"),
+                "Capes & Cloaks output must not use the unsupported result.item field: " + entry.getKey());
             boolean usesSupportedModMaterial = json.contains("dungeons_and_combat:")
                 || json.contains("eternal_tales:")
                 || json.contains("botania:")

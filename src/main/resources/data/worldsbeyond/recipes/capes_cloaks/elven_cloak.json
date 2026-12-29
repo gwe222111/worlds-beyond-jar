@@ -33,8 +33,8 @@
           }
         ],
         "result": {
-          "item": "capesandcloaks:elven_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:elven_cloak"
         }
       }
     }

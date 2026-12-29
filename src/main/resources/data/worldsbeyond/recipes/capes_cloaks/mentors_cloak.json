@@ -37,8 +37,8 @@
           }
         ],
         "result": {
-          "item": "capesandcloaks:mentor_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:mentor_cloak"
         }
       }
     }

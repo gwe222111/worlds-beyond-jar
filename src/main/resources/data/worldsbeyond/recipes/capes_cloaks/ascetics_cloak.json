@@ -37,8 +37,8 @@
           }
         ],
         "result": {
-          "item": "capesandcloaks:ascetic_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:ascetic_cloak"
         }
       }
     }

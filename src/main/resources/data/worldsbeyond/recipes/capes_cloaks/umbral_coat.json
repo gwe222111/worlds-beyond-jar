@@ -37,8 +37,8 @@
           }
         ],
         "result": {
-          "item": "capesandcloaks:umbral_coat",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:umbral_coat"
         }
       }
     }

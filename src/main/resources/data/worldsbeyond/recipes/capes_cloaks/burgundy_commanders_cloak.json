@@ -33,8 +33,8 @@
           }
         ],
         "result": {
-          "item": "capesandcloaks:burgundy_commander_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:burgundy_commander_cloak"
         }
       }
     }

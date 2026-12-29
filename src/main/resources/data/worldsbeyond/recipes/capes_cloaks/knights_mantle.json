@@ -3,21 +3,38 @@
   "recipes": [
     {
       "conditions": [
-        { "type": "forge:mod_loaded", "modid": "weaversparadise" },
-        { "type": "forge:mod_loaded", "modid": "capesandcloaks" },
-        { "type": "forge:mod_loaded", "modid": "botania" }
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "botania"
+        }
       ],
       "recipe": {
         "type": "weaversparadise:quality_shapeless_crafting",
         "ingredients": [
-          { "item": "weaversparadise:wool_cape" },
-          { "item": "botania:manasteel_ingot" },
-          { "item": "minecraft:iron_nugget" },
-          { "item": "minecraft:shield" }
+          {
+            "item": "weaversparadise:wool_cape"
+          },
+          {
+            "item": "botania:manasteel_ingot"
+          },
+          {
+            "item": "minecraft:iron_nugget"
+          },
+          {
+            "item": "minecraft:shield"
+          }
         ],
         "result": {
-          "item": "capesandcloaks:knight_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:knight_cloak"
         }
       }
     }

@@ -3,21 +3,38 @@
   "recipes": [
     {
       "conditions": [
-        { "type": "forge:mod_loaded", "modid": "weaversparadise" },
-        { "type": "forge:mod_loaded", "modid": "capesandcloaks" },
-        { "type": "forge:mod_loaded", "modid": "dungeons_and_combat" }
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "dungeons_and_combat"
+        }
       ],
       "recipe": {
         "type": "weaversparadise:quality_shapeless_crafting",
         "ingredients": [
-          { "item": "weaversparadise:wool_cape" },
-          { "item": "dungeons_and_combat:cursed_soul" },
-          { "item": "minecraft:feather" },
-          { "item": "minecraft:black_dye" }
+          {
+            "item": "weaversparadise:wool_cape"
+          },
+          {
+            "item": "dungeons_and_combat:cursed_soul"
+          },
+          {
+            "item": "minecraft:feather"
+          },
+          {
+            "item": "minecraft:black_dye"
+          }
         ],
         "result": {
-          "item": "capesandcloaks:raven_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:raven_cloak"
         }
       }
     }

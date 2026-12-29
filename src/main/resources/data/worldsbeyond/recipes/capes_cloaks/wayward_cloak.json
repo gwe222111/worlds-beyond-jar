@@ -3,22 +3,42 @@
   "recipes": [
     {
       "conditions": [
-        { "type": "forge:mod_loaded", "modid": "weaversparadise" },
-        { "type": "forge:mod_loaded", "modid": "capesandcloaks" },
-        { "type": "forge:mod_loaded", "modid": "dungeons_and_combat" },
-        { "type": "forge:mod_loaded", "modid": "eternal_tales" }
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "dungeons_and_combat"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
       ],
       "recipe": {
         "type": "weaversparadise:quality_shapeless_crafting",
         "ingredients": [
-          { "item": "weaversparadise:wool_cape" },
-          { "item": "dungeons_and_combat:cursed_soul" },
-          { "item": "eternal_tales:sea_prism" },
-          { "item": "minecraft:phantom_membrane" }
+          {
+            "item": "weaversparadise:wool_cape"
+          },
+          {
+            "item": "dungeons_and_combat:cursed_soul"
+          },
+          {
+            "item": "eternal_tales:sea_prism"
+          },
+          {
+            "item": "minecraft:phantom_membrane"
+          }
         ],
         "result": {
-          "item": "capesandcloaks:wayward_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:wayward_cloak"
         }
       }
     }

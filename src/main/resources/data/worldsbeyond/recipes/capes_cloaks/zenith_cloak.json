@@ -37,8 +37,8 @@
           }
         ],
         "result": {
-          "item": "capesandcloaks:zenith_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:zenith_cloak"
         }
       }
     }

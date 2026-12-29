@@ -3,21 +3,38 @@
   "recipes": [
     {
       "conditions": [
-        { "type": "forge:mod_loaded", "modid": "weaversparadise" },
-        { "type": "forge:mod_loaded", "modid": "capesandcloaks" },
-        { "type": "forge:mod_loaded", "modid": "dungeons_and_combat" }
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "dungeons_and_combat"
+        }
       ],
       "recipe": {
         "type": "weaversparadise:quality_shapeless_crafting",
         "ingredients": [
-          { "item": "weaversparadise:silk_cape" },
-          { "item": "dungeons_and_combat:cursed_silk" },
-          { "item": "minecraft:iron_ingot" },
-          { "item": "minecraft:paper" }
+          {
+            "item": "weaversparadise:silk_cape"
+          },
+          {
+            "item": "dungeons_and_combat:cursed_silk"
+          },
+          {
+            "item": "minecraft:iron_ingot"
+          },
+          {
+            "item": "minecraft:paper"
+          }
         ],
         "result": {
-          "item": "capesandcloaks:ronin_cloak",
-          "count": 1
+          "count": 1,
+          "id": "capesandcloaks:ronin_cloak"
         }
       }
     }
