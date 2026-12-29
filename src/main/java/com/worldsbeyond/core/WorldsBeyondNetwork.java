@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "9";
+    private static final String VERSION = "10";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -32,6 +32,7 @@ public final class WorldsBeyondNetwork {
     private static final Map<UUID, Long> LAST_ATLAS_REQUEST = new HashMap<>();
     private static final Map<UUID, Long> LAST_STORY_START = new HashMap<>();
     private static final Map<UUID, Long> LAST_DIVINE_TREE_REQUEST = new HashMap<>();
+    private static final Map<UUID, Long> LAST_CLOAK_WARDROBE_REQUEST = new HashMap<>();
 
     private WorldsBeyondNetwork() {}
 
@@ -55,6 +56,7 @@ public final class WorldsBeyondNetwork {
         LAST_ATLAS_REQUEST.remove(playerId);
         LAST_STORY_START.remove(playerId);
         LAST_DIVINE_TREE_REQUEST.remove(playerId);
+        LAST_CLOAK_WARDROBE_REQUEST.remove(playerId);
     }
 
     public static void clearRateLimits() {
@@ -62,6 +64,7 @@ public final class WorldsBeyondNetwork {
         LAST_ATLAS_REQUEST.clear();
         LAST_STORY_START.clear();
         LAST_DIVINE_TREE_REQUEST.clear();
+        LAST_CLOAK_WARDROBE_REQUEST.clear();
     }
 
     public static void register() {
@@ -113,9 +116,38 @@ public final class WorldsBeyondNetwork {
             .encoder(TitlesData::encode)
             .decoder(TitlesData::decode)
             .consumerMainThread(TitlesData::handle).add();
+
+        CHANNEL.messageBuilder(RequestCloakWardrobe.class, packetId++)
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestCloakWardrobe())
+            .consumerMainThread(RequestCloakWardrobe::handle).add();
+        CHANNEL.messageBuilder(SetCloakAppearance.class, packetId++)
+            .encoder(SetCloakAppearance::encode)
+            .decoder(SetCloakAppearance::decode)
+            .consumerMainThread(SetCloakAppearance::handle).add();
+        CHANNEL.messageBuilder(CloakWardrobeData.class, packetId++)
+            .encoder(CloakWardrobeData::encode)
+            .decoder(CloakWardrobeData::decode)
+            .consumerMainThread(CloakWardrobeData::handle).add();
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
+
+    /** Open the server-authoritative cloak wardrobe. */
+    public static void requestCloakWardrobe() {
+        CHANNEL.sendToServer(new RequestCloakWardrobe());
+    }
+
+    /** Ask the server to equip a cloak already owned by the player; empty clears the look. */
+    public static void setCloakAppearance(String itemId) {
+        CHANNEL.sendToServer(new SetCloakAppearance(itemId == null ? "" : itemId));
+    }
+
+    public static void syncCloakWardrobe(ServerPlayer player, List<String> itemIds,
+                                         String currentAppearanceId) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new CloakWardrobeData(List.copyOf(itemIds), currentAppearanceId == null ? "" : currentAppearanceId));
+    }
 
     public static void requestTitles() {
         CHANNEL.sendToServer(new RequestTitles());
@@ -609,6 +641,65 @@ public final class WorldsBeyondNetwork {
                 com.worldsbeyond.client.TitleClientState.update(
                     new java.util.HashSet<>(message.unlocked()), message.activeId(), progress);
             }));
+            context.setPacketHandled(true);
+        }
+    }
+
+
+    private record RequestCloakWardrobe() {
+        private static void handle(RequestCloakWardrobe message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_CLOAK_WARDROBE_REQUEST, player, 350L)) {
+                CloakWardrobeService.open(player);
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record SetCloakAppearance(String itemId) {
+        private static void encode(SetCloakAppearance message, FriendlyByteBuf buf) {
+            buf.writeUtf(message.itemId(), 128);
+        }
+
+        private static SetCloakAppearance decode(FriendlyByteBuf buf) {
+            return new SetCloakAppearance(buf.readUtf(128));
+        }
+
+        private static void handle(SetCloakAppearance message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_CLOAK_WARDROBE_REQUEST, player, 250L)) {
+                CloakWardrobeService.setAppearance(player, message.itemId());
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record CloakWardrobeData(List<String> itemIds, String currentAppearanceId) {
+        private static void encode(CloakWardrobeData message, FriendlyByteBuf buf) {
+            buf.writeVarInt(Math.min(64, message.itemIds().size()));
+            for (int i = 0; i < Math.min(64, message.itemIds().size()); i++) {
+                buf.writeUtf(message.itemIds().get(i), 128);
+            }
+            buf.writeUtf(message.currentAppearanceId(), 128);
+        }
+
+        private static CloakWardrobeData decode(FriendlyByteBuf buf) {
+            int count = Math.max(0, Math.min(64, buf.readVarInt()));
+            List<String> itemIds = new ArrayList<>();
+            for (int i = 0; i < count; i++) itemIds.add(buf.readUtf(128));
+            return new CloakWardrobeData(List.copyOf(itemIds), buf.readUtf(128));
+        }
+
+        private static void handle(CloakWardrobeData message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.CloakWardrobeScreen.open(
+                    message.itemIds(), message.currentAppearanceId())));
             context.setPacketHandled(true);
         }
     }

@@ -142,5 +142,12 @@
   "key.worldsbeyond.toggle_weapon_sheath": "Достать / убрать оружие в ножны",
   "curios.identifier.worldsbeyond_cloak": "Плащ",
   "tooltip.worldsbeyond.cloak_cold_resistance": "При ношении: защита от холода +%s%%",
-  "tooltip.worldsbeyond.cloak_heat_resistance": "При ношении: защита от жары +%s%%"
+  "tooltip.worldsbeyond.cloak_heat_resistance": "При ношении: защита от жары +%s%%",
+  "key.worldsbeyond.open_cloak_wardrobe": "Открыть гардероб плащей",
+  "screen.worldsbeyond.cloak_wardrobe": "Гардероб плащей",
+  "screen.worldsbeyond.cloak_wardrobe.clear": "Снять внешний вид",
+  "screen.worldsbeyond.cloak_wardrobe.close": "Закрыть",
+  "screen.worldsbeyond.cloak_wardrobe.empty": "В коллекции пока нет предметов Capes & Cloaks.",
+  "screen.worldsbeyond.cloak_wardrobe.owned": "Доступно образов: %s",
+  "screen.worldsbeyond.cloak_wardrobe.find_first": "Найди плащ, чтобы открыть его внешний вид."
 }

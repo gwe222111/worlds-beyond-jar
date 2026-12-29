@@ -73,5 +73,12 @@
   "item.worldsbeyond.tane_relic": "Seed of the World Tree — Тане",
   "curios.identifier.worldsbeyond_cloak": "Cloak",
   "tooltip.worldsbeyond.cloak_cold_resistance": "While worn: cold protection +%s%%",
-  "tooltip.worldsbeyond.cloak_heat_resistance": "While worn: heat protection +%s%%"
+  "tooltip.worldsbeyond.cloak_heat_resistance": "While worn: heat protection +%s%%",
+  "key.worldsbeyond.open_cloak_wardrobe": "Open cloak wardrobe",
+  "screen.worldsbeyond.cloak_wardrobe": "Cloak Wardrobe",
+  "screen.worldsbeyond.cloak_wardrobe.clear": "Remove appearance",
+  "screen.worldsbeyond.cloak_wardrobe.close": "Close",
+  "screen.worldsbeyond.cloak_wardrobe.empty": "No Capes & Cloaks items found in your collection.",
+  "screen.worldsbeyond.cloak_wardrobe.owned": "Owned looks: %s",
+  "screen.worldsbeyond.cloak_wardrobe.find_first": "Find a cloak to unlock its appearance."
 }
