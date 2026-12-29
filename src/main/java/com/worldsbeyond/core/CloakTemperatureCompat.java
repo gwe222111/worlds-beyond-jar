@@ -76,10 +76,8 @@ public final class CloakTemperatureCompat {
 
     @SubscribeEvent
     public static void clearCloakInsulationOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof Player player)
-            || !isThermalIntegrationAvailable(player)) {
-            return;
-        }
+        Player player = event.getEntity();
+        if (!isThermalIntegrationAvailable(player)) return;
 
         applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
             "worldsbeyond_cloak_cold_resistance", 0.0D);
