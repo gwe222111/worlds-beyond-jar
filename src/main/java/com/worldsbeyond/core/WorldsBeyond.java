@@ -116,6 +116,7 @@ public final class WorldsBeyond {
             || player.tickCount % 200 != 0 || !DivineProgress.hasPatron(player)) return;
 
         long dayTime = player.level().getDayTime();
+        DivineQuestSystem.expireActiveIfNeeded(player, dayTime);
         long day = Math.floorDiv(dayTime, 24000L);
         DivineQuestSystem.Contract offer = DivineQuestSystem.tryCreateDailyOffer(
             player, dayTime,
