@@ -92,12 +92,19 @@ public final class FloorPerimeter {
     private static boolean isAlreadyBuilt(ServerLevel level, BlockPos center, Palette palette) {
         int x = center.getX() + MIN;
         int z = center.getZ() + MIN;
-        int ground = level.getHeight(
+        int heightmapY = level.getHeight(
             net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-        int baseY = Math.max(level.getMinBuildHeight() + 1, ground - 2);
-        int topY = baseY + WALL_HEIGHT_BLOCKS - 1;
+        // Heightmaps return the first air block above the highest solid block.
+        // Our wall itself changes that value, so deriving baseY from it would
+        // move the probe upward by 35 blocks on every subsequent entry.
+        int topY = wallTopFromHeightmap(heightmapY);
         return level.getBlockState(new BlockPos(x, topY, z)).is(palette.cap())
             && level.getBlockState(new BlockPos(x, topY - 1, z)).is(palette.cap());
+    }
+
+    /** Highest solid block corresponding to the exclusive Y returned by a heightmap. */
+    static int wallTopFromHeightmap(int heightmapY) {
+        return heightmapY - 1;
     }
 
     private static int floorNumber(ServerLevel level) {
