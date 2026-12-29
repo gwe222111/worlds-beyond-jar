@@ -141,6 +141,6 @@
   "item.worldsbeyond.weapon_sheath": "Ножны для оружия",
   "key.worldsbeyond.toggle_weapon_sheath": "Достать / убрать оружие в ножны",
   "curios.identifier.worldsbeyond_cloak": "Плащ",
-  "tooltip.worldsbeyond.cloak_cold_resistance": "Защита от холода: +%s%%",
-  "tooltip.worldsbeyond.cloak_heat_resistance": "Защита от жары: +%s%%"
+  "tooltip.worldsbeyond.cloak_cold_resistance": "При ношении: защита от холода +%s%%",
+  "tooltip.worldsbeyond.cloak_heat_resistance": "При ношении: защита от жары +%s%%"
 }
