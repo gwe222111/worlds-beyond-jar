@@ -101,7 +101,7 @@
   "tooltip.worldsbeyond.cloak_attack_damage": "Additional attack damage while worn: +%s",
   "tooltip.worldsbeyond.cloak_armor": "Additional defence while worn: +%s",
   "tooltip.worldsbeyond.cloak_toughness": "Armour toughness while worn: +%s",
-  "tooltip.worldsbeyond.lining.quality_multiplier": "Fabric effectiveness: %s%% of base lining bonus",
+  "tooltip.worldsbeyond.lining.quality_multiplier": "Lining bonus multiplier: %s%% of base value",
   "tooltip.worldsbeyond.lining.grade.1": "Basic",
   "tooltip.worldsbeyond.lining.grade.2": "Sturdy",
   "tooltip.worldsbeyond.lining.grade.3": "Fine",
