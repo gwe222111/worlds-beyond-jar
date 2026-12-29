@@ -100,11 +100,43 @@ class CloakThermalProfileTest {
     }
 
     @Test
-    void glidingCloaksAndNonCloakItemsStayOutOfCuriosThermalProfiles() {
-        assertNull(CloakThermalProfile.forRegistryPath("gliding_shadow_cloak"));
-        assertNull(CloakThermalProfile.forRegistryPath("glider_traveler_cloak"));
-        assertNull(CloakThermalProfile.forRegistryPath("elytra_cloak"));
-        assertNull(CloakThermalProfile.forRegistryPath("winged_cloak"));
+    void glidingCloaksStayOutOfCuriosButRemainInTheThermalEcosystem() {
+        String[] paths = {
+            "gliding_shadow_cloak",
+            "glider_traveler_cloak",
+            "elytra_mirage_cloak",
+            "winged_frost_cloak"
+        };
+
+        for (String path : paths) {
+            assertTrue(CloakThermalProfile.isGlidingCloakPath(path), path);
+            assertTrue(CloakThermalProfile.isThermalCloakPath(path), path);
+            assertFalse(CloakThermalProfile.isWearableCloakPath(path), path);
+            assertTrue(CloakThermalProfile.forRegistryPath(path) != null, path);
+        }
+    }
+
+    @Test
+    void glidingVariantsKeepTheirBaseCloaksElementalProfile() {
+        CloakThermalProfile.Resistance glidingFrost =
+            CloakThermalProfile.forRegistryPath("gliding_frost_cloak");
+        CloakThermalProfile.Resistance glidingDesert =
+            CloakThermalProfile.forRegistryPath("gliding_desert_wanderer_cloak");
+        CloakThermalProfile.Resistance glidingMirage =
+            CloakThermalProfile.forRegistryPath("gliding_mirage_cloak");
+
+        assertEquals(0.22D, glidingFrost.cold(), 0.0001D);
+        assertEquals(0.05D, glidingFrost.heat(), 0.0001D);
+        assertEquals(0.05D, glidingDesert.cold(), 0.0001D);
+        assertEquals(0.22D, glidingDesert.heat(), 0.0001D);
+        assertEquals(0.14D, glidingMirage.cold(), 0.0001D);
+        assertEquals(0.14D, glidingMirage.heat(), 0.0001D);
+    }
+
+    @Test
+    void nonCloakFlightAccessoriesStayExcluded() {
+        assertNull(CloakThermalProfile.forRegistryPath("winged_harness"));
+        assertNull(CloakThermalProfile.forRegistryPath("elytra"));
         assertNull(CloakThermalProfile.forRegistryPath("kings_crown"));
         assertNull(CloakThermalProfile.forRegistryPath("drifters_scarf"));
         assertNull(CloakThermalProfile.forRegistryPath("mentor_turban"));
