@@ -186,8 +186,10 @@ public final class DivineAbilityInfoScreen extends Screen {
         }
         if (footerH > 72) {
             int railY = footerTop + footerH - 8;
-            g.drawString(font, "ЭТАПЫ • 5 / 57 / 108 / 159 / 211 / 262 / 313 / 364",
-                innerX + 9, railY - 10, secondary);
+            g.drawString(font, "РЕЛИКВИЯ: 5 / 57 / 108 / 159 / 211 / 262 / 313 / 364",
+                innerX + 9, railY - 20, secondary);
+            g.drawString(font, "ПАССИВНЫЙ РЕЗОНАНС: I • 108  /  II • 262  /  ИСТИННАЯ ФОРМА • 364",
+                innerX + 9, railY - 10, accent);
             int railX = innerX + 56;
             int railWidth = innerW - 68;
             int gapWidth = 3;
