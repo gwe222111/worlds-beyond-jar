@@ -85,6 +85,7 @@ public final class WorldsBeyond {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         TitleProgress.refreshUnlocks(player);
         TitleProgress.applyDisplayName(player);
+        TitleProgress.applyActiveTitleBonus(player);
         WorldsBeyondNetwork.syncTitles(player);
     }
 
@@ -103,6 +104,7 @@ public final class WorldsBeyond {
     public void updateTitleUnlocks(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
             || !(event.player instanceof ServerPlayer player) || player.tickCount % 100 != 0) return;
+        TitleProgress.applyActiveTitleBonus(player);
         if (TitleProgress.refreshUnlocks(player)) {
             WorldsBeyondNetwork.syncTitles(player);
         }
