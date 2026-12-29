@@ -1,7 +1,9 @@
 package com.worldsbeyond.core;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Floor-specific optional story catalogue.
@@ -15,10 +17,33 @@ public final class AdditionalStoryCatalog {
     public record Story(String id, int floor, Difficulty difficulty, StoryType type, String title,
                         String description, String objective, String reward) {}
 
+    private static final List<List<Story>> BY_FLOOR;
+    private static final Map<String, Story> BY_ID;
+
+    static {
+        List<List<Story>> floors = new ArrayList<>(100);
+        Map<String, Story> byId = new LinkedHashMap<>();
+        for (int floor = 1; floor <= 100; floor++) {
+            List<Story> floorStories = createFloor(floor);
+            floors.add(floorStories);
+            for (Story story : floorStories) {
+                if (byId.putIfAbsent(story.id(), story) != null) {
+                    throw new IllegalStateException("Duplicate additional story ID: " + story.id());
+                }
+            }
+        }
+        BY_FLOOR = List.copyOf(floors);
+        BY_ID = Map.copyOf(byId);
+    }
+
     private AdditionalStoryCatalog() {}
 
     public static List<Story> forFloor(int floor) {
         int safeFloor = Math.max(1, Math.min(100, floor));
+        return BY_FLOOR.get(safeFloor - 1);
+    }
+
+    private static List<Story> createFloor(int safeFloor) {
         String region = regionName(safeFloor);
         List<Story> stories = new ArrayList<>();
         stories.add(new Story(id(safeFloor, Difficulty.EASY), safeFloor, Difficulty.EASY, StoryType.SURVIVORS,
@@ -68,11 +93,11 @@ public final class AdditionalStoryCatalog {
     }
 
     public static Story byId(String id) {
-        if (id == null) return null;
-        for (int floor = 1; floor <= 100; floor++) {
-            for (Story story : forFloor(floor)) if (story.id().equals(id)) return story;
-        }
-        return null;
+        return id == null ? null : BY_ID.get(id);
+    }
+
+    public static int totalStories() {
+        return BY_ID.size();
     }
 
     public static String id(int floor, Difficulty difficulty) {
