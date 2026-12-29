@@ -52,4 +52,16 @@ class PlayerQuestRankProgressionTest {
         assertEquals(250, PlayerQuestProgress.calculateMobKillReward(100000.0F, 100, true));
     }
 
+    @Test
+    void moddedEnemiesAndBossesAreEligibleForProgressRewards() {
+        assertTrue(PlayerQuestProgress.isRewardEligibleMob(true, false, 20.0F),
+            "A modded hostile implementing Enemy should count even with low health");
+        assertTrue(PlayerQuestProgress.isRewardEligibleMob(false, true, 20.0F),
+            "Named bosses should count even when they do not implement Enemy");
+        assertTrue(PlayerQuestProgress.isRewardEligibleMob(false, false, 80.0F),
+            "Oversized elite creatures should count even without Enemy");
+        assertFalse(PlayerQuestProgress.isRewardEligibleMob(false, false, 79.9F),
+            "Ordinary passive creatures must not grant hostile-kill progress");
+    }
+
 }
