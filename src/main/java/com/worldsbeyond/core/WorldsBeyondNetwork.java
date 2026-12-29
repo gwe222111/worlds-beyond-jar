@@ -3,7 +3,6 @@ package com.worldsbeyond.core;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import software.bernie.geckolib.animatable.GeoItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
@@ -242,18 +241,9 @@ public final class WorldsBeyondNetwork {
     /** Client requests a synchronized close/page-turn animation on the held Atlas item. */
     private record AtlasAnimation(int action) {
         private static void handle(AtlasAnimation message, Supplier<NetworkEvent.Context> supplier) {
-            NetworkEvent.Context context = supplier.get();
-            ServerPlayer player = context.getSender();
-            if (player != null) {
-                ItemStack stack = player.getMainHandItem();
-                if (!(stack.getItem() instanceof ExplorerAtlasItem)) stack = player.getOffhandItem();
-                if (stack.getItem() instanceof ExplorerAtlasItem atlas) {
-                    long instanceId = GeoItem.getOrAssignId(stack, player.serverLevel());
-                    atlas.triggerAnim(player, instanceId, "AtlasActions",
-                        message.action() == 1 ? "page_turn" : "close");
-                }
-            }
-            context.setPacketHandled(true);
+            // Item-level GeckoLib animation was removed so the atlas uses its vanilla 2D icon.
+            // The page-turn animation is rendered by AtlasScreen itself.
+            supplier.get().setPacketHandled(true);
         }
     }
 

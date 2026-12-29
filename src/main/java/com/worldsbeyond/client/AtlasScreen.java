@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.Util;
 import com.mojang.math.Axis;
-import software.bernie.geckolib.animatable.GeoItem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -322,21 +321,6 @@ public final class AtlasScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
-    private void triggerTransitionAnimation() {
-        if (minecraft == null || minecraft.player == null || transitionAnimation == null) return;
-        ItemStack stack = minecraft.player.getMainHandItem().getItem()
-            instanceof com.worldsbeyond.core.ExplorerAtlasItem ? minecraft.player.getMainHandItem()
-            : (minecraft.player.getOffhandItem().getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem
-                ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
-        if (stack.getItem() instanceof com.worldsbeyond.core.ExplorerAtlasItem atlas) {
-            atlas.triggerAnim(minecraft.player, GeoItem.getId(stack), "AtlasActions", transitionAnimation);
-        }
-    }
-
-    /**
-     * Plays the actual GeckoLib book model as a 3D transition before revealing the atlas spread.
-     * The opening and page-turn animations are rendered in GUI display context, not only in hand.
-     */
     /**
      * GUI-side flipbook transition. The old implementation covered the entire screen
      * with an opaque brown panel and rendered only the tiny inventory icon. This pass
@@ -424,7 +408,6 @@ public final class AtlasScreen extends Screen {
             // Opening is initiated locally when the item is first used. Page turns and
             // closing are synchronized by WorldsBeyondNetwork on the server; do not
             // trigger those a second time on the client.
-            if ("open".equals(transitionAnimation)) triggerTransitionAnimation();
             transitionAnimationTriggered = true;
         }
         if (closing) return renderBookClosing(graphics);
