@@ -16,6 +16,17 @@ class CloakLiningDataTest {
     }
 
     @Test
+    void fiveStarQualityScalesTheCombatBonuses() {
+        CloakCombatProfile.Stats result = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.2D, 0.5D, 0.0D),
+            CloakLiningItem.Tier.STORM.ordinal(), 1.0F);
+
+        assertEquals(0.76D, result.attackDamage(), 0.0001D);
+        assertEquals(0.99D, result.armor(), 0.0001D);
+        assertEquals(0.07D, result.armorToughness(), 0.0001D);
+    }
+
+    @Test
     void finalTemperatureBonusesRespectTheThirtyTwoPercentCap() {
         CloakThermalProfile.Resistance result = CloakLiningData.withLining(
             new CloakThermalProfile.Resistance(0.22D, 0.22D),
