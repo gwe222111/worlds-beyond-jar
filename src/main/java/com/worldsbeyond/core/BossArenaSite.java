@@ -36,6 +36,11 @@ import net.minecraft.util.RandomSource;
 public final class BossArenaSite {
     private static final Map<String, Optional<BlockPos>> ARENA_POSITIONS = new ConcurrentHashMap<>();
 
+    /** Drop world-seed keyed arena placements when an integrated/dedicated server stops. */
+    public static void clearCache() {
+        ARENA_POSITIONS.clear();
+    }
+
     private BossArenaSite() {}
 
     public static void ensureFloor(ServerLevel level, int floor) {
