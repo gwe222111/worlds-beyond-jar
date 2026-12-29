@@ -2,7 +2,6 @@ package com.worldsbeyond.core;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.ModList;
@@ -46,7 +45,6 @@ public final class CloakWardrobeService {
 
         TreeSet<String> available = new TreeSet<>();
         for (ItemStack stack : player.getInventory().items) addIfWearableCloak(available, stack);
-        addIfWearableCloak(available, player.getItemBySlot(EquipmentSlot.CHEST));
 
         for (Map.Entry<String, ICurioStacksHandler> entry : curios.getCurios().entrySet()) {
             ICurioStacksHandler handler = entry.getValue();
@@ -163,14 +161,6 @@ public final class CloakWardrobeService {
                 stack.shrink(1);
                 return result;
             }
-        }
-
-        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (matches(chest, wantedId)) {
-            ItemStack result = chest.copy();
-            result.setCount(1);
-            player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-            return result;
         }
 
         for (Map.Entry<String, ICurioStacksHandler> entry : curios.getCurios().entrySet()) {
