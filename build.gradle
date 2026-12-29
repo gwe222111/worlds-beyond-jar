@@ -720,6 +720,19 @@ tasks.register('generatePantheonPanels') {
 }
 tasks.named('processResources') { dependsOn tasks.named('generatePantheonPanels') }
 
+
+// Generate the dedicated Curios cloak-slot icon without requiring external image tooling.
+def generatedCloakSlotIcon = layout.buildDirectory.dir('generated/cloak-slot-icon')
+sourceSets.main.resources.srcDir(generatedCloakSlotIcon)
+tasks.register('generateCloakSlotIcon', Exec) {
+    inputs.file('tools/generate_cloak_slot_icon.py')
+    outputs.dir(generatedCloakSlotIcon)
+    commandLine 'python3', 'tools/generate_cloak_slot_icon.py'
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateCloakSlotIcon')
+}
+
 // Generate the generic 2D sheath item and back-rig textures, independently of weapon registries.
 def generatedWeaponSheaths = layout.buildDirectory.dir('generated/weapon-sheaths')
 sourceSets.main.resources.srcDir(generatedWeaponSheaths)
