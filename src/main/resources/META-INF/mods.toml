@@ -119,3 +119,19 @@ mandatory=false
 versionRange="[1.20.1-3.8,)"
 ordering="AFTER"
 side="BOTH"
+ 
+# Optional cosmetic cloak support. Worlds Beyond adds a dedicated Curios slot.
+[[dependencies.worldsbeyond]]
+modId="capesandcloaks"
+mandatory=false
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"
+
+# Optional temperature integration for Capes & Cloaks.
+[[dependencies.worldsbeyond]]
+modId="cold_sweat"
+mandatory=false
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
