@@ -1,5 +1,7 @@
 package com.worldsbeyond.client;
 
+import com.worldsbeyond.core.TitleCatalog;
+
 import java.util.Set;
 import java.util.Map;
 
