@@ -2,7 +2,6 @@ package com.worldsbeyond.core;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.resources.ResourceLocation;
@@ -40,8 +39,9 @@ public final class CloakSewingStationEvents {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ServerPlayer player)) return;
         BlockPos stationPos = event.getPos();
         player.openMenu(new SimpleMenuProvider(
-            (containerId, inventory, user) -> new CraftingMenu(containerId, inventory,
-                ContainerLevelAccess.create(event.getLevel(), stationPos)),
+            (containerId, inventory, user) -> new CloakSewingMenu(containerId, inventory,
+                ContainerLevelAccess.create(event.getLevel(), stationPos),
+                ForgeRegistries.BLOCKS.getValue(WEAVERS_CLOTHCRAFTING_STATION)),
             Component.translatable("screen.worldsbeyond.cloak_sewing")));
     }
 }
