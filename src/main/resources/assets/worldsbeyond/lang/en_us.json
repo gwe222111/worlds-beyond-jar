@@ -71,5 +71,7 @@
   "item.worldsbeyond.pele_relic": "Volcanic Heart — Пеле",
   "item.worldsbeyond.tangaroa_relic": "Shell of the Ocean Lord — Тангароа",
   "item.worldsbeyond.tane_relic": "Seed of the World Tree — Тане",
-  "curios.identifier.worldsbeyond_cloak": "Cloak"
+  "curios.identifier.worldsbeyond_cloak": "Cloak",
+  "tooltip.worldsbeyond.cloak_cold_resistance": "Cold protection: +%s%%",
+  "tooltip.worldsbeyond.cloak_heat_resistance": "Heat protection: +%s%%"
 }
