@@ -126,6 +126,13 @@ class DivineArtifactProgressionTest {
     }
 
     @Test
+    void divinePointRewardsSaturateInsteadOfOverflowing() {
+        assertEquals(729, DivineProgress.cappedPointTotal(700, Integer.MAX_VALUE));
+        assertEquals(729, DivineProgress.cappedPointTotal(Integer.MAX_VALUE, 100));
+        assertEquals(0, DivineProgress.cappedPointTotal(-100, 0));
+    }
+
+    @Test
     void passiveManaEfficiencyStacksAfterEnergyButNeverMakesSpellsFree() {
         assertEquals(100, DivineProgress.applyArcaneEfficiencyDiscount(100, false));
         assertEquals(95, DivineProgress.applyArcaneEfficiencyDiscount(100, true));
