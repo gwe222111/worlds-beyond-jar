@@ -38,18 +38,26 @@ public final class FloorPerimeter {
     public static void ensure(ServerLevel level) {
         BlockPos center = level.getSharedSpawnPos();
         Palette palette = palette(floorNumber(level));
-        // The wall spans 8,192 edge blocks and 35 vertical blocks. A saved cap at
-        // the first corner proves the perimeter was generated in this dimension;
-        // avoid rewriting hundreds of thousands of blocks on every re-entry.
+        // The north-west corner is the completion marker. Leave it untouched until
+        // every other segment has been built, so an interrupted first pass cannot
+        // be mistaken for a finished perimeter on the next entry.
         if (isAlreadyBuilt(level, center, palette)) return;
         for (int offset = MIN; offset <= MAX; offset++) {
-            buildSegment(level, center, center.getX() + offset, center.getZ() + MIN, palette);
-            buildSegment(level, center, center.getX() + offset, center.getZ() + MAX, palette);
+            if (offset == MIN) {
+                // Build the south-west corner now; the north-west sentinel is last.
+                buildSegment(level, center, center.getX() + offset, center.getZ() + MAX, palette);
+            } else {
+                buildSegment(level, center, center.getX() + offset, center.getZ() + MIN, palette);
+                buildSegment(level, center, center.getX() + offset, center.getZ() + MAX, palette);
+            }
             if (offset > MIN && offset < MAX) {
                 buildSegment(level, center, center.getX() + MIN, center.getZ() + offset, palette);
                 buildSegment(level, center, center.getX() + MAX, center.getZ() + offset, palette);
             }
         }
+        // This is the final durable marker. If construction stops before this line,
+        // isAlreadyBuilt() returns false and the incomplete wall is safely retried.
+        buildSegment(level, center, center.getX() + MIN, center.getZ() + MIN, palette);
     }
 
     private static void buildSegment(ServerLevel level, BlockPos center, int x, int z, Palette p) {
@@ -75,7 +83,9 @@ public final class FloorPerimeter {
             } else {
                 block = p.main();
             }
-            level.setBlock(new BlockPos(x, y, z), block.defaultBlockState(), 3);
+            // These are inert solid blocks; client updates are enough and avoid
+            // running neighbour/redstone updates for every wall block.
+            level.setBlock(new BlockPos(x, y, z), block.defaultBlockState(), 2);
         }
     }
 
