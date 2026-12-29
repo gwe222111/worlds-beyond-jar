@@ -289,6 +289,54 @@ tasks.register('generateItemTextures') {
                 }
                 g.setColor(accent); g.fillOval(13, 13, 6, 6)
                 g.setColor(dark); g.fillRect(14, 14, 4, 4)
+            } else if (itemId.endsWith('_cloak_lining')) {
+                // A folded, woven fabric swatch with a stitched edge and a tier-specific emblem.
+                g.setColor(dark)
+                g.fillRect(4, 4, 24, 24)
+                g.setColor(base)
+                g.fillRect(5, 3, 22, 23)
+                g.setColor(light)
+                g.fillRect(7, 5, 18, 19)
+                g.setColor(base)
+                for (int y = 7; y <= 21; y += 4) g.drawLine(8, y, 23, y)
+                g.setColor(dark)
+                for (int x = 8; x <= 23; x += 4) g.drawLine(x, 6, x, 22)
+                g.setColor(accent)
+                g.drawRect(5, 3, 21, 22)
+                [7, 12, 17, 22].each { x -> g.fillRect(x, 2, 2, 2); g.fillRect(x, 26, 2, 2) }
+                [7, 12, 17].each { y -> g.fillRect(3, y, 2, 2); g.fillRect(26, y, 2, 2) }
+                // A folded corner makes the icon read as a sewn textile piece rather than a gem.
+                g.setColor(dark)
+                g.fillPolygon([19, 26, 26] as int[], [19, 19, 26] as int[], 3)
+                g.setColor(accent)
+                g.fillPolygon([19, 25, 25] as int[], [19, 19, 25] as int[], 3)
+                g.setColor(dark)
+                if (itemId.contains('cotton')) {
+                    g.fillOval(13, 10, 7, 11); g.fillOval(10, 12, 5, 6)
+                    g.setColor(accent); g.drawLine(16, 12, 16, 22)
+                } else if (itemId.contains('wool')) {
+                    g.drawLine(10, 11, 14, 15); g.drawLine(14, 15, 18, 11)
+                    g.drawLine(18, 11, 22, 15); g.drawLine(22, 15, 18, 20)
+                    g.drawLine(18, 20, 14, 16)
+                } else if (itemId.contains('silk')) {
+                    g.fillPolygon([16, 22, 16, 10] as int[], [9, 15, 22, 15] as int[], 4)
+                    g.setColor(accent); g.drawLine(16, 10, 16, 21)
+                } else if (itemId.contains('cursed')) {
+                    g.drawOval(10, 10, 12, 12); g.fillOval(14, 13, 4, 6)
+                    g.setColor(accent); g.fillRect(15, 15, 2, 2)
+                } else if (itemId.contains('tidal')) {
+                    g.drawArc(8, 10, 12, 9, 190, 160); g.drawArc(13, 14, 12, 9, 190, 160)
+                    g.setColor(accent); g.drawLine(9, 21, 22, 21)
+                } else if (itemId.contains('storm')) {
+                    g.fillPolygon([17, 12, 16, 11, 21, 16] as int[], [8, 15, 15, 23, 16, 16] as int[], 6)
+                    g.setColor(accent); g.drawLine(16, 9, 14, 15)
+                } else if (itemId.contains('verdant')) {
+                    g.fillOval(10, 10, 13, 10); g.fillOval(12, 14, 8, 8)
+                    g.setColor(accent); g.drawLine(12, 21, 21, 11)
+                } else {
+                    g.fillOval(11, 9, 11, 14); g.fillPolygon([11, 16, 22] as int[], [17, 25, 17] as int[], 3)
+                    g.setColor(accent); g.fillOval(14, 13, 4, 5)
+                }
             } else {
                 def diamond = new java.awt.Polygon([16, 27, 16, 5] as int[], [3, 16, 29, 16] as int[], 4)
                 g.fillPolygon(diamond)
