@@ -91,11 +91,21 @@ class CloakSewingRecipeCatalogTest {
         assertLiningIntegration("botania_cloak_lining", "botania", "botania:mana_pearl");
         assertLiningIntegration("extrabotany_cloak_lining", "extrabotany", "extrabotany:spirit_fragment");
         assertLiningIntegration("arcane_cloak_lining", "irons_spellbooks", "irons_spellbooks:magic_cloth");
+        assertLiningIntegration("crimson_cloak_lining", "dungeons_and_combat", "dungeons_and_combat:crimson_ingot");
+        assertLiningIntegration("ebony_cloak_lining", "dungeons_and_combat", "dungeons_and_combat:ebony_ingot");
+        assertLiningIntegration("pyronzyte_cloak_lining", "eternal_tales", "eternal_tales:flame_sphere");
+        assertLiningIntegration("gaia_cloak_lining", "botania", "botania:gaia_ingot");
+        assertLiningIntegration("sanguine_cloak_lining", "irons_spellbooks", "irons_spellbooks:blood_rune");
 
         String arcaneRecipe = Files.readString(Path.of(
             "src/main/resources/data/worldsbeyond/recipes/arcane_cloak_lining.json"));
         assertTrue(arcaneRecipe.contains("irons_spellbooks:arcane_essence"),
             "Arcane lining must use Arcane Essence as well as Arcane Cloth.");
+        String sanguineRecipe = Files.readString(Path.of(
+            "src/main/resources/data/worldsbeyond/recipes/sanguine_cloak_lining.json"));
+        assertTrue(sanguineRecipe.contains("irons_spellbooks:arcane_ingot")
+            && sanguineRecipe.contains("irons_spellbooks:arcane_essence"),
+            "Sanguine lining must use the Arcane Ingot and Arcane Essence progression.");
     }
 
     @Test
