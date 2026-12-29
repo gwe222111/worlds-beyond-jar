@@ -39,6 +39,13 @@ class PlayerQuestRankProgressionTest {
         assertEquals(-1, PlayerQuestProgress.getRankThreshold("SS"));
     }
     @Test
+    void rankRewardsSaturateInsteadOfOverflowing() {
+        assertEquals(3200, PlayerQuestProgress.cappedProgress(3100, Integer.MAX_VALUE));
+        assertEquals(3200, PlayerQuestProgress.cappedProgress(Integer.MAX_VALUE, 500));
+        assertEquals(0, PlayerQuestProgress.cappedProgress(-100, 0));
+    }
+
+    @Test
     void ordinaryHostileMobsGrantSmallRankProgress() {
         assertEquals(1, PlayerQuestProgress.calculateMobKillReward(20.0F, 1, false));
         assertEquals(2, PlayerQuestProgress.calculateMobKillReward(40.0F, 1, false));
