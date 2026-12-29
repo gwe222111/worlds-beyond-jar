@@ -204,5 +204,7 @@
   "tooltip.worldsbeyond.lining.specialization.ebony": "Эбен и осколок души: повышенная броня и твёрдость.",
   "tooltip.worldsbeyond.lining.specialization.pyronzyte": "Пиронзит и пламя: высокая жаростойкость и атакующий потенциал.",
   "tooltip.worldsbeyond.lining.specialization.gaia": "Дух Гайи: максимальная защитная специализация.",
-  "tooltip.worldsbeyond.lining.specialization.sanguine": "Кровавая руна: гибрид арканного урона и защиты."
+  "tooltip.worldsbeyond.lining.specialization.sanguine": "Кровавая руна: гибрид арканного урона и защиты.",
+  "tooltip.worldsbeyond.lining.remove": "Снять и вернуть подкладку можно ножницами в сетке пошива (Shift+ПКМ по столу).",
+  "tooltip.worldsbeyond.lining.recovered": "Подкладка снята без потери качества."
 }
