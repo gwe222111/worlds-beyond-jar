@@ -42,12 +42,20 @@ public final class WorldsBeyond {
     @SubscribeEvent
     public void onServerAboutToStart(ServerAboutToStartEvent event) {
         serverTicksUntilTerrainPrune = 0;
-
+        WorldsBeyondNetwork.clearRateLimits();
     }
 
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
         serverTicksUntilTerrainPrune = 0;
+        WorldsBeyondNetwork.clearRateLimits();
+    }
+
+    @SubscribeEvent
+    public void clearPlayerRateLimitsOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            WorldsBeyondNetwork.clearPlayerRateLimits(player.getUUID());
+        }
     }
 
     /** Prefix the normal tab-list name without overwriting names supplied by other mods. */
