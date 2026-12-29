@@ -4,6 +4,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +25,9 @@ public final class TitleProgress {
     private static final String ORIGINAL_NAME_KEY = "OriginalCustomName";
     private static final String ORIGINAL_NAME_VISIBLE_KEY = "OriginalCustomNameVisible";
     private static final String DISPLAY_BACKUP_KEY = "DisplayBackup";
+    private static final String MOB_KILLS_KEY = "HostileKills";
+    private static final String ELITE_KILLS_KEY = "EliteKills";
+    private static final String BOSS_KILLS_KEY = "BossKills";
 
     private TitleProgress() {}
 
@@ -60,9 +65,11 @@ public final class TitleProgress {
         }
 
         boolean changed = false;
+        List<TitleCatalog.Title> newlyUnlocked = new ArrayList<>();
         for (TitleCatalog.Title title : TitleCatalog.all()) {
             if (!unlocked.contains(title.id()) && title.unlockCondition().test(player)) {
                 unlocked.add(title.id());
+                newlyUnlocked.add(title);
                 changed = true;
             }
         }
@@ -71,8 +78,57 @@ public final class TitleProgress {
             ListTag updated = new ListTag();
             for (String id : unlocked) updated.add(net.minecraft.nbt.StringTag.valueOf(id));
             tag.put(UNLOCKED_KEY, updated);
+            for (TitleCatalog.Title title : newlyUnlocked) {
+                Component notice = Component.literal("Новый титул открыт: ")
+                    .append(Component.literal(title.name()).withStyle(
+                        Style.EMPTY.withColor(TextColor.fromRgb(title.rarity().color()))));
+                player.sendSystemMessage(notice);
+            }
         }
         return changed;
+    }
+
+    /** Record a kill only after the caller has verified that the victim was hostile or elite. */
+    public static void recordMobKill(ServerPlayer player, boolean elite, boolean boss) {
+        if (player == null) return;
+        CompoundTag tag = data(player);
+        incrementCounter(tag, MOB_KILLS_KEY);
+        if (elite) incrementCounter(tag, ELITE_KILLS_KEY);
+        if (boss) incrementCounter(tag, BOSS_KILLS_KEY);
+    }
+
+    private static void incrementCounter(CompoundTag tag, String key) {
+        tag.putInt(key, Math.min(1_000_000, Math.max(0, tag.getInt(key)) + 1));
+    }
+
+    public static int getMobKills(ServerPlayer player) {
+        return Math.max(0, data(player).getInt(MOB_KILLS_KEY));
+    }
+
+    public static int getEliteKills(ServerPlayer player) {
+        return Math.max(0, data(player).getInt(ELITE_KILLS_KEY));
+    }
+
+    public static int getBossKills(ServerPlayer player) {
+        return Math.max(0, data(player).getInt(BOSS_KILLS_KEY));
+    }
+
+    /** Reapply the equipped title's passive profile; never downgrade a stronger existing effect. */
+    public static void applyActiveTitleBonus(ServerPlayer player) {
+        if (player == null || !player.isAlive()) return;
+        TitleCatalog.Title title = TitleCatalog.byId(activeId(player));
+        if (title == null) return;
+        TitleCatalog.Bonus bonus = title.bonus();
+        if (bonus == null) return;
+        applyBonusEffect(player, bonus.primaryEffect(), bonus.primaryAmplifier());
+        applyBonusEffect(player, bonus.secondaryEffect(), bonus.secondaryAmplifier());
+    }
+
+    private static void applyBonusEffect(ServerPlayer player, MobEffect effect, int amplifier) {
+        if (effect == null || amplifier < 0) return;
+        MobEffectInstance current = player.getEffect(effect);
+        if (current != null && current.getAmplifier() > amplifier) return;
+        player.addEffect(new MobEffectInstance(effect, 130, amplifier, true, false, true));
     }
 
     public static String activeId(ServerPlayer player) {
