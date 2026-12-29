@@ -1,0 +1,38 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:cotton_cape"
+          },
+          {
+            "item": "minecraft:spider_eye"
+          },
+          {
+            "item": "minecraft:string"
+          },
+          {
+            "item": "minecraft:cobweb"
+          }
+        ],
+        "result": {
+          "item": "capesandcloaks:spider_cloak",
+          "count": 1
+        }
+      }
+    }
+  ]
+}
