@@ -114,6 +114,33 @@ class CloakSewingRecipeCatalogTest {
     }
 
     @Test
+    void allTwentyOneLiningsHaveRegistryEntriesGeneratedTexturesAndBothLocales() throws Exception {
+        String itemRegistry = Files.readString(Path.of(
+            "src/main/java/com/worldsbeyond/core/WorldsBeyondItems.java"));
+        String textureBuild = Files.readString(Path.of("build.gradle"));
+        String ru = Files.readString(Path.of("src/main/resources/assets/worldsbeyond/lang/ru_ru.json"));
+        String en = Files.readString(Path.of("src/main/resources/assets/worldsbeyond/lang/en_us.json"));
+
+        String[] ids = {
+            "cotton", "wool", "silk", "cursed", "tidal", "storm", "verdant", "ichor",
+            "botania", "extrabotany", "arcane", "crimson", "ebony", "pyronzyte", "gaia",
+            "sanguine", "frostbound", "pyrebound", "eldritch", "elementium", "shadowium"
+        };
+        assertEquals(21, ids.length);
+        for (String id : ids) {
+            String itemId = id + "_cloak_lining";
+            String registryId = id.toUpperCase(java.util.Locale.ROOT) + "_CLOAK_LINING";
+            assertTrue(itemRegistry.contains(registryId), "Missing item registration: " + itemId);
+            assertTrue(textureBuild.contains("'" + itemId + "'"),
+                "Missing generated texture registration: " + itemId);
+            assertTrue(ru.contains("\"item.worldsbeyond." + itemId + "\""),
+                "Missing Russian item name: " + itemId);
+            assertTrue(en.contains("\"item.worldsbeyond." + itemId + "\""),
+                "Missing English item name: " + itemId);
+        }
+    }
+
+    @Test
     void stationHasASeparateSewingModeAndDynamicLiningApplicationRecipe() throws Exception {
         Path recipe = Path.of("src/main/resources/data/worldsbeyond/recipes/cloak_lining_application.json");
         Path stationEvents = Path.of("src/main/java/com/worldsbeyond/core/CloakSewingStationEvents.java");
