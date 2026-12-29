@@ -8,8 +8,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -29,12 +31,17 @@ public final class FloorPerimeter {
     );
 
     private record Palette(Block main, Block accent, Block cap, Block pillar) {}
+    private static final Map<Integer, Palette> PALETTE_CACHE = new HashMap<>();
 
     private FloorPerimeter() {}
 
     public static void ensure(ServerLevel level) {
         BlockPos center = level.getSharedSpawnPos();
         Palette palette = palette(floorNumber(level));
+        // The wall spans 8,192 edge blocks and 35 vertical blocks. A saved cap at
+        // the first corner proves the perimeter was generated in this dimension;
+        // avoid rewriting hundreds of thousands of blocks on every re-entry.
+        if (isAlreadyBuilt(level, center, palette)) return;
         for (int offset = MIN; offset <= MAX; offset++) {
             buildSegment(level, center, center.getX() + offset, center.getZ() + MIN, palette);
             buildSegment(level, center, center.getX() + offset, center.getZ() + MAX, palette);
@@ -56,7 +63,7 @@ public final class FloorPerimeter {
         boolean corner = edgeX && edgeZ;
         boolean tower = corner || Math.floorMod(x + z, 8) == 0 && (edgeX || edgeZ);
 
-        for (int y = baseY; y <= ground + WALL_HEIGHT; y++) {
+        for (int y = baseY; y <= baseY + WALL_HEIGHT; y++) {
             int relative = y - baseY;
             Block block;
             if (relative == WALL_HEIGHT || relative == WALL_HEIGHT - 1) {
@@ -72,6 +79,17 @@ public final class FloorPerimeter {
         }
     }
 
+    private static boolean isAlreadyBuilt(ServerLevel level, BlockPos center, Palette palette) {
+        int x = center.getX() + MIN;
+        int z = center.getZ() + MIN;
+        int ground = level.getHeight(
+            net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int baseY = Math.max(level.getMinBuildHeight() + 1, ground - 2);
+        int topY = baseY + WALL_HEIGHT;
+        return level.getBlockState(new BlockPos(x, topY, z)).is(palette.cap())
+            && level.getBlockState(new BlockPos(x, topY - 1, z)).is(palette.cap());
+    }
+
     private static int floorNumber(ServerLevel level) {
         String path = level.dimension().location().getPath();
         if (!path.startsWith("floor_")) return 1;
@@ -83,6 +101,11 @@ public final class FloorPerimeter {
     }
 
     private static Palette palette(int floor) {
+        int boundedFloor = Math.max(1, Math.min(100, floor));
+        return PALETTE_CACHE.computeIfAbsent(boundedFloor, FloorPerimeter::createPalette);
+    }
+
+    private static Palette createPalette(int floor) {
         Palette vanilla;
         if (floor <= 10) vanilla = new Palette(Blocks.MOSSY_STONE_BRICKS, Blocks.STONE_BRICKS,
             Blocks.MOSSY_STONE_BRICK_SLAB, Blocks.CHISELED_STONE_BRICKS);
