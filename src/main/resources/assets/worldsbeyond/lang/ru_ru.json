@@ -158,7 +158,7 @@
   "item.worldsbeyond.storm_cloak_lining": "Штормовая подкладка",
   "item.worldsbeyond.verdant_cloak_lining": "Подкладка Живого древа",
   "item.worldsbeyond.ichor_cloak_lining": "Подкладка Икора",
-  "tooltip.worldsbeyond.lining.use": "Держи плащ во второй руке и используй подкладку.",
+  "tooltip.worldsbeyond.lining.use": "Положи плащ и подкладку в сетку шитья на Clothcrafting Station (Shift+ПКМ).",
   "tooltip.worldsbeyond.lining.bonus": "Потенциальный бонус: холод +%s%% / жара +%s%%",
   "tooltip.worldsbeyond.lining.quality": "Качество ткани: %s%%",
   "tooltip.worldsbeyond.lining.source.weavers_paradise": "Качество перенесено из Weavers Paradise",
@@ -180,4 +180,7 @@
   "tooltip.worldsbeyond.lining.grade.5": "Легендарная",
   "item.worldsbeyond.botania_cloak_lining": "Подкладка Маны и Живого леса",
   "item.worldsbeyond.extrabotany_cloak_lining": "Астральная подкладка Экстработании"
+  "item.worldsbeyond.arcane_cloak_lining": "Арканная подкладка",
+  "message.worldsbeyond.lining.use_station": "Пришей подкладку на Clothcrafting Station: присядь и нажми ПКМ по столу.",
+  "screen.worldsbeyond.cloak_sewing": "Пошив плащей"
 }
