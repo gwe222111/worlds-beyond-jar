@@ -48,7 +48,8 @@ public final class CloakThermalProfile {
     /**
      * Resolves the item's own profile by its Capes & Cloaks registry path.
      * Known cloak names are matched as full tokens so unrelated words cannot
-     * accidentally activate an elemental category.
+     * accidentally activate an elemental category. Singular and possessive
+     * registry spellings are both accepted.
      */
     public static Resistance forRegistryPath(String path) {
         if (path == null) return null;
@@ -57,9 +58,9 @@ public final class CloakThermalProfile {
 
         // Compound names must be checked before their shorter components.
         if (containsToken(id, "mirage")) return MIRAGE;
-        if (containsAllTokens(id, "crimson", "king")) return CRIMSON_KINGS;
-        if (containsAllTokens(id, "burgundy", "commander")) return BURGUNDY_COMMANDERS;
-        if (containsAllTokens(id, "silver", "knight")) return SILVER_KNIGHTS_MANTLE;
+        if (containsToken(id, "crimson") && containsAnyToken(id, "king", "kings")) return CRIMSON_KINGS;
+        if (containsToken(id, "burgundy") && containsAnyToken(id, "commander", "commanders")) return BURGUNDY_COMMANDERS;
+        if (containsToken(id, "silver") && containsAnyToken(id, "knight", "knights")) return SILVER_KNIGHTS_MANTLE;
         if (containsAllTokens(id, "desert", "wanderer")) return DESERT_WANDERER;
         if (containsToken(id, "shadow")) return SHADOW;
         if (containsToken(id, "wayward")) return WAYWARD;
@@ -72,17 +73,17 @@ public final class CloakThermalProfile {
         if (containsToken(id, "viper")) return VIPER;
         if (containsToken(id, "runic")) return RUNIC;
         if (containsToken(id, "horizon")) return HORIZON;
-        if (containsToken(id, "king")) return KINGS;
-        if (containsToken(id, "commander")) return COMMANDERS;
-        if (containsToken(id, "knight") || containsToken(id, "mantle")) return KNIGHTS_MANTLE;
+        if (containsAnyToken(id, "king", "kings")) return KINGS;
+        if (containsAnyToken(id, "commander", "commanders")) return COMMANDERS;
+        if (containsAnyToken(id, "knight", "knights") || containsToken(id, "mantle")) return KNIGHTS_MANTLE;
         if (containsToken(id, "cowboy")) return COWBOY;
-        if (containsToken(id, "wizard")) return WIZARD;
+        if (containsAnyToken(id, "wizard", "wizards")) return WIZARD;
         if (containsToken(id, "elven")) return ELVEN;
-        if (containsToken(id, "ascetic")) return ASCETIC;
+        if (containsAnyToken(id, "ascetic", "ascetics")) return ASCETIC;
         if (containsToken(id, "shellguard")) return SHELLGUARD;
         if (containsToken(id, "zenith")) return ZENITH;
-        if (containsToken(id, "mentor")) return MENTOR;
-        if (containsToken(id, "traveler")) return TRAVELER;
+        if (containsAnyToken(id, "mentor", "mentors")) return MENTOR;
+        if (containsAnyToken(id, "traveler", "travelers", "traveller", "travellers")) return TRAVELER;
 
         // New or third-party-looking cloak IDs remain modest rather than receiving
         // a strong elemental bonus based on a guessed name.
