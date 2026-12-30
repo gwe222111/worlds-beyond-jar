@@ -1,5 +1,6 @@
 {
   "validators": [
+    "curios:tag",
     "worldsbeyond:compact_ranged"
   ]
 }

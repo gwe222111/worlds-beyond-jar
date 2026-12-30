@@ -243,6 +243,9 @@
   "tooltip.worldsbeyond.lining.specialization.dragon_black": "Чёрная чешуя: мощное атакующее плетение и жаростойкая броня.",
   "tooltip.worldsbeyond.lining.magic_bonus": "Магические бонусы: мана +%s / регенерация маны +%s / сила заклинаний +%s%%",
   "tooltip.worldsbeyond.cloak_magic_bonus": "Бонус пришитой подкладки: мана +%s / регенерация +%s / сила заклинаний +%s%%",
-  "curios.identifier.hands": "Вспомогательная рука",
-  "key.worldsbeyond.use_compact_ranged": "Использовать компактный лук / арбалет"
+  "key.worldsbeyond.use_compact_ranged": "Использовать компактный лук / арбалет",
+  "tooltip.worldsbeyond.compact_ranged.title": "Компактная версия",
+  "tooltip.worldsbeyond.compact_ranged.damage": "Урон снарядов: −%s%%",
+  "tooltip.worldsbeyond.compact_ranged.speed": "Скорость использования: +%s%%",
+  "tooltip.worldsbeyond.compact_ranged.control": "Удерживай среднюю кнопку мыши для натяжения / зарядки."
 }
