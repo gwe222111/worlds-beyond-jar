@@ -3,6 +3,8 @@ package com.worldsbeyond.core;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Optional Hazen 'N Stuff rewards for the 65 canonical Divine Path patrons. */
 public final class DivineEquipmentCatalog {
@@ -104,6 +106,7 @@ public final class DivineEquipmentCatalog {
         };
 
         Map<String, Reward> result = new LinkedHashMap<>();
+        Set<String> usedEffectPairs = new HashSet<>();
         for (int index = 0; index < assignments.length; index++) {
             String[] row = assignments[index];
             String deityId = row[0];
@@ -126,9 +129,9 @@ public final class DivineEquipmentCatalog {
                 displayName = weaponName(assetId);
             }
 
-            // Use 65 distinct unordered pairs from the 66 possible combinations.
-            // Reversing the same two effects must not count as a unique blessing.
-            EffectType[] pair = effectPair(index);
+            // Prefer effects that fit the patron's specialization, while keeping all 65
+            // unordered pairs unique across the full pantheon catalogue.
+            EffectType[] pair = effectPair(deity, usedEffectPairs);
             EffectType first = pair[0];
             EffectType second = pair[1];
             String description = deity.blessingSummary() + ". Даёт "
@@ -152,16 +155,56 @@ public final class DivineEquipmentCatalog {
         return Map.copyOf(result);
     }
 
-    private static EffectType[] effectPair(int requestedIndex) {
+    private static EffectType[] effectPair(DivineCatalog.Deity deity, Set<String> used) {
+        List<EffectType> preferred = preferredEffects(deity.focus());
+        EffectType[] best = null;
+        int bestScore = Integer.MAX_VALUE;
+        int start = Math.floorMod(deity.id().hashCode(), EFFECTS.size() * (EFFECTS.size() - 1) / 2);
         int cursor = 0;
         for (int first = 0; first < EFFECTS.size() - 1; first++) {
             for (int second = first + 1; second < EFFECTS.size(); second++) {
-                if (cursor++ == requestedIndex) {
-                    return new EffectType[] { EFFECTS.get(first), EFFECTS.get(second) };
+                EffectType a = EFFECTS.get(first);
+                EffectType b = EFFECTS.get(second);
+                String key = pairKey(a, b);
+                int aRank = preferred.indexOf(a);
+                int bRank = preferred.indexOf(b);
+                int score = aRank < 0 && bRank < 0 ? 100
+                    : Math.min(aRank < 0 ? 100 : aRank, bRank < 0 ? 100 : bRank);
+                // Rotate equal-score candidates by deity ID for deterministic variety.
+                score = score * 100 + Math.floorMod(cursor++ - start, 66);
+                if (!used.contains(key) && score < bestScore) {
+                    bestScore = score;
+                    best = new EffectType[] { a, b };
                 }
             }
         }
-        throw new IllegalArgumentException("No divine effect pair at index " + requestedIndex);
+        if (best == null) throw new IllegalStateException("No unique effect pair for " + deity.id());
+        used.add(pairKey(best[0], best[1]));
+        if (preferred.contains(best[1]) && !preferred.contains(best[0])) {
+            return new EffectType[] { best[1], best[0] };
+        }
+        if (preferred.contains(best[0]) && preferred.contains(best[1])
+            && preferred.indexOf(best[1]) < preferred.indexOf(best[0])) {
+            return new EffectType[] { best[1], best[0] };
+        }
+        return best;
+    }
+
+    private static String pairKey(EffectType first, EffectType second) {
+        return first.ordinal() < second.ordinal()
+            ? first.name() + "/" + second.name() : second.name() + "/" + first.name();
+    }
+
+    private static List<EffectType> preferredEffects(DivineCatalog.Focus focus) {
+        return switch (focus) {
+            case COMBAT -> List.of(EffectType.POWER, EffectType.HASTE, EffectType.SWIFTNESS);
+            case DEFENSE -> List.of(EffectType.GUARD, EffectType.ABSORPTION, EffectType.FEATHERFALL);
+            case MAGIC -> List.of(EffectType.NIGHT_SIGHT, EffectType.HASTE, EffectType.FORTUNE);
+            case RECOVERY -> List.of(EffectType.REGENERATION, EffectType.ABSORPTION, EffectType.WATER_BREATH);
+            case EXPLORATION -> List.of(EffectType.SWIFTNESS, EffectType.NIGHT_SIGHT, EffectType.LEAP);
+            case ELEMENTAL -> List.of(EffectType.FIRE_WARD, EffectType.WATER_BREATH, EffectType.POWER);
+            case BALANCED -> List.of(EffectType.ABSORPTION, EffectType.FORTUNE, EffectType.SWIFTNESS);
+        };
     }
 
     private static String armorName(String id) {
