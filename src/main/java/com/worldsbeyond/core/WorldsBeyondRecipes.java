@@ -7,7 +7,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** Custom dynamic crafting serializers used by the cloak sewing workflow. */
+/** Custom dynamic crafting serializers used by sewing and compact ranged-weapon conversion. */
 public final class WorldsBeyondRecipes {
     private static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
         DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, WorldsBeyond.MOD_ID);
@@ -18,6 +18,9 @@ public final class WorldsBeyondRecipes {
     public static final RegistryObject<RecipeSerializer<?>> CLOAK_LINING_REMOVAL =
         SERIALIZERS.register("cloak_lining_removal",
             () -> new SimpleCraftingRecipeSerializer<>(CloakLiningRemovalRecipe::new));
+    public static final RegistryObject<RecipeSerializer<?>> COMPACT_RANGED_CONVERSION =
+        SERIALIZERS.register("compact_ranged_conversion",
+            () -> new SimpleCraftingRecipeSerializer<>(CompactRangedWeaponRecipe::new));
 
     private WorldsBeyondRecipes() {}
 

@@ -23,7 +23,7 @@ Minecraft use durations are integer ticks. The shared profile rounds the adjuste
 - [x] Add a single balance profile with the agreed damage and use-speed values.
 - [x] Add unit tests for damage scaling and tick-duration rounding.
 - [x] Add the Curios preset `hands` slot to players and register a compact-only validator for Eternal Tales bows/crossbows.
-- [ ] Add a reversible conversion recipe that retains the original item stack and all its data.
+- [x] Add a conversion recipe that marks the original item stack in NBT, preserving its item ID and all existing data.
 - [ ] Add middle-mouse start/release handling and server-authoritative use.
 - [ ] Render the original item model in the Curios slot.
 - [ ] Apply damage scaling to projectiles from compact variants only.
