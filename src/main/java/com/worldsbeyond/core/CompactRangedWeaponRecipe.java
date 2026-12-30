@@ -12,11 +12,11 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.level.Level;
 
 /**
- * Marks an Eternal Tales bow/crossbow stack as compact without replacing its
+ * Marks a supported vanilla or Eternal Tales bow/crossbow stack as compact without replacing its
  * item type. Its original registry ID, model overrides, durability, enchantments
  * and mod-owned NBT are therefore preserved.
  *
- * Ingredients: one Eternal Tales bow/crossbow, one leather, one string and
+ * Ingredients: one supported bow/crossbow, one leather, one string and
  * one iron nugget.
  */
 public final class CompactRangedWeaponRecipe extends CustomRecipe {
@@ -67,7 +67,7 @@ public final class CompactRangedWeaponRecipe extends CustomRecipe {
             ItemStack stack = inventory.getItem(slot);
             if (stack.isEmpty()) continue;
 
-            if (CompactRangedCuriosCompat.isEternalTalesRangedWeapon(stack.getItem())
+            if (CompactRangedCuriosCompat.isSupportedRangedWeapon(stack.getItem())
                 && !CompactRangedWeaponProfile.isCompact(stack)) {
                 if (!source.isEmpty() || stack.getCount() != 1) return ItemStack.EMPTY;
                 source = stack;
