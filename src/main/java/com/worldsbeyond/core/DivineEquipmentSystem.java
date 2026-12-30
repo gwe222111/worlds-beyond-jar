@@ -174,7 +174,8 @@ public final class DivineEquipmentSystem {
         MobEffectInstance current = player.getEffect(effect);
         if (current != null && shouldKeepCurrentEffect(current.getAmplifier(), current.getDuration(),
                 amplifier, duration)) return;
-        player.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, false));
+        // Keep the HUD icon visible without emitting potion particles around the player.
+        player.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, true));
     }
 
     private static CompoundTag data(ServerPlayer player) {
