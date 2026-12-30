@@ -29,6 +29,11 @@ public final class WorldsBeyondItems {
     public static final Map<String, RegistryObject<Item>> WEAPON_SHEATHS = registerWeaponSheaths();
     public static final RegistryObject<Item> PAPER_WEAPON_SHEATH = ITEMS.register(
         "paper_weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
+    // Reversible Simply Swords weapon disassembly; each part stores the complete original stack.
+    public static final RegistryObject<Item> SWORD_BLADE = ITEMS.register(
+        "sword_blade", () -> new SwordPartItem(new Item.Properties().stacksTo(1), SwordPartItem.Part.BLADE));
+    public static final RegistryObject<Item> SWORD_HILT = ITEMS.register(
+        "sword_hilt", () -> new SwordPartItem(new Item.Properties().stacksTo(1), SwordPartItem.Part.HILT));
     public static final RegistryObject<Item> ROUND_TABLE_TALENT_BOOK = ITEMS.register(
         "round_table_talent_book", () -> new TalentBookItem(new Item.Properties(),
             "round_table", "round_table", 1));
@@ -161,6 +166,8 @@ public final class WorldsBeyondItems {
                 output.accept(EXPLORER_ATLAS.get());
                 WEAPON_SHEATHS.values().forEach(sheath -> output.accept(sheath.get()));
                 output.accept(PAPER_WEAPON_SHEATH.get());
+                output.accept(SWORD_BLADE.get());
+                output.accept(SWORD_HILT.get());
                 output.accept(COTTON_CLOAK_LINING.get());
                 output.accept(WOOL_CLOAK_LINING.get());
                 output.accept(SILK_CLOAK_LINING.get());
