@@ -4,6 +4,7 @@ import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.fml.common.Mod;
@@ -17,6 +18,17 @@ public final class FiveSlotHotbarServerEvents {
     private static final int MIGRATION_INTERVAL_TICKS = 20;
 
     private FiveSlotHotbarServerEvents() {
+    }
+
+    /**
+     * Block the four removed player-inventory slots in a newly opened server
+     * menu immediately, before the next player tick.
+     */
+    @SubscribeEvent
+    public static void hideRemovedSlotsInOpenedMenu(PlayerContainerEvent.Open event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            DisabledHotbarSlot.hideInMenu(event.getContainer(), player.getInventory());
+        }
     }
 
     /**
@@ -84,6 +96,11 @@ public final class FiveSlotHotbarServerEvents {
             || !(event.player instanceof ServerPlayer player)) {
             return;
         }
+
+        // Apply the server-side slot wrapper to the active menu as well. This
+        // prevents shift-click and other server-side quick-move logic from
+        // putting new items back into the four removed cells.
+        DisabledHotbarSlot.hideInMenu(player.containerMenu, player.getInventory());
 
         // Selection is inexpensive and must remain authoritative every tick.
         int current = player.getInventory().selected;
