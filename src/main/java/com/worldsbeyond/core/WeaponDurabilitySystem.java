@@ -60,24 +60,97 @@ public final class WeaponDurabilitySystem {
         DIAMOND("diamond", "Алмазное усиление", "Diamond", 0.32F),
         NETHERITE("netherite", "Незеритовая обшивка", "Netherite", 0.26F),
         ECHO_CRYSTAL("echo_crystal", "Эхо-кристалл", "Echo Crystal", 0.19F),
-        DRAGON_SCALE("dragon_scale", "Драконья чешуя", "Dragon Scale", 0.12F);
+        DRAGON_SCALE("dragon_scale", "Драконья чешуя", "Dragon Scale", 0.12F),
+
+        // Eternal Tales materials: higher-tier regional metals and crystals.
+        ET_PYRONZYTE("et_pyronzyte", "Пиронзитовые ножны", "Pyronzyte", 0.18F, "Eternal Tales"),
+        ET_AMBER("et_amber", "Янтарные ножны", "Amber", 0.24F, "Eternal Tales"),
+        ET_CORUNDUM("et_corundum", "Корундовые ножны", "Corundum", 0.22F, "Eternal Tales"),
+        ET_ORICHALCUM("et_orichalcum", "Орихалковые ножны", "Orichalcum", 0.16F, "Eternal Tales"),
+
+        // Dungeons & Combat materials and faction craftwork.
+        DAC_BRONZE("dac_bronze", "Бронзовые боевые ножны", "Dungeons & Combat Bronze", 0.40F, "Dungeons & Combat"),
+        DAC_CURSED_SILK("dac_cursed_silk", "Ножны из проклятого шёлка", "Cursed Silk", 0.34F, "Dungeons & Combat"),
+        DAC_CRIMSON("dac_crimson", "Багровые ножны", "Crimson", 0.25F, "Dungeons & Combat"),
+
+        // Nine Iron's Spells 'n Spellbooks school focuses.
+        SPELL_FIRE("spell_fire", "Пламенные ножны", "Fire Focus", 0.16F, "Iron's Spellbooks",
+            "irons_spellbooks:fire_spell_power", 0.07D, false, "+7% силы заклинаний школы Огня"),
+        SPELL_ICE("spell_ice", "Ледяные ножны", "Ice Focus", 0.16F, "Iron's Spellbooks",
+            "irons_spellbooks:ice_spell_power", 0.07D, false, "+7% силы заклинаний школы Льда"),
+        SPELL_LIGHTNING("spell_lightning", "Грозовые ножны", "Lightning Focus", 0.15F, "Iron's Spellbooks",
+            "irons_spellbooks:lightning_spell_power", 0.07D, false, "+7% силы заклинаний школы Молнии"),
+        SPELL_HOLY("spell_holy", "Священные ножны", "Holy Focus", 0.15F, "Iron's Spellbooks",
+            "irons_spellbooks:holy_spell_power", 0.07D, false, "+7% силы заклинаний школы Святости"),
+        SPELL_ENDER("spell_ender", "Эндерские ножны", "Ender Focus", 0.14F, "Iron's Spellbooks",
+            "irons_spellbooks:ender_spell_power", 0.07D, false, "+7% силы заклинаний школы Эндера"),
+        SPELL_BLOOD("spell_blood", "Кровавые ножны", "Blood Focus", 0.15F, "Iron's Spellbooks",
+            "irons_spellbooks:blood_spell_power", 0.07D, false, "+7% силы заклинаний школы Крови"),
+        SPELL_EVOCATION("spell_evocation", "Ножны призыва", "Evocation Focus", 0.14F, "Iron's Spellbooks",
+            "irons_spellbooks:evocation_spell_power", 0.07D, false, "+7% силы заклинаний школы Призыва"),
+        SPELL_NATURE("spell_nature", "Природные ножны", "Nature Focus", 0.13F, "Iron's Spellbooks",
+            "irons_spellbooks:nature_spell_power", 0.07D, false, "+7% силы заклинаний школы Природы"),
+        SPELL_ELDRITCH("spell_eldritch", "Эльдрические ножны", "Eldritch Focus", 0.11F, "Iron's Spellbooks",
+            "irons_spellbooks:eldritch_spell_power", 0.07D, false, "+7% силы заклинаний школы Древней магии"),
+
+        // Botania and ExtraBotany: mana and relic affinities, not fictional spell schools.
+        BOTANIA_MANASTEEL("botania_manasteel", "Ножны из манастали", "Manasteel", 0.14F, "Botania",
+            "irons_spellbooks:mana_regen", 0.10D, true, "+0.10 восстановления маны Iron's Spellbooks"),
+        BOTANIA_TERRASTEEL("botania_terrasteel", "Ножны из террастали", "Terrasteel", 0.10F, "Botania",
+            "irons_spellbooks:spell_power", 0.04D, false, "+4% общей силы заклинаний Iron's Spellbooks"),
+        EXTRABOTANY_PHOTONIUM("extrabotany_photonium", "Фотониевые ножны", "Photonium", 0.09F, "ExtraBotany",
+            "irons_spellbooks:cast_time_reduction", 0.05D, false, "+5% сокращения времени применения заклинаний"),
+        EXTRABOTANY_ORICHALCOS("extrabotany_orichalcos", "Ножны из орихалкоса", "Orichalcos", 0.08F, "ExtraBotany",
+            "irons_spellbooks:max_mana", 50.0D, true, "+50 к максимальному запасу маны Iron's Spellbooks");
 
         private final String id;
         private final String russianName;
         private final String englishName;
         private final float extraWearMultiplier;
+        private final String sourceMod;
+        private final String magicAttributeId;
+        private final double magicBonus;
+        private final boolean additiveMagicBonus;
+        private final String magicBonusDescription;
 
         SheathMaterial(String id, String russianName, String englishName, float extraWearMultiplier) {
+            this(id, russianName, englishName, extraWearMultiplier, "Worlds Beyond");
+        }
+
+        SheathMaterial(String id, String russianName, String englishName,
+                      float extraWearMultiplier, String sourceMod) {
+            this(id, russianName, englishName, extraWearMultiplier, sourceMod, null, 0.0D, false, null);
+        }
+
+        SheathMaterial(String id, String russianName, String englishName,
+                      float extraWearMultiplier, String sourceMod, String magicAttributeId,
+                      double magicBonus, boolean additiveMagicBonus, String magicBonusDescription) {
             this.id = id;
             this.russianName = russianName;
             this.englishName = englishName;
             this.extraWearMultiplier = extraWearMultiplier;
+            this.sourceMod = sourceMod;
+            this.magicAttributeId = magicAttributeId;
+            this.magicBonus = magicBonus;
+            this.additiveMagicBonus = additiveMagicBonus;
+            this.magicBonusDescription = magicBonusDescription;
         }
 
         public String id() { return id; }
         public String displayName() { return russianName; }
         public String englishName() { return englishName; }
         public float extraWearMultiplier() { return extraWearMultiplier; }
+        public String sourceMod() { return sourceMod; }
+        public String magicAttributeId() { return magicAttributeId; }
+        public double magicBonus() { return magicBonus; }
+        public boolean additiveMagicBonus() { return additiveMagicBonus; }
+        public String magicBonusDescription() { return magicBonusDescription; }
+        public boolean hasMagicBonus() { return magicAttributeId != null && magicBonus != 0.0D; }
+        public int moduleCapacity() {
+            if (extraWearMultiplier <= 0.20F) return 3;
+            if (extraWearMultiplier <= 0.55F) return 2;
+            return 1;
+        }
         public int extraWearReductionPercent() {
             return Math.round((1.0F - extraWearMultiplier) * 100.0F);
         }
