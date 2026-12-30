@@ -3,6 +3,7 @@ package com.worldsbeyond.core;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -29,7 +30,7 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         Inputs inputs = findInputs(inventory);
-        if (!(CloakSewingMenu.isSewingGrid(inventory)) || inputs == null) return ItemStack.EMPTY;
+        if (!CloakSewingMenu.isSewingGrid(inventory) || inputs == null) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
         result.getOrCreateTag().remove(CloakLiningItem.NBT_KEY);
