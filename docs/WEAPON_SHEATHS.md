@@ -8,7 +8,12 @@ Target: Minecraft 1.20.1 Forge, Curios 5.14.1+.
 - Press **H** or use `/worldsbeyond weapon toggle` to instantly store the main-hand weapon or draw it again.
 - The full original `ItemStack` is saved, including damage, enchantments and item NBT.
 - The system intentionally has no custom sheath textures, back renderer or draw/sheathe animations. Inventory icons use a vanilla leather icon.
-- There are now 44 registered sheath materials: the original 24 general materials plus 20 themed materials.
+- There are 44 material-specific sheath items. The generic one-size-fits-all sheath item has been removed.
+- Every sheath recipe requires a white-wool cloth insert in addition to its material, leather and string.
+- Press **H** or use `/worldsbeyond weapon toggle` to store/draw the main-hand weapon.
+- Press **K** or use `/worldsbeyond weapon menu` to open the sheath's four potion cells and status panel.
+- The four potion cells accept potion items. Each cell stores 16–64 potions depending on the sheath material (rawhide = 16; ExtraBotany Orichalcos = 64).
+- Potion stacks are saved in the equipped Curios sheath NBT and survive closing the screen, changing dimensions and reconnecting.
 
 ### Themed material families
 
@@ -30,9 +35,15 @@ When a matching sheath is equipped in the back slot and Iron's Spellbooks is loa
 
 Botania and ExtraBotany use mana/relic affinity concepts rather than Iron's Spellbooks-style spell schools, so their two variants provide general mana/casting synergies instead of pretending they are additional spell schools.
 
-### Modularity status
+### Sheath status panel
 
-The sheath materials carry a quality-based module-capacity value (one, two or three) for the planned artifact, potion and quiver modules. Installing/removing those three modules is not yet wired into gameplay; no extra Curios slots have been added.
+The K / `/worldsbeyond weapon menu` panel shows the four potion compartments, their per-cell capacity, carried arrow/bolt count, the loaded-projectile count for vanilla crossbows, weapon dirt, cloth dirt and the selected god artifact's remaining ability cooldown. The complete original weapon ItemStack is stored in sheath NBT, preserving enchantments, durability, crossbow loaded-projectile state and mod-owned NBT (including reload data stored by a ranged-weapon mod). Arrows remain in the player's inventory while the weapon is stored, so they are available again when it is drawn.
+
+## Cloth condition and weapon cleanliness
+
+Weapons carried in the player's inventory without being stored in a sheath gain one dirt point every 1,200 ticks and lose one durability point every 12,000 ticks. Dirt ranges from 0 to 100. Every successful combat hit adds more dirt; the dirt multiplier increases additional combat wear from 1.0x (clean) to 1.75x (fully dirty).
+
+Stowing a dirty weapon cleans it only when the sheath cloth is below 100 dirt. The grime transfers to the cloth insert. The insert also gains one dirt point per in-game day while worn. Once cloth dirt reaches 100, it can no longer clean weapons: weapons stowed in it remain dirty. Replace the cloth by crafting the sheath with one **white wool**; the dynamic replacement recipe preserves the sheath material, stored weapon and potion cells while resetting cloth dirt to zero.
 
 ## Combat durability
 
