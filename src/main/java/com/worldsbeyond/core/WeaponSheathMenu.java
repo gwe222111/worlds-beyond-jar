@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
-import net.minecraft.world.inventory.SimpleContainer;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CrossbowItem;
@@ -139,7 +139,8 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
 
     private static int loadedProjectileCount(ItemStack weapon) {
         if (weapon.isEmpty() || !(weapon.getItem() instanceof CrossbowItem)) return -1;
-        return CrossbowItem.getChargedProjectiles(weapon).size();
+        if (!weapon.hasTag()) return 0;
+        return weapon.getTag().getList("ChargedProjectiles", Tag.TAG_COMPOUND).size();
     }
 
     private static ItemStack readStoredWeapon(ItemStack sheath) {
