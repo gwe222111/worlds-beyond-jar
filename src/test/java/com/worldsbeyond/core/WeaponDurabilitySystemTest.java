@@ -85,6 +85,9 @@ class WeaponDurabilitySystemTest {
         assertTrue(generator.contains("len(ingredient_ids) != len(set(ingredient_ids))"));
         assertTrue(generator.contains("paper_wrap_pixels()"));
         assertTrue(generator.contains("TEXTURE_SIZE = 64"));
+        assertTrue(generator.contains("def _profile_for(weapon_id):"));
+        assertTrue(generator.contains("def _pattern_stamps(pixels, weapon_id, base):"));
+        assertTrue(generator.contains("def _draw_polearm_head_cover(pixels, weapon_id, rgb):"));
         assertTrue(generator.contains("struct.pack(\">2I5B\", width, height"));
         assertTrue(generator.contains("_soft_shadow(pixels, mask"));
         assertTrue(generator.contains("textures / f\"{item_id}.png\""));
