@@ -84,7 +84,10 @@ class WeaponDurabilitySystemTest {
         assertTrue(generator.contains("weapon_sheath_{weapon_id}_{material_id}"));
         assertTrue(generator.contains("len(ingredient_ids) != len(set(ingredient_ids))"));
         assertTrue(generator.contains("paper_wrap_pixels()"));
-        assertTrue(generator.contains('textures / f"{item_id}.png"'));
+        assertTrue(generator.contains("TEXTURE_SIZE = 64"));
+        assertTrue(generator.contains('struct.pack(">2I5B", width, height'));
+        assertTrue(generator.contains("_soft_shadow(pixels, mask"));
+        assertTrue(generator.contains("textures / f\"{item_id}.png\""));
         assertTrue(generator.contains("crafting_shapeless"));
         assertEquals(33, WeaponDurabilitySystem.weaponTypeCount());
         assertEquals(44, WeaponDurabilitySystem.materialCount());

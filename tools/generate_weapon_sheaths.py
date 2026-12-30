@@ -129,24 +129,46 @@ MATERIAL_COLORS = {
     "extrabotany_photonium": (159, 191, 226), "extrabotany_orichalcos": (183, 142, 54),
 }
 
-DARK = (39, 29, 25, 255)
-BRASS = (226, 188, 91, 255)
+TEXTURE_SIZE = 64
+DARK = (24, 18, 19, 255)
+BRASS = (225, 184, 91, 255)
+INK = (35, 25, 23, 255)
+TRANSPARENT = (0, 0, 0, 0)
 
 def _png_chunk(kind: bytes, data: bytes) -> bytes:
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
 
 def write_png(path: Path, pixels):
-    raw = b"".join(b"\\x00" + bytes(channel for pixel in row for channel in pixel) for row in pixels)
-    payload = (b"\\x89PNG\\r\\n\\x1a\\n"
-        + _png_chunk(b"IHDR", struct.pack(">2I5B", 16, 16, 8, 6, 0, 0, 0))
+    height = len(pixels)
+    width = len(pixels[0]) if height else 0
+    if width != TEXTURE_SIZE or height != TEXTURE_SIZE:
+        raise ValueError(f"Expected {TEXTURE_SIZE}x{TEXTURE_SIZE} texture, got {width}x{height}")
+    raw = b"".join(bytes([0]) + bytes(channel for pixel in row for channel in pixel) for row in pixels)
+    payload = (b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", struct.pack(">2I5B", width, height, 8, 6, 0, 0, 0))
         + _png_chunk(b"IDAT", zlib.compress(raw, 9))
         + _png_chunk(b"IEND", b""))
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(payload)
 
 def _put(pixels, x, y, color):
-    if 0 <= x < 16 and 0 <= y < 16:
+    if 0 <= x < TEXTURE_SIZE and 0 <= y < TEXTURE_SIZE:
         pixels[y][x] = color
+
+def _blend_put(pixels, x, y, color):
+    if not (0 <= x < TEXTURE_SIZE and 0 <= y < TEXTURE_SIZE):
+        return
+    old = pixels[y][x]
+    alpha = color[3] / 255.0
+    if alpha >= 1.0:
+        pixels[y][x] = color
+        return
+    inv = 1.0 - alpha
+    out_a = alpha + old[3] / 255.0 * inv
+    if out_a <= 0:
+        return
+    out = tuple(round((color[i] * alpha + old[i] * old[3] / 255.0 * inv) / out_a) for i in range(3))
+    pixels[y][x] = (*out, round(out_a * 255))
 
 def _line(pixels, start, end, color, width=1):
     x1, y1 = start
@@ -165,77 +187,284 @@ def _rect(pixels, x1, y1, x2, y2, color):
         for x in range(x1, x2 + 1):
             _put(pixels, x, y, color)
 
-def sheath_pixels(weapon_id, material_id):
-    pixels = [[(0, 0, 0, 0) for _ in range(16)] for _ in range(16)]
-    base_rgb = MATERIAL_COLORS[material_id]
-    base = (*base_rgb, 255)
-    highlight = tuple(min(255, c + 48) for c in base_rgb) + (255,)
-    shadow = tuple(max(0, c - 48) for c in base_rgb) + (255,)
+def _ellipse(pixels, cx, cy, rx, ry, color, fill=True):
+    for y in range(max(0, cy - ry), min(TEXTURE_SIZE, cy + ry + 1)):
+        for x in range(max(0, cx - rx), min(TEXTURE_SIZE, cx + rx + 1)):
+            dx = (x - cx) / max(1, rx)
+            dy = (y - cy) / max(1, ry)
+            d = dx * dx + dy * dy
+            if d <= 1.0 and (fill or d >= 0.72):
+                _put(pixels, x, y, color)
 
+def _polygon_mask(vertices):
+    mask = [[False] * TEXTURE_SIZE for _ in range(TEXTURE_SIZE)]
+    for y in range(TEXTURE_SIZE):
+        for x in range(TEXTURE_SIZE):
+            inside = False
+            j = len(vertices) - 1
+            for i, (xi, yi) in enumerate(vertices):
+                xj, yj = vertices[j]
+                if ((yi > y) != (yj > y)) and (x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-9) + xi):
+                    inside = not inside
+                j = i
+            mask[y][x] = inside
+    return mask
+
+def _poly(pixels, vertices, fill, outline=None, outline_width=2):
+    mask = _polygon_mask(vertices)
+    for y in range(TEXTURE_SIZE):
+        for x in range(TEXTURE_SIZE):
+            if mask[y][x]:
+                _put(pixels, x, y, fill)
+    if outline:
+        for i, point in enumerate(vertices):
+            _line(pixels, point, vertices[(i + 1) % len(vertices)], outline, outline_width)
+    return mask
+
+def _soft_shadow(pixels, mask, offset=(3, 5)):
+    # Layered low-alpha offsets create a soft contact shadow without muddying the silhouette.
+    ox, oy = offset
+    for radius, alpha in ((4, 18), (3, 26), (2, 34), (1, 45), (0, 56)):
+        for y in range(TEXTURE_SIZE):
+            for x in range(TEXTURE_SIZE):
+                if not mask[y][x]:
+                    continue
+                for dy in range(-radius, radius + 1):
+                    for dx in range(-radius, radius + 1):
+                        if dx * dx + dy * dy > radius * radius + 1:
+                            continue
+                        shade = (10, 7, 12, alpha)
+                        _blend_put(pixels, x + ox + dx, y + oy + dy, shade)
+
+def _tone(rgb, amount):
+    return tuple(max(0, min(255, int(c + amount))) for c in rgb) + (255,)
+
+def _lerp(a, b, t):
+    return tuple(round(a[i] * (1.0 - t) + b[i] * t) for i in range(3))
+
+def _segment_point(a, b, t):
+    return (round(a[0] + (b[0] - a[0]) * t), round(a[1] + (b[1] - a[1]) * t))
+
+def _sheath_shape(weapon_id):
+    # Shapes are scabbards, cases and protective sleeves, not exposed weapon silhouettes.
     if weapon_id == "crossbow":
-        _line(pixels, (3, 8), (13, 8), DARK, 4)
-        _line(pixels, (4, 8), (12, 8), base, 2)
-        _line(pixels, (5, 5), (11, 11), DARK, 2)
-        _line(pixels, (5, 11), (11, 5), DARK, 2)
-        _line(pixels, (8, 5), (8, 11), BRASS, 1)
-    elif weapon_id == "bow":
-        points = [(5, 14), (8, 12), (10, 9), (11, 6), (9, 2)]
-        for a, b in zip(points, points[1:]):
-            _line(pixels, a, b, DARK, 3)
-            _line(pixels, a, b, base, 1)
-        _line(pixels, (5, 14), (9, 2), BRASS, 1)
-    elif weapon_id in {"spear", "pike", "lance", "staff", "trident"}:
-        _line(pixels, (8, 14), (8, 3), DARK, 3)
-        _line(pixels, (8, 14), (8, 4), base, 1)
-        _line(pixels, (8, 3), (6, 6), DARK, 2)
-        _line(pixels, (8, 3), (10, 6), DARK, 2)
-        if weapon_id == "trident":
-            _line(pixels, (8, 3), (5, 1), BRASS, 1)
-            _line(pixels, (8, 3), (11, 1), BRASS, 1)
-        else:
-            _rect(pixels, 7, 2, 9, 3, highlight)
-    elif weapon_id in {"axe", "battleaxe", "greataxe", "halberd", "greathammer", "warhammer", "hammer", "mace"}:
-        _line(pixels, (4, 14), (10, 5), DARK, 3)
-        _line(pixels, (4, 14), (10, 5), base, 1)
-        _line(pixels, (8, 7), (12, 3), DARK, 4)
-        _line(pixels, (8, 6), (12, 3), highlight, 2)
-        _put(pixels, 9, 7, BRASS)
+        return [(8, 24), (15, 17), (49, 17), (57, 24), (55, 42), (14, 46), (7, 39)]
+    if weapon_id == "bow":
+        return [(13, 54), (8, 46), (15, 34), (24, 23), (36, 14), (48, 10), (54, 15),
+                (49, 23), (39, 31), (30, 42), (23, 55)]
+    if weapon_id == "chakram":
+        return None
+    if weapon_id in {"fist", "sai"}:
+        return [(17, 18), (45, 16), (51, 24), (48, 46), (42, 54), (19, 52), (13, 43)]
+    if weapon_id in {"dagger", "knife"}:
+        return [(17, 47), (39, 18), (48, 23), (27, 53), (21, 56)]
+    if weapon_id in {"greataxe", "battleaxe", "axe", "halberd", "greathammer", "warhammer", "hammer", "mace"}:
+        return [(8, 45), (35, 12), (47, 10), (58, 21), (55, 35), (26, 59), (17, 56)]
+    if weapon_id in {"spear", "pike", "lance", "staff", "trident", "whip", "flail"}:
+        return [(18, 56), (44, 8), (51, 11), (25, 60), (21, 61)]
+    if weapon_id in {"scythe", "glaive", "warglaive"}:
+        return [(9, 47), (35, 15), (48, 12), (55, 20), (28, 57), (18, 58)]
+    if weapon_id in {"twinblade"}:
+        return [(13, 53), (36, 20), (44, 15), (53, 21), (25, 58), (19, 59)]
+    if weapon_id in {"flail"}:
+        return [(14, 52), (38, 18), (47, 21), (23, 57)]
+    if weapon_id in {"longsword", "katana", "rapier", "cutlass", "claymore", "greatsword", "sword"}:
+        return [(13, 54), (39, 13), (49, 18), (23, 59), (17, 60)]
+    return [(14, 52), (39, 14), (49, 19), (24, 58), (18, 58)]
+
+def _pattern_stamps(pixels, weapon_id, base):
+    light = _tone(base, 64)
+    dark = _tone(base, -55)
+    cx, cy = 32, 34
+    if weapon_id in {"crossbow"}:
+        _line(pixels, (18, 31), (48, 31), light, 2)
+        _rect(pixels, 29, 26, 35, 36, BRASS)
+        _rect(pixels, 30, 27, 34, 35, dark)
     elif weapon_id == "chakram":
-        for point_a, point_b in [((5, 4),(11,4)),((11,4),(13,8)),((13,8),(10,12)),((10,12),(5,11)),((5,11),(3,7)),((3,7),(5,4))]:
-            _line(pixels, point_a, point_b, DARK, 2)
-        for point_a, point_b in [((5,4),(11,4)),((11,4),(13,8)),((13,8),(10,12)),((10,12),(5,11)),((5,11),(3,7)),((3,7),(5,4))]:
-            _line(pixels, point_a, point_b, base, 1)
-        _put(pixels, 8, 8, BRASS)
+        _ellipse(pixels, cx, cy, 10, 10, BRASS, False)
+        _ellipse(pixels, cx, cy, 6, 6, dark, False)
+        _put(pixels, cx, cy, light)
+    elif weapon_id in {"axe", "battleaxe", "greataxe", "halberd", "greathammer", "hammer", "warhammer", "mace"}:
+        _rect(pixels, 28, 28, 36, 37, BRASS)
+        _line(pixels, (30, 30), (34, 35), dark, 2)
+    elif weapon_id in {"bow"}:
+        _line(pixels, (20, 33), (45, 25), BRASS, 1)
+        _ellipse(pixels, 34, 29, 4, 4, light)
+    elif weapon_id in {"spear", "pike", "lance", "staff", "trident"}:
+        _ellipse(pixels, 33, 31, 4, 4, BRASS)
+        _ellipse(pixels, 33, 31, 2, 2, dark)
     elif weapon_id in {"fist", "sai"}:
-        _rect(pixels, 4, 6, 11, 11, DARK)
-        _rect(pixels, 5, 7, 10, 10, base)
-        for x in (5, 7, 9):
-            _rect(pixels, x, 4, x + 1, 6, highlight)
-        _put(pixels, 8, 9, BRASS)
+        for x in (24, 30, 36):
+            _rect(pixels, x, 26, x + 3, 31, light)
+        _line(pixels, (22, 38), (40, 38), BRASS, 1)
     else:
-        short = weapon_id in {"dagger", "knife"}
-        start, end = ((5, 12), (10, 6)) if short else ((3, 14), (12, 4))
-        _line(pixels, start, end, DARK, 4 if not short else 3)
-        _line(pixels, start, end, base, 2)
-        _line(pixels, (start[0] + 1, start[1] - 1), (end[0], end[1] + 1), highlight, 1)
-        gx, gy = end[0] - 1, end[1] + 1
-        _line(pixels, (gx - 2, gy + 2), (gx + 2, gy - 2), BRASS, 2)
-        _put(pixels, start[0], start[1], shadow)
-    # A small metal throat and stitched rivets identify the sheath rather than a bare weapon.
-    _put(pixels, 12, 4, BRASS)
-    _put(pixels, 5, 12, highlight)
+        _ellipse(pixels, 33, 31, 4, 4, BRASS)
+        _put(pixels, 33, 31, dark)
+
+def _material_texture(pixels, mask, material_id, rgb):
+    light = _tone(rgb, 34)
+    mid = _tone(rgb, 4)
+    dark = _tone(rgb, -32)
+    metallic = material_id in {
+        "copper", "bronze", "chainmail", "iron", "gold", "silver", "steel", "obsidian",
+        "amethyst", "prismarine", "quartz", "diamond", "netherite", "echo_crystal",
+        "dragon_scale", "et_pyronzyte", "et_amber", "et_ancienzyte", "dac_bronze",
+        "dac_crimson", "spell_fire", "spell_ice", "spell_lightning", "spell_holy",
+        "spell_ender", "spell_blood", "spell_evocation", "spell_nature", "spell_eldritch",
+        "botania_manasteel", "botania_terrasteel", "extrabotany_photonium", "extrabotany_orichalcos"
+    }
+    textile = material_id in {"wool", "canvas", "reinforced_canvas", "dac_cursed_silk", "et_basalt_fiber"}
+    scale = material_id in {"scute", "dragon_scale", "netherite", "dac_crimson"}
+    for y in range(TEXTURE_SIZE):
+        for x in range(TEXTURE_SIZE):
+            if not mask[y][x]:
+                continue
+            # A broad top-left highlight and right-side falloff give the scabbard a rounded bevel.
+            across = (x + y * 0.35) % 64
+            shade = 26 - int(across * 0.78)
+            if y < 22:
+                shade += 8
+            if x > 43:
+                shade -= 12
+            color = _tone(rgb, shade)
+            # Fine deterministic grain is deliberately restrained at Minecraft inventory scale.
+            noise = ((x * 37 + y * 19 + len(material_id) * 13) % 13) - 6
+            color = _tone(tuple(color[:3]), noise)
+            if textile and ((x + y * 2) % 7 == 0 or (x * 2 + y) % 9 == 0):
+                color = _tone(rgb, 24 if (x + y) % 2 == 0 else -18)
+            elif scale and ((x + y * 2) % 9 < 3):
+                color = light
+            elif metallic and ((x + 2 * y) % 17 == 0):
+                color = light
+            elif material_id in {"leather", "raw_hide", "tanned_leather", "studded_leather"} and (x * 5 + y * 3) % 19 == 0:
+                color = dark
+            if x < 20:
+                color = _tone(tuple(color[:3]), 14)
+            if x > 44:
+                color = _tone(tuple(color[:3]), -12)
+            pixels[y][x] = color
+
+def _draw_stitches(pixels, a, b, color, every=6, width=1):
+    dx = b[0] - a[0]
+    dy = b[1] - a[1]
+    distance = max(abs(dx), abs(dy))
+    for step in range(2, distance, every):
+        t = step / max(1, distance)
+        x, y = _segment_point(a, b, t)
+        _rect(pixels, x - width, y - width, x + width, y + width, color)
+
+def _draw_sheath_bands(pixels, weapon_id, rgb):
+    hi = _tone(rgb, 76)
+    lo = _tone(rgb, -75)
+    if weapon_id == "crossbow":
+        for x in (20, 44):
+            _rect(pixels, x - 2, 18, x + 2, 44, lo)
+            _line(pixels, (x - 1, 19), (x - 1, 43), hi, 1)
+    elif weapon_id == "chakram":
+        _ellipse(pixels, 32, 34, 27, 27, BRASS, False)
+    elif weapon_id in {"fist", "sai"}:
+        _rect(pixels, 15, 38, 49, 41, lo)
+        _line(pixels, (16, 38), (48, 38), hi, 1)
+    else:
+        _line(pixels, (18, 43), (43, 13), lo, 7)
+        _line(pixels, (18, 42), (43, 12), hi, 2)
+        _line(pixels, (24, 51), (49, 21), lo, 3)
+        _line(pixels, (24, 50), (48, 20), BRASS, 1)
+
+def sheath_pixels(weapon_id, material_id):
+    pixels = [[TRANSPARENT for _ in range(TEXTURE_SIZE)] for _ in range(TEXTURE_SIZE)]
+    rgb = MATERIAL_COLORS[material_id]
+    highlight = _tone(rgb, 58)
+    outline = _tone(rgb, -88)
+    shape = _sheath_shape(weapon_id)
+
+    if weapon_id == "chakram":
+        mask = [[False] * TEXTURE_SIZE for _ in range(TEXTURE_SIZE)]
+        _ellipse(pixels, 33, 33, 24, 24, outline)
+        _ellipse(pixels, 32, 32, 21, 21, (*rgb, 255))
+        _ellipse(pixels, 32, 32, 17, 17, (*_tone(rgb, 23), 255))
+        for y in range(TEXTURE_SIZE):
+            for x in range(TEXTURE_SIZE):
+                dx, dy = x - 32, y - 32
+                mask[y][x] = 18 * 18 <= dx * dx + dy * dy <= 21 * 21
+        _soft_shadow(pixels, mask, (2, 4))
+        _ellipse(pixels, 32, 32, 11, 11, outline)
+        _ellipse(pixels, 32, 32, 8, 8, TRANSPARENT)
+        _ellipse(pixels, 22, 20, 4, 2, (*highlight[:3], 255))
+        _ellipse(pixels, 44, 42, 3, 2, BRASS)
+        _draw_stitches(pixels, (16, 32), (48, 32), BRASS, every=8)
+        return pixels
+
+    mask = _polygon_mask(shape)
+    _soft_shadow(pixels, mask, (3, 5))
+    _poly(pixels, shape, outline, outline, 2)
+    inner = []
+    cx = sum(p[0] for p in shape) / len(shape)
+    cy = sum(p[1] for p in shape) / len(shape)
+    for x, y in shape:
+        inner.append((round(cx + (x - cx) * 0.79), round(cy + (y - cy) * 0.79)))
+    inner_mask = _poly(pixels, inner, (*rgb, 255), _tone(rgb, -50), 1)
+    _material_texture(pixels, inner_mask, material_id, rgb)
+
+    # Raised bevels, inset groove, and a thin metallic throat create a readable 3D casing.
+    if weapon_id == "crossbow":
+        _line(pixels, (13, 23), (51, 23), highlight, 2)
+        _line(pixels, (13, 39), (51, 39), outline, 2)
+        _rect(pixels, 26, 16, 38, 22, BRASS)
+        _rect(pixels, 28, 17, 36, 21, highlight)
+        _draw_stitches(pixels, (14, 43), (50, 42), BRASS, every=6)
+    elif weapon_id == "bow":
+        _line(pixels, (15, 48), (47, 16), highlight, 2)
+        _line(pixels, (20, 51), (51, 20), outline, 1)
+        _ellipse(pixels, 34, 27, 5, 5, BRASS)
+        _ellipse(pixels, 34, 27, 2, 2, highlight)
+    elif weapon_id in {"fist", "sai"}:
+        _rect(pixels, 17, 22, 47, 26, outline)
+        _line(pixels, (18, 23), (46, 23), highlight, 2)
+        for x in (21, 29, 37, 45):
+            _ellipse(pixels, x, 47, 2, 2, BRASS)
+    else:
+        _line(pixels, (16, 52), (43, 15), highlight, 3)
+        _line(pixels, (22, 55), (49, 22), outline, 2)
+        _line(pixels, (21, 51), (45, 18), _tone(rgb, 82), 1)
+        # Throat/collar at the mouth and reinforced end cap at the tip.
+        _line(pixels, (39, 15), (50, 21), BRASS, 4)
+        _line(pixels, (40, 14), (50, 19), highlight, 1)
+        _line(pixels, (16, 52), (23, 57), BRASS, 4)
+        _line(pixels, (17, 52), (22, 56), highlight, 1)
+        _draw_stitches(pixels, (19, 49), (41, 20), BRASS, every=7)
+
+    _draw_sheath_bands(pixels, weapon_id, rgb)
+    _pattern_stamps(pixels, weapon_id, rgb)
+    # Tiny inset rivets catch light; paired bright/dark pixels create bevelled depth.
+    for x, y in ((22, 47), (30, 35), (38, 24)):
+        _ellipse(pixels, x + 1, y + 1, 2, 2, outline)
+        _ellipse(pixels, x, y, 2, 2, BRASS)
+        _put(pixels, x - 1, y - 1, (255, 238, 173, 255))
+    _put(pixels, 16, 53, highlight)
     return pixels
 
 def paper_wrap_pixels():
-    pixels = [[(0, 0, 0, 0) for _ in range(16)] for _ in range(16)]
-    paper = (226, 218, 190, 255)
-    shadow = (133, 118, 91, 255)
-    ink = (76, 64, 48, 255)
-    _line(pixels, (4, 13), (11, 4), ink, 5)
-    _line(pixels, (4, 13), (11, 4), paper, 3)
-    _line(pixels, (5, 10), (9, 5), shadow, 1)
-    _line(pixels, (3, 11), (7, 14), shadow, 1)
-    _line(pixels, (8, 6), (12, 9), shadow, 1)
+    pixels = [[TRANSPARENT for _ in range(TEXTURE_SIZE)] for _ in range(TEXTURE_SIZE)]
+    paper = (230, 220, 190, 255)
+    fold = (185, 164, 126, 255)
+    shadow = (113, 91, 67, 255)
+    mask = _polygon_mask([(13, 54), (39, 12), (53, 18), (25, 60), (18, 60)])
+    _soft_shadow(pixels, mask, (3, 5))
+    _poly(pixels, [(13, 54), (39, 12), (53, 18), (25, 60), (18, 60)], paper, shadow, 2)
+    _line(pixels, (18, 53), (42, 16), (249, 242, 218, 255), 3)
+    _line(pixels, (23, 56), (48, 19), fold, 2)
+    _line(pixels, (15, 47), (27, 55), shadow, 1)
+    _line(pixels, (35, 20), (48, 26), shadow, 1)
+    # Wrapped twine and a small wax seal make this recognisably disposable.
+    _line(pixels, (21, 43), (34, 51), (113, 79, 45, 255), 3)
+    _line(pixels, (22, 42), (35, 50), (220, 188, 125, 255), 1)
+    _ellipse(pixels, 34, 49, 5, 5, (106, 39, 36, 255))
+    _ellipse(pixels, 33, 48, 3, 3, (196, 75, 58, 255))
+    _put(pixels, 32, 47, BRASS)
+    # Ragged folded corners and a paper grain.
+    for x, y in ((17, 52), (20, 54), (44, 19), (47, 21), (27, 42), (37, 30)):
+        _put(pixels, x, y, fold)
     return pixels
 
 def main():
