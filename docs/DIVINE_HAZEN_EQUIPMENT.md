@@ -86,7 +86,7 @@ The catalogue uses Forge 1.20.1 registry paths from Hazen 'N Stuff's 1.20.1 sour
 | Tangaroa | Ice Pike |
 | Tane | Blossom of the Enchantress |
 
-The armour allocation uses 17 full sets from Hazen 'N Stuff. The remaining 48 gods receive a weapon or staff; shared base items are intentional. Each patron receives a different ordered pair of divine effect families, plus an individual deity-themed tooltip description.
+The armour allocation uses 17 full sets from Hazen 'N Stuff. The remaining 48 gods receive a weapon or staff; shared base items are intentional. Each patron receives a distinct pair of divine effect families (the same two effects cannot be reused in reverse order), plus an individual deity-themed tooltip description.
 
 ## Verification notes
 
