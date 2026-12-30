@@ -153,7 +153,7 @@ public final class CompactRangedWeaponEvents {
     private static void recoverInterruptedUse(ServerPlayer player) {
         if (player == null || !player.getPersistentData().getBoolean(ACTIVE)) return;
         if (player.isUsingItem() && player.getUsedItemHand() == InteractionHand.OFF_HAND) {
-            player.clearActiveItem();
+            player.stopUsingItem();
         }
         returnToHands(player);
     }
