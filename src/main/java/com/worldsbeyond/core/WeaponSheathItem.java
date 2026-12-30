@@ -75,8 +75,6 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
         tooltip.add(Component.literal("Снижение дополнительного износа: "
             + material.extraWearReductionPercent() + "%")
             .withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.literal("Модули: " + material.moduleCapacity() + "/3")
-            .withStyle(ChatFormatting.YELLOW));
         if (material.hasMagicBonus()) {
             tooltip.add(Component.literal("Магический бонус: " + material.magicBonusDescription())
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
