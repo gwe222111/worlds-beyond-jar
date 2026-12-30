@@ -80,7 +80,8 @@ public final class WeaponSheathHudOverlay {
 
         int arrows = countArrows(player);
         int loadedProjectiles = weapon.getItem() instanceof CrossbowItem
-            ? CrossbowItem.getChargedProjectiles(weapon).size() : -1;
+            ? weapon.hasTag() ? weapon.getTag().getList("ChargedProjectiles", Tag.TAG_COMPOUND).size() : 0
+            : -1;
         int reloadSeconds = WeaponSheathService.reloadRemainingSeconds(weapon);
         int weaponDirt = WeaponDurabilitySystem.getWeaponDirt(weapon);
         int weaponWear = weapon.isDamageableItem() && weapon.getMaxDamage() > 0
@@ -114,9 +115,10 @@ public final class WeaponSheathHudOverlay {
     }
 
     private static ItemStack findEquippedSheath(LocalPlayer player) {
-        Optional<SlotResult> found = CuriosApi.getCuriosInventory(player)
-            .flatMap(handler -> handler.findFirstCurio(
-                stack -> stack.getItem() instanceof WeaponSheathItem));
+        var handler = CuriosApi.getCuriosInventory(player).orElse(null);
+        if (handler == null) return ItemStack.EMPTY;
+        Optional<SlotResult> found = handler.findFirstCurio(
+            stack -> stack.getItem() instanceof WeaponSheathItem);
         return found.map(SlotResult::stack).orElse(ItemStack.EMPTY);
     }
 
