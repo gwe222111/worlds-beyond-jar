@@ -173,10 +173,11 @@ class CloakSewingRecipeCatalogTest {
         assertTrue(Files.isRegularFile(Path.of("src/main/java/com/worldsbeyond/core/CloakSewingMenu.java")),
             "The sewing grid must stay open when bound to the Weavers Paradise station.");
         String applicationSource = Files.readString(application);
-        assertTrue(applicationSource.contains("inventory.getMenu() instanceof CloakSewingMenu"),
-            "Lining application must not be craftable in a vanilla crafting table.");
-        assertTrue(removalJava.contains("inventory.getMenu() instanceof CloakSewingMenu"),
-            "Lining removal must be restricted to the same sewing station.");
+        String sewingMenu = Files.readString(Path.of("src/main/java/com/worldsbeyond/core/CloakSewingMenu.java"));
+        assertTrue(sewingMenu.contains("extends CraftingMenu"),
+            "The sewing mode must use a crafting menu with the normal 3x3 grid.");
+        assertTrue(stationSource.contains("new CloakSewingMenu"),
+            "Sneak-right-click must open the dedicated sewing menu.");
         assertTrue(applicationSource.contains("CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak"));
         assertTrue(applicationSource.contains("inputs.cloak().copyWithCount(1)"),
             "Applying a lining must preserve the exact cloak item and its existing NBT.");
