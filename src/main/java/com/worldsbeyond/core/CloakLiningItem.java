@@ -114,18 +114,18 @@ public final class CloakLiningItem extends Item {
         ELEMENTIUM("elementium_cloak_lining", 0.055D, 0.055D, 0.45D, 1.15D, 0.30D, 55.0D, 0.11D, 0.08D),
         // ExtraBotany Shadowium weave trades a little warmth for powerful mixed combat traits.
         SHADOWIUM("shadowium_cloak_lining", 0.060D, 0.040D, 1.05D, 0.80D, 0.35D, 60.0D, 0.12D, 0.12D),
-        DRAGON_RED("dragon_red_cloak_lining", 0.02D, 0.13D, 0.8D, 0.55D, 0.15D,
-        DRAGON_BRONZE("dragon_bronze_cloak_lining", 0.04D, 0.1D, 0.65D, 0.75D, 0.22D,
-        DRAGON_GRAY("dragon_gray_cloak_lining", 0.08D, 0.04D, 0.45D, 0.95D, 0.3D,
-        DRAGON_GREEN("dragon_green_cloak_lining", 0.05D, 0.06D, 0.65D, 0.85D, 0.25D,
-        DRAGON_BLUE("dragon_blue_cloak_lining", 0.12D, 0.02D, 0.55D, 0.8D, 0.22D,
-        DRAGON_WHITE("dragon_white_cloak_lining", 0.14D, 0.01D, 0.45D, 0.95D, 0.3D,
-        DRAGON_SAPPHIRE("dragon_sapphire_cloak_lining", 0.12D, 0.03D, 0.7D, 0.9D, 0.28D,
-        DRAGON_SILVER("dragon_silver_cloak_lining", 0.13D, 0.02D, 0.55D, 1D, 0.35D,
-        DRAGON_ELECTRIC("dragon_electric_cloak_lining", 0.03D, 0.1D, 0.95D, 0.65D, 0.2D,
-        DRAGON_AMETHYST("dragon_amethyst_cloak_lining", 0.08D, 0.08D, 0.85D, 0.8D, 0.3D,
-        DRAGON_COPPER("dragon_copper_cloak_lining", 0.06D, 0.08D, 0.7D, 0.85D, 0.25D,
-        DRAGON_BLACK("dragon_black_cloak_lining", 0.02D, 0.14D, 1.1D, 0.8D, 0.32D;
+        DRAGON_RED("dragon_red_cloak_lining", 0.02D, 0.13D, 0.8D, 0.55D, 0.15D),
+        DRAGON_BRONZE("dragon_bronze_cloak_lining", 0.04D, 0.1D, 0.65D, 0.75D, 0.22D),
+        DRAGON_GRAY("dragon_gray_cloak_lining", 0.08D, 0.04D, 0.45D, 0.95D, 0.3D),
+        DRAGON_GREEN("dragon_green_cloak_lining", 0.05D, 0.06D, 0.65D, 0.85D, 0.25D),
+        DRAGON_BLUE("dragon_blue_cloak_lining", 0.12D, 0.02D, 0.55D, 0.8D, 0.22D),
+        DRAGON_WHITE("dragon_white_cloak_lining", 0.14D, 0.01D, 0.45D, 0.95D, 0.3D),
+        DRAGON_SAPPHIRE("dragon_sapphire_cloak_lining", 0.12D, 0.03D, 0.7D, 0.9D, 0.28D),
+        DRAGON_SILVER("dragon_silver_cloak_lining", 0.13D, 0.02D, 0.55D, 1.0D, 0.35D),
+        DRAGON_ELECTRIC("dragon_electric_cloak_lining", 0.03D, 0.1D, 0.95D, 0.65D, 0.2D),
+        DRAGON_AMETHYST("dragon_amethyst_cloak_lining", 0.08D, 0.08D, 0.85D, 0.8D, 0.3D),
+        DRAGON_COPPER("dragon_copper_cloak_lining", 0.06D, 0.08D, 0.7D, 0.85D, 0.25D),
+        DRAGON_BLACK("dragon_black_cloak_lining", 0.02D, 0.14D, 1.1D, 0.8D, 0.32D);
 
         private final String itemId;
         private final double coldBonus;
