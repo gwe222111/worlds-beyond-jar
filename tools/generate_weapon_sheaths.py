@@ -81,7 +81,6 @@ def main():
         "parent": "minecraft:item/generated",
         "textures": {"layer0": "minecraft:item/leather"},
     }
-    write_json(assets / "weapon_sheath.json", sheath_model)
     for material_id, _ in MATERIALS:
         write_json(assets / f"weapon_sheath_{material_id}.json", sheath_model)
     recipes = OUT / "data/worldsbeyond/recipes"
