@@ -6,7 +6,7 @@ This is a second reward track for the 65-patron Divine Path. It does not replace
 
 - Divine Path level 75: grant the selected patron's Hazen 'N Stuff weapon or complete armor set once.
 - Divine Path level 80: awaken its extra divine effects while the corresponding weapon is held, or all four armor pieces are worn.
-- Higher Path milestones strengthen the loadout's two passive effects.
+- Path level 211 strengthens both passive effects; level 364 unlocks their final strength.
 - A reward is bound to the deity selected when it is granted. Only the currently selected patron's bound loadout can activate.
 - Rewards are claimed once per deity. If the inventory cannot fit a complete reward, it is not marked as claimed and the player can make room before the next retry.
 
