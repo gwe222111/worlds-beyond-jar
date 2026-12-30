@@ -67,8 +67,13 @@ public final class CloakLiningQuality {
     public static float qualityFromData(CompoundTag data) {
         if (data == null) return DEFAULT_QUALITY;
         Tag stored = data.get("Quality");
+        if (stored instanceof NumericTag number) {
+            // Worlds Beyond stores this field normalized (0..1), unlike
+            // Weavers Paradise's source "quality" field (0..10).
+            return normalizeQuality(number.getAsDouble());
+        }
         if (stored != null) {
-            OptionalDouble parsed = parseQuality("quality", stored);
+            OptionalDouble parsed = parseTextQuality("quality", stored.getAsString());
             if (parsed.isPresent()) return clamp((float) parsed.getAsDouble());
         }
         OptionalDouble nested = readFabricQuality(data);

@@ -63,6 +63,36 @@ class CloakLiningDataTest {
     }
 
     @Test
+    void unknownVersionedTierIdsAreNotReinterpretedAsAnotherLining() {
+        CompoundTag missing = new CompoundTag();
+        assertNull(CloakLiningData.tierFromData(missing));
+
+        CompoundTag future = new CompoundTag();
+        future.putInt("SchemaVersion", 1);
+        future.putInt("Tier", CloakLiningItem.Tier.COTTON.ordinal());
+        future.putString("TierId", "future_material_cloak_lining");
+        assertNull(CloakLiningData.tierFromData(future));
+    }
+
+    @Test
+    void appliedCloakQualityIsNormalizedAndUsesSafeFallbacks() {
+        assertEquals(0.65F, CloakLiningQuality.qualityFromData(new CompoundTag()), 0.0001F);
+
+        CompoundTag applied = new CompoundTag();
+        applied.putFloat("Quality", 1.0F);
+        assertEquals(1.0F, CloakLiningQuality.qualityFromData(applied), 0.0001F);
+
+        applied.putFloat("Quality", 0.65F);
+        assertEquals(0.65F, CloakLiningQuality.qualityFromData(applied), 0.0001F);
+
+        applied.putFloat("Quality", 65.0F);
+        assertEquals(0.65F, CloakLiningQuality.qualityFromData(applied), 0.0001F);
+
+        applied.putFloat("Quality", Float.NaN);
+        assertEquals(0.65F, CloakLiningQuality.qualityFromData(applied), 0.0001F);
+    }
+
+    @Test
     void stableTierIdsTakePriorityAndLegacyOrdinalsStillLoad() {
         CompoundTag current = new CompoundTag();
         current.putInt("Tier", 2);
