@@ -3,20 +3,24 @@ package com.worldsbeyond.client;
 import com.worldsbeyond.core.FiveSlotHotbarRules;
 import com.worldsbeyond.core.WorldsBeyond;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Replaces the vanilla nine-cell HUD with five active quick-access cells.
- * Legacy indices 5-8 are not part of the visible or selectable hotbar.
+ * Replaces the vanilla nine-cell HUD with five active quick-access cells and
+ * removes legacy hotbar slots from every container screen on the client.
  */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID, value = Dist.CLIENT)
 public final class FiveSlotHotbarClientEvents {
@@ -60,6 +64,34 @@ public final class FiveSlotHotbarClientEvents {
         int allowed = FiveSlotHotbarRules.clampSelectedSlot(current);
         if (current != allowed) {
             setSelectedSlot(minecraft, allowed);
+        }
+    }
+
+    /**
+     * Slot indices 5-8 are removed from every player-inventory view, including
+     * chests, furnaces, crafting stations and the atlas inventory. Replacing
+     * only the client-side Slot view preserves the server's vanilla menu
+     * indices and keeps all remaining slots correctly synchronized.
+     */
+    @SubscribeEvent
+    public static void hideRemovedSlotsInContainerScreens(ScreenEvent.Init.Post event) {
+        if (!(event.getScreen() instanceof AbstractContainerScreen<?> screen)) {
+            return;
+        }
+
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) {
+            return;
+        }
+
+        var inventory = minecraft.player.getInventory();
+        var slots = screen.getMenu().slots;
+        for (int menuIndex = 0; menuIndex < slots.size(); menuIndex++) {
+            Slot original = slots.get(menuIndex);
+            if (original.container == inventory
+                && FiveSlotHotbarRules.isRemovedHotbarSlot(original.getSlotIndex())) {
+                slots.set(menuIndex, new HiddenHotbarSlot(original));
+            }
         }
     }
 
@@ -149,6 +181,32 @@ public final class FiveSlotHotbarClientEvents {
         if (!offhand.isEmpty()) {
             graphics.renderItem(offhand, offhandLeft + 2, slotTop + 2);
             graphics.renderItemDecorations(minecraft.font, offhand, offhandLeft + 2, slotTop + 2);
+        }
+    }
+
+    /**
+     * A client-only view of a removed hotbar slot. The backing inventory and
+     * original menu slot index remain unchanged, but rendering and interaction
+     * are disabled for the removed cell.
+     */
+    private static final class HiddenHotbarSlot extends Slot {
+        private HiddenHotbarSlot(Slot original) {
+            super(original.container, original.getSlotIndex(), original.x, original.y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
         }
     }
 }
