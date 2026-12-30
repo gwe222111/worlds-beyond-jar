@@ -53,8 +53,8 @@ MATERIALS = [
     # Botania and ExtraBotany mana materials.
     ("botania_manasteel", "botania:manasteel_ingot"),
     ("botania_terrasteel", "botania:terrasteel_ingot"),
-    ("extrabotany_photonium", "extrabotany:photonium"),
-    ("extrabotany_orichalcos", "extrabotany:ingotorichalcos"),
+    ("extrabotany_photonium", "extrabotany:photonium_ingot"),
+    ("extrabotany_orichalcos", "extrabotany:orichalcos"),
 ]
 
 
