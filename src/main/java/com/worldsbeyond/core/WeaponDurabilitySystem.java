@@ -443,7 +443,12 @@ public final class WeaponDurabilitySystem {
     @SubscribeEvent
     public static void showWeaponSharpeningTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-        if (!WeaponSheathService.isWeapon(stack) || !stack.isDamageableItem()) return;
+        if (!WeaponSheathService.isWeapon(stack)) return;
+        int dirt = getWeaponDirt(stack);
+        event.getToolTip().add(Component.literal("Загрязнение оружия: " + dirt + "/100")
+            .withStyle(dirt >= 70 ? ChatFormatting.RED
+                : dirt >= 30 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
+        if (!stack.isDamageableItem()) return;
         ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.getItem());
         String path = key == null ? "" : key.getPath();
         WeaponType type = typeFor(path);
