@@ -9,7 +9,7 @@ Target: Minecraft 1.20.1 Forge, Curios 5.14.1+.
 - The full original `ItemStack` is saved, including damage, enchantments and item NBT.
 - The system intentionally has no custom sheath textures, back renderer or draw/sheathe animations. Inventory icons use a vanilla leather icon.
 - There are 44 material-specific sheath items. The generic one-size-fits-all sheath item has been removed.
-- Every sheath recipe requires a white-wool cloth insert in addition to its material, leather and string.
+- Every sheath recipe requires a Weavers Paradise cotton-cloth insert in addition to its material, leather and string. The crafted insert keeps its Weavers Paradise quality (0–10).
 - Press **H** or use `/worldsbeyond weapon toggle` to store/draw the main-hand weapon.
 - Press **K** or use `/worldsbeyond weapon menu` to open the sheath's four potion cells and status panel.
 - The four potion cells accept potion items. Each cell stores 16–64 potions depending on the sheath material (rawhide = 16; ExtraBotany Orichalcos = 64).
@@ -37,13 +37,16 @@ Botania and ExtraBotany use mana/relic affinity concepts rather than Iron's Spel
 
 ### Sheath status panel
 
+When a sheath is equipped, a compact HUD panel appears directly above the hotbar. It shows the four potion item icons and counts, carried arrows/bolts, stored weapon durability wear, weapon grime, fabric grime and cloth quality. The panel hides automatically when the sheath is removed.
+
+
 The K / `/worldsbeyond weapon menu` panel shows the four potion compartments, their per-cell capacity, carried arrow/bolt count, the loaded-projectile count for vanilla crossbows, weapon dirt, cloth dirt and the selected god artifact's remaining ability cooldown. The complete original weapon ItemStack is stored in sheath NBT, preserving enchantments, durability, crossbow loaded-projectile state and mod-owned NBT (including reload data stored by a ranged-weapon mod). Arrows remain in the player's inventory while the weapon is stored, so they are available again when it is drawn.
 
 ## Cloth condition and weapon cleanliness
 
 Weapons carried in the player's inventory without being stored in a sheath gain one dirt point every 1,200 ticks and lose one durability point every 12,000 ticks. Dirt ranges from 0 to 100. Every successful combat hit adds more dirt; the dirt multiplier increases additional combat wear from 1.0x (clean) to 1.75x (fully dirty).
 
-Stowing a dirty weapon cleans it only when the sheath cloth is below 100 dirt. The grime transfers to the cloth insert. The insert also gains one dirt point per in-game day while worn. Once cloth dirt reaches 100, it can no longer clean weapons: weapons stowed in it remain dirty. Replace the cloth by crafting the sheath with one **white wool**; the dynamic replacement recipe preserves the sheath material, stored weapon and potion cells while resetting cloth dirt to zero.
+Stowing a dirty weapon cleans it only when the sheath cloth is below 100 dirt. The grime transfers to the cloth insert. The insert also gains one dirt point per in-game day while worn. Once cloth dirt reaches 100, it can no longer clean weapons: weapons stowed in it remain dirty. Replace the cloth by crafting the sheath with one Weavers Paradise textile: cotton, silk, wool or jeans cloth. Its quality (0–10) is saved in the sheath; higher quality slows grime buildup (one dirt point per 1–3 in-game days). The dynamic replacement recipe preserves the sheath material, stored weapon and potion cells while resetting cloth dirt to zero.
 
 ## Combat durability
 
