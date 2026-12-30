@@ -192,5 +192,6 @@
   "item.worldsbeyond.weapon_sheath_botania_terrasteel": "Terrasteel Weapon Sheath",
   "item.worldsbeyond.weapon_sheath_extrabotany_photonium": "Photonium Weapon Sheath",
   "item.worldsbeyond.weapon_sheath_extrabotany_orichalcos": "Orichalcos Weapon Sheath",
-  "key.worldsbeyond.toggle_weapon_sheath": "Draw / stow weapon in sheath"
+  "key.worldsbeyond.toggle_weapon_sheath": "Draw / stow weapon in sheath",
+  "key.worldsbeyond.open_weapon_sheath_menu": "Open weapon sheath storage"
 }
