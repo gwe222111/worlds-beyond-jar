@@ -133,7 +133,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
             .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("4 ячейки зелий • " + potionStackCapacityPerSlot()
             + " в каждой").withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.literal("Замена ткани: ножны + белая шерсть в верстаке.")
+        tooltip.add(Component.literal("Замена ткани: ножны + ткань Weavers Paradise в верстаке.")
             .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Открой управление: /worldsbeyond weapon menu.")
             .withStyle(ChatFormatting.GRAY));
