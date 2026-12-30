@@ -154,6 +154,12 @@ public final class WeaponDurabilitySystem {
             return Math.round((1.0F - extraWearMultiplier) * 100.0F);
         }
 
+        /** Four potion compartments; the best sheath materials hold up to 64 per cell. */
+        public int potionStackCapacityPerSlot() {
+            double progress = (1.0D - extraWearMultiplier) / 0.92D;
+            return 16 + (int) Math.round(Math.max(0.0D, Math.min(1.0D, progress)) * 48.0D);
+        }
+
         public static SheathMaterial byId(String id) {
             return Arrays.stream(values())
                 .filter(material -> material.id.equalsIgnoreCase(id))
