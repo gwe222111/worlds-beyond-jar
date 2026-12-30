@@ -28,7 +28,14 @@ public final class DivineEquipmentTooltipEvents {
         if (reward == null || deity == null) return;
         event.getToolTip().add(Component.literal("§6Божественная награда: " + deity.name()));
         event.getToolTip().add(Component.literal("§7" + reward.effectDescription()));
-        event.getToolTip().add(Component.literal("§8Активна при выборе этого покровителя; пробуждение с "
-            + DivineEquipmentSystem.EFFECT_LEVEL + " уровня."));
+        if (reward.type() == DivineEquipmentCatalog.RewardType.WEAPON) {
+            event.getToolTip().add(Component.literal("§8Условие: держать это оружие в основной или второй руке."));
+        } else {
+            event.getToolTip().add(Component.literal("§8Условие: надеть все четыре части этого комплекта."));
+        }
+        event.getToolTip().add(Component.literal("§eПробуждение: §f80 уровень"));
+        event.getToolTip().add(Component.literal("§6Усиление: §f211 уровень"));
+        event.getToolTip().add(Component.literal("§cСовершенное пробуждение: §f364 уровень"));
+        event.getToolTip().add(Component.literal("§8Бонусы работают только с этим покровителем."));
     }
 }
