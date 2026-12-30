@@ -25,7 +25,6 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> SILVER_COIN = ITEMS.register("silver_coin", () -> new LoreItem("silver_coin"));
     public static final RegistryObject<Item> GOLD_COIN = ITEMS.register("gold_coin", () -> new LoreItem("gold_coin"));
     public static final RegistryObject<Item> EXPLORER_ATLAS = ITEMS.register("explorer_atlas", () -> new ExplorerAtlasItem(new Item.Properties().stacksTo(1)));
-    public static final RegistryObject<Item> WEAPON_SHEATH = ITEMS.register("weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
     public static final Map<WeaponDurabilitySystem.SheathMaterial, RegistryObject<Item>> MATERIAL_WEAPON_SHEATHS = registerMaterialSheaths();
     public static final RegistryObject<Item> ROUND_TABLE_TALENT_BOOK = ITEMS.register(
         "round_table_talent_book", () -> new TalentBookItem(new Item.Properties(),
@@ -149,7 +148,6 @@ public final class WorldsBeyondItems {
             .icon(() -> EXPLORER_ATLAS.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 output.accept(EXPLORER_ATLAS.get());
-                output.accept(WEAPON_SHEATH.get());
                 MATERIAL_WEAPON_SHEATHS.values().forEach(sheath -> output.accept(sheath.get()));
                 output.accept(COTTON_CLOAK_LINING.get());
                 output.accept(WOOL_CLOAK_LINING.get());
