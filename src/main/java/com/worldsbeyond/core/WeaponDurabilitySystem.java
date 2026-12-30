@@ -15,9 +15,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.server.level.ServerPlayer;
-import top.theillusive.c4.curios.api.CuriosApi;
-import top.theillusive.c4.curios.api.SlotResult;
-import top.theillusive.c4.curios.api.type.capability.ICuriosItemHandler;
+import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotResult;
+import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.Arrays;
 import java.util.Locale;
