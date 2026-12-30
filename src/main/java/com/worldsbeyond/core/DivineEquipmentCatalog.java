@@ -126,12 +126,11 @@ public final class DivineEquipmentCatalog {
                 displayName = weaponName(assetId);
             }
 
-            // 12 effect families provide 132 ordered pairs. The first 65 are unique.
-            int firstIndex = index / 11;
-            int secondIndex = index % 11;
-            if (secondIndex >= firstIndex) secondIndex++;
-            EffectType first = EFFECTS.get(firstIndex);
-            EffectType second = EFFECTS.get(secondIndex);
+            // Use 65 distinct unordered pairs from the 66 possible combinations.
+            // Reversing the same two effects must not count as a unique blessing.
+            EffectType[] pair = effectPair(index);
+            EffectType first = pair[0];
+            EffectType second = pair[1];
             String description = deity.blessingSummary() + ". Даёт "
                 + first.displayName() + " и " + second.displayName() + ".";
 
@@ -151,6 +150,18 @@ public final class DivineEquipmentCatalog {
             }
         }
         return Map.copyOf(result);
+    }
+
+    private static EffectType[] effectPair(int requestedIndex) {
+        int cursor = 0;
+        for (int first = 0; first < EFFECTS.size() - 1; first++) {
+            for (int second = first + 1; second < EFFECTS.size(); second++) {
+                if (cursor++ == requestedIndex) {
+                    return new EffectType[] { EFFECTS.get(first), EFFECTS.get(second) };
+                }
+            }
+        }
+        throw new IllegalArgumentException("No divine effect pair at index " + requestedIndex);
     }
 
     private static String armorName(String id) {
