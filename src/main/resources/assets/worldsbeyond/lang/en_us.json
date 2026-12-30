@@ -1602,5 +1602,15 @@
   "item.worldsbeyond.weapon_sheath_sword_botania_terrasteel": "Sword Sheath — Terrasteel",
   "item.worldsbeyond.weapon_sheath_sword_extrabotany_photonium": "Sword Sheath — Photonium",
   "item.worldsbeyond.weapon_sheath_sword_extrabotany_orichalcos": "Sword Sheath — Orichalcos",
-  "item.worldsbeyond.paper_weapon_sheath": "Disposable Paper Weapon Sheath"
+  "item.worldsbeyond.paper_weapon_sheath": "Disposable Paper Weapon Sheath",
+  "item.worldsbeyond.warming_cloak_lining": "Warming Cloak Lining",
+  "item.worldsbeyond.cooling_cloak_lining": "Cooling Cloak Lining",
+  "item.worldsbeyond.combined_cloak_lining": "Combined Thermal Cloak Lining",
+  "tooltip.worldsbeyond.thermal_lining.effect.warming": "Continuously warms the wearer through Cold Sweat, like a campfire.",
+  "tooltip.worldsbeyond.thermal_lining.effect.cooling": "Continuously cools the wearer through Cold Sweat, like cold water.",
+  "tooltip.worldsbeyond.thermal_lining.effect.combined": "Applies both thermal sources at once: warming and cooling.",
+  "tooltip.worldsbeyond.thermal_lining.use": "Sew into a cloak at the Clothcrafting Station (Shift + right-click).",
+  "tooltip.worldsbeyond.thermal_lining.requires_cold_sweat": "Cold Sweat is required for the thermal source effect.",
+  "tooltip.worldsbeyond.thermal_lining.applied": "Thermal lining: %s",
+  "message.worldsbeyond.thermal_lining.applied": "Sewn in thermal lining: %s."
 }
