@@ -70,11 +70,21 @@ public final class WeaponSheathService {
             return 0;
         }
 
-        tag.put(WeaponSheathItem.STORED_WEAPON_TAG, held.save(new CompoundTag()));
+        ItemStack storedWeapon = held.copy();
+        boolean cleaned = WeaponDurabilitySystem.cleanWeaponWithFabric(storedWeapon, replacement);
+        tag.put(WeaponSheathItem.STORED_WEAPON_TAG, storedWeapon.save(new CompoundTag()));
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         handler.setEquippedCurio(context.identifier(), context.index(), replacement);
         player.sendSystemMessage(Component.literal(
             "Ты убрал в ножны: " + held.getHoverName().getString() + "."));
+        if (cleaned) {
+            player.sendSystemMessage(Component.literal(
+                "Ткань ножен очистила оружие. Загрязнение ткани: "
+                    + WeaponSheathItem.fabricDirt(replacement) + "/100."));
+        } else if (WeaponDurabilitySystem.getWeaponDirt(storedWeapon) > 0) {
+            player.sendSystemMessage(Component.literal(
+                "Оружие осталось грязным: ткань ножен полностью загрязнена. Замени её белой шерстью."));
+        }
         return 1;
     }
 
