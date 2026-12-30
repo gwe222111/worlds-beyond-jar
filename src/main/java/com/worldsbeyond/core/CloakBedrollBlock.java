@@ -94,6 +94,11 @@ public final class CloakBedrollBlock extends Block implements net.minecraft.worl
 
         if (player.isShiftKeyDown()) {
             if (level.isClientSide) return InteractionResult.SUCCESS;
+            if (bedroll.isOccupied()) {
+                player.displayClientMessage(Component.literal(
+                    "Нельзя свернуть плащ, пока на нём спит игрок."), true);
+                return InteractionResult.CONSUME;
+            }
             ItemStack cloak = bedroll.takeCloak();
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             if (!cloak.isEmpty()) {
