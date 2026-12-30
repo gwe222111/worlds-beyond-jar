@@ -27,7 +27,8 @@ public final class DivineEquipmentTooltipEvents {
         DivineCatalog.Deity deity = DivineCatalog.byId(deityId);
         if (reward == null || deity == null) return;
         event.getToolTip().add(Component.literal("§6Божественная награда: " + deity.name()));
-        event.getToolTip().add(Component.literal("§7" + reward.effectDescription()));
+        event.getToolTip().add(Component.literal("§7Тематика: " + deity.blessingSummary()));
+        event.getToolTip().add(Component.literal("§e" + reward.effectDescription()));
         if (reward.type() == DivineEquipmentCatalog.RewardType.WEAPON) {
             event.getToolTip().add(Component.literal("§8Условие: держать это оружие в основной или второй руке."));
         } else {
