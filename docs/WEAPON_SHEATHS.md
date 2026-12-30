@@ -7,7 +7,7 @@ Target: Minecraft 1.20.1 Forge, Curios 5.14.1+.
 - Sheaths are worn in the existing Curios `back` slot. No new Curios slots are registered.
 - Press **H** or use `/worldsbeyond weapon toggle` to instantly store the main-hand weapon or draw it again.
 - The full original `ItemStack` is saved, including damage, enchantments and item NBT.
-- The first implementation uses a shared 2D leather inventory icon for permanent sheaths and a paper icon for the disposable wrap. There is no custom back renderer or draw/sheathe animation yet.
+- Permanent sheaths use generated 16×16 pixel-art icons with a weapon-category silhouette and a material-specific palette; the disposable wrap has its own folded-paper icon. There is no custom back renderer or draw/sheathe animation yet.
 - Every weapon category has its own sheath for all 44 materials: 33 × 44 = **1,452 permanent variants**. The generic one-size-fits-all permanent sheath has been removed.
 - Permanent sheaths only accept their matching weapon category. For example, a dagger sheath cannot store a greatsword.
 - One extra disposable paper sheath is crafted from a single sheet of paper. It accepts any recognized weapon, provides no cleaning, potion storage or wear reduction, and is destroyed when the weapon is drawn.
