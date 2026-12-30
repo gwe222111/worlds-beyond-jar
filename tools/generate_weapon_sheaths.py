@@ -85,27 +85,37 @@ def main():
         write_json(assets / f"weapon_sheath_{material_id}.json", sheath_model)
     recipes = OUT / "data/worldsbeyond/recipes"
     for material_id, ingredient in MATERIALS:
-        namespace = REQUIRED_MODS.get(material_id, ingredient.split(":", 1)[0])
+        required_mods = {"weaversparadise"}
+        ingredient_namespace = ingredient.split(":", 1)[0]
+        if ingredient_namespace not in ("minecraft", "worldsbeyond"):
+            required_mods.add(ingredient_namespace)
+        material_mod = REQUIRED_MODS.get(material_id)
+        if material_mod:
+            required_mods.add(material_mod)
+
         recipe = {
             "type": "minecraft:crafting_shaped",
             "pattern": ["LFL", " M ", " S "],
             "key": {
                 "L": {"item": "minecraft:leather"},
                 "S": {"item": "minecraft:string"},
-                "F": {"item": "minecraft:white_wool"},
+                "F": {"item": "weaversparadise:cotton_cloth"},
                 "M": {"item": ingredient},
             },
             "result": {"item": f"worldsbeyond:weapon_sheath_{material_id}", "count": 1},
         }
-        if namespace not in ("minecraft", "worldsbeyond"):
-            # Optional-mod recipes do not load at all when their source mod is absent.
-            recipe = {
-                "type": "forge:conditional",
-                "recipes": [{
-                    "conditions": [{"type": "forge:mod_loaded", "modid": namespace}],
-                    "recipe": recipe,
-                }],
-            }
+        # The real textile is supplied by Weavers Paradise. Optional material
+        # integrations remain gated as well, without introducing compile-time links.
+        recipe = {
+            "type": "forge:conditional",
+            "recipes": [{
+                "conditions": [
+                    {"type": "forge:mod_loaded", "modid": modid}
+                    for modid in sorted(required_mods)
+                ],
+                "recipe": recipe,
+            }],
+        }
         write_json(recipes / f"weapon_sheath_{material_id}.json", recipe)
     print(f"Generated {len(MATERIALS)} material sheath models and {len(MATERIALS)} recipes.")
 
