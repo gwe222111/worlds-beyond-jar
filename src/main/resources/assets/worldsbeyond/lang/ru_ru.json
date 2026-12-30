@@ -259,5 +259,6 @@
   "item.worldsbeyond.weapon_sheath_botania_manasteel": "Ножны из манастали",
   "item.worldsbeyond.weapon_sheath_botania_terrasteel": "Ножны из террастали",
   "item.worldsbeyond.weapon_sheath_extrabotany_photonium": "Фотониевые ножны",
-  "item.worldsbeyond.weapon_sheath_extrabotany_orichalcos": "Ножны из орихалкоса"
+  "item.worldsbeyond.weapon_sheath_extrabotany_orichalcos": "Ножны из орихалкоса",
+  "key.worldsbeyond.open_weapon_sheath_menu": "Открыть ячейки ножен"
 }
