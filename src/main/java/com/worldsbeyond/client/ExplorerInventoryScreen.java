@@ -1,6 +1,5 @@
 package com.worldsbeyond.client;
 
-import com.worldsbeyond.core.FiveSlotHotbarRules;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.components.Button;
@@ -10,15 +9,14 @@ import net.minecraft.world.entity.player.Player;
 /**
  * Atlas-themed skin for the vanilla player inventory.
  *
- * The vanilla InventoryMenu still owns the item containers and click logic.
- * We keep those containers intact for compatibility, but expose only five
- * active quick-access slots and center them on the lower page.
+ * The vanilla InventoryMenu owns immutable Slot coordinates, so this screen
+ * deliberately preserves the native 176x166 layout and changes only its
+ * background and decoration. The five-slot hotbar event hides the four
+ * removed cells in this screen and in every other container screen.
  */
 public final class ExplorerInventoryScreen extends InventoryScreen {
     private static final int BOOK_WIDTH = 176;
     private static final int BOOK_HEIGHT = 166;
-    private static final int HOTBAR_START_X = 43;
-    private static final int HOTBAR_Y = 142;
 
     public ExplorerInventoryScreen(Player player) {
         super(player);
@@ -50,26 +48,6 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         String label = AtlasSession.hasAtlas() ? "Назад" : "Закрыть";
         addRenderableWidget(Button.builder(Component.literal(label), b -> closeOrReturnToAtlas())
             .bounds(leftPos + 54, topPos - 22, 68, 18).build());
-
-        // The native menu has nine legacy hotbar indices. Keep only 0-4
-        // interactive and center their hitboxes to match the five-slot HUD.
-        if (minecraft != null && minecraft.player != null) {
-            for (var slot : this.menu.slots) {
-                if (slot.container != minecraft.player.getInventory()) {
-                    continue;
-                }
-
-                int inventoryIndex = slot.getSlotIndex();
-                if (inventoryIndex >= FiveSlotHotbarRules.SLOT_COUNT && inventoryIndex < 9) {
-                    slot.active = false;
-                } else if (inventoryIndex >= 0
-                    && inventoryIndex < FiveSlotHotbarRules.SLOT_COUNT) {
-                    slot.x = HOTBAR_START_X + inventoryIndex * 18;
-                    slot.y = HOTBAR_Y;
-                    slot.active = true;
-                }
-            }
-        }
     }
 
     @Override
@@ -104,7 +82,7 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         g.fill(x + BOOK_WIDTH - 20, y + 9, x + BOOK_WIDTH - 8, y + 10, 0xFFB08A50);
         g.fill(x + BOOK_WIDTH - 9, y + 9, x + BOOK_WIDTH - 8, y + 21, 0xFFB08A50);
 
-        // Recessed wells follow the vanilla InventoryMenu slot coordinates.
+        // Recessed wells follow the vanilla InventoryMenu slot coordinates exactly.
         // Equipment and offhand on the left leaf.
         slotWell(g, x + 7, y + 7);
         slotWell(g, x + 7, y + 25);
@@ -119,16 +97,14 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         slotWell(g, x + 115, y + 35);
         slotWell(g, x + 153, y + 26);
 
-        // Main inventory remains a standard nine-column backpack grid.
+        // Main inventory and the five remaining hotbar cells.
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 slotWell(g, x + 7 + col * 18, y + 83 + row * 18);
             }
         }
-
-        // Five active quick-access cells, centered below the backpack.
-        for (int col = 0; col < FiveSlotHotbarRules.SLOT_COUNT; col++) {
-            slotWell(g, x + HOTBAR_START_X + col * 18, y + HOTBAR_Y - 1);
+        for (int col = 0; col < 5; col++) {
+            slotWell(g, x + 7 + col * 18, y + 141);
         }
 
         // Brass rivets and a tiny page-number cartouche.
@@ -162,7 +138,7 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         g.drawString(font, "ЭКИПИРОВКА", 8, -9, 0xFF6A4A2A, false);
         g.drawString(font, "РЕМЕСЛО", 98, -9, 0xFF6A4A2A, false);
         g.drawString(font, "РЮКЗАК", 8, 74, 0xFF51371F, false);
-        g.drawString(font, "БЫСТРЫЙ ДОСТУП: 5", 54, 132, 0xFF6A4A2A, false);
+        g.drawString(font, "БЫСТРЫЙ ДОСТУП: 5", 8, 132, 0xFF6A4A2A, false);
         g.drawString(font, "100 FLOORS • АТЛАС", 43, 155, 0xFF6A4A2A, false);
     }
 
