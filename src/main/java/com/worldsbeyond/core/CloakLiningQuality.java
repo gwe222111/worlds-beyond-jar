@@ -75,7 +75,22 @@ public final class CloakLiningQuality {
     }
 
     public static String sourceKey(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) {
+            return "tooltip.worldsbeyond.lining.source.fallback";
+        }
+        CompoundTag root = stack.getTag();
+        if (root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) {
+            return sourceKey(root.getCompound(CloakLiningItem.NBT_KEY));
+        }
         return SOURCE_WEAVERS_PARADISE.equals(source(stack))
+            ? "tooltip.worldsbeyond.lining.source.weavers_paradise"
+            : "tooltip.worldsbeyond.lining.source.fallback";
+    }
+
+    /** Source stored inside an applied cloak's nested lining data. */
+    public static String sourceKey(CompoundTag liningData) {
+        return liningData != null
+            && SOURCE_WEAVERS_PARADISE.equals(liningData.getString("QualitySource"))
             ? "tooltip.worldsbeyond.lining.source.weavers_paradise"
             : "tooltip.worldsbeyond.lining.source.fallback";
     }

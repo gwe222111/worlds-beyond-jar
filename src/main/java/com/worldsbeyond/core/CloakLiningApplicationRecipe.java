@@ -73,7 +73,7 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
         if (oldItem == null) return remaining;
 
         ItemStack recovered = new ItemStack(oldItem);
-        CloakLiningQuality.storeQuality(recovered, oldData.getFloat("Quality"),
+        CloakLiningQuality.storeQuality(recovered, CloakLiningQuality.qualityFromData(oldData),
             oldData.getString("QualitySource"));
         remaining.set(inputs.cloakSlot(), recovered);
         return remaining;
@@ -126,8 +126,8 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
         if (!cloak.hasTag() || !cloak.getTag().contains(CloakLiningItem.NBT_KEY, 10)) return true;
         CompoundTag old = cloak.getTag().getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier oldTier = CloakLiningData.tierFromData(old);
-        if (oldTier == null) return true;
-        float oldQuality = old.getFloat("Quality");
+        if (oldTier == null) return false;
+        float oldQuality = CloakLiningQuality.qualityFromData(old);
         CloakLiningItem.Tier newTier = liningItem.tier();
         float newQuality = CloakLiningQuality.readStoredQuality(lining);
         return newTier.progressionRank() > oldTier.progressionRank()

@@ -20,7 +20,8 @@ public final class CloakTooltipCompat {
     @SubscribeEvent
     public static void addCloakStats(ItemTooltipEvent event) {
         ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
-        if (itemId == null || !"capesandcloaks".equals(itemId.getNamespace())) return;
+        if (itemId == null
+            || !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getItemStack())) return;
 
         CloakThermalProfile.Resistance baseThermal =
             CloakThermalProfile.forRegistryPath(itemId.getPath());

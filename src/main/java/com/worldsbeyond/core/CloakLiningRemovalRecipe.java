@@ -61,7 +61,7 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         if (recoveredItem == null) return remaining;
         ItemStack recovered = new ItemStack(recoveredItem);
         if (!recovered.isEmpty()) {
-            CloakLiningQuality.storeQuality(recovered, data.getFloat("Quality"),
+            CloakLiningQuality.storeQuality(recovered, CloakLiningQuality.qualityFromData(data),
                 data.getString("QualitySource"));
             remaining.set(inputs.cloakSlot(), recovered);
         }

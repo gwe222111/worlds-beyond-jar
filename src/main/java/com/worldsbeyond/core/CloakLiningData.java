@@ -19,7 +19,7 @@ public final class CloakLiningData {
         CompoundTag data = root.getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier tier = tierFromData(data);
         if (tier == null) return base;
-        return withLining(base, tier.ordinal(), data.getFloat("Quality"));
+        return withLining(base, tier.ordinal(), CloakLiningQuality.qualityFromData(data));
     }
 
     public static MagicStats withMagic(ItemStack cloak) {
@@ -29,7 +29,7 @@ public final class CloakLiningData {
         CompoundTag data = root.getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier tier = tierFromData(data);
         if (tier == null) return MagicStats.ZERO;
-        return withLining(MagicStats.ZERO, tier.ordinal(), data.getFloat("Quality"));
+        return withLining(MagicStats.ZERO, tier.ordinal(), CloakLiningQuality.qualityFromData(data));
     }
 
     static MagicStats withLining(MagicStats base, int tierOrdinal, float quality) {
@@ -52,7 +52,7 @@ public final class CloakLiningData {
         CompoundTag data = root.getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier tier = tierFromData(data);
         if (tier == null) return base;
-        return withLining(base, tier.ordinal(), data.getFloat("Quality"));
+        return withLining(base, tier.ordinal(), CloakLiningQuality.qualityFromData(data));
     }
 
     /** Pure calculation entry point used by tests and data-driven integrations. */
@@ -83,7 +83,7 @@ public final class CloakLiningData {
     }
 
     public static double qualityMultiplier(float quality) {
-        float bounded = Float.isNaN(quality) ? 0.65F : Math.max(0.0F, Math.min(1.0F, quality));
+        float bounded = CloakLiningQuality.normalizeQuality(quality);
         return 0.65D + bounded * 0.75D;
     }
 
@@ -96,8 +96,14 @@ public final class CloakLiningData {
     /** Stable-id-first NBT reader with ordinal fallback for older released/test builds. */
     public static CloakLiningItem.Tier tierFromData(CompoundTag data) {
         if (data == null) return null;
-        CloakLiningItem.Tier byId = CloakLiningItem.Tier.byId(data.getString("TierId"));
-        return byId != null ? byId : CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
+        if (data.contains("TierId", Tag.TAG_STRING)) {
+            CloakLiningItem.Tier byId = CloakLiningItem.Tier.byId(data.getString("TierId"));
+            if (byId != null) return byId;
+            // Do not reinterpret a future stable ID as a different tier merely because ordinals shifted.
+            if (data.getInt("SchemaVersion") >= 1) return null;
+        }
+        return data.contains("Tier", Tag.TAG_INT)
+            ? CloakLiningItem.Tier.byOrdinal(data.getInt("Tier")) : null;
     }
 
     public record MagicStats(double maxMana, double manaRegen, double spellPower) {
@@ -115,7 +121,13 @@ public final class CloakLiningData {
     }
 
     public static float quality(ItemStack cloak) {
-        if (cloak == null || cloak.isEmpty() || !cloak.hasTag()) return 0.0F;
-        return cloak.getTag().getCompound(CloakLiningItem.NBT_KEY).getFloat("Quality");
+        if (cloak == null || cloak.isEmpty() || !cloak.hasTag()) {
+            return CloakLiningQuality.DEFAULT_QUALITY;
+        }
+        CompoundTag root = cloak.getTag();
+        if (!root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) {
+            return CloakLiningQuality.DEFAULT_QUALITY;
+        }
+        return CloakLiningQuality.qualityFromData(root.getCompound(CloakLiningItem.NBT_KEY));
     }
 }

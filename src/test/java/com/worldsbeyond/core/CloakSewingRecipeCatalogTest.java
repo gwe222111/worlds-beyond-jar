@@ -110,6 +110,13 @@ class CloakSewingRecipeCatalogTest {
     }
 
     @Test
+    void capesAndCloaksNamespaceMigrationSupportsBothRegistryNamespaces() {
+        assertTrue(CapesAndCloaksCuriosCompat.isSupportedNamespace("capesandcloaks"));
+        assertTrue(CapesAndCloaksCuriosCompat.isSupportedNamespace("golgepelerini"));
+        assertTrue(!CapesAndCloaksCuriosCompat.isSupportedNamespace("worldsbeyond"));
+    }
+
+    @Test
     void botaniaExtraBotanyAndIronSpellsLiningsHaveModelsAndConditionalRecipes() throws Exception {
         assertLiningIntegration("botania_cloak_lining", "botania", "botania:mana_pearl");
         assertLiningIntegration("extrabotany_cloak_lining", "extrabotany", "extrabotany:spirit_fragment");
