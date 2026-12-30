@@ -68,8 +68,9 @@ public final class CloakLiningData {
 
     public static CloakLiningItem.Tier tier(ItemStack cloak) {
         if (cloak == null || cloak.isEmpty() || !cloak.hasTag()) return null;
-        CompoundTag data = cloak.getTag().getCompound(CloakLiningItem.NBT_KEY);
-        return tierFromData(data);
+        CompoundTag root = cloak.getTag();
+        if (!root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return null;
+        return tierFromData(root.getCompound(CloakLiningItem.NBT_KEY));
     }
 
     /** Stable-id-first NBT reader with ordinal fallback for older released/test builds. */
