@@ -18,6 +18,9 @@ public final class WorldsBeyondRecipes {
     public static final RegistryObject<RecipeSerializer<?>> CLOAK_LINING_REMOVAL =
         SERIALIZERS.register("cloak_lining_removal",
             () -> new SimpleCraftingRecipeSerializer<>(CloakLiningRemovalRecipe::new));
+    public static final RegistryObject<RecipeSerializer<?>> CLOAK_THERMAL_LINING =
+        SERIALIZERS.register("cloak_thermal_lining",
+            () -> new SimpleCraftingRecipeSerializer<>(CloakThermalLiningRecipe::new));
 
     public static final RegistryObject<RecipeSerializer<?>> SHEATH_FABRIC_REPLACEMENT =
         SERIALIZERS.register("sheath_fabric_replacement",
