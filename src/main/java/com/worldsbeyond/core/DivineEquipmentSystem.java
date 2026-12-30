@@ -34,15 +34,16 @@ public final class DivineEquipmentSystem {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        if (!DivineProgress.hasPatron(player)) return;
+        // Refresh blessings every second so loadout or patron changes take effect quickly.
+        if (player.tickCount % 20 != 0 || !DivineProgress.hasPatron(player)) return;
         String deityId = DivineProgress.getPatron(player);
         DivineEquipmentCatalog.Reward reward = DivineEquipmentCatalog.byDeityId(deityId);
         if (reward == null) return;
 
-        if (player.tickCount % 20 == 0) tryGrantReward(player, reward);
-        if (player.tickCount % 100 == 0 && DivineProgress.getPathLevel(player) >= EFFECT_LEVEL
-            && isLoadoutActive(player, reward)) {
-            applyLoadoutEffects(player, reward, DivineProgress.getPathLevel(player));
+        tryGrantReward(player, reward);
+        int pathLevel = DivineProgress.getPathLevel(player);
+        if (pathLevel >= EFFECT_LEVEL && isLoadoutActive(player, reward)) {
+            applyLoadoutEffects(player, reward, pathLevel);
         }
     }
 
@@ -132,8 +133,9 @@ public final class DivineEquipmentSystem {
     private static void applyLoadoutEffects(ServerPlayer player,
             DivineEquipmentCatalog.Reward reward, int pathLevel) {
         int amplifier = pathLevel >= DivineProgress.MAX_LEVEL ? 2 : pathLevel >= 211 ? 1 : 0;
-        apply(player, toMobEffect(reward.primaryEffect()), 120, amplifier);
-        apply(player, toMobEffect(reward.secondaryEffect()), 120, amplifier);
+        // A 40-tick duration refreshed every 20 ticks leaves only a one-second grace period.
+        apply(player, toMobEffect(reward.primaryEffect()), 40, amplifier);
+        apply(player, toMobEffect(reward.secondaryEffect()), 40, amplifier);
     }
 
     private static MobEffect toMobEffect(DivineEquipmentCatalog.EffectType effect) {
