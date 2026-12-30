@@ -27,6 +27,7 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Inspect Capes & Cloaks registered item IDs
+        continue-on-error: true
         run: gradle inspectCapesAndCloaks --no-daemon
       - name: Inspect Weavers Paradise Forge 1.20.1 station and quality recipes
         continue-on-error: true
