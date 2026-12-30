@@ -560,7 +560,6 @@ def sheath_pixels(weapon_id, material_id):
               (path[-1][0] - 1, path[-1][1] - 1), highlight, 1)
         _line(pixels, (path[0][0] + 2, path[0][1] + 2),
               (path[-1][0] + 2, path[-1][1] + 2), _tone(rgb, -48), 1)
-        _profile_bands(pixels, path, widths, rgb)
         # Rounded end caps and a reinforced opening keep the silhouette from looking like a bare blade.
         _ellipse(pixels, path[0][0], path[0][1], max(2, round(widths[0] / 2) - 1),
                  max(2, round(widths[0] / 2) - 1), _tone(rgb, -12))

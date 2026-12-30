@@ -105,16 +105,47 @@ class WeaponDurabilitySystemTest {
         for (String id : textureIds) {
             java.nio.file.Path texturePath = java.nio.file.Path.of(
                 "build/generated/weapon-sheaths/assets/worldsbeyond/textures/item/" + id + ".png");
-            java.awt.image.BufferedImage image =
-                javax.imageio.ImageIO.read(texturePath.toFile());
-            assertTrue(image != null, "PNG could not be decoded: " + id);
-            assertEquals(64, image.getWidth(), id + " width");
-            assertEquals(64, image.getHeight(), id + " height");
+            byte[] png = java.nio.file.Files.readAllBytes(texturePath);
+            byte[] signature = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+            assertTrue(png.length > 64, id + " PNG is unexpectedly small");
+            for (int i = 0; i < signature.length; i++) {
+                assertEquals(signature[i], png[i], id + " PNG signature byte " + i);
+            }
+            java.nio.ByteBuffer header = java.nio.ByteBuffer.wrap(png);
+            assertEquals(64, header.getInt(16), id + " width");
+            assertEquals(64, header.getInt(20), id + " height");
+
+            // Parse PNG chunks and inflate IDAT directly; this also checks the PNG data stream
+            // without relying on optional desktop ImageIO plugins in a headless CI worker.
+            java.io.ByteArrayOutputStream compressed = new java.io.ByteArrayOutputStream();
+            int offset = 8;
+            while (offset + 12 <= png.length) {
+                int length = java.nio.ByteBuffer.wrap(png, offset, 4).getInt();
+                assertTrue(length >= 0 && offset + 12L + length <= png.length,
+                    id + " contains an invalid PNG chunk length");
+                String chunkType = new String(png, offset + 4, 4,
+                    java.nio.charset.StandardCharsets.US_ASCII);
+                if ("IDAT".equals(chunkType)) {
+                    compressed.write(png, offset + 8, length);
+                }
+                offset += length + 12;
+                if ("IEND".equals(chunkType)) break;
+            }
+            byte[] scanlines;
+            try (java.util.zip.InflaterInputStream inflater =
+                     new java.util.zip.InflaterInputStream(
+                         new java.io.ByteArrayInputStream(compressed.toByteArray()))) {
+                scanlines = inflater.readAllBytes();
+            }
+            int bytesPerScanline = 1 + 64 * 4;
+            assertEquals(64 * bytesPerScanline, scanlines.length, id + " decompressed data length");
             int partialAlpha = 0;
             int transparent = 0;
-            for (int y = 0; y < image.getHeight(); y++) {
-                for (int x = 0; x < image.getWidth(); x++) {
-                    int alpha = (image.getRGB(x, y) >>> 24) & 0xFF;
+            for (int y = 0; y < 64; y++) {
+                int row = y * bytesPerScanline;
+                assertEquals(0, scanlines[row], id + " should use the PNG None row filter");
+                for (int x = 0; x < 64; x++) {
+                    int alpha = scanlines[row + 1 + x * 4 + 3] & 0xFF;
                     if (alpha > 0 && alpha < 255) partialAlpha++;
                     if (alpha == 0) transparent++;
                 }
