@@ -8,6 +8,8 @@ This is a second reward track for the 65-patron Divine Path. It does not replace
 - Divine Path level 80: awaken its two divine effects while the corresponding weapon is held in either hand, or all four matching armor pieces are worn.
 - Path level 211 strengthens both effects; level 364 unlocks their final strength.
 - The tooltip states the exact activation condition and all three awakening milestones.
+- Blessings refresh twice per second and last 20 ticks; after removing the required loadout, changing patron or dropping below the awakening level, they expire within one second.
+- A stronger existing potion effect is never weakened; an equal-strength effect with more remaining time is allowed to finish before the blessing refreshes it.
 - The primary effect is selected from a pool matching the deity's Divine Path focus (combat, defense, magic, recovery, exploration, elemental or balanced); the secondary effect completes a globally unique pair.
 - A reward is bound to the deity selected when it is granted. Only the currently selected patron's bound loadout can activate.
 - Rewards are claimed once per deity. If the inventory cannot fit a complete reward, it is not marked as claimed and the player can make room before the next retry.
