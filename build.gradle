@@ -43,6 +43,11 @@ minecraft {
 }
 
 repositories {
+    // Official Curios Maven: API-only compile artifact and full runtime mod.
+    maven {
+        name = 'Illusive Soulworks'
+        url = 'https://maven.theillusivec4.top/'
+    }
     // Fallback mirror for Forge libraries when the Forge Maven endpoint is unavailable.
     maven { url = 'https://maven.neoforged.net/releases' }
     mavenCentral()
@@ -55,9 +60,9 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
-    // Runtime Curios mod jar plus its separately published API-only artifact for compilation.
-    implementation fg.deobf('curse.maven:curios-309927:6418456')
-    compileOnly fg.deobf('curse.maven:curios-309927:6418458')
+    // Curios 5.14.1 for Forge 1.20.1: compile against API-only artifact, load full mod at runtime.
+    compileOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api')
+    runtimeOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.14.1+1.20.1')
     // GeckoLib 4.8.6: animated 3D atlas/book models and GUI item rendering (Forge 1.20.1).
     implementation fg.deobf('curse.maven:geckolib-388172:9842853')
     // Optional Epic Fight 1.20.1 Divine Path damage adapter; no custom weapon registrations or animation packs.
