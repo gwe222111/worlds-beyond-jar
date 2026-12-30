@@ -61,7 +61,7 @@ class WeaponDurabilitySystemTest {
         String generator = java.nio.file.Files.readString(
             java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
         assertTrue(generator.contains("(\"extrabotany_photonium\", \"extrabotany:photonium_ingot\")"));
-        assertTrue(generator.contains("(\"extrabotany_orichalcos\", \"extrabotany:orichalcos\")"));
+        assertTrue(generator.contains("(\"extrabotany_orichalcos\", \"extrabotany:orichalcos_ingot\")"));
         assertTrue(!generator.contains("extrabotany:ingotorichalcos"));
     }
 
