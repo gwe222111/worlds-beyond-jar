@@ -246,7 +246,7 @@ def _segment_point(a, b, t):
     return (round(a[0] + (b[0] - a[0]) * t), round(a[1] + (b[1] - a[1]) * t))
 
 def _sheath_shape(weapon_id):
-    # Shapes are scabbards, cases and protective sleeves, not exposed weapon silhouettes.
+    # Category-specific scabbards, guards and protective cases.
     if weapon_id == "crossbow":
         return [(8, 24), (15, 17), (49, 17), (57, 24), (55, 42), (14, 46), (7, 39)]
     if weapon_id == "bow":
@@ -254,22 +254,66 @@ def _sheath_shape(weapon_id):
                 (49, 23), (39, 31), (30, 42), (23, 55)]
     if weapon_id == "chakram":
         return None
+    if weapon_id == "whip":
+        return [(12, 49), (15, 34), (22, 21), (33, 12), (47, 13), (51, 22),
+                (42, 27), (32, 24), (25, 34), (22, 53), (16, 57)]
+    if weapon_id == "flail":
+        return [(12, 42), (18, 24), (31, 15), (47, 18), (53, 30), (45, 43),
+                (33, 47), (21, 57), (14, 53)]
     if weapon_id in {"fist", "sai"}:
         return [(17, 18), (45, 16), (51, 24), (48, 46), (42, 54), (19, 52), (13, 43)]
     if weapon_id in {"dagger", "knife"}:
         return [(17, 47), (39, 18), (48, 23), (27, 53), (21, 56)]
-    if weapon_id in {"greataxe", "battleaxe", "axe", "halberd", "greathammer", "warhammer", "hammer", "mace"}:
-        return [(8, 45), (35, 12), (47, 10), (58, 21), (55, 35), (26, 59), (17, 56)]
-    if weapon_id in {"spear", "pike", "lance", "staff", "trident", "whip", "flail"}:
-        return [(18, 56), (44, 8), (51, 11), (25, 60), (21, 61)]
-    if weapon_id in {"scythe", "glaive", "warglaive"}:
-        return [(9, 47), (35, 15), (48, 12), (55, 20), (28, 57), (18, 58)]
-    if weapon_id in {"twinblade"}:
-        return [(13, 53), (36, 20), (44, 15), (53, 21), (25, 58), (19, 59)]
-    if weapon_id in {"flail"}:
-        return [(14, 52), (38, 18), (47, 21), (23, 57)]
-    if weapon_id in {"longsword", "katana", "rapier", "cutlass", "claymore", "greatsword", "sword"}:
+    if weapon_id == "rapier":
+        return [(20, 54), (42, 12), (47, 14), (25, 58), (21, 58)]
+    if weapon_id == "katana":
+        return [(12, 52), (23, 35), (37, 17), (49, 14), (44, 26), (27, 45), (19, 57)]
+    if weapon_id == "cutlass":
+        return [(12, 49), (25, 28), (43, 13), (53, 19), (43, 35), (24, 55), (17, 56)]
+    if weapon_id == "longsword":
         return [(13, 54), (39, 13), (49, 18), (23, 59), (17, 60)]
+    if weapon_id == "claymore":
+        return [(9, 51), (34, 10), (50, 15), (27, 60), (16, 59)]
+    if weapon_id == "greatsword":
+        return [(7, 49), (33, 7), (54, 14), (29, 61), (14, 58)]
+    if weapon_id == "sword":
+        return [(14, 53), (39, 15), (48, 20), (24, 58), (18, 59)]
+    if weapon_id == "twinblade":
+        return [(13, 53), (35, 18), (43, 14), (53, 21), (25, 58), (19, 59)]
+    if weapon_id in {"greataxe", "battleaxe", "axe"}:
+        return [(8, 45), (35, 12), (47, 10), (58, 21), (55, 35), (26, 59), (17, 56)]
+    if weapon_id == "halberd":
+        return [(7, 48), (35, 9), (50, 13), (55, 24), (26, 59), (16, 56)]
+    if weapon_id == "greathammer":
+        return [(9, 45), (33, 12), (53, 12), (58, 24), (26, 59), (16, 56)]
+    if weapon_id == "warhammer":
+        return [(11, 45), (35, 12), (52, 16), (56, 30), (27, 58), (17, 55)]
+    if weapon_id == "hammer":
+        return [(13, 46), (35, 13), (49, 18), (53, 29), (25, 57), (18, 55)]
+    if weapon_id == "mace":
+        return [(12, 47), (36, 13), (52, 18), (54, 31), (26, 58), (17, 55)]
+    if weapon_id == "scythe":
+        return [(8, 47), (31, 19), (44, 8), (56, 11), (50, 26), (37, 24), (23, 57), (15, 59)]
+    if weapon_id == "glaive":
+        return [(11, 50), (36, 13), (51, 13), (47, 28), (24, 59), (17, 57)]
+    if weapon_id == "warglaive":
+        return [(12, 48), (32, 12), (47, 9), (55, 20), (51, 32), (25, 59), (18, 57)]
+    if weapon_id == "spear":
+        return [(18, 56), (44, 8), (51, 11), (25, 60), (21, 61)]
+    if weapon_id == "pike":
+        return [(16, 59), (45, 5), (53, 9), (24, 63), (20, 63)]
+    if weapon_id == "lance":
+        return [(16, 57), (41, 9), (55, 12), (26, 61), (19, 60)]
+    if weapon_id == "trident":
+        return [(15, 56), (39, 11), (44, 5), (49, 11), (56, 8), (28, 62), (19, 60)]
+    if weapon_id == "staff":
+        return [(19, 56), (43, 8), (51, 11), (27, 60), (21, 60)]
+    if weapon_id == "lance":
+        return [(17, 57), (42, 9), (55, 14), (26, 61), (19, 60)]
+    if weapon_id == "greathammer":
+        return [(9, 45), (33, 12), (53, 12), (58, 24), (26, 59), (16, 56)]
+    if weapon_id == "sai":
+        return [(17, 18), (45, 16), (51, 24), (48, 46), (42, 54), (19, 52), (13, 43)]
     return [(14, 52), (39, 14), (49, 19), (24, 58), (18, 58)]
 
 def _pattern_stamps(pixels, weapon_id, base):
@@ -280,6 +324,15 @@ def _pattern_stamps(pixels, weapon_id, base):
         _line(pixels, (18, 31), (48, 31), light, 2)
         _rect(pixels, 29, 26, 35, 36, BRASS)
         _rect(pixels, 30, 27, 34, 35, dark)
+    elif weapon_id == "katana":
+        _line(pixels, (22, 43), (42, 22), light, 2)
+        _line(pixels, (24, 44), (44, 23), BRASS, 1)
+    elif weapon_id == "rapier":
+        _line(pixels, (27, 42), (40, 23), BRASS, 1)
+        _ellipse(pixels, 34, 35, 5, 3, light, False)
+    elif weapon_id == "cutlass":
+        _line(pixels, (22, 43), (40, 22), BRASS, 2)
+        _ellipse(pixels, 34, 31, 5, 4, light)
     elif weapon_id == "chakram":
         _ellipse(pixels, cx, cy, 10, 10, BRASS, False)
         _ellipse(pixels, cx, cy, 6, 6, dark, False)
@@ -287,10 +340,21 @@ def _pattern_stamps(pixels, weapon_id, base):
     elif weapon_id in {"axe", "battleaxe", "greataxe", "halberd", "greathammer", "hammer", "warhammer", "mace"}:
         _rect(pixels, 28, 28, 36, 37, BRASS)
         _line(pixels, (30, 30), (34, 35), dark, 2)
+    elif weapon_id == "whip":
+        _line(pixels, (22, 43), (42, 18), BRASS, 2)
+        _ellipse(pixels, 43, 18, 5, 5, light, False)
+    elif weapon_id == "flail":
+        _line(pixels, (22, 42), (37, 29), BRASS, 2)
+        _ellipse(pixels, 41, 25, 7, 7, light)
+        _ellipse(pixels, 41, 25, 3, 3, BRASS)
     elif weapon_id in {"bow"}:
         _line(pixels, (20, 33), (45, 25), BRASS, 1)
         _ellipse(pixels, 34, 29, 4, 4, light)
-    elif weapon_id in {"spear", "pike", "lance", "staff", "trident"}:
+    elif weapon_id == "trident":
+        _line(pixels, (31, 39), (31, 25), BRASS, 2)
+        _line(pixels, (25, 29), (31, 19), light, 2)
+        _line(pixels, (37, 29), (31, 19), light, 2)
+    elif weapon_id in {"spear", "pike", "lance", "staff"}:
         _ellipse(pixels, 33, 31, 4, 4, BRASS)
         _ellipse(pixels, 33, 31, 2, 2, dark)
     elif weapon_id in {"fist", "sai"}:
