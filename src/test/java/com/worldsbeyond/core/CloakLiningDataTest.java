@@ -126,6 +126,48 @@ class CloakLiningDataTest {
     }
 
     @Test
+    void botanicalAndIronSpellLiningsGrantQualityScaledManaAndSpellPower() {
+        CloakLiningData.MagicStats botania = CloakLiningData.withLining(
+            CloakLiningData.MagicStats.ZERO, CloakLiningItem.Tier.BOTANIA.ordinal(), 1.0F);
+        CloakLiningData.MagicStats arcane = CloakLiningData.withLining(
+            CloakLiningData.MagicStats.ZERO, CloakLiningItem.Tier.ARCANE.ordinal(), 1.0F);
+        CloakLiningData.MagicStats gaia = CloakLiningData.withLining(
+            CloakLiningData.MagicStats.ZERO, CloakLiningItem.Tier.GAIA.ordinal(), 1.0F);
+
+        assertEquals(49.0D, botania.maxMana(), 0.0001D);
+        assertEquals(0.14D, botania.manaRegen(), 0.0001D);
+        assertEquals(0.07D, botania.spellPower(), 0.0001D);
+        assertEquals(56.0D, arcane.maxMana(), 0.0001D);
+        assertEquals(0.112D, arcane.manaRegen(), 0.0001D);
+        assertEquals(0.14D, arcane.spellPower(), 0.0001D);
+        assertEquals(91.0D, gaia.maxMana(), 0.0001D);
+    }
+
+    @Test
+    void dragonScaleTiersAreAppendedWithoutChangingEarlierTierNumbers() {
+        assertEquals(20, CloakLiningItem.Tier.SHADOWIUM.ordinal());
+        assertEquals(21, CloakLiningItem.Tier.DRAGON_RED.ordinal());
+        assertEquals(32, CloakLiningItem.Tier.DRAGON_BLACK.ordinal());
+        assertEquals("dragon_red_cloak_lining", CloakLiningItem.Tier.DRAGON_RED.itemId());
+        assertEquals("dragon_amethyst_cloak_lining", CloakLiningItem.Tier.DRAGON_AMETHYST.itemId());
+        assertEquals("dragon_black_cloak_lining", CloakLiningItem.Tier.DRAGON_BLACK.itemId());
+
+        CloakCombatProfile.Stats red = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.DRAGON_RED.ordinal(), 1.0F);
+        CloakCombatProfile.Stats white = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.DRAGON_WHITE.ordinal(), 1.0F);
+        CloakCombatProfile.Stats black = CloakLiningData.withLining(
+            new CloakCombatProfile.Stats(0.0D, 0.0D, 0.0D),
+            CloakLiningItem.Tier.DRAGON_BLACK.ordinal(), 1.0F);
+
+        assertEquals(1.12D, red.attackDamage(), 0.0001D);
+        assertEquals(1.33D, white.armor(), 0.0001D);
+        assertEquals(1.54D, black.attackDamage(), 0.0001D);
+    }
+
+    @Test
     void finalTemperatureBonusesRespectTheThirtyTwoPercentCap() {
         CloakThermalProfile.Resistance result = CloakLiningData.withLining(
             new CloakThermalProfile.Resistance(0.22D, 0.22D),

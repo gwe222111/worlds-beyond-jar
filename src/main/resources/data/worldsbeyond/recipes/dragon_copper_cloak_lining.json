@@ -1,0 +1,40 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "iceandfire"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          {
+            "item": "iceandfire:dragonscales_copper"
+          },
+          {
+            "item": "iceandfire:dragonscales_copper"
+          },
+          {
+            "item": "iceandfire:dragonscales_copper"
+          },
+          {
+            "item": "iceandfire:dragonscales_copper"
+          },
+          {
+            "item": "minecraft:leather"
+          },
+          {
+            "item": "minecraft:string"
+          }
+        ],
+        "result": {
+          "item": "worldsbeyond:dragon_copper_cloak_lining",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

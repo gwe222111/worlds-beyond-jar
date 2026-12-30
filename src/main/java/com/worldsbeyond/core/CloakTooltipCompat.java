@@ -42,6 +42,13 @@ public final class CloakTooltipCompat {
                 .withStyle(ChatFormatting.AQUA));
         }
 
+        CloakLiningData.MagicStats magic = CloakLiningData.withMagic(event.getItemStack());
+        if (magic.hasBonuses()) {
+            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_magic_bonus",
+                Math.round(magic.maxMana()), decimal(magic.manaRegen()),
+                decimal(magic.spellPower() * 100.0D)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+
         if (ModList.get().isLoaded("cold_sweat")) {
             CloakThermalProfile.Resistance thermal =
                 CloakLiningData.withLining(baseThermal, event.getItemStack());

@@ -48,6 +48,18 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> ELDRITCH_CLOAK_LINING = lining("eldritch_cloak_lining", CloakLiningItem.Tier.ELDRITCH);
     public static final RegistryObject<Item> ELEMENTIUM_CLOAK_LINING = lining("elementium_cloak_lining", CloakLiningItem.Tier.ELEMENTIUM);
     public static final RegistryObject<Item> SHADOWIUM_CLOAK_LINING = lining("shadowium_cloak_lining", CloakLiningItem.Tier.SHADOWIUM);
+    public static final RegistryObject<Item> DRAGON_RED_CLOAK_LINING = lining("dragon_red_cloak_lining", CloakLiningItem.Tier.DRAGON_RED);
+    public static final RegistryObject<Item> DRAGON_BRONZE_CLOAK_LINING = lining("dragon_bronze_cloak_lining", CloakLiningItem.Tier.DRAGON_BRONZE);
+    public static final RegistryObject<Item> DRAGON_GRAY_CLOAK_LINING = lining("dragon_gray_cloak_lining", CloakLiningItem.Tier.DRAGON_GRAY);
+    public static final RegistryObject<Item> DRAGON_GREEN_CLOAK_LINING = lining("dragon_green_cloak_lining", CloakLiningItem.Tier.DRAGON_GREEN);
+    public static final RegistryObject<Item> DRAGON_BLUE_CLOAK_LINING = lining("dragon_blue_cloak_lining", CloakLiningItem.Tier.DRAGON_BLUE);
+    public static final RegistryObject<Item> DRAGON_WHITE_CLOAK_LINING = lining("dragon_white_cloak_lining", CloakLiningItem.Tier.DRAGON_WHITE);
+    public static final RegistryObject<Item> DRAGON_SAPPHIRE_CLOAK_LINING = lining("dragon_sapphire_cloak_lining", CloakLiningItem.Tier.DRAGON_SAPPHIRE);
+    public static final RegistryObject<Item> DRAGON_SILVER_CLOAK_LINING = lining("dragon_silver_cloak_lining", CloakLiningItem.Tier.DRAGON_SILVER);
+    public static final RegistryObject<Item> DRAGON_ELECTRIC_CLOAK_LINING = lining("dragon_electric_cloak_lining", CloakLiningItem.Tier.DRAGON_ELECTRIC);
+    public static final RegistryObject<Item> DRAGON_AMETHYST_CLOAK_LINING = lining("dragon_amethyst_cloak_lining", CloakLiningItem.Tier.DRAGON_AMETHYST);
+    public static final RegistryObject<Item> DRAGON_COPPER_CLOAK_LINING = lining("dragon_copper_cloak_lining", CloakLiningItem.Tier.DRAGON_COPPER);
+    public static final RegistryObject<Item> DRAGON_BLACK_CLOAK_LINING = lining("dragon_black_cloak_lining", CloakLiningItem.Tier.DRAGON_BLACK);
 
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
@@ -166,6 +178,18 @@ public final class WorldsBeyondItems {
                 output.accept(ELDRITCH_CLOAK_LINING.get());
                 output.accept(ELEMENTIUM_CLOAK_LINING.get());
                 output.accept(SHADOWIUM_CLOAK_LINING.get());
+                output.accept(DRAGON_RED_CLOAK_LINING.get());
+                output.accept(DRAGON_BRONZE_CLOAK_LINING.get());
+                output.accept(DRAGON_GRAY_CLOAK_LINING.get());
+                output.accept(DRAGON_GREEN_CLOAK_LINING.get());
+                output.accept(DRAGON_BLUE_CLOAK_LINING.get());
+                output.accept(DRAGON_WHITE_CLOAK_LINING.get());
+                output.accept(DRAGON_SAPPHIRE_CLOAK_LINING.get());
+                output.accept(DRAGON_SILVER_CLOAK_LINING.get());
+                output.accept(DRAGON_ELECTRIC_CLOAK_LINING.get());
+                output.accept(DRAGON_AMETHYST_CLOAK_LINING.get());
+                output.accept(DRAGON_COPPER_CLOAK_LINING.get());
+                output.accept(DRAGON_BLACK_CLOAK_LINING.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());

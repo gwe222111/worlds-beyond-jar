@@ -22,6 +22,27 @@ public final class CloakLiningData {
         return withLining(base, tier.ordinal(), data.getFloat("Quality"));
     }
 
+    public static MagicStats withMagic(ItemStack cloak) {
+        if (cloak == null || cloak.isEmpty() || !cloak.hasTag()) return MagicStats.ZERO;
+        CompoundTag root = cloak.getTag();
+        if (!root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return MagicStats.ZERO;
+        CompoundTag data = root.getCompound(CloakLiningItem.NBT_KEY);
+        CloakLiningItem.Tier tier = tierFromData(data);
+        if (tier == null) return MagicStats.ZERO;
+        return withLining(MagicStats.ZERO, tier.ordinal(), data.getFloat("Quality"));
+    }
+
+    static MagicStats withLining(MagicStats base, int tierOrdinal, float quality) {
+        if (base == null) base = MagicStats.ZERO;
+        CloakLiningItem.Tier tier = CloakLiningItem.Tier.byOrdinal(tierOrdinal);
+        if (tier == null || !tier.hasMagicBonus()) return base;
+        double multiplier = qualityMultiplier(quality);
+        return base.plus(new MagicStats(
+            tier.maxManaBonus() * multiplier,
+            tier.manaRegenBonus() * multiplier,
+            tier.spellPowerBonus() * multiplier));
+    }
+
     public static CloakCombatProfile.Stats withLining(
         CloakCombatProfile.Stats base, ItemStack cloak) {
         if (base == null || cloak == null || cloak.isEmpty() || !cloak.hasTag()) return base;
@@ -77,6 +98,20 @@ public final class CloakLiningData {
         if (data == null) return null;
         CloakLiningItem.Tier byId = CloakLiningItem.Tier.byId(data.getString("TierId"));
         return byId != null ? byId : CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
+    }
+
+    public record MagicStats(double maxMana, double manaRegen, double spellPower) {
+        public static final MagicStats ZERO = new MagicStats(0.0D, 0.0D, 0.0D);
+
+        public MagicStats plus(MagicStats other) {
+            if (other == null) return this;
+            return new MagicStats(maxMana + other.maxMana,
+                manaRegen + other.manaRegen, spellPower + other.spellPower);
+        }
+
+        public boolean hasBonuses() {
+            return maxMana > 0.0D || manaRegen > 0.0D || spellPower > 0.0D;
+        }
     }
 
     public static float quality(ItemStack cloak) {

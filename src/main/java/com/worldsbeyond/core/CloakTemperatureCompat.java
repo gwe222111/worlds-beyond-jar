@@ -50,6 +50,19 @@ public final class CloakTemperatureCompat {
         UUID.fromString("e9de72ea-490d-4c48-b2a7-c9d9c26e75ba");
     private static final UUID TOUGHNESS_MODIFIER_ID =
         UUID.fromString("cc5f2041-8d85-49c7-b09f-7c7dce78e9d8");
+    private static final UUID MAX_MANA_MODIFIER_ID =
+        UUID.fromString("a012f51f-71d8-4828-a8bc-4f4e3e1a1001");
+    private static final UUID MANA_REGEN_MODIFIER_ID =
+        UUID.fromString("a012f51f-71d8-4828-a8bc-4f4e3e1a1002");
+    private static final UUID SPELL_POWER_MODIFIER_ID =
+        UUID.fromString("a012f51f-71d8-4828-a8bc-4f4e3e1a1003");
+
+    private static final ResourceLocation IRONS_MAX_MANA =
+        new ResourceLocation("irons_spellbooks", "max_mana");
+    private static final ResourceLocation IRONS_MANA_REGEN =
+        new ResourceLocation("irons_spellbooks", "mana_regen");
+    private static final ResourceLocation IRONS_SPELL_POWER =
+        new ResourceLocation("irons_spellbooks", "spell_power");
 
     private static final int FALLBACK_REFRESH_TICKS = 20;
 
@@ -93,6 +106,12 @@ public final class CloakTemperatureCompat {
             "worldsbeyond_cloak_armor", 0.0D);
         applyModifier(player, Attributes.ARMOR_TOUGHNESS, TOUGHNESS_MODIFIER_ID,
             "worldsbeyond_cloak_toughness", 0.0D);
+        applyModifier(player, IRONS_MAX_MANA, MAX_MANA_MODIFIER_ID,
+            "worldsbeyond_cloak_max_mana", 0.0D);
+        applyModifier(player, IRONS_MANA_REGEN, MANA_REGEN_MODIFIER_ID,
+            "worldsbeyond_cloak_mana_regen", 0.0D);
+        applyModifier(player, IRONS_SPELL_POWER, SPELL_POWER_MODIFIER_ID,
+            "worldsbeyond_cloak_spell_power", 0.0D);
 
         if (ModList.get().isLoaded("cold_sweat")) {
             applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
@@ -114,6 +133,15 @@ public final class CloakTemperatureCompat {
             "worldsbeyond_cloak_armor", combat.armor());
         applyModifier(player, Attributes.ARMOR_TOUGHNESS, TOUGHNESS_MODIFIER_ID,
             "worldsbeyond_cloak_toughness", combat.armorToughness());
+
+        CloakLiningData.MagicStats magic = active == null
+            ? CloakLiningData.MagicStats.ZERO : active.magic();
+        applyModifier(player, IRONS_MAX_MANA, MAX_MANA_MODIFIER_ID,
+            "worldsbeyond_cloak_max_mana", magic.maxMana());
+        applyModifier(player, IRONS_MANA_REGEN, MANA_REGEN_MODIFIER_ID,
+            "worldsbeyond_cloak_mana_regen", magic.manaRegen());
+        applyModifier(player, IRONS_SPELL_POWER, SPELL_POWER_MODIFIER_ID,
+            "worldsbeyond_cloak_spell_power", magic.spellPower());
 
         if (!ModList.get().isLoaded("cold_sweat")) return;
         CloakThermalProfile.Resistance resistance = active == null
@@ -167,7 +195,8 @@ public final class CloakTemperatureCompat {
 
         target.add(new EquippedCloakProfile(priority,
             CloakLiningData.withLining(thermal, stack),
-            CloakLiningData.withLining(combat, stack)));
+            CloakLiningData.withLining(combat, stack),
+            CloakLiningData.withMagic(stack)));
     }
 
     private static double combinedProfileScore(EquippedCloakProfile profile) {
@@ -186,7 +215,8 @@ public final class CloakTemperatureCompat {
     private record EquippedCloakProfile(
         int slotPriority,
         CloakThermalProfile.Resistance resistance,
-        CloakCombatProfile.Stats combat) {}
+        CloakCombatProfile.Stats combat,
+        CloakLiningData.MagicStats magic) {}
 
     private static void applyModifier(Player player, ResourceLocation attributeId,
                                       UUID modifierId, String name, double amount) {

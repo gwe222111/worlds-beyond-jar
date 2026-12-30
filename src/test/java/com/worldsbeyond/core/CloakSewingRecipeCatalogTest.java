@@ -114,7 +114,31 @@ class CloakSewingRecipeCatalogTest {
     }
 
     @Test
-    void allTwentyOneLiningsHaveRegistryEntriesGeneratedTexturesAndBothLocales() throws Exception {
+    void dragonScaleLiningsUseMatchingIceAndFireScalesInsteadOfRegularCloth() throws Exception {
+        String[] dragonTypes = {
+            "red", "bronze", "gray", "green", "blue", "white",
+            "sapphire", "silver", "electric", "amethyst", "copper", "black"
+        };
+        for (String type : dragonTypes) {
+            String id = "dragon_" + type + "_cloak_lining";
+            Path recipe = Path.of("src/main/resources/data/worldsbeyond/recipes", id + ".json");
+            Path model = Path.of("src/main/resources/assets/worldsbeyond/models/item", id + ".json");
+            assertTrue(Files.isRegularFile(recipe), "Missing dragon-scale recipe: " + id);
+            assertTrue(Files.isRegularFile(model), "Missing dragon-scale model: " + id);
+            String json = Files.readString(recipe);
+            JsonParser.parseString(json);
+            assertTrue(json.contains("\\"modid\\": \\"iceandfire\\""), "Recipe must be conditional on Ice and Fire.");
+            assertTrue(json.contains("iceandfire:dragonscales_" + type),
+                "The lining itself must use matching dragon scales: " + type);
+            assertTrue(!json.contains("weaversparadise:") && !json.contains("silk_cloth"),
+                "Dragon-scale linings must not require ordinary cloth: " + type);
+            assertTrue(json.contains("minecraft:leather") && json.contains("minecraft:string"),
+                "Scale plates need a flexible backing and stitching: " + type);
+        }
+    }
+
+    @Test
+    void allThirtyThreeLiningsHaveRegistryEntriesGeneratedTexturesAndBothLocales() throws Exception {
         String itemRegistry = Files.readString(Path.of(
             "src/main/java/com/worldsbeyond/core/WorldsBeyondItems.java"));
         String textureBuild = Files.readString(Path.of("build.gradle"));
@@ -124,9 +148,12 @@ class CloakSewingRecipeCatalogTest {
         String[] ids = {
             "cotton", "wool", "silk", "cursed", "tidal", "storm", "verdant", "ichor",
             "botania", "extrabotany", "arcane", "crimson", "ebony", "pyronzyte", "gaia",
-            "sanguine", "frostbound", "pyrebound", "eldritch", "elementium", "shadowium"
+            "sanguine", "frostbound", "pyrebound", "eldritch", "elementium", "shadowium",
+            "dragon_red", "dragon_bronze", "dragon_gray", "dragon_green", "dragon_blue",
+            "dragon_white", "dragon_sapphire", "dragon_silver", "dragon_electric",
+            "dragon_amethyst", "dragon_copper", "dragon_black"
         };
-        assertEquals(21, ids.length);
+        assertEquals(33, ids.length);
         for (String id : ids) {
             String itemId = id + "_cloak_lining";
             String registryId = id.toUpperCase(java.util.Locale.ROOT) + "_CLOAK_LINING";
@@ -173,9 +200,9 @@ class CloakSewingRecipeCatalogTest {
         assertTrue(Files.isRegularFile(Path.of("src/main/java/com/worldsbeyond/core/CloakSewingMenu.java")),
             "The sewing grid must stay open when bound to the Weavers Paradise station.");
         String applicationSource = Files.readString(application);
-        assertTrue(applicationSource.contains("inventory.getMenu() instanceof CloakSewingMenu"),
+        assertTrue(applicationSource.contains("CloakSewingMenu.isSewingGrid(inventory)"),
             "Lining application must not be craftable in a vanilla crafting table.");
-        assertTrue(removalJava.contains("inventory.getMenu() instanceof CloakSewingMenu"),
+        assertTrue(removalJava.contains("CloakSewingMenu.isSewingGrid(inventory)"),
             "Lining removal must be restricted to the same sewing station.");
         assertTrue(applicationSource.contains("CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak"));
         assertTrue(applicationSource.contains("inputs.cloak().copyWithCount(1)"),
