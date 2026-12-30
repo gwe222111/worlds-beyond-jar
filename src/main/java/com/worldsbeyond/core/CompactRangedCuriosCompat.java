@@ -29,7 +29,7 @@ public final class CompactRangedCuriosCompat {
 
     public static void onCommonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
-            CuriosApi.registerCurioPredicates(SLOT_VALIDATOR,
+            CuriosApi.registerCurioPredicate(SLOT_VALIDATOR,
                 CompactRangedCuriosCompat::isValidCompactSlotItem);
 
             // Registry contents are complete by common setup, including optional ET items.
