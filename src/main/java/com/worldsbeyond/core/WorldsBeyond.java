@@ -34,6 +34,7 @@ public final class WorldsBeyond {
     public WorldsBeyond(FMLJavaModLoadingContext context) {
         WorldsBeyondItems.register(context.getModEventBus());
         WorldsBeyondRecipes.register(context.getModEventBus());
+        WorldsBeyondMenus.register(context.getModEventBus());
         CapesAndCloaksCuriosCompat.registerValidator();
         WorldsBeyondParticles.register(context.getModEventBus());
         WorldsBeyondNetwork.register();
@@ -254,6 +255,10 @@ public final class WorldsBeyond {
                 .then(Commands.literal("weapon")
                     .then(Commands.literal("toggle")
                         .executes(ctx -> WeaponSheathService.toggle(
+                            ctx.getSource().getPlayerOrException()))
+                    )
+                    .then(Commands.literal("menu")
+                        .executes(ctx -> WeaponSheathService.openMenu(
                             ctx.getSource().getPlayerOrException()))
                     )
                 )
