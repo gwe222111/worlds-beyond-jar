@@ -28,15 +28,20 @@ class WeaponDurabilitySystemTest {
 
 
     @Test
-    void exposesEveryMaterialSheathToTheCuriosBackSlot() throws Exception {
+    void exposesEveryWeaponMaterialSheathAndThePaperSheathToTheCuriosBackSlot() throws Exception {
         String tag = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/data/curios/tags/items/back.json"));
         assertFalse(tag.contains("\"worldsbeyond:weapon_sheath\""),
             "The generic non-material sheath must not be registered in Curios.");
-        for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
-            String itemId = "worldsbeyond:weapon_sheath_" + material.id();
-            assertTrue(tag.contains(itemId), itemId);
+        for (WeaponDurabilitySystem.WeaponType weapon : WeaponDurabilitySystem.WeaponType.values()) {
+            for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
+                String itemId = "worldsbeyond:weapon_sheath_" + weapon.id() + "_" + material.id();
+                assertTrue(tag.contains(itemId), itemId);
+            }
         }
+        assertTrue(tag.contains("worldsbeyond:paper_weapon_sheath"));
+        assertEquals(1452, WeaponDurabilitySystem.permanentSheathVariantCount());
+        assertEquals(1453, tag.split("worldsbeyond:").length - 1);
     }
 
     @Test
@@ -63,6 +68,20 @@ class WeaponDurabilitySystemTest {
             java.nio.file.Path.of("src/main/java/com/worldsbeyond/core/SheathFabricReplacementRecipe.java"));
         assertTrue(implementation.contains("WeaponSheathItem.setFabricDirt(result, 0)"));
         assertTrue(implementation.contains("result = sheath.copyWithCount(1)"));
+    }
+
+    @Test
+    void everyWeaponCategoryReceivesASeparateSheathFamily() throws Exception {
+        String generator = java.nio.file.Files.readString(
+            java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
+        assertTrue(generator.contains("for weapon_id, weapon_token in WEAPON_TYPES:"));
+        assertTrue(generator.contains("for material_id, ingredient in MATERIALS:"));
+        assertTrue(generator.contains("weapon_sheath_{weapon_id}_{material_id}"));
+        assertTrue(generator.contains("minecraft:item/paper"));
+        assertTrue(generator.contains("crafting_shapeless"));
+        assertEquals(33, WeaponDurabilitySystem.weaponTypeCount());
+        assertEquals(44, WeaponDurabilitySystem.materialCount());
+        assertEquals(1452, WeaponDurabilitySystem.permanentSheathVariantCount());
     }
 
     @Test

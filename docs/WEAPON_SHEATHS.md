@@ -7,9 +7,11 @@ Target: Minecraft 1.20.1 Forge, Curios 5.14.1+.
 - Sheaths are worn in the existing Curios `back` slot. No new Curios slots are registered.
 - Press **H** or use `/worldsbeyond weapon toggle` to instantly store the main-hand weapon or draw it again.
 - The full original `ItemStack` is saved, including damage, enchantments and item NBT.
-- The system intentionally has no custom sheath textures, back renderer or draw/sheathe animations. Inventory icons use a vanilla leather icon.
-- There are 44 material-specific sheath items. The generic one-size-fits-all sheath item has been removed.
-- Every sheath recipe requires a Weavers Paradise cotton-cloth insert in addition to its material, leather and string. The crafted insert keeps its Weavers Paradise quality (0–10).
+- The first implementation uses a shared 2D leather inventory icon for permanent sheaths and a paper icon for the disposable wrap. There is no custom back renderer or draw/sheathe animation yet.
+- Every weapon category has its own sheath for all 44 materials: 33 × 44 = **1,452 permanent variants**. The generic one-size-fits-all permanent sheath has been removed.
+- Permanent sheaths only accept their matching weapon category. For example, a dagger sheath cannot store a greatsword.
+- One extra disposable paper sheath is crafted from a single sheet of paper. It accepts any recognized weapon, provides no cleaning, potion storage or wear reduction, and is destroyed when the weapon is drawn.
+- Every permanent sheath recipe is specific to one weapon category and one material. It requires a Weavers Paradise cotton-cloth insert, material component, leather, string and a category pattern item. The crafted insert keeps its Weavers Paradise quality (0–10).
 - Press **H** or use `/worldsbeyond weapon toggle` to store/draw the main-hand weapon.
 - Press **K** or use `/worldsbeyond weapon menu` to open the sheath's four potion cells and status panel.
 - The four potion cells accept potion items. Each cell stores 16–64 potions depending on the sheath material (rawhide = 16; ExtraBotany Orichalcos = 64).
@@ -66,3 +68,10 @@ Weapons are recognized by vanilla weapon classes or a main-hand attack-damage at
 ## Validation boundary
 
 This is a code-level implementation. The Forge build and tests must still be checked in CI, and actual Forge/Curios gameplay, third-party spell attributes, optional recipe IDs and all recipes still need verification in a Minecraft instance with the target modpack.
+
+
+## Weapon fit and disposable wrap
+
+The permanent sheath matrix is generated from the 33 registered weapon profiles and 44 material profiles. Each pair gets its own registered item ID, recipe, translation and Curios back-slot entry. The 44 existing materials are retained, including the optional Eternal Tales, Dungeons & Combat, Iron's Spellbooks, Botania and ExtraBotany variants. The matrix therefore contains 33 × 44 = 1,452 permanent items.
+
+A permanent sheath accepts only the weapon category encoded in its item ID. The category check uses the same registry-name classifier as weapon durability and sharpening. The disposable paper sheath is the exception: it can wrap any recognized weapon, but cannot clean it, hold potions or grant material bonuses. The paper wrap remains equipped while the weapon is stored and is consumed when the weapon is drawn.
