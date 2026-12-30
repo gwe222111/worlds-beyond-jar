@@ -128,6 +128,14 @@ versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
+# Optional fatigue integration with Sleep Rework. The mod is not required.
+[[dependencies.worldsbeyond]]
+modId="sleeprework"
+mandatory=false
+versionRange="[1.1.0,)"
+ordering="AFTER"
+side="BOTH"
+
 # Optional cloak crafting material integrations. The recipes stay disabled unless
 # the corresponding mod is installed; none of these mods is a hard dependency.
 [[dependencies.worldsbeyond]]

@@ -23,6 +23,17 @@ public final class CloakTooltipCompat {
         if (itemId == null
             || !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getItemStack())) return;
 
+        int cloakDurability = CloakDurabilityService.remaining(event.getItemStack());
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_durability",
+            cloakDurability, CloakDurabilityRules.MAX_DURABILITY).withStyle(
+                cloakDurability > 25 ? ChatFormatting.GREEN : ChatFormatting.RED));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_repair_hint")
+            .withStyle(ChatFormatting.DARK_GRAY));
+        if (!CloakDurabilityService.isUsable(event.getItemStack())) {
+            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_broken")
+                .withStyle(ChatFormatting.RED));
+        }
+
         CloakThermalProfile.Resistance baseThermal =
             CloakThermalProfile.forRegistryPath(itemId.getPath());
         CloakCombatProfile.Stats baseCombat =

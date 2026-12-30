@@ -178,5 +178,9 @@
   "tooltip.worldsbeyond.compact_ranged.title": "Compact variant",
   "tooltip.worldsbeyond.compact_ranged.damage": "Projectile damage: −%s%%",
   "tooltip.worldsbeyond.compact_ranged.speed": "Use speed: +%s%%",
-  "tooltip.worldsbeyond.compact_ranged.control": "Hold the middle mouse button to draw / charge."
+  "tooltip.worldsbeyond.compact_ranged.control": "Hold the middle mouse button to draw / charge.",
+  "block.worldsbeyond.cloak_bedroll": "Cloak Bedroll",
+  "tooltip.worldsbeyond.cloak_durability": "Cloak durability: %s/%s",
+  "tooltip.worldsbeyond.cloak_repair_hint": "Repair: right-click with cloak in main hand and string in offhand (+25 durability).",
+  "tooltip.worldsbeyond.cloak_broken": "Worn out: combat and temperature bonuses are disabled."
 }

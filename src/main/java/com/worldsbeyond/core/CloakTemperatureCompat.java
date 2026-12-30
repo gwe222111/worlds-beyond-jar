@@ -183,7 +183,7 @@ public final class CloakTemperatureCompat {
     }
 
     private static void addProfile(List<EquippedCloakProfile> target, ItemStack stack, int priority) {
-        if (stack == null || stack.isEmpty()) return;
+        if (stack == null || stack.isEmpty() || !CloakDurabilityService.isUsable(stack)) return;
         ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (itemId == null) return;
 

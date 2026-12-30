@@ -247,5 +247,9 @@
   "tooltip.worldsbeyond.compact_ranged.title": "Компактная версия",
   "tooltip.worldsbeyond.compact_ranged.damage": "Урон снарядов: −%s%%",
   "tooltip.worldsbeyond.compact_ranged.speed": "Скорость использования: +%s%%",
-  "tooltip.worldsbeyond.compact_ranged.control": "Удерживай среднюю кнопку мыши для натяжения / зарядки."
+  "tooltip.worldsbeyond.compact_ranged.control": "Удерживай среднюю кнопку мыши для натяжения / зарядки.",
+  "block.worldsbeyond.cloak_bedroll": "Подстилка из плаща",
+  "tooltip.worldsbeyond.cloak_durability": "Прочность плаща: %s/%s",
+  "tooltip.worldsbeyond.cloak_repair_hint": "Ремонт: ПКМ с плащом в основной руке и нитью во второй (+25 прочности).",
+  "tooltip.worldsbeyond.cloak_broken": "Плащ изношен: боевые и температурные бонусы отключены."
 }
