@@ -18,6 +18,9 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String STORED_WEAPON_TAG = "StoredWeapon";
     public static final String FABRIC_DIRT_TAG = "FabricDirt";
     public static final String FABRIC_AGE_DAY_TAG = "FabricAgeDay";
+    public static final String FABRIC_AGE_PROGRESS_TAG = "FabricAgeProgress";
+    public static final String FABRIC_QUALITY_TAG = "FabricQuality";
+    public static final String FABRIC_TYPE_TAG = "FabricType";
     public static final String POTION_SLOTS_TAG = "PotionCompartments";
     // Kept for binary compatibility with the dormant renderer; no transition data is written.
     public static final String ANIMATING_WEAPON_TAG = "AnimatingWeapon";
@@ -48,6 +51,29 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     public static void setFabricDirt(ItemStack stack, int dirt) {
         if (stack == null || stack.isEmpty()) return;
         stack.getOrCreateTag().putInt(FABRIC_DIRT_TAG, Math.max(0, Math.min(100, dirt)));
+    }
+
+    public static int fabricQuality(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return 0;
+        return Math.max(0, Math.min(10, stack.getTag().getInt(FABRIC_QUALITY_TAG)));
+    }
+
+    public static String fabricType(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return "cotton_cloth";
+        String value = stack.getTag().getString(FABRIC_TYPE_TAG);
+        return value.isBlank() ? "cotton_cloth" : value;
+    }
+
+    public static void setFabricData(ItemStack sheath, String fabricType, int quality) {
+        if (sheath == null || sheath.isEmpty()) return;
+        CompoundTag tag = sheath.getOrCreateTag();
+        tag.putString(FABRIC_TYPE_TAG, validFabricType(fabricType) ? fabricType : "cotton_cloth");
+        tag.putInt(FABRIC_QUALITY_TAG, Math.max(0, Math.min(10, quality)));
+    }
+
+    public static boolean validFabricType(String fabricType) {
+        return "cotton_cloth".equals(fabricType) || "silk_cloth".equals(fabricType)
+            || "wool_cloth".equals(fabricType) || "jeans_cloth".equals(fabricType);
     }
 
     public static boolean fabricCanClean(ItemStack stack) {
@@ -102,6 +128,9 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
         tooltip.add(Component.literal("Загрязнение ткани: " + fabricDirt + "/100")
             .withStyle(fabricDirt >= 100 ? ChatFormatting.RED
                 : fabricDirt >= 70 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
+        tooltip.add(Component.literal("Ткань Weavers Paradise: " + fabricType(stack)
+            + " • качество " + fabricQuality(stack) + "/10")
+            .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("4 ячейки зелий • " + potionStackCapacityPerSlot()
             + " в каждой").withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.literal("Замена ткани: ножны + белая шерсть в верстаке.")
