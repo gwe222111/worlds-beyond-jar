@@ -380,6 +380,62 @@ def _profile_bands(pixels, path, widths, rgb):
         _line(pixels, p1, p2, BRASS, 1)
 
 
+def _pattern_stamps(pixels, weapon_id, base):
+    """Small embossed marks identify the category without pretending to be the weapon."""
+    light = _tone(base, 64)
+    dark = _tone(base, -55)
+    cx, cy = 32, 34
+    if weapon_id == "crossbow":
+        _line(pixels, (18, 31), (48, 31), light, 2)
+        _rect(pixels, 29, 26, 35, 36, BRASS)
+        _rect(pixels, 30, 27, 34, 35, dark)
+    elif weapon_id == "katana":
+        _line(pixels, (22, 43), (42, 22), light, 2)
+        _line(pixels, (24, 44), (44, 23), BRASS, 1)
+    elif weapon_id == "rapier":
+        _line(pixels, (27, 42), (40, 23), BRASS, 1)
+        _ellipse(pixels, 34, 35, 5, 3, light, False)
+    elif weapon_id == "cutlass":
+        _line(pixels, (22, 43), (40, 22), BRASS, 2)
+        _ellipse(pixels, 34, 31, 5, 4, light)
+    elif weapon_id == "chakram":
+        _ellipse(pixels, cx, cy, 10, 10, BRASS, False)
+        _ellipse(pixels, cx, cy, 6, 6, dark, False)
+        _put(pixels, cx, cy, light)
+    elif weapon_id in {"axe", "battleaxe", "greataxe", "halberd", "greathammer", "hammer", "warhammer", "mace"}:
+        _rect(pixels, 28, 28, 36, 37, BRASS)
+        _line(pixels, (30, 30), (34, 35), dark, 2)
+    elif weapon_id == "whip":
+        _line(pixels, (22, 43), (42, 18), BRASS, 2)
+        _ellipse(pixels, 43, 18, 5, 5, light, False)
+    elif weapon_id == "flail":
+        _line(pixels, (22, 42), (37, 29), BRASS, 2)
+        _ellipse(pixels, 41, 25, 7, 7, light)
+        _ellipse(pixels, 41, 25, 3, 3, BRASS)
+    elif weapon_id == "bow":
+        _line(pixels, (20, 33), (45, 25), BRASS, 1)
+        _ellipse(pixels, 34, 29, 4, 4, light)
+    elif weapon_id == "trident":
+        _line(pixels, (31, 39), (31, 25), BRASS, 2)
+        _line(pixels, (25, 29), (31, 19), light, 2)
+        _line(pixels, (37, 29), (31, 19), light, 2)
+    elif weapon_id in {"spear", "pike", "lance", "staff"}:
+        _ellipse(pixels, 33, 31, 4, 4, BRASS)
+        _ellipse(pixels, 33, 31, 2, 2, dark)
+    elif weapon_id == "sai":
+        # Twin prong motif; the paired side blades have distinct embossed channels.
+        _line(pixels, (24, 26), (24, 38), light, 2)
+        _line(pixels, (40, 26), (40, 38), light, 2)
+        _line(pixels, (32, 28), (32, 40), BRASS, 2)
+    elif weapon_id == "fist":
+        for x in (24, 30, 36):
+            _rect(pixels, x, 26, x + 3, 31, light)
+        _line(pixels, (22, 38), (40, 38), BRASS, 1)
+    else:
+        _ellipse(pixels, 33, 31, 4, 4, BRASS)
+        _put(pixels, 33, 31, dark)
+
+
 def _material_texture(pixels, mask, material_id, rgb):
     light = _tone(rgb, 34)
     mid = _tone(rgb, 4)
