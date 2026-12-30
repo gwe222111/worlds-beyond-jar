@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -298,6 +299,11 @@ public final class WeaponDurabilitySystem {
         return 1.0F + bounded * 0.0075F;
     }
 
+    /** Weavers Paradise cloth quality 0–10 controls how many in-game days resist one dirt point. */
+    public static int fabricDaysPerDirtPoint(int quality) {
+        return 1 + Math.max(0, Math.min(10, quality)) / 5;
+    }
+
     public static boolean canFabricClean(int fabricDirt) {
         return Math.max(0, Math.min(100, fabricDirt)) < 100;
     }
@@ -316,6 +322,34 @@ public final class WeaponDurabilitySystem {
         setWeaponDirt(weapon, 0);
         WeaponSheathItem.setFabricDirt(sheath, fabricDirtAfterCleaning(fabricDirt, weaponDirt));
         return true;
+    }
+
+    /** Copy the actual Weavers Paradise cloth type and quality into a newly crafted sheath. */
+    @SubscribeEvent
+    public static void captureWeaversFabricOnCraft(PlayerEvent.ItemCraftedEvent event) {
+        ItemStack crafted = event.getCrafting();
+        if (crafted.isEmpty() || !(crafted.getItem() instanceof WeaponSheathItem)) return;
+
+        net.minecraft.world.Container grid = event.getInventory();
+        for (int slot = 0; slot < grid.getContainerSize(); slot++) {
+            ItemStack ingredient = grid.getItem(slot);
+            if (ingredient.isEmpty()) continue;
+            ResourceLocation id = ForgeRegistries.ITEMS.getKey(ingredient.getItem());
+            if (id == null || !"weaversparadise".equals(id.getNamespace())
+                || !WeaponSheathItem.validFabricType(id.getPath())) {
+                continue;
+            }
+
+            int quality = ingredient.hasTag()
+                ? Math.max(0, Math.min(10, ingredient.getTag().getInt("quality")) : 0;
+            WeaponSheathItem.setFabricData(crafted, id.getPath(), quality);
+            WeaponSheathItem.setFabricDirt(crafted, 0);
+            if (event.getEntity() instanceof ServerPlayer player) {
+                crafted.getOrCreateTag().putLong(WeaponSheathItem.FABRIC_AGE_DAY_TAG,
+                    Math.max(0L, player.level().getDayTime() / 24000L));
+            }
+            return;
+        }
     }
 
     /** Exposed weapons slowly collect grime and lose durability even outside combat. */
@@ -373,8 +407,16 @@ public final class WeaponDurabilitySystem {
         long elapsedDays = Math.max(0L, currentDay - previousDay);
         if (elapsedDays <= 0L) return;
         tag.putLong(WeaponSheathItem.FABRIC_AGE_DAY_TAG, currentDay);
+
+        int interval = fabricDaysPerDirtPoint(WeaponSheathItem.fabricQuality(replacement));
+        long accumulatedDays = Math.max(0, tag.getInt(WeaponSheathItem.FABRIC_AGE_PROGRESS_TAG))
+            + elapsedDays;
+        int dirtGain = (int) Math.min(100L, accumulatedDays / interval);
+        tag.putInt(WeaponSheathItem.FABRIC_AGE_PROGRESS_TAG, (int) (accumulatedDays % interval));
+        if (dirtGain <= 0) return;
+
         WeaponSheathItem.setFabricDirt(replacement,
-            WeaponSheathItem.fabricDirt(replacement) + (int) Math.min(100L, elapsedDays));
+            WeaponSheathItem.fabricDirt(replacement) + dirtGain);
         handler.setEquippedCurio(result.slotContext().identifier(),
             result.slotContext().index(), replacement);
     }
