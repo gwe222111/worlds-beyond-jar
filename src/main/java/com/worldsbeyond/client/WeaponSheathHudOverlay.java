@@ -11,6 +11,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
@@ -78,15 +79,21 @@ public final class WeaponSheathHudOverlay {
         }
 
         int arrows = countArrows(player);
+        int loadedProjectiles = weapon.getItem() instanceof CrossbowItem
+            ? CrossbowItem.getChargedProjectiles(weapon).size() : -1;
+        int reloadSeconds = WeaponSheathService.reloadRemainingSeconds(weapon);
         int weaponDirt = WeaponDurabilitySystem.getWeaponDirt(weapon);
         int weaponWear = weapon.isDamageableItem() && weapon.getMaxDamage() > 0
             ? Math.round(100.0F * weapon.getDamageValue() / weapon.getMaxDamage()) : -1;
         int fabricDirt = WeaponSheathItem.fabricDirt(sheath);
         int fabricQuality = WeaponSheathItem.fabricQuality(sheath);
 
-        graphics.drawString(font, "Стрелы: " + arrows, left + 104, top + 7, 0xFFFFFFFF, true);
+        String arrowStatus = "Стрелы: " + arrows
+            + (loadedProjectiles >= 0 ? "  •  заряжено: " + loadedProjectiles : "");
+        graphics.drawString(font, arrowStatus, left + 104, top + 7, 0xFFFFFFFF, true);
         String wearText = weaponWear < 0 ? "Износ: —" : "Износ " + weaponWear + "%";
-        String weaponStatus = wearText + "  •  грязь " + weaponDirt;
+        String reloadText = reloadSeconds > 0 ? " • перезарядка " + reloadSeconds + "с" : "";
+        String weaponStatus = wearText + "  •  грязь " + weaponDirt + reloadText;
         int wearColor = weaponWear >= 80 || weaponDirt >= 80 ? 0xFFFF5555
             : weaponWear >= 50 || weaponDirt >= 50 ? 0xFFFFD166 : 0xFFFFFFFF;
         graphics.drawString(font, weaponStatus, left + 104, top + 18, wearColor, true);
