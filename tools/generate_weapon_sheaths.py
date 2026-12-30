@@ -75,7 +75,7 @@ def main():
         write_json(assets / f"weapon_sheath_{material_id}.json", sheath_model)
     recipes = OUT / "data/worldsbeyond/recipes"
     for material_id, ingredient in MATERIALS:
-        namespace = ingredient.split(":", 1)[0]
+        namespace = REQUIRED_MODS.get(material_id, ingredient.split(":", 1)[0])
         recipe = {
             "type": "minecraft:crafting_shaped",
             "pattern": ["LSL", " M ", " S "],
