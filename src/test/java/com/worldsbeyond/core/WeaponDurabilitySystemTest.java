@@ -199,6 +199,38 @@ class WeaponDurabilitySystemTest {
     }
 
     @Test
+    void specialSheathTypesHaveDistinctAndDocumentedBehaviors() {
+        assertEquals(WeaponDurabilitySystem.SpecialSheath.RUNIC,
+            WeaponDurabilitySystem.SpecialSheath.byId("runic"));
+        assertEquals(WeaponDurabilitySystem.SpecialSheath.CURSED,
+            WeaponDurabilitySystem.SpecialSheath.byId("cursed"));
+        assertEquals(WeaponDurabilitySystem.SpecialSheath.ROYAL,
+            WeaponDurabilitySystem.SpecialSheath.byId("royal"));
+        assertTrue(WeaponDurabilitySystem.specialSheathPreventsDirt("runic"));
+        assertFalse(WeaponDurabilitySystem.specialSheathPreventsDirt("cursed"));
+        assertEquals(64, WeaponDurabilitySystem.royalPotionCapacity(64, "royal"));
+        assertEquals(48, WeaponDurabilitySystem.royalPotionCapacity(32, "royal"));
+        assertEquals(32, WeaponDurabilitySystem.royalPotionCapacity(32, ""));
+        assertTrue(WeaponDurabilitySystem.SpecialSheath.byId("elemental_fire")
+            != WeaponDurabilitySystem.SpecialSheath.byId("elemental_ice"));
+        assertTrue(WeaponDurabilitySystem.SpecialSheath.byId("elemental_lightning")
+            != WeaponDurabilitySystem.SpecialSheath.byId("elemental_nature"));
+    }
+
+    @Test
+    void sheathReinforcementSlowsStructuralWearAndRepairsNeverExceedFullCondition() {
+        float baseWear = WeaponDurabilitySystem.sheathWearPerCombatHit(1.0F, 0, "");
+        float reinforcedWear = WeaponDurabilitySystem.sheathWearPerCombatHit(1.0F, 3, "");
+        float royalWear = WeaponDurabilitySystem.sheathWearPerCombatHit(1.0F, 0, "royal");
+        assertTrue(reinforcedWear < baseWear);
+        assertTrue(royalWear < baseWear);
+        assertTrue(WeaponDurabilitySystem.effectiveSheathWearMultiplier(0.2F, 3, 0, "royal")
+            < WeaponDurabilitySystem.effectiveSheathWearMultiplier(0.2F, 0, 0, ""));
+        assertEquals(1.0F,
+            WeaponDurabilitySystem.effectiveSheathWearMultiplier(0.1F, 3, 100, "royal"), 0.0001F);
+    }
+
+    @Test
     void exposesAllRequestedOptionalModMaterialFamilies() {
         assertEquals("Eternal Tales", WeaponDurabilitySystem.SheathMaterial.ET_PYRONZYTE.sourceMod());
         assertEquals("Dungeons & Combat", WeaponDurabilitySystem.SheathMaterial.DAC_CURSED_SILK.sourceMod());

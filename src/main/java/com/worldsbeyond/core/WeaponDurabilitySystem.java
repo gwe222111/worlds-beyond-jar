@@ -17,6 +17,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotResult;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
@@ -227,6 +229,72 @@ public final class WeaponDurabilitySystem {
         }
     }
 
+    /** Specializations live in NBT on the original sheath variants, preserving the full 33×44 matrix. */
+    public enum SpecialSheath {
+        NONE("", "Обычные", "Без дополнительного эффекта"),
+        RUNIC("runic", "Рунные", "Защищают оружие от накопления грязи"),
+        CURSED("cursed", "Проклятые", "Сила I и Голод I, пока ножны надеты"),
+        ROYAL("royal", "Королевские", "На 25% меньше дополнительного износа оружия и +16 к вместимости ячейки"),
+        ELEMENTAL_FIRE("elemental_fire", "Стихийные: огонь", "Поджигают цель при попадании"),
+        ELEMENTAL_ICE("elemental_ice", "Стихийные: лёд", "Замедляют цель при попадании"),
+        ELEMENTAL_LIGHTNING("elemental_lightning", "Стихийные: молния", "Подсвечивают цель при попадании"),
+        ELEMENTAL_NATURE("elemental_nature", "Стихийные: природа", "Отравляют цель при попадании");
+
+        private final String id;
+        private final String displayName;
+        private final String description;
+
+        SpecialSheath(String id, String displayName, String description) {
+            this.id = id;
+            this.displayName = displayName;
+            this.description = description;
+        }
+
+        public String id() { return id; }
+        public String displayName() { return displayName; }
+        public String description() { return description; }
+
+        public static SpecialSheath byId(String id) {
+            return Arrays.stream(values())
+                .filter(type -> type.id.equalsIgnoreCase(id == null ? "" : id))
+                .findFirst().orElse(NONE);
+        }
+    }
+
+    /** Structural sheath wear per successful weapon hit. Better materials and upgrades last longer. */
+    public static float sheathWearPerCombatHit(float materialWearMultiplier, int upgradeLevel,
+                                                String specialSheathId) {
+        float material = Math.max(0.0F, Math.min(1.0F, materialWearMultiplier));
+        int level = Math.max(0, Math.min(3, upgradeLevel));
+        float wear = 0.40F + 0.60F * material;
+        wear *= 1.0F - 0.12F * level;
+        if (SpecialSheath.byId(specialSheathId) == SpecialSheath.ROYAL) wear *= 0.85F;
+        return Math.max(0.10F, wear);
+    }
+
+    /** A sheath at 100 wear no longer protects weapon durability. */
+    public static float effectiveSheathWearMultiplier(float materialWearMultiplier, int upgradeLevel,
+                                                       int sheathWear, String specialSheathId) {
+        int condition = Math.max(0, Math.min(100, sheathWear));
+        if (condition >= 100) return 1.0F;
+        int level = Math.max(0, Math.min(3, upgradeLevel));
+        float multiplier = Math.max(0.0F, Math.min(1.0F, materialWearMultiplier));
+        multiplier *= 1.0F + condition / 100.0F;
+        multiplier *= 1.0F - 0.10F * level;
+        if (SpecialSheath.byId(specialSheathId) == SpecialSheath.ROYAL) multiplier *= 0.75F;
+        return Math.max(0.0F, Math.min(1.0F, multiplier));
+    }
+
+    public static int royalPotionCapacity(int baseCapacity, String specialSheathId) {
+        int base = Math.max(0, Math.min(64, baseCapacity));
+        return SpecialSheath.byId(specialSheathId) == SpecialSheath.ROYAL
+            ? Math.min(64, base + 16) : base;
+    }
+
+    public static boolean specialSheathPreventsDirt(String specialSheathId) {
+        return SpecialSheath.byId(specialSheathId) == SpecialSheath.RUNIC;
+    }
+
     public static final float EFFECTIVE_DURABILITY_REMAINING = 0.15F;
     /** 6.67 total wear points per hit before sheath mitigation (1 native + 5.67 additional). */
     public static final float EXTRA_WEAR_PER_HIT = (1.0F / EFFECTIVE_DURABILITY_REMAINING) - 1.0F;
@@ -276,7 +344,11 @@ public final class WeaponDurabilitySystem {
 
         int extraDamage = (int) Math.floor(accumulated);
         tag.putFloat(COMBAT_WEAR_REMAINDER, accumulated - extraDamage);
-        setWeaponDirt(weapon, getWeaponDirt(weapon) + 1);
+        if (!hasEquippedSpecialSheath(player, SpecialSheath.RUNIC.id())) {
+            setWeaponDirt(weapon, getWeaponDirt(weapon) + 1);
+        }
+        applyElementalSheathEffect(player, event.getEntity());
+        wearEquippedSheath(player);
         if (extraDamage > 0) {
             weapon.hurtAndBreak(extraDamage, player,
                 entity -> entity.broadcastBreakEvent(InteractionHand.MAIN_HAND));
@@ -328,7 +400,12 @@ public final class WeaponDurabilitySystem {
     public static boolean cleanWeaponWithFabric(ItemStack weapon, ItemStack sheath) {
         int weaponDirt = getWeaponDirt(weapon);
         int fabricDirt = WeaponSheathItem.fabricDirt(sheath);
-        if (weaponDirt <= 0 || !canFabricClean(fabricDirt)) return false;
+        if (weaponDirt <= 0) return false;
+        if (specialSheathPreventsDirt(WeaponSheathItem.specialType(sheath))) {
+            setWeaponDirt(weapon, 0);
+            return true;
+        }
+        if (!canFabricClean(fabricDirt)) return false;
         setWeaponDirt(weapon, 0);
         WeaponSheathItem.setFabricDirt(sheath, fabricDirtAfterCleaning(fabricDirt, weaponDirt));
         return true;
@@ -379,7 +456,9 @@ public final class WeaponDurabilitySystem {
             int exposureTicks = Math.max(0, tag.getInt(EXPOSURE_TICKS_TAG)) + 20;
             while (exposureTicks >= EXPOSURE_DIRT_INTERVAL_TICKS) {
                 exposureTicks -= EXPOSURE_DIRT_INTERVAL_TICKS;
-                setWeaponDirt(weapon, getWeaponDirt(weapon) + 1);
+                if (!hasEquippedSpecialSheath(player, SpecialSheath.RUNIC.id())) {
+                    setWeaponDirt(weapon, getWeaponDirt(weapon) + 1);
+                }
             }
             tag.putInt(EXPOSURE_TICKS_TAG, exposureTicks);
 
@@ -394,6 +473,7 @@ public final class WeaponDurabilitySystem {
         }
 
         ageEquippedSheathFabric(player);
+        applyCursedSheathEffects(player);
     }
 
     /** The cloth insert slowly soils with each in-game day while the sheath is worn. */
@@ -432,13 +512,69 @@ public final class WeaponDurabilitySystem {
     }
 
     private static float equippedSheathWearMultiplier(ServerPlayer player) {
+        SlotResult found = equippedPermanentSheath(player);
+        if (found == null) return 1.0F;
+        ItemStack stack = found.stack();
+        WeaponSheathItem sheath = (WeaponSheathItem) stack.getItem();
+        return effectiveSheathWearMultiplier(sheath.material().extraWearMultiplier(),
+            WeaponSheathItem.upgradeLevel(stack), WeaponSheathItem.sheathWear(stack),
+            WeaponSheathItem.specialType(stack));
+    }
+
+    private static SlotResult equippedPermanentSheath(ServerPlayer player) {
         ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
-        if (handler == null) return 1.0F;
-        Optional<SlotResult> found = handler.findFirstCurio(
-            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
-        if (found.isEmpty()) return 1.0F;
-        WeaponSheathItem sheath = (WeaponSheathItem) found.get().stack().getItem();
-        return sheath.material().extraWearMultiplier();
+        if (handler == null) return null;
+        return handler.findFirstCurio(
+            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable())
+            .orElse(null);
+    }
+
+    private static boolean hasEquippedSpecialSheath(ServerPlayer player, String specialId) {
+        SlotResult found = equippedPermanentSheath(player);
+        return found != null && specialId.equals(WeaponSheathItem.specialType(found.stack()));
+    }
+
+    /** One strike slowly wears the sheath; fractional wear is preserved on the Curios stack. */
+    private static void wearEquippedSheath(ServerPlayer player) {
+        SlotResult found = equippedPermanentSheath(player);
+        if (found == null) return;
+        ItemStack replacement = found.stack().copy();
+        int currentWear = WeaponSheathItem.sheathWear(replacement);
+        if (currentWear >= 100) return;
+        WeaponSheathItem sheath = (WeaponSheathItem) replacement.getItem();
+        CompoundTag tag = replacement.getOrCreateTag();
+        float accumulated = tag.getFloat(WeaponSheathItem.SHEATH_WEAR_REMAINDER_TAG)
+            + sheathWearPerCombatHit(sheath.material().extraWearMultiplier(),
+                WeaponSheathItem.upgradeLevel(replacement), WeaponSheathItem.specialType(replacement));
+        int wholeWear = (int) Math.floor(accumulated);
+        tag.putFloat(WeaponSheathItem.SHEATH_WEAR_REMAINDER_TAG, accumulated - wholeWear);
+        if (wholeWear > 0) WeaponSheathItem.setSheathWear(replacement, currentWear + wholeWear);
+        ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
+        if (handler != null) {
+            handler.setEquippedCurio(found.slotContext().identifier(),
+                found.slotContext().index(), replacement);
+        }
+    }
+
+    /** Strength I is balanced by Hunger I while a cursed sheath remains equipped. */
+    private static void applyCursedSheathEffects(ServerPlayer player) {
+        if (!hasEquippedSpecialSheath(player, SpecialSheath.CURSED.id())) return;
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 40, 0, true, false, true));
+        player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 40, 0, true, false, true));
+    }
+
+    /** Elemental sheaths add a short effect to a target after a successful hit. */
+    private static void applyElementalSheathEffect(ServerPlayer player,
+                                                    net.minecraft.world.entity.LivingEntity target) {
+        SlotResult found = equippedPermanentSheath(player);
+        if (found == null) return;
+        switch (SpecialSheath.byId(WeaponSheathItem.specialType(found.stack()))) {
+            case ELEMENTAL_FIRE -> target.setSecondsOnFire(3);
+            case ELEMENTAL_ICE -> target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 0));
+            case ELEMENTAL_LIGHTNING -> target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 40, 0));
+            case ELEMENTAL_NATURE -> target.addEffect(new MobEffectInstance(MobEffects.POISON, 50, 0));
+            default -> { }
+        }
     }
 
     /**
