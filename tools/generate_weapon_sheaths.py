@@ -54,7 +54,7 @@ MATERIALS = [
     ("botania_manasteel", "botania:manasteel_ingot"),
     ("botania_terrasteel", "botania:terrasteel_ingot"),
     ("extrabotany_photonium", "extrabotany:photonium_ingot"),
-    ("extrabotany_orichalcos", "extrabotany:orichalcos"),
+    ("extrabotany_orichalcos", "extrabotany:orichalcos_ingot"),
 ]
 
 
