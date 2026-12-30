@@ -19,6 +19,10 @@ public final class WorldsBeyondRecipes {
         SERIALIZERS.register("cloak_lining_removal",
             () -> new SimpleCraftingRecipeSerializer<>(CloakLiningRemovalRecipe::new));
 
+    public static final RegistryObject<RecipeSerializer<?>> SHEATH_FABRIC_REPLACEMENT =
+        SERIALIZERS.register("sheath_fabric_replacement",
+            () -> new SimpleCraftingRecipeSerializer<>(SheathFabricReplacementRecipe::new));
+
     private WorldsBeyondRecipes() {}
 
     public static void register(IEventBus modBus) {
