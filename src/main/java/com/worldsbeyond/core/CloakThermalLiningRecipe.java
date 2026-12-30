@@ -2,7 +2,6 @@ package com.worldsbeyond.core;
 
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -11,7 +10,6 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -30,7 +28,7 @@ public final class CloakThermalLiningRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        if (!isSewingStation(inventory)) return false;
+        if (!CloakSewingStationAccess.isSewingStation(inventory)) return false;
         CloakThermalLiningItem.Mode mode = mode();
         if (mode == null) return false;
 
@@ -53,7 +51,7 @@ public final class CloakThermalLiningRecipe extends CustomRecipe {
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
-        if (!isSewingStation(inventory)) return ItemStack.EMPTY;
+        if (!CloakSewingStationAccess.isSewingStation(inventory)) return ItemStack.EMPTY;
         CloakThermalLiningItem.Mode mode = mode();
         return mode == null || !matches(inventory, null)
             ? ItemStack.EMPTY : new ItemStack(WorldsBeyondItems.thermalLining(mode));
@@ -73,26 +71,6 @@ public final class CloakThermalLiningRecipe extends CustomRecipe {
     @Override
     public RecipeSerializer<?> getSerializer() {
         return WorldsBeyondRecipes.CLOAK_THERMAL_LINING.get();
-    }
-
-    /**
-     * Forge 1.20.1 exposes the parent menu through TransientCraftingContainer's
-     * private field, not through the CraftingContainer interface. Resolve that
-     * field by type (not its obfuscated name) and fail closed if unavailable.
-     */
-    private static boolean isSewingStation(CraftingContainer inventory) {
-        for (Class<?> type = inventory.getClass(); type != null; type = type.getSuperclass()) {
-            for (Field field : type.getDeclaredFields()) {
-                if (!AbstractContainerMenu.class.isAssignableFrom(field.getType())) continue;
-                try {
-                    if (!field.trySetAccessible()) return false;
-                    return field.get(inventory) instanceof CloakSewingMenu;
-                } catch (IllegalAccessException | SecurityException exception) {
-                    return false;
-                }
-            }
-        }
-        return false;
     }
 
     private static Map<String, Integer> ingredientsFor(CloakThermalLiningItem.Mode mode) {
