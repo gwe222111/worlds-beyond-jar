@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Curios integration for compact Eternal Tales ranged weapons.
+ * Curios integration for compact vanilla and Eternal Tales ranged weapons.
  *
  * Uses Curios' shared preset `hands` slot and never registers/overwrites an
  * ICurioItem implementation on Eternal Tales items, preserving any ET-owned
@@ -28,6 +28,7 @@ public final class CompactRangedCuriosCompat {
     public static final String HANDS_SLOT = "hands";
     public static final ResourceLocation SLOT_VALIDATOR =
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "compact_ranged");
+    private static final String MINECRAFT_NAMESPACE = "minecraft";
     private static final String ETERNAL_TALES_NAMESPACE = "eternal_tales";
 
     private CompactRangedCuriosCompat() {}
@@ -39,7 +40,7 @@ public final class CompactRangedCuriosCompat {
 
     public static boolean isCompactRangedWeapon(ItemStack stack) {
         return CompactRangedWeaponProfile.isCompact(stack)
-            && isEternalTalesRangedWeapon(stack.getItem());
+            && isSupportedRangedWeapon(stack.getItem());
     }
 
     /** Used by the client to suppress vanilla pick-block while the compact input is bound. */
@@ -64,12 +65,27 @@ public final class CompactRangedCuriosCompat {
             && isCompactRangedWeapon(result.stack());
     }
 
-    public static boolean isEternalTalesRangedWeapon(Item item) {
+    /**
+     * Supports exactly the two vanilla ranged weapons plus Eternal Tales' bow and
+     * crossbow families. Other modded bows are intentionally not opted in implicitly.
+     */
+    public static boolean isSupportedRangedWeapon(Item item) {
         if (item == null) return false;
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
-        if (id == null || !ETERNAL_TALES_NAMESPACE.equals(id.getNamespace())) return false;
+        if (id == null) return false;
+
+        if (MINECRAFT_NAMESPACE.equals(id.getNamespace())) {
+            return isVanillaRangedRegistryPath(id.getNamespace(), id.getPath())
+                && (item instanceof BowItem || item instanceof CrossbowItem);
+        }
+        if (!ETERNAL_TALES_NAMESPACE.equals(id.getNamespace())) return false;
         if (item instanceof BowItem || item instanceof CrossbowItem) return true;
         return isRangedRegistryPath(id.getNamespace(), id.getPath());
+    }
+
+    static boolean isVanillaRangedRegistryPath(String namespace, String path) {
+        return MINECRAFT_NAMESPACE.equals(namespace)
+            && ("bow".equals(path) || "crossbow".equals(path));
     }
 
     static boolean isRangedRegistryPath(String namespace, String path) {
