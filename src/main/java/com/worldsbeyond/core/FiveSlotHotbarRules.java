@@ -3,12 +3,13 @@ package com.worldsbeyond.core;
 /**
  * Shared rules for the reduced quick-access bar.
  *
- * The vanilla player inventory container is retained for compatibility, but
- * only indices 0-4 are valid quick-access slots. Legacy indices 5-8 are
- * inactive and their contents are migrated into the backpack when possible.
+ * The vanilla player inventory remains 36 slots for save and mod compatibility,
+ * but only indices 0-4 are valid quick-access slots. Indices 5-8 are removed
+ * from the user interface and their contents are migrated into the backpack.
  */
 public final class FiveSlotHotbarRules {
     public static final int SLOT_COUNT = 5;
+    public static final int VANILLA_HOTBAR_SIZE = 9;
 
     private FiveSlotHotbarRules() {
     }
@@ -33,5 +34,13 @@ public final class FiveSlotHotbarRules {
 
     public static boolean isActiveSlot(int selectedSlot) {
         return selectedSlot >= 0 && selectedSlot < SLOT_COUNT;
+    }
+
+    /**
+     * Identifies the four legacy hotbar indices that no longer have a UI slot.
+     * Main inventory indices (9-35) are intentionally not affected.
+     */
+    public static boolean isRemovedHotbarSlot(int inventorySlot) {
+        return inventorySlot >= SLOT_COUNT && inventorySlot < VANILLA_HOTBAR_SIZE;
     }
 }
