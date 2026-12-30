@@ -17,6 +17,7 @@ import java.util.List;
 /** Texture-free Curios back-slot sheath; the complete original weapon stack is stored in NBT. */
 public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String STORED_WEAPON_TAG = "StoredWeapon";
+    public static final String FORCE_REMOVE_TAG = "WorldsBeyondForceSheathRemoval";
     public static final String FABRIC_DIRT_TAG = "FabricDirt";
     public static final String FABRIC_AGE_DAY_TAG = "FabricAgeDay";
     public static final String FABRIC_AGE_PROGRESS_TAG = "FabricAgeProgress";
@@ -112,7 +113,9 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     /** A stored weapon must be drawn before the containing sheath can be removed. */
     @Override
     public boolean canUnequip(SlotContext slotContext, ItemStack stack) {
-        return stack == null || !stack.hasTag() || !stack.getTag().contains(STORED_WEAPON_TAG);
+        return stack == null || !stack.hasTag()
+            || !stack.getTag().contains(STORED_WEAPON_TAG)
+            || stack.getTag().getBoolean(FORCE_REMOVE_TAG);
     }
 
     @Override

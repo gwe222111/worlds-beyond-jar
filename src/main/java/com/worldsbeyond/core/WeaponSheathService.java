@@ -131,6 +131,12 @@ public final class WeaponSheathService {
             }
             tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stored);
+            if (disposable) {
+                // Mark the live Curios stack so canUnequip permits this intentional one-time consumption.
+                ItemStack equippedPaper = result.stack();
+                equippedPaper.getOrCreateTag().remove(WeaponSheathItem.STORED_WEAPON_TAG);
+                equippedPaper.getOrCreateTag().putBoolean(WeaponSheathItem.FORCE_REMOVE_TAG, true);
+            }
             handler.setEquippedCurio(context.identifier(), context.index(),
                 disposable ? ItemStack.EMPTY : replacement);
             player.sendSystemMessage(Component.literal(
