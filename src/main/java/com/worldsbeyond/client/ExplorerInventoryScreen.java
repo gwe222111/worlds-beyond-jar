@@ -16,7 +16,8 @@ import net.minecraft.world.entity.player.Player;
 public final class ExplorerInventoryScreen extends InventoryScreen {
     private static final int BOOK_WIDTH = 176;
     private static final int BOOK_HEIGHT = 166;
-    private static final int HOTBAR_START_X = 43;
+    private static final int HOTBAR_SLOT_START_X = 44;
+    private static final int HOTBAR_WELL_START_X = 43;
     private static final int HOTBAR_Y = 142;
 
     public ExplorerInventoryScreen(Player player) {
@@ -60,7 +61,7 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
 
                 int inventoryIndex = slot.getSlotIndex();
                 if (inventoryIndex >= 0 && inventoryIndex < 5) {
-                    slot.x = HOTBAR_START_X + inventoryIndex * 18;
+                    slot.x = HOTBAR_SLOT_START_X + inventoryIndex * 18;
                     slot.y = HOTBAR_Y;
                 }
             }
@@ -122,7 +123,7 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
 
         // Exactly five active quick-access cells, centered below the backpack.
         for (int col = 0; col < 5; col++) {
-            slotWell(g, x + HOTBAR_START_X + col * 18, y + HOTBAR_Y - 1);
+            slotWell(g, x + HOTBAR_WELL_START_X + col * 18, y + HOTBAR_Y - 1);
         }
 
         // Brass rivets and a tiny page-number cartouche.
@@ -156,7 +157,7 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         g.drawString(font, "ЭКИПИРОВКА", 8, -9, 0xFF6A4A2A, false);
         g.drawString(font, "РЕМЕСЛО", 98, -9, 0xFF6A4A2A, false);
         g.drawString(font, "РЮКЗАК", 8, 74, 0xFF51371F, false);
-        g.drawString(font, "БЫСТРЫЙ ДОСТУП: 5", 54, 132, 0xFF6A4A2A, false);
+        g.drawString(font, "БЫСТРЫЙ ДОСТУП: 5", 38, 132, 0xFF6A4A2A, false);
         g.drawString(font, "100 FLOORS • АТЛАС", 43, 155, 0xFF6A4A2A, false);
     }
 
