@@ -16,6 +16,7 @@ public final class EternalTalesIntegration {
     private static final String VARIABLES_CLASS = "net.eternal_tales.network.EternalTalesModVariables";
     private static final String DATA_KEY = "WorldsBeyondEternalTales";
     private static final String MASTERY_KEY = "ImportedMastery";
+    private static final String PLAYER_LEVEL_KEY = "ImportedPlayerLevel";
     private static final String FRACTIONAL_XP_KEY = "FractionalDivineXp";
 
     private static final List<DisciplineDefinition> DEFINITIONS = List.of(
@@ -56,9 +57,10 @@ public final class EternalTalesIntegration {
     }
 
     /**
-     * Ten new discipline ranks together award one current Divine Path level's XP.
-     * Fractional progress is retained. The highest imported mastery is stored so
-     * resetting ET skills cannot replay old progression into the Divine Path.
+     * One earned ET overall level equals one Divine Path level's XP. In addition,
+     * ten new discipline ranks together equal one Divine Path level's XP.
+     * Fractional progress is retained. High-water marks prevent ET level/skill
+     * resets from replaying old progression into the Divine Path.
      */
     public static int synchronize(ServerPlayer player) {
         if (player == null || !ModList.get().isLoaded(MOD_ID) || !DivineProgress.hasPatron(player)) return 0;
@@ -69,25 +71,32 @@ public final class EternalTalesIntegration {
         if (!root.contains(DATA_KEY, CompoundTag.TAG_COMPOUND)) root.put(DATA_KEY, new CompoundTag());
         CompoundTag state = root.getCompound(DATA_KEY);
         CompoundTag imported = state.getCompound(MASTERY_KEY);
-        double delta = 0.0D;
+        double disciplineDelta = 0.0D;
 
         for (DisciplineSnapshot discipline : snapshot.disciplines()) {
             double current = cumulativeMastery(discipline);
             double previous = imported.contains(discipline.id())
                 ? finiteNonNegative(imported.getDouble(discipline.id())) : 0.0D;
-            if (current > previous) delta += current - previous;
+            if (current > previous) disciplineDelta += current - previous;
             imported.putDouble(discipline.id(), Math.max(previous, current));
         }
         state.put(MASTERY_KEY, imported);
 
-        if (delta <= 0.0D) {
+        double currentPlayerLevel = finiteNonNegative(snapshot.playerLevel());
+        double previousPlayerLevel = state.contains(PLAYER_LEVEL_KEY)
+            ? finiteNonNegative(state.getDouble(PLAYER_LEVEL_KEY)) : 0.0D;
+        double playerLevelDelta = Math.max(0.0D, currentPlayerLevel - previousPlayerLevel);
+        state.putDouble(PLAYER_LEVEL_KEY, Math.max(previousPlayerLevel, currentPlayerLevel));
+
+        if (disciplineDelta <= 0.0D && playerLevelDelta <= 0.0D) {
             root.put(DATA_KEY, state);
             return 0;
         }
 
         int threshold = Math.max(1, DivineProgress.getXPForNextPathLevel(player));
+        double equivalentPathLevels = playerLevelDelta + disciplineDelta / 10.0D;
         double total = finiteNonNegative(state.getDouble(FRACTIONAL_XP_KEY))
-            + delta * (threshold / 10.0D);
+            + equivalentPathLevels * threshold;
         int award = (int) Math.min(250_000_000.0D, Math.floor(total));
         state.putDouble(FRACTIONAL_XP_KEY, Math.max(0.0D, total - award));
         root.put(DATA_KEY, state);
