@@ -1,6 +1,7 @@
 buildscript {
     repositories {
         maven { url = 'https://maven.minecraftforge.net' }
+        maven { url = 'https://maven.neoforged.net/releases' }
         mavenCentral()
     }
     dependencies {
@@ -41,6 +42,8 @@ minecraft {
 }
 
 repositories {
+    // Fallback mirror for Forge libraries when the Forge Maven endpoint is unavailable.
+    maven { url = 'https://maven.neoforged.net/releases' }
     mavenCentral()
     maven { url = 'https://cursemaven.com' }
     maven { url = 'https://modmaven.dev/' }
