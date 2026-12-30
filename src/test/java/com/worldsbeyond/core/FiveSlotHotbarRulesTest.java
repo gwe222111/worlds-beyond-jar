@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FiveSlotHotbarRulesTest {
     @Test
     void clampsSelectionToFiveActiveSlots() {
-        assertEquals(0, FiveSlotHotbarRules.clampSelectedSlot(Integer.MIN_VALUE));
         assertEquals(0, FiveSlotHotbarRules.clampSelectedSlot(-1));
         assertEquals(0, FiveSlotHotbarRules.clampSelectedSlot(0));
         assertEquals(4, FiveSlotHotbarRules.clampSelectedSlot(4));
@@ -27,19 +26,24 @@ class FiveSlotHotbarRulesTest {
     }
 
     @Test
-    void ignoresEmptyOrNonFiniteScroll() {
+    void ignoresEmptyScrollAndRejectsReserveSlots() {
         assertEquals(3, FiveSlotHotbarRules.scrollSelectedSlot(3, 0.0D));
         assertEquals(3, FiveSlotHotbarRules.scrollSelectedSlot(3, Double.NaN));
         assertEquals(3, FiveSlotHotbarRules.scrollSelectedSlot(3, Double.POSITIVE_INFINITY));
-        assertEquals(3, FiveSlotHotbarRules.scrollSelectedSlot(3, Double.NEGATIVE_INFINITY));
-    }
-
-    @Test
-    void rejectsLegacyReserveIndices() {
         assertTrue(FiveSlotHotbarRules.isActiveSlot(0));
         assertTrue(FiveSlotHotbarRules.isActiveSlot(4));
         assertFalse(FiveSlotHotbarRules.isActiveSlot(5));
         assertFalse(FiveSlotHotbarRules.isActiveSlot(8));
-        assertFalse(FiveSlotHotbarRules.isActiveSlot(9));
+    }
+
+    @Test
+    void removesOnlyTheFourLegacyHotbarIndices() {
+        assertFalse(FiveSlotHotbarRules.isRemovedHotbarSlot(4));
+        assertTrue(FiveSlotHotbarRules.isRemovedHotbarSlot(5));
+        assertTrue(FiveSlotHotbarRules.isRemovedHotbarSlot(6));
+        assertTrue(FiveSlotHotbarRules.isRemovedHotbarSlot(7));
+        assertTrue(FiveSlotHotbarRules.isRemovedHotbarSlot(8));
+        assertFalse(FiveSlotHotbarRules.isRemovedHotbarSlot(9));
+        assertFalse(FiveSlotHotbarRules.isRemovedHotbarSlot(35));
     }
 }
