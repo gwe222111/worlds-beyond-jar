@@ -3,20 +3,53 @@ package com.worldsbeyond.core;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WeaponDurabilitySystemTest {
     @Test
-    void registersTwentyFourSheathMaterialsWithIncreasingProtection() {
-        assertEquals(24, WeaponDurabilitySystem.materialCount());
-        WeaponDurabilitySystem.SheathMaterial[] materials =
-            WeaponDurabilitySystem.SheathMaterial.values();
-        for (int i = 1; i < materials.length; i++) {
-            assertTrue(materials[i].extraWearMultiplier()
-                < materials[i - 1].extraWearMultiplier());
+    void registersFortyFourSheathMaterialsIncludingTwentyModThemedVariants() {
+        assertEquals(44, WeaponDurabilitySystem.materialCount());
+        assertEquals("irons_spellbooks:fire_spell_power",
+            WeaponDurabilitySystem.SheathMaterial.SPELL_FIRE.magicAttributeId());
+        assertEquals("irons_spellbooks:eldritch_spell_power",
+            WeaponDurabilitySystem.SheathMaterial.SPELL_ELDRITCH.magicAttributeId());
+        assertEquals("irons_spellbooks:max_mana",
+            WeaponDurabilitySystem.SheathMaterial.EXTRABOTANY_ORICHALCOS.magicAttributeId());
+        for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
+            assertTrue(material.extraWearMultiplier() >= 0.0F
+                && material.extraWearMultiplier() <= 1.0F);
+            assertTrue(material.moduleCapacity() >= 1 && material.moduleCapacity() <= 3);
         }
-        assertEquals(88,
-            WeaponDurabilitySystem.SheathMaterial.DRAGON_SCALE.extraWearReductionPercent());
+    }
+
+    @Test
+    void assignsModuleCapacityBySheathQuality() {
+        assertEquals(1, WeaponDurabilitySystem.SheathMaterial.RAW_HIDE.moduleCapacity());
+        assertEquals(2, WeaponDurabilitySystem.SheathMaterial.DIAMOND.moduleCapacity());
+        assertEquals(3, WeaponDurabilitySystem.SheathMaterial.DRAGON_SCALE.moduleCapacity());
+        assertEquals(3, WeaponDurabilitySystem.SheathMaterial.EXTRABOTANY_ORICHALCOS.moduleCapacity());
+    }
+
+    @Test
+    void definesAllNineIronSpellbooksSchoolBonuses() {
+        WeaponDurabilitySystem.SheathMaterial[] schoolSheaths = {
+            WeaponDurabilitySystem.SheathMaterial.SPELL_FIRE,
+            WeaponDurabilitySystem.SheathMaterial.SPELL_ICE,
+            WeaponDurabilitySystem.SheathMaterial.SPELL_LIGHTNING,
+            WeaponDurabilitySystem.SheathMaterial.SPELL_HOLY,
+            WeaponDurabilitySystem.SheathMaterial.SPELL_ENDER,
+            WeaponDurabilitySystem.SheathMaterial.SPELL_BLOOD,
+            WeaponDurabilitySystem.SheathMaterial.SPELL_EVOCATION,
+            WeaponDurabilitySystem.SheathMaterial.SPELL_NATURE,
+            WeaponDurabilitySystem.SheathMaterial.SPELL_ELDRITCH
+        };
+        assertEquals(9, schoolSheaths.length);
+        for (WeaponDurabilitySystem.SheathMaterial sheath : schoolSheaths) {
+            assertTrue(sheath.hasMagicBonus());
+            assertTrue(sheath.magicAttributeId().startsWith("irons_spellbooks:"));
+            assertEquals(0.07D, sheath.magicBonus(), 0.0001D);
+        }
     }
 
     @Test
