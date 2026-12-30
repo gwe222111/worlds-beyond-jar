@@ -25,6 +25,8 @@ class CompactRangedWeaponRecipeCatalogTest {
         assertTrue(source.contains("Items.LEATHER"));
         assertTrue(source.contains("Items.STRING"));
         assertTrue(source.contains("Items.IRON_NUGGET"));
+        assertTrue(source.contains("isSupportedRangedWeapon"),
+            "The conversion recipe must accept vanilla and supported modded bows/crossbows.");
         assertTrue(source.contains("stack.getCount() != 1"),
             "The dynamic recipe must not turn a stack of source weapons into multiple compact weapons.");
         assertTrue(source.contains("copyWithCount(1)"),
