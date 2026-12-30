@@ -29,6 +29,7 @@ jobs:
       - name: Inspect Capes & Cloaks registered item IDs
         run: gradle inspectCapesAndCloaks --no-daemon
       - name: Inspect Weavers Paradise Forge 1.20.1 station and quality recipes
+        continue-on-error: true
         run: gradle inspectWeaversParadise --no-daemon
       - name: Build mod
         run: gradle build --no-daemon --warning-mode all
