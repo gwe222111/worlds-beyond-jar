@@ -1669,5 +1669,15 @@
   "item.worldsbeyond.weapon_sheath_sword_botania_terrasteel": "Ножны для меча — Ножны из террастали",
   "item.worldsbeyond.weapon_sheath_sword_extrabotany_photonium": "Ножны для меча — Фотониевые ножны",
   "item.worldsbeyond.weapon_sheath_sword_extrabotany_orichalcos": "Ножны для меча — Ножны из орихалкоса",
-  "item.worldsbeyond.paper_weapon_sheath": "Одноразовые бумажные ножны"
+  "item.worldsbeyond.paper_weapon_sheath": "Одноразовые бумажные ножны",
+  "item.worldsbeyond.warming_cloak_lining": "Согревающая подкладка плаща",
+  "item.worldsbeyond.cooling_cloak_lining": "Охлаждающая подкладка плаща",
+  "item.worldsbeyond.combined_cloak_lining": "Комбинированная температурная подкладка",
+  "tooltip.worldsbeyond.thermal_lining.effect.warming": "Постоянно согревает игрока через Cold Sweat, как костёр.",
+  "tooltip.worldsbeyond.thermal_lining.effect.cooling": "Постоянно охлаждает игрока через Cold Sweat, как холодная вода.",
+  "tooltip.worldsbeyond.thermal_lining.effect.combined": "Одновременно согревает и охлаждает: действует как оба температурных источника.",
+  "tooltip.worldsbeyond.thermal_lining.use": "Пришей к плащу на Clothcrafting Station (Shift+ПКМ), в сетке пошива.",
+  "tooltip.worldsbeyond.thermal_lining.requires_cold_sweat": "Для температурного эффекта необходим Cold Sweat.",
+  "tooltip.worldsbeyond.thermal_lining.applied": "Температурная подкладка: %s",
+  "message.worldsbeyond.thermal_lining.applied": "Пришита температурная подкладка «%s»."
 }
