@@ -24,12 +24,14 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
+        if (!CloakSewingStationAccess.isSewingStation(inventory)) return false;
         Inputs inputs = findInputs(inventory);
         return inputs != null && canApply(inputs.cloak(), inputs.lining());
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
+        if (!CloakSewingStationAccess.isSewingStation(inventory)) return ItemStack.EMPTY;
         Inputs inputs = findInputs(inventory);
         if (inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
 
