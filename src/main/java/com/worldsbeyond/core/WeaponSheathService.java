@@ -68,7 +68,7 @@ public final class WeaponSheathService {
             }
             if (arrow) total += stack.getCount();
         }
-        return (int) Math.min(Integer.MAX_VALUE, total);
+        return (int) Math.min(32767L, total);
     }
 
     /**
@@ -86,7 +86,7 @@ public final class WeaponSheathService {
         for (String key : keys) {
             if (tag.contains(key, net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
                 long ticks = Math.max(0L, tag.getLong(key));
-                return (int) Math.min(Integer.MAX_VALUE, (ticks + 19L) / 20L);
+                return (int) Math.min(32767L, (ticks + 19L) / 20L);
             }
         }
         return -1;
