@@ -33,8 +33,45 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:silver_knight_cloak"
+          "item": "capesandcloaks:silver_knight_cloak",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "botania"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:wool_cape"
+          },
+          {
+            "item": "botania:manasteel_ingot"
+          },
+          {
+            "item": "botania:mana_string"
+          },
+          {
+            "item": "minecraft:iron_nugget"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:silver_knight_cloak",
+          "count": 1
         }
       }
     }

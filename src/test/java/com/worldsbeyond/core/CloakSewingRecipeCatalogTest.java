@@ -61,13 +61,36 @@ class CloakSewingRecipeCatalogTest {
                 "Recipe must preserve the Weavers Paradise quality score: " + entry.getKey());
             assertTrue(json.contains("\"modid\": \"weaversparadise\""),
                 "Recipe must require Weavers Paradise: " + entry.getKey());
-            assertTrue(json.contains("\"modid\": \"capesandcloaks\""),
-                "Recipe must require Capes & Cloaks: " + entry.getKey());
-            assertTrue(json.contains("\"id\": \"capesandcloaks:" + entry.getValue() + "\""),
-                "Weavers Paradise quality recipes must use result.id for the Capes & Cloaks output: "
-                    + entry.getKey());
-            assertTrue(!json.contains("\"item\": \"capesandcloaks:"),
-                "Capes & Cloaks output must not use the unsupported result.item field: " + entry.getKey());
+            assertTrue(json.contains("\"modid\": \"capesandcloaks\"")
+                && json.contains("\"modid\": \"golgepelerini\""),
+                "Recipe must support both current and legacy Capes & Cloaks mod IDs: " + entry.getKey());
+
+            var root = JsonParser.parseString(json).getAsJsonObject();
+            var branches = root.getAsJsonArray("recipes");
+            assertEquals(2, branches.size(),
+                "Each cloak needs one recipe for the current and one for the legacy mod ID: " + entry.getKey());
+            java.util.Set<String> outputNamespaces = new java.util.HashSet<>();
+            for (var branchElement : branches) {
+                var branch = branchElement.getAsJsonObject();
+                var recipe = branch.getAsJsonObject("recipe");
+                var result = recipe.getAsJsonObject("result");
+                assertTrue(result.has("item"),
+                    "Minecraft 1.20.1 recipes must use result.item: " + entry.getKey());
+                assertTrue(!result.has("id"),
+                    "The 1.20.5+ result.id field is invalid for Minecraft 1.20.1: " + entry.getKey());
+                String output = result.get("item").getAsString();
+                String namespace = output.substring(0, output.indexOf(':'));
+                outputNamespaces.add(namespace);
+                assertTrue(output.endsWith(":" + entry.getValue()),
+                    "Recipe must output the expected Capes & Cloaks item: " + entry.getKey());
+                assertTrue(branch.toString().contains("\"modid\":\"" + namespace + "\""),
+                    "The output namespace must match the loaded Capes & Cloaks mod ID: " + entry.getKey());
+                assertTrue(recipe.get("type").getAsString()
+                    .equals("weaversparadise:quality_shapeless_crafting"),
+                    "Recipe must preserve the Weavers Paradise fabric quality: " + entry.getKey());
+            }
+            assertEquals(java.util.Set.of("capesandcloaks", "golgepelerini"), outputNamespaces,
+                "Both Capes & Cloaks registry namespaces must be supported: " + entry.getKey());
             boolean usesSupportedModMaterial = json.contains("dungeons_and_combat:")
                 || json.contains("eternal_tales:")
                 || json.contains("botania:")

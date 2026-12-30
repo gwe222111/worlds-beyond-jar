@@ -33,8 +33,45 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:eclipse_cloak"
+          "item": "capesandcloaks:eclipse_cloak",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:silk_cape"
+          },
+          {
+            "item": "eternal_tales:dark_ichor"
+          },
+          {
+            "item": "minecraft:amethyst_shard"
+          },
+          {
+            "item": "minecraft:glow_ink_sac"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:eclipse_cloak",
+          "count": 1
         }
       }
     }
