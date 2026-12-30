@@ -128,7 +128,11 @@ class CloakSewingRecipeCatalogTest {
             String json = Files.readString(recipe);
             JsonParser.parseString(json);
             assertTrue(json.contains("iceandfire") && json.contains("forge:mod_loaded"), "Recipe must be conditional on Ice and Fire.");
-            assertTrue(json.contains("iceandfire:dragonscales_" + type),
+            boolean hasMatchingScales = type.equals("amethyst")
+                ? json.contains("iceandfire:dragonscales_amethyst")
+                    || json.contains("iceandfire:dragonscales_amythest")
+                : json.contains("iceandfire:dragonscales_" + type);
+            assertTrue(hasMatchingScales,
                 "The lining itself must use matching dragon scales: " + type);
             assertTrue(!json.contains("weaversparadise:") && !json.contains("silk_cloth"),
                 "Dragon-scale linings must not require ordinary cloth: " + type);

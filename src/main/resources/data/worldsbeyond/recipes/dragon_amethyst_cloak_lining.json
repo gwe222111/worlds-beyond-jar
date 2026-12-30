@@ -11,18 +11,38 @@
       "recipe": {
         "type": "minecraft:crafting_shapeless",
         "ingredients": [
-          {
-            "item": "iceandfire:dragonscales_amethyst"
-          },
-          {
-            "item": "iceandfire:dragonscales_amethyst"
-          },
-          {
-            "item": "iceandfire:dragonscales_amethyst"
-          },
-          {
-            "item": "iceandfire:dragonscales_amethyst"
-          },
+          [
+            {
+              "item": "iceandfire:dragonscales_amethyst"
+            },
+            {
+              "item": "iceandfire:dragonscales_amythest"
+            }
+          ],
+          [
+            {
+              "item": "iceandfire:dragonscales_amethyst"
+            },
+            {
+              "item": "iceandfire:dragonscales_amythest"
+            }
+          ],
+          [
+            {
+              "item": "iceandfire:dragonscales_amethyst"
+            },
+            {
+              "item": "iceandfire:dragonscales_amythest"
+            }
+          ],
+          [
+            {
+              "item": "iceandfire:dragonscales_amethyst"
+            },
+            {
+              "item": "iceandfire:dragonscales_amythest"
+            }
+          ],
           {
             "item": "minecraft:leather"
           },
