@@ -1,7 +1,9 @@
 buildscript {
     repositories {
-        maven { url = 'https://maven.minecraftforge.net' }
+        // Resolve ordinary transitive libraries from Maven Central before Forge's proxy.
         mavenCentral()
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.minecraftforge.net' }
     }
     dependencies {
         classpath 'net.minecraftforge.gradle:ForgeGradle:6.0.54'
@@ -41,6 +43,13 @@ minecraft {
 }
 
 repositories {
+    // Official Curios Maven: API-only compile artifact and full runtime mod.
+    maven {
+        name = 'Illusive Soulworks'
+        url = 'https://maven.theillusivec4.top/'
+    }
+    // Fallback mirror for Forge libraries when the Forge Maven endpoint is unavailable.
+    maven { url = 'https://maven.neoforged.net/releases' }
     mavenCentral()
     maven { url = 'https://cursemaven.com' }
     maven { url = 'https://modmaven.dev/' }
@@ -51,7 +60,11 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
-    implementation fg.deobf('curse.maven:curios-309927:6418456')
+    // Curios 5.14.1 for Forge 1.20.1: compile against API-only artifact, load full mod at runtime.
+    compileOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api')
+    runtimeOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.14.1+1.20.1')
+    // Tests load WeaponSheathItem directly, so they also need the Curios API interface on compile classpath.
+    testCompileOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api')
     // GeckoLib 4.8.6: animated 3D atlas/book models and GUI item rendering (Forge 1.20.1).
     implementation fg.deobf('curse.maven:geckolib-388172:9842853')
     // Optional Epic Fight 1.20.1 Divine Path damage adapter; no custom weapon registrations or animation packs.
@@ -66,6 +79,7 @@ dependencies {
     compileOnly fg.deobf('curse.maven:unionlib-367806:6813331')
     runtimeOnly fg.deobf('curse.maven:unionlib-367806:6813331')
     // Optional Capes & Cloaks 1.3.0 and Cold Sweat 2.4.5 for Forge 1.20.1 development testing.
+    compileOnly fg.deobf('curse.maven:cold-sweat-506194:9391559')
     runtimeOnly fg.deobf('curse.maven:capes-cloaks-1885452:10705413')
     runtimeOnly fg.deobf('curse.maven:weavers-paradise-1334789:9630246')
     runtimeOnly fg.deobf('curse.maven:cold-sweat-506194:9391559')
@@ -154,7 +168,8 @@ def worldsBeyondItemIds = [
     'cotton_cloak_lining', 'wool_cloak_lining', 'silk_cloak_lining', 'cursed_cloak_lining',
     'tidal_cloak_lining', 'storm_cloak_lining', 'verdant_cloak_lining', 'ichor_cloak_lining', 'botania_cloak_lining', 'extrabotany_cloak_lining', 'arcane_cloak_lining',
     'crimson_cloak_lining', 'ebony_cloak_lining', 'pyronzyte_cloak_lining', 'gaia_cloak_lining', 'sanguine_cloak_lining',
-    'frostbound_cloak_lining', 'pyrebound_cloak_lining', 'eldritch_cloak_lining', 'elementium_cloak_lining', 'shadowium_cloak_lining'
+    'frostbound_cloak_lining', 'pyrebound_cloak_lining', 'eldritch_cloak_lining', 'elementium_cloak_lining', 'shadowium_cloak_lining',
+    'warming_cloak_lining', 'cooling_cloak_lining', 'combined_cloak_lining'
 ]
 
 def worldsBeyondRelicsByPantheon = [
@@ -232,7 +247,10 @@ def worldsBeyondTexturePalettes = [
     pyrebound_cloak_lining: [0xA94C22, 0xFFB44F, 0x411B18, 0xFFF0A0],
     eldritch_cloak_lining: [0x4C326F, 0xC2A6F0, 0x1C1630, 0x73E8E6],
     elementium_cloak_lining: [0x4E977A, 0xB7F3D0, 0x173B36, 0xF5D87A],
-    shadowium_cloak_lining: [0x37343D, 0xA8A2B5, 0x17141E, 0xD6B9FF]
+    shadowium_cloak_lining: [0x37343D, 0xA8A2B5, 0x17141E, 0xD6B9FF],
+    warming_cloak_lining: [0x8B3F20, 0xFFB05A, 0x3D1A12, 0xFFE2A0],
+    cooling_cloak_lining: [0x26718F, 0xBDEFFF, 0x102F4A, 0xF1FFFF],
+    combined_cloak_lining: [0x654B91, 0xD4C1FF, 0x231A43, 0x71E5E8]
 ]
 
 def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')
@@ -325,7 +343,21 @@ tasks.register('generateItemTextures') {
                 g.setColor(accent)
                 g.fillPolygon([19, 25, 25] as int[], [19, 19, 25] as int[], 3)
                 g.setColor(dark)
-                if (itemId.contains('cotton')) {
+                if (itemId.contains('warming')) {
+                    // Permanent warmth source: woven flame emblem.
+                    g.fillPolygon([16, 10, 12, 16, 20, 22] as int[], [8, 15, 20, 24, 19, 13] as int[], 6)
+                    g.setColor(accent); g.fillPolygon([16, 13, 16, 19] as int[], [13, 18, 21, 17] as int[], 4)
+                } else if (itemId.contains('cooling')) {
+                    // Permanent cooling source: frost crystal.
+                    g.fillPolygon([16, 10, 16, 22, 16, 10] as int[], [7, 14, 14, 18, 25, 18] as int[], 6)
+                    g.setColor(accent); g.drawLine(16, 8, 16, 24); g.drawLine(10, 16, 22, 16)
+                } else if (itemId.contains('combined')) {
+                    // Combined lining: both flame and frost motifs on the same textile.
+                    g.fillPolygon([11, 7, 10, 12, 15] as int[], [10, 15, 19, 22, 15] as int[], 5)
+                    g.setColor(accent)
+                    g.fillPolygon([21, 18, 22, 25, 21] as int[], [10, 14, 17, 15, 23] as int[], 5)
+                    g.drawLine(16, 8, 16, 24)
+                } else if (itemId.contains('cotton')) {
                     g.fillOval(13, 10, 7, 11); g.fillOval(10, 12, 5, 6)
                     g.setColor(accent); g.drawLine(16, 12, 16, 22)
                 } else if (itemId.contains('wool')) {
@@ -1138,7 +1170,7 @@ tasks.register('inspectCapesAndCloaks') {
 tasks.register('inspectWeaversParadise') {
     doLast {
         def matches = configurations.runtimeClasspath.files.findAll {
-            it.isFile() && it.name.toLowerCase().contains('weaversparadise')
+            it.isFile() && it.name.toLowerCase().contains('weavers')
         }
         if (matches.isEmpty()) throw new GradleException('Weavers Paradise runtime JAR was not resolved')
         matches.each { modJar ->

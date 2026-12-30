@@ -2,9 +2,9 @@ name: Build Worlds Beyond and Atlas UI
 
 on:
   push:
-    branches: [ "main", "atlas-antique-book-ui" ]
+    branches: [ "main", "atlas-antique-book-ui", "feature/*" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "feature/*" ]
   workflow_dispatch:
 
 concurrency:
@@ -14,6 +14,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -26,10 +27,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.7'
-      - name: Inspect Capes & Cloaks registered item IDs
-        run: gradle inspectCapesAndCloaks --no-daemon
-      - name: Inspect Weavers Paradise Forge 1.20.1 station and quality recipes
-        run: gradle inspectWeaversParadise --no-daemon
       - name: Build mod
         run: gradle build --no-daemon --warning-mode all
       - name: Upload JAR

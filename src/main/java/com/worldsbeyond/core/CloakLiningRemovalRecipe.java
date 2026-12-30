@@ -2,6 +2,7 @@ package com.worldsbeyond.core;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
@@ -17,22 +18,27 @@ import net.minecraftforge.registries.ForgeRegistries;
  * puts the recovered lining into the consumed cloak's grid slot, and damages (but does not consume) the shears.
  */
 public final class CloakLiningRemovalRecipe extends CustomRecipe {
-    public CloakLiningRemovalRecipe(CraftingBookCategory category) {
-        super(category);
+    public CloakLiningRemovalRecipe(ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        return inventory.getMenu() instanceof CloakSewingMenu && findInputs(inventory) != null;
+        return CloakSewingStationAccess.isSewingStation(inventory) && findInputs(inventory) != null;
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
+        if (!CloakSewingStationAccess.isSewingStation(inventory)) return ItemStack.EMPTY;
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu) || inputs == null) return ItemStack.EMPTY;
+        if (inputs == null) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
-        result.getOrCreateTag().remove(CloakLiningItem.NBT_KEY);
+        if (CloakThermalLiningData.mode(result) != null) {
+            CloakThermalLiningData.remove(result);
+        } else {
+            result.getOrCreateTag().remove(CloakLiningItem.NBT_KEY);
+        }
         return result;
     }
 
@@ -41,11 +47,12 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         NonNullList<ItemStack> remaining =
             NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu) || inputs == null) return remaining;
+        if (inputs == null) return remaining;
 
+        CloakThermalLiningItem.Mode thermalMode = CloakThermalLiningData.mode(inputs.cloak());
         CompoundTag data = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
-        CloakLiningItem.Tier tier = CloakLiningData.tierFromData(data);
-        if (tier == null) return remaining;
+        CloakLiningItem.Tier tier = thermalMode == null ? CloakLiningData.tierFromData(data) : null;
+        if (thermalMode == null && tier == null) return remaining;
         ItemStack usedShears = inputs.shears().copy();
         int nextDamage = usedShears.getDamageValue() + 1;
         if (nextDamage >= usedShears.getMaxDamage()) {
@@ -55,14 +62,18 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         }
         remaining.set(inputs.shearsSlot(), usedShears);
 
-        net.minecraft.world.item.Item recoveredItem = ForgeRegistries.ITEMS.getValue(
-            new net.minecraft.resources.ResourceLocation(WorldsBeyond.MOD_ID, tier.itemId()));
-        if (recoveredItem == null) return remaining;
-        ItemStack recovered = new ItemStack(recoveredItem);
-        if (!recovered.isEmpty()) {
-            CloakLiningQuality.storeQuality(recovered, data.getFloat("Quality"),
-                data.getString("QualitySource"));
-            remaining.set(inputs.cloakSlot(), recovered);
+        if (thermalMode != null) {
+            remaining.set(inputs.cloakSlot(), CloakThermalLiningData.createItem(thermalMode));
+        } else {
+            net.minecraft.world.item.Item recoveredItem = ForgeRegistries.ITEMS.getValue(
+                new net.minecraft.resources.ResourceLocation(WorldsBeyond.MOD_ID, tier.itemId()));
+            if (recoveredItem == null) return remaining;
+            ItemStack recovered = new ItemStack(recoveredItem);
+            if (!recovered.isEmpty()) {
+                CloakLiningQuality.storeQuality(recovered, data.getFloat("Quality"),
+                    data.getString("QualitySource"));
+                remaining.set(inputs.cloakSlot(), recovered);
+            }
         }
         return remaining;
     }
@@ -93,10 +104,10 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
             if (stack.isEmpty()) continue;
 
             if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(stack)
-                && stack.hasTag()
-                && stack.getTag().contains(CloakLiningItem.NBT_KEY, 10)) {
+                && (CloakThermalLiningData.mode(stack) != null
+                    || (stack.hasTag() && stack.getTag().contains(CloakLiningItem.NBT_KEY, 10)
+                        && CloakLiningData.tier(stack) != null))) {
                 if (!cloak.isEmpty()) return null;
-                if (CloakLiningData.tier(stack) == null) return null;
                 cloak = stack;
                 cloakSlot = slot;
             } else if (stack.is(Items.SHEARS)) {

@@ -95,6 +95,7 @@ public final class CloakTemperatureCompat {
             "worldsbeyond_cloak_toughness", 0.0D);
 
         if (ModList.get().isLoaded("cold_sweat")) {
+            CloakThermalLiningSourceCompat.refresh(player, ItemStack.EMPTY);
             applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
                 "worldsbeyond_cloak_cold_resistance", 0.0D);
             applyModifier(player, BURNING_POINT, HEAT_MODIFIER_ID,
@@ -116,6 +117,8 @@ public final class CloakTemperatureCompat {
             "worldsbeyond_cloak_toughness", combat.armorToughness());
 
         if (!ModList.get().isLoaded("cold_sweat")) return;
+        CloakThermalLiningSourceCompat.refresh(player,
+            active == null ? ItemStack.EMPTY : active.stack());
         CloakThermalProfile.Resistance resistance = active == null
             ? null : active.resistance();
         applyModifier(player, FREEZING_POINT, COLD_MODIFIER_ID,
@@ -165,7 +168,7 @@ public final class CloakTemperatureCompat {
             CloakCombatProfile.forRegistryPath(itemId.getPath());
         if (thermal == null || combat == null) return;
 
-        target.add(new EquippedCloakProfile(priority,
+        target.add(new EquippedCloakProfile(priority, stack,
             CloakLiningData.withLining(thermal, stack),
             CloakLiningData.withLining(combat, stack)));
     }
@@ -185,6 +188,7 @@ public final class CloakTemperatureCompat {
 
     private record EquippedCloakProfile(
         int slotPriority,
+        ItemStack stack,
         CloakThermalProfile.Resistance resistance,
         CloakCombatProfile.Stats combat) {}
 

@@ -9,6 +9,10 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 
 /** Campaign items, boss essences and wearable progression artifacts. */
 public final class WorldsBeyondItems {
@@ -21,7 +25,10 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> SILVER_COIN = ITEMS.register("silver_coin", () -> new LoreItem("silver_coin"));
     public static final RegistryObject<Item> GOLD_COIN = ITEMS.register("gold_coin", () -> new LoreItem("gold_coin"));
     public static final RegistryObject<Item> EXPLORER_ATLAS = ITEMS.register("explorer_atlas", () -> new ExplorerAtlasItem(new Item.Properties().stacksTo(1)));
-    public static final RegistryObject<Item> WEAPON_SHEATH = ITEMS.register("weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
+    /** Every weapon profile has a dedicated sheath for every supported material. */
+    public static final Map<String, RegistryObject<Item>> WEAPON_SHEATHS = registerWeaponSheaths();
+    public static final RegistryObject<Item> PAPER_WEAPON_SHEATH = ITEMS.register(
+        "paper_weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
     public static final RegistryObject<Item> ROUND_TABLE_TALENT_BOOK = ITEMS.register(
         "round_table_talent_book", () -> new TalentBookItem(new Item.Properties(),
             "round_table", "round_table", 1));
@@ -48,6 +55,14 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> ELDRITCH_CLOAK_LINING = lining("eldritch_cloak_lining", CloakLiningItem.Tier.ELDRITCH);
     public static final RegistryObject<Item> ELEMENTIUM_CLOAK_LINING = lining("elementium_cloak_lining", CloakLiningItem.Tier.ELEMENTIUM);
     public static final RegistryObject<Item> SHADOWIUM_CLOAK_LINING = lining("shadowium_cloak_lining", CloakLiningItem.Tier.SHADOWIUM);
+
+    // Independent permanent temperature sources; these do not replace legacy resistance linings.
+    public static final RegistryObject<Item> WARMING_CLOAK_LINING = ITEMS.register(
+        "warming_cloak_lining", () -> new CloakThermalLiningItem(new Item.Properties(), CloakThermalLiningItem.Mode.WARMING));
+    public static final RegistryObject<Item> COOLING_CLOAK_LINING = ITEMS.register(
+        "cooling_cloak_lining", () -> new CloakThermalLiningItem(new Item.Properties(), CloakThermalLiningItem.Mode.COOLING));
+    public static final RegistryObject<Item> COMBINED_CLOAK_LINING = ITEMS.register(
+        "combined_cloak_lining", () -> new CloakThermalLiningItem(new Item.Properties(), CloakThermalLiningItem.Mode.COMBINED));
 
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
@@ -144,7 +159,8 @@ public final class WorldsBeyondItems {
             .icon(() -> EXPLORER_ATLAS.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 output.accept(EXPLORER_ATLAS.get());
-                output.accept(WEAPON_SHEATH.get());
+                WEAPON_SHEATHS.values().forEach(sheath -> output.accept(sheath.get()));
+                output.accept(PAPER_WEAPON_SHEATH.get());
                 output.accept(COTTON_CLOAK_LINING.get());
                 output.accept(WOOL_CLOAK_LINING.get());
                 output.accept(SILK_CLOAK_LINING.get());
@@ -166,6 +182,9 @@ public final class WorldsBeyondItems {
                 output.accept(ELDRITCH_CLOAK_LINING.get());
                 output.accept(ELEMENTIUM_CLOAK_LINING.get());
                 output.accept(SHADOWIUM_CLOAK_LINING.get());
+                output.accept(WARMING_CLOAK_LINING.get());
+                output.accept(COOLING_CLOAK_LINING.get());
+                output.accept(COMBINED_CLOAK_LINING.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());
@@ -333,8 +352,30 @@ public final class WorldsBeyondItems {
 
     private WorldsBeyondItems() {}
 
+    private static Map<String, RegistryObject<Item>> registerWeaponSheaths() {
+        Map<String, RegistryObject<Item>> sheaths = new LinkedHashMap<>();
+        for (WeaponDurabilitySystem.WeaponType weaponType : WeaponDurabilitySystem.WeaponType.values()) {
+            for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
+                String variantId = weaponType.id() + "_" + material.id();
+                String itemId = "weapon_sheath_" + variantId;
+                sheaths.put(variantId, ITEMS.register(itemId,
+                    () -> new WeaponSheathItem(new Item.Properties(), material, weaponType)));
+            }
+        }
+        return Collections.unmodifiableMap(sheaths);
+    }
+
     private static RegistryObject<Item> lining(String id, CloakLiningItem.Tier tier) {
         return ITEMS.register(id, () -> new CloakLiningItem(new Item.Properties().stacksTo(16), tier));
+    }
+
+    public static Item thermalLining(CloakThermalLiningItem.Mode mode) {
+        if (mode == null) return net.minecraft.world.item.Items.AIR;
+        return switch (mode) {
+            case WARMING -> WARMING_CLOAK_LINING.get();
+            case COOLING -> COOLING_CLOAK_LINING.get();
+            case COMBINED -> COMBINED_CLOAK_LINING.get();
+        };
     }
 
     private static RegistryObject<Item> essence(String id) {

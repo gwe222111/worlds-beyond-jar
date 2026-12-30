@@ -62,6 +62,18 @@ public final class CloakLiningCraftingEvents {
             .withStyle(ChatFormatting.GREEN), true);
     }
 
+    /** Notify the player when a permanent thermal source is sewn into a cloak. */
+    @SubscribeEvent
+    public static void onThermalLiningApplied(PlayerEvent.ItemCraftedEvent event) {
+        ItemStack result = event.getCrafting();
+        if (!CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(result)) return;
+        CloakThermalLiningItem.Mode mode = CloakThermalLiningData.mode(result);
+        if (mode == null) return;
+        event.getEntity().displayClientMessage(Component.translatable(
+            "message.worldsbeyond.thermal_lining.applied",
+            Component.translatable(mode.itemNameKey())).withStyle(ChatFormatting.GREEN), true);
+    }
+
     /**
      * Accept actual Weavers Paradise fabric/capes and quality-bearing Capes & Cloaks
      * items. The source quality is read from the stack's NBT, never inferred from

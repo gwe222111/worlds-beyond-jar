@@ -18,36 +18,39 @@ import net.minecraftforge.registries.ForgeRegistries;
  * returning the same garment with all original NBT plus the selected lining.
  */
 public final class CloakLiningApplicationRecipe extends CustomRecipe {
-    public CloakLiningApplicationRecipe(CraftingBookCategory category) {
-        super(category);
+    public CloakLiningApplicationRecipe(ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
+        if (!CloakSewingStationAccess.isSewingStation(inventory)) return false;
         Inputs inputs = findInputs(inventory);
-        return inventory.getMenu() instanceof CloakSewingMenu
-            && inputs != null && canApply(inputs.cloak(), inputs.lining());
+        return inputs != null && canApply(inputs.cloak(), inputs.lining());
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
+        if (!CloakSewingStationAccess.isSewingStation(inventory)) return ItemStack.EMPTY;
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu)
-            || inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
+        if (inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
-        CloakLiningItem liningItem = (CloakLiningItem) inputs.lining().getItem();
-        CloakLiningItem.Tier tier = liningItem.tier();
-        float quality = CloakLiningQuality.readStoredQuality(inputs.lining());
-
-        CompoundTag liningData = new CompoundTag();
-        liningData.putInt("SchemaVersion", 1);
-        liningData.putInt("Tier", tier.ordinal()); // Legacy-compatible ordinal for old readers.
-        liningData.putString("TierId", tier.itemId()); // Stable identifier for future enum reordering.
-        liningData.putFloat("Quality", quality);
-        liningData.putString("Item", tier.itemId());
-        liningData.putString("QualitySource", CloakLiningQuality.source(inputs.lining()));
-        result.getOrCreateTag().put(CloakLiningItem.NBT_KEY, liningData);
+        if (inputs.lining().getItem() instanceof CloakLiningItem liningItem) {
+            CloakLiningItem.Tier tier = liningItem.tier();
+            float quality = CloakLiningQuality.readStoredQuality(inputs.lining());
+            CompoundTag liningData = new CompoundTag();
+            liningData.putInt("SchemaVersion", 1);
+            liningData.putInt("Tier", tier.ordinal());
+            liningData.putString("TierId", tier.itemId());
+            liningData.putFloat("Quality", quality);
+            liningData.putString("Item", tier.itemId());
+            liningData.putString("QualitySource", CloakLiningQuality.source(inputs.lining()));
+            result.getOrCreateTag().put(CloakLiningItem.NBT_KEY, liningData);
+        } else if (inputs.lining().getItem() instanceof CloakThermalLiningItem thermalLining) {
+            // Keep thermal-source data separate from the legacy fabric-resistance lining.
+            CloakThermalLiningData.apply(result, thermalLining.mode());
+        }
         return result;
     }
 
@@ -60,21 +63,23 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
         NonNullList<ItemStack> remaining =
             NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         Inputs inputs = findInputs(inventory);
-        if (inputs == null || !inputs.cloak().hasTag()
-            || !inputs.cloak().getTag().contains(CloakLiningItem.NBT_KEY, 10)) return remaining;
-
-        CompoundTag oldData = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
-        CloakLiningItem.Tier oldTier = CloakLiningData.tierFromData(oldData);
-        if (oldTier == null) return remaining;
-
-        Item oldItem = ForgeRegistries.ITEMS.getValue(
-            new ResourceLocation(WorldsBeyond.MOD_ID, oldTier.itemId()));
-        if (oldItem == null) return remaining;
-
-        ItemStack recovered = new ItemStack(oldItem);
-        CloakLiningQuality.storeQuality(recovered, oldData.getFloat("Quality"),
-            oldData.getString("QualitySource"));
-        remaining.set(inputs.cloakSlot(), recovered);
+        if (inputs == null || !inputs.cloak().hasTag()) return remaining;
+        if (inputs.lining().getItem() instanceof CloakLiningItem) {
+            if (!inputs.cloak().getTag().contains(CloakLiningItem.NBT_KEY, 10)) return remaining;
+            CompoundTag oldData = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
+            CloakLiningItem.Tier oldTier = CloakLiningData.tierFromData(oldData);
+            if (oldTier == null) return remaining;
+            Item oldItem = ForgeRegistries.ITEMS.getValue(
+                new ResourceLocation(WorldsBeyond.MOD_ID, oldTier.itemId()));
+            if (oldItem == null) return remaining;
+            ItemStack recovered = new ItemStack(oldItem);
+            CloakLiningQuality.storeQuality(recovered, oldData.getFloat("Quality"),
+                oldData.getString("QualitySource"));
+            remaining.set(inputs.cloakSlot(), recovered);
+        } else if (inputs.lining().getItem() instanceof CloakThermalLiningItem) {
+            CloakThermalLiningItem.Mode oldMode = CloakThermalLiningData.mode(inputs.cloak());
+            if (oldMode != null) remaining.set(inputs.cloakSlot(), CloakThermalLiningData.createItem(oldMode));
+        }
         return remaining;
     }
 
@@ -107,7 +112,8 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
                 if (!cloak.isEmpty()) return null;
                 cloak = stack;
                 cloakSlot = slot;
-            } else if (stack.getItem() instanceof CloakLiningItem) {
+            } else if (stack.getItem() instanceof CloakLiningItem
+                || stack.getItem() instanceof CloakThermalLiningItem) {
                 if (!lining.isEmpty()) return null;
                 lining = stack;
             } else {
@@ -119,9 +125,12 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
 
     private static boolean canApply(ItemStack cloak, ItemStack lining) {
         if (cloak.isEmpty() || lining.isEmpty()
-            || !(lining.getItem() instanceof CloakLiningItem liningItem)
             || !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(cloak)) return false;
-
+        if (lining.getItem() instanceof CloakThermalLiningItem newThermal) {
+            CloakThermalLiningItem.Mode oldMode = CloakThermalLiningData.mode(cloak);
+            return oldMode == null || oldMode != newThermal.mode();
+        }
+        if (!(lining.getItem() instanceof CloakLiningItem liningItem)) return false;
         if (!cloak.hasTag() || !cloak.getTag().contains(CloakLiningItem.NBT_KEY, 10)) return true;
         CompoundTag old = cloak.getTag().getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier oldTier = CloakLiningData.tierFromData(old);
