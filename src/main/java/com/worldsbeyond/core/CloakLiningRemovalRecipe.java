@@ -24,11 +24,12 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        return findInputs(inventory) != null;
+        return CloakSewingStationAccess.isSewingStation(inventory) && findInputs(inventory) != null;
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
+        if (!CloakSewingStationAccess.isSewingStation(inventory)) return ItemStack.EMPTY;
         Inputs inputs = findInputs(inventory);
         if (inputs == null) return ItemStack.EMPTY;
 
