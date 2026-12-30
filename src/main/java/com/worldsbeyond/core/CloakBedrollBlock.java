@@ -21,6 +21,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.Optional;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -139,7 +143,16 @@ public final class CloakBedrollBlock extends Block implements net.minecraft.worl
     }
 
     @Override
-    public void setBedOccupied(Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
+    public void setBedOccupied(BlockState state, Level level, BlockPos pos,
+                               LivingEntity sleeper, boolean occupied) {
         // The bedroll has no occupied flag; Sleep Rework and vanilla sleep state own the session.
+    }
+
+    @Override
+    public Optional<Vec3> getRespawnPosition(BlockState state, EntityType<?> type,
+                                             LevelReader level, BlockPos pos,
+                                             float orientation, @Nullable LivingEntity entity) {
+        // A portable bedroll is a place to rest, never a permanent respawn anchor.
+        return Optional.empty();
     }
 }
