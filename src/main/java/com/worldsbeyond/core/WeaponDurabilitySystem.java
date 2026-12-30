@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -28,6 +29,11 @@ import java.util.Optional;
 public final class WeaponDurabilitySystem {
     private static final String COMBAT_WEAR_REMAINDER = "WorldsBeyondCombatWearRemainder";
     private static final String SHARPEN_COUNT = "WorldsBeyondSharpenCount";
+    private static final String WEAPON_DIRT_TAG = "WorldsBeyondWeaponDirt";
+    private static final String EXPOSURE_TICKS_TAG = "WorldsBeyondExposureTicks";
+    private static final String EXPOSURE_WEAR_TICKS_TAG = "WorldsBeyondExposureWearTicks";
+    private static final int EXPOSURE_DIRT_INTERVAL_TICKS = 1200;
+    private static final int EXPOSURE_WEAR_INTERVAL_TICKS = 12000;
 
     private WeaponDurabilitySystem() {}
 
@@ -259,15 +265,103 @@ public final class WeaponDurabilitySystem {
 
         float sheathMultiplier = equippedSheathWearMultiplier(player);
         CompoundTag tag = weapon.getOrCreateTag();
+        float dirtMultiplier = 1.0F + getWeaponDirt(weapon) * 0.0075F;
         float accumulated = tag.getFloat(COMBAT_WEAR_REMAINDER)
-            + extraWearForMaterial(sheathMultiplier);
+            + extraWearForMaterial(sheathMultiplier) * dirtMultiplier;
 
         int extraDamage = (int) Math.floor(accumulated);
         tag.putFloat(COMBAT_WEAR_REMAINDER, accumulated - extraDamage);
+        setWeaponDirt(weapon, getWeaponDirt(weapon) + 1);
         if (extraDamage > 0) {
             weapon.hurtAndBreak(extraDamage, player,
                 entity -> entity.broadcastBreakEvent(InteractionHand.MAIN_HAND));
         }
+    }
+
+    /** Dirt worsens the extra combat wear, while a clean weapon receives no penalty. */
+    public static int getWeaponDirt(ItemStack weapon) {
+        if (weapon == null || weapon.isEmpty() || !weapon.hasTag()) return 0;
+        return Math.max(0, Math.min(100, weapon.getTag().getInt(WEAPON_DIRT_TAG)));
+    }
+
+    public static void setWeaponDirt(ItemStack weapon, int dirt) {
+        if (weapon == null || weapon.isEmpty()) return;
+        weapon.getOrCreateTag().putInt(WEAPON_DIRT_TAG, Math.max(0, Math.min(100, dirt)));
+    }
+
+    /**
+     * The sheath can clean a weapon only while its fabric is not completely dirty.
+     * Grime is transferred to the fabric; a dirty insert must be replaced with wool.
+     */
+    public static boolean cleanWeaponWithFabric(ItemStack weapon, ItemStack sheath) {
+        int weaponDirt = getWeaponDirt(weapon);
+        if (weaponDirt <= 0 || !WeaponSheathItem.fabricCanClean(sheath)) return false;
+        int fabricDirt = WeaponSheathItem.fabricDirt(sheath);
+        setWeaponDirt(weapon, 0);
+        WeaponSheathItem.setFabricDirt(sheath,
+            fabricDirt + Math.max(5, (weaponDirt + 3) / 4));
+        return true;
+    }
+
+    /** Exposed weapons slowly collect grime and lose durability even outside combat. */
+    @SubscribeEvent
+    public static void updateUncoveredWeaponExposure(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
+            || !(event.player instanceof ServerPlayer player) || player.isCreative()
+            || player.tickCount % 20 != 0) {
+            return;
+        }
+
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack weapon = player.getInventory().getItem(slot);
+            if (!WeaponSheathService.isWeapon(weapon)) continue;
+
+            CompoundTag tag = weapon.getOrCreateTag();
+            int exposureTicks = Math.max(0, tag.getInt(EXPOSURE_TICKS_TAG)) + 20;
+            while (exposureTicks >= EXPOSURE_DIRT_INTERVAL_TICKS) {
+                exposureTicks -= EXPOSURE_DIRT_INTERVAL_TICKS;
+                setWeaponDirt(weapon, getWeaponDirt(weapon) + 1);
+            }
+            tag.putInt(EXPOSURE_TICKS_TAG, exposureTicks);
+
+            int wearTicks = Math.max(0, tag.getInt(EXPOSURE_WEAR_TICKS_TAG)) + 20;
+            while (wearTicks >= EXPOSURE_WEAR_INTERVAL_TICKS) {
+                wearTicks -= EXPOSURE_WEAR_INTERVAL_TICKS;
+                if (weapon.isDamageableItem()) {
+                    weapon.hurtAndBreak(1, player, entity -> {});
+                }
+            }
+            tag.putInt(EXPOSURE_WEAR_TICKS_TAG, wearTicks);
+        }
+
+        ageEquippedSheathFabric(player);
+    }
+
+    /** The cloth insert slowly soils with each in-game day while the sheath is worn. */
+    private static void ageEquippedSheathFabric(ServerPlayer player) {
+        ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
+        if (handler == null) return;
+        Optional<SlotResult> found = handler.findFirstCurio(
+            stack -> stack.getItem() instanceof WeaponSheathItem);
+        if (found.isEmpty()) return;
+
+        SlotResult result = found.get();
+        ItemStack replacement = result.stack().copy();
+        CompoundTag tag = replacement.getOrCreateTag();
+        long currentDay = Math.max(0L, player.level().getDayTime() / 24000L);
+        if (!tag.contains(WeaponSheathItem.FABRIC_AGE_DAY_TAG)) {
+            tag.putLong(WeaponSheathItem.FABRIC_AGE_DAY_TAG, currentDay);
+            return;
+        }
+
+        long previousDay = tag.getLong(WeaponSheathItem.FABRIC_AGE_DAY_TAG);
+        long elapsedDays = Math.max(0L, currentDay - previousDay);
+        if (elapsedDays <= 0L) return;
+        tag.putLong(WeaponSheathItem.FABRIC_AGE_DAY_TAG, currentDay);
+        WeaponSheathItem.setFabricDirt(replacement,
+            WeaponSheathItem.fabricDirt(replacement) + (int) Math.min(100L, elapsedDays));
+        handler.setEquippedCurio(result.slotContext().identifier(),
+            result.slotContext().index(), replacement);
     }
 
     private static float equippedSheathWearMultiplier(ServerPlayer player) {
