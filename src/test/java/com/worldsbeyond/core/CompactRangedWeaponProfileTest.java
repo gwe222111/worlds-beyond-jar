@@ -18,6 +18,12 @@ class CompactRangedWeaponProfileTest {
     }
 
     @Test
+    void agreedBalanceMultipliersAreFixedAndConsistent() {
+        assertEquals(0.80D, CompactRangedWeaponProfile.DAMAGE_MULTIPLIER, 0.000001D);
+        assertEquals(1.15D, CompactRangedWeaponProfile.USE_SPEED_MULTIPLIER, 0.000001D);
+    }
+
+    @Test
     void compactShotsKeepEightyPercentOfOriginalDamage() {
         assertEquals(8.0D, CompactRangedWeaponProfile.scaleDamage(10.0D), 0.000001D);
         assertEquals(1.6D, CompactRangedWeaponProfile.scaleDamage(2.0D), 0.000001D);
