@@ -1,8 +1,11 @@
 package com.worldsbeyond.client;
 
+import com.worldsbeyond.core.CapesAndCloaksCuriosCompat;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.biome.Biome;
@@ -68,7 +71,7 @@ public final class CloakAmbientEffects {
     }
 
     private static ItemStack findVisibleCloak(Player player) {
-        ItemStack chest = player.getChestArmorSlot();
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
         if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(chest)) return chest;
         ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
         if (curios == null) return ItemStack.EMPTY;

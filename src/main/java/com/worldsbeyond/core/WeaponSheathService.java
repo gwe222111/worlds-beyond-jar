@@ -180,7 +180,8 @@ public final class WeaponSheathService {
                 "Ты достал из ножен: " + toMainHand.getHoverName().getString() + "."));
             if (drewOffhand) player.sendSystemMessage(Component.literal(
                 "Второй клинок оказался во второй руке: " + secondary.getHoverName().getString() + "."));
-            else if (!secondary.isEmpty() && !tag.contains(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG)) {
+            else if (!primary.isEmpty() && !secondary.isEmpty()
+                && tag.contains(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG)) {
                 player.sendSystemMessage(Component.literal("Второй клинок остался в ножнах: вторая рука занята."));
             }
             if (disposable) {
