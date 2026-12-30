@@ -4,7 +4,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -18,7 +18,7 @@ public final class SheathFabricReplacementRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        return findSheath(inventory) != null && findWool(inventory) != null
+        return findSheath(inventory) != null && findFabric(inventory) != null
             && countNonEmpty(inventory) == 2;
     }
 
@@ -29,8 +29,11 @@ public final class SheathFabricReplacementRecipe extends CustomRecipe {
             return ItemStack.EMPTY;
         }
         ItemStack result = sheath.copyWithCount(1);
+        ItemStack fabric = findFabric(inventory);
         WeaponSheathItem.setFabricDirt(result, 0);
+        WeaponSheathItem.setFabricData(result, fabricType(fabric), fabricQuality(fabric));
         result.getOrCreateTag().remove(WeaponSheathItem.FABRIC_AGE_DAY_TAG);
+        result.getOrCreateTag().remove(WeaponSheathItem.FABRIC_AGE_PROGRESS_TAG);
         return result;
     }
 
@@ -60,15 +63,31 @@ public final class SheathFabricReplacementRecipe extends CustomRecipe {
         return found.isEmpty() ? null : found;
     }
 
-    private static ItemStack findWool(CraftingContainer inventory) {
+    private static ItemStack findFabric(CraftingContainer inventory) {
         ItemStack found = ItemStack.EMPTY;
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (stack.isEmpty() || !stack.is(Items.WHITE_WOOL)) continue;
+            if (stack.isEmpty() || !isWeaversFabric(stack)) continue;
             if (!found.isEmpty()) return null;
             found = stack;
         }
         return found.isEmpty() ? null : found;
+    }
+
+    private static boolean isWeaversFabric(ItemStack stack) {
+        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return id != null && "weaversparadise".equals(id.getNamespace())
+            && WeaponSheathItem.validFabricType(id.getPath());
+    }
+
+    private static String fabricType(ItemStack stack) {
+        var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return id == null ? "cotton_cloth" : id.getPath();
+    }
+
+    private static int fabricQuality(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return 0;
+        return Math.max(0, Math.min(10, stack.getTag().getInt("quality")));
     }
 
     private static int countNonEmpty(CraftingContainer inventory) {
