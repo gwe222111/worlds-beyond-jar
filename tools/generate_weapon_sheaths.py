@@ -451,6 +451,62 @@ def _draw_sheath_bands(pixels, weapon_id, rgb, profile=None):
         _rect(pixels, 13, 39, 51, 42, lo)
         _line(pixels, (14, 39), (50, 39), hi, 1)
 
+def _draw_polearm_head_cover(pixels, weapon_id, rgb):
+    """Add a protective shaped hood to the business end of polearms and hooked blades."""
+    outline = _tone(rgb, -88)
+    inner = (*rgb, 255)
+    highlight = _tone(rgb, 62)
+
+    if weapon_id == "scythe":
+        # Curved sickle hood follows the hook instead of ending in a pointed sword tip.
+        shape = [(37, 22), (40, 13), (47, 7), (56, 5), (61, 9),
+                 (57, 16), (51, 20), (44, 23), (41, 28)]
+        mask = _polygon_mask(shape)
+        _soft_shadow(pixels, mask, (2, 4))
+        _paint_mask(pixels, mask, outline)
+        inner_shape = [(round(48 + (x - 48) * 0.82), round(16 + (y - 16) * 0.82))
+                       for x, y in shape]
+        inner_mask = _polygon_mask(inner_shape)
+        _paint_mask(pixels, inner_mask, inner)
+        _material_texture(pixels, inner_mask, "steel" if "steel" in MATERIAL_COLORS else "iron", rgb)
+        _line(pixels, (40, 20), (49, 10), highlight, 2)
+        _line(pixels, (49, 10), (58, 8), BRASS, 1)
+        _ellipse(pixels, 43, 22, 3, 3, BRASS)
+    elif weapon_id == "glaive":
+        # Leaf-shaped blade cover with a closed rounded tip and reinforced shoulder.
+        shape = [(40, 24), (39, 16), (45, 7), (54, 4), (60, 9),
+                 (57, 18), (49, 25), (44, 29)]
+        mask = _polygon_mask(shape)
+        _soft_shadow(pixels, mask, (2, 4))
+        _paint_mask(pixels, mask, outline)
+        inner_shape = [(round(49 + (x - 49) * 0.80), round(16 + (y - 16) * 0.80))
+                       for x, y in shape]
+        inner_mask = _polygon_mask(inner_shape)
+        _paint_mask(pixels, inner_mask, inner)
+        _line(pixels, (43, 21), (55, 8), highlight, 2)
+        _ellipse(pixels, 44, 25, 2, 2, BRASS)
+    elif weapon_id == "warglaive":
+        # Hooked crescent cover follows the forward-curving glaive blade.
+        shape = [(39, 24), (42, 15), (50, 7), (59, 7), (61, 13),
+                 (56, 19), (49, 23), (44, 30)]
+        mask = _polygon_mask(shape)
+        _soft_shadow(pixels, mask, (2, 4))
+        _paint_mask(pixels, mask, outline)
+        inner_shape = [(round(50 + (x - 50) * 0.80), round(17 + (y - 17) * 0.80))
+                       for x, y in shape]
+        inner_mask = _polygon_mask(inner_shape)
+        _paint_mask(pixels, inner_mask, inner)
+        _line(pixels, (43, 22), (53, 10), highlight, 2)
+        _line(pixels, (53, 10), (59, 10), BRASS, 1)
+        _ellipse(pixels, 44, 26, 2, 2, BRASS)
+    elif weapon_id == "trident":
+        # Three individual padded prong caps make the forked head readable and protected.
+        for cx, cy, rx, ry in ((45, 13, 4, 6), (51, 8, 4, 6), (57, 13, 4, 6)):
+            _ellipse(pixels, cx + 1, cy + 2, rx + 1, ry + 1, outline)
+            _ellipse(pixels, cx, cy, rx, ry, inner)
+            _line(pixels, (cx - 1, cy - 3), (cx + 1, cy - 1), highlight, 1)
+        _line(pixels, (45, 19), (57, 19), BRASS, 2)
+
 def sheath_pixels(weapon_id, material_id):
     pixels = [[TRANSPARENT for _ in range(TEXTURE_SIZE)] for _ in range(TEXTURE_SIZE)]
     rgb = MATERIAL_COLORS[material_id]
@@ -574,6 +630,8 @@ def sheath_pixels(weapon_id, material_id):
     _draw_sheath_bands(pixels, weapon_id, rgb, profile)
     _pattern_stamps(pixels, weapon_id, rgb)
 
+    if weapon_id in {"scythe", "glaive", "warglaive", "trident"}:
+        _draw_polearm_head_cover(pixels, weapon_id, rgb)
     if weapon_id in {"axe", "battleaxe", "greataxe", "halberd"}:
         # The broad hood is the functional part: add a bright bevel to the cutting edge.
         _line(pixels, (13, 18), (45, 17), highlight, 2)
