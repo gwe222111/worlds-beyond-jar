@@ -7,6 +7,19 @@ import org.junit.jupiter.api.Test;
 class DivineEquipmentSystemTest {
 
     @Test
+    void interruptedRewardDeliveryOnlyRestoresMissingItems() {
+        var expected = java.util.List.of("atlas_helmet", "atlas_chestplate",
+            "atlas_leggings", "atlas_boots");
+
+        assertEquals(expected, DivineEquipmentSystem.missingItemIds(expected, java.util.Set.of()));
+        assertEquals(java.util.List.of("atlas_leggings", "atlas_boots"),
+            DivineEquipmentSystem.missingItemIds(expected,
+                java.util.Set.of("atlas_helmet", "atlas_chestplate")));
+        assertTrue(DivineEquipmentSystem.missingItemIds(expected,
+            java.util.Set.of("atlas_helmet", "atlas_chestplate", "atlas_leggings", "atlas_boots")).isEmpty());
+    }
+
+    @Test
     void blessingsRefreshTwicePerSecond() {
         assertTrue(DivineEquipmentSystem.shouldRefreshEffectsAtTick(0));
         assertTrue(DivineEquipmentSystem.shouldRefreshEffectsAtTick(10));
