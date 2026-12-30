@@ -99,7 +99,7 @@ public final class WeaponDurabilitySystem {
         BOTANIA_TERRASTEEL("botania_terrasteel", "Ножны из террастали", "Terrasteel", 0.10F, "Botania",
             "irons_spellbooks:spell_power", 0.04D, false, "+4% общей силы заклинаний Iron's Spellbooks"),
         EXTRABOTANY_PHOTONIUM("extrabotany_photonium", "Фотониевые ножны", "Photonium", 0.09F, "ExtraBotany",
-            "irons_spellbooks:cast_time_reduction", 0.05D, false, "+5% сокращения времени применения заклинаний"),
+            "irons_spellbooks:cast_time_reduction", 0.05D, true, "+5% сокращения времени применения заклинаний"),
         EXTRABOTANY_ORICHALCOS("extrabotany_orichalcos", "Ножны из орихалкоса", "Orichalcos", 0.08F, "ExtraBotany",
             "irons_spellbooks:max_mana", 50.0D, true, "+50 к максимальному запасу маны Iron's Spellbooks");
 
