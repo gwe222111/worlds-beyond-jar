@@ -5,6 +5,8 @@ import com.worldsbeyond.core.CapesAndCloaksCuriosCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.DustParticleOptions;
+import org.joml.Vector3f;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -40,6 +42,11 @@ public final class CloakAmbientEffects {
         double x = player.getX() - look.x * 0.28D;
         double y = player.getY() + player.getBbHeight() * 0.58D;
         double z = player.getZ() - look.z * 0.28D;
+
+        // Any thermal lining now gives every supported cloak a subtle, mode-colored glow.
+        // This is a lightweight visual aura only; it does not change world light levels.
+        spawnThermalLiningGlow(minecraft, player, cloak, x, y, z);
+
         BlockPos weatherPos = BlockPos.containing(player.getX(), player.getY() + player.getBbHeight(), player.getZ());
         if (minecraft.level.isRainingAt(weatherPos)) {
             Biome.Precipitation precipitation = minecraft.level.getBiome(weatherPos)
@@ -92,6 +99,62 @@ public final class CloakAmbientEffects {
             }
         }
         return best;
+    }
+
+
+    private static void spawnThermalLiningGlow(Minecraft minecraft, Player player,
+                                                ItemStack cloak, double x, double y, double z) {
+        CloakThermalLiningItem.Mode mode = com.worldsbeyond.core.CloakThermalLiningData.mode(cloak);
+        if (mode == null) return;
+
+        DustParticleOptions warm = new DustParticleOptions(
+            new Vector3f(1.0F, 0.42F, 0.12F), 0.82F);
+        DustParticleOptions cool = new DustParticleOptions(
+            new Vector3f(0.28F, 0.68F, 1.0F), 0.82F);
+
+        switch (mode) {
+            case WARMING -> {
+                addLiningDust(minecraft, player, warm, x, y, z, 0.0D);
+                if (player.tickCount % 18 == 0) {
+                    minecraft.level.addParticle(ParticleTypes.FLAME,
+                        x + (player.getRandom().nextDouble() - 0.5D) * 0.24D,
+                        y + player.getRandom().nextDouble() * 0.30D,
+                        z + (player.getRandom().nextDouble() - 0.5D) * 0.18D,
+                        0.0D, 0.012D, 0.0D);
+                }
+            }
+            case COOLING -> {
+                addLiningDust(minecraft, player, cool, x, y, z, 0.0D);
+                if (player.tickCount % 18 == 0) {
+                    minecraft.level.addParticle(ParticleTypes.END_ROD,
+                        x + (player.getRandom().nextDouble() - 0.5D) * 0.24D,
+                        y + player.getRandom().nextDouble() * 0.30D,
+                        z + (player.getRandom().nextDouble() - 0.5D) * 0.18D,
+                        0.0D, 0.008D, 0.0D);
+                }
+            }
+            case COMBINED -> {
+                addLiningDust(minecraft, player, warm, x, y, z, -0.13D);
+                addLiningDust(minecraft, player, cool, x, y, z, 0.13D);
+                if (player.tickCount % 12 == 0) {
+                    minecraft.level.addParticle(ParticleTypes.END_ROD,
+                        x + (player.getRandom().nextDouble() - 0.5D) * 0.30D,
+                        y + player.getRandom().nextDouble() * 0.34D,
+                        z + (player.getRandom().nextDouble() - 0.5D) * 0.20D,
+                        0.0D, 0.012D, 0.0D);
+                }
+            }
+        }
+    }
+
+    private static void addLiningDust(Minecraft minecraft, Player player,
+                                      DustParticleOptions dust, double x, double y, double z,
+                                      double sideOffset) {
+        minecraft.level.addParticle(dust,
+            x + sideOffset + (player.getRandom().nextDouble() - 0.5D) * 0.34D,
+            y - 0.08D + player.getRandom().nextDouble() * 0.42D,
+            z + (player.getRandom().nextDouble() - 0.5D) * 0.22D,
+            0.0D, 0.008D, 0.0D);
     }
 
     private static boolean isEnchantedCloak(ItemStack stack) {
