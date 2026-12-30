@@ -27,7 +27,7 @@ public final class CompactRangedWeaponProfile {
     /** Returns a copy of the exact source stack with only the compact marker added. */
     public static ItemStack createCompactCopy(ItemStack original) {
         if (original == null || original.isEmpty()) return ItemStack.EMPTY;
-        ItemStack compact = original.copy();
+        ItemStack compact = original.copyWithCount(1);
         compact.getOrCreateTag().putBoolean(COMPACT_NBT_TAG, true);
         return compact;
     }

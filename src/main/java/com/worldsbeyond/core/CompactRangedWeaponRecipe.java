@@ -33,7 +33,7 @@ public final class CompactRangedWeaponRecipe extends CustomRecipe {
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         ItemStack source = findSource(inventory);
         return source.isEmpty() ? ItemStack.EMPTY
-            : CompactRangedWeaponProfile.createCompactCopy(source);
+            : CompactRangedWeaponProfile.createCompactCopy(source).copyWithCount(1);
     }
 
     @Override
@@ -69,16 +69,16 @@ public final class CompactRangedWeaponRecipe extends CustomRecipe {
 
             if (CompactRangedCuriosCompat.isEternalTalesRangedWeapon(stack.getItem())
                 && !CompactRangedWeaponProfile.isCompact(stack)) {
-                if (!source.isEmpty()) return ItemStack.EMPTY;
+                if (!source.isEmpty() || stack.getCount() != 1) return ItemStack.EMPTY;
                 source = stack;
             } else if (stack.is(Items.LEATHER)) {
-                if (leather) return ItemStack.EMPTY;
+                if (leather || stack.getCount() != 1) return ItemStack.EMPTY;
                 leather = true;
             } else if (stack.is(Items.STRING)) {
-                if (string) return ItemStack.EMPTY;
+                if (string || stack.getCount() != 1) return ItemStack.EMPTY;
                 string = true;
             } else if (stack.is(Items.IRON_NUGGET)) {
-                if (ironNugget) return ItemStack.EMPTY;
+                if (ironNugget || stack.getCount() != 1) return ItemStack.EMPTY;
                 ironNugget = true;
             } else {
                 return ItemStack.EMPTY;
