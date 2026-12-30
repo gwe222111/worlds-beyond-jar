@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "10";
+    private static final String VERSION = "11";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -175,6 +175,8 @@ public final class WorldsBeyondNetwork {
     /** Push the authoritative progression snapshot to the player's open skill-tree screen. */
     public static void syncDivineSkillTree(ServerPlayer player) {
         if (player == null) return;
+        EternalTalesIntegration.synchronize(player);
+        EternalTalesIntegration.Snapshot eternalTales = EternalTalesIntegration.readSnapshot(player);
         String patronId = DivineProgress.getPatron(player);
         DivineCatalog.Deity patron = DivineCatalog.byId(patronId);
         String patronName = patron == null ? "" : patron.name();
@@ -195,7 +197,7 @@ public final class WorldsBeyondNetwork {
                 patronId, patronName, unlocked, available,
                 DivineProgress.getTrainingXP(player), DivineProgress.getPathProgressXP(player),
                 DivineProgress.getXPForNextPathLevel(player), DivineProgress.getSkillRefunds(player),
-                List.copyOf(attributeValues), List.copyOf(attributeCosts)));
+                List.copyOf(attributeValues), List.copyOf(attributeCosts), eternalTales));
     }
     public static void requestAtlasFloor(int floor) {
         requestAtlasPageTurnAnimation();
@@ -307,11 +309,17 @@ public final class WorldsBeyondNetwork {
         }
     }
 
+    private static double readFiniteDouble(double value) {
+        if (!Double.isFinite(value) || value < 0.0D) return 0.0D;
+        return Math.min(value, 1_000_000_000.0D);
+    }
+
     private record DivineTreeState(int pathLevel, int points, String patronId, String patronName,
                                    List<String> unlocked, List<String> available,
                                    int trainingXp, int levelProgressXp, int levelRequiredXp,
                                    int skillRefunds, List<Integer> attributeValues,
-                                   List<Integer> attributeCosts) {
+                                   List<Integer> attributeCosts,
+                                   EternalTalesIntegration.Snapshot eternalTales) {
         private static void encode(DivineTreeState message, FriendlyByteBuf buf) {
             buf.writeVarInt(message.pathLevel());
             buf.writeVarInt(message.points());
@@ -328,6 +336,22 @@ public final class WorldsBeyondNetwork {
             for (int i = 0; i < DivineProgress.Attribute.values().length; i++) {
                 buf.writeVarInt(message.attributeValues().get(i));
                 buf.writeVarInt(message.attributeCosts().get(i));
+            }
+            EternalTalesIntegration.Snapshot snapshot = message.eternalTales();
+            buf.writeBoolean(snapshot.installed());
+            buf.writeBoolean(snapshot.capabilityAvailable());
+            buf.writeDouble(snapshot.playerLevel());
+            buf.writeDouble(snapshot.levelPoints());
+            buf.writeDouble(snapshot.levelPointsNeeded());
+            buf.writeDouble(snapshot.skillPoints());
+            buf.writeVarInt(Math.min(10, snapshot.disciplines().size()));
+            for (int i = 0; i < Math.min(10, snapshot.disciplines().size()); i++) {
+                EternalTalesIntegration.DisciplineSnapshot discipline = snapshot.disciplines().get(i);
+                buf.writeUtf(discipline.id(), 32);
+                buf.writeUtf(discipline.name(), 64);
+                buf.writeDouble(discipline.level());
+                buf.writeDouble(discipline.points());
+                buf.writeDouble(discipline.pointsNeeded());
             }
         }
 
@@ -352,9 +376,28 @@ public final class WorldsBeyondNetwork {
                 attributeValues.add(Math.max(0, Math.min(DivineProgress.MAX_ATTRIBUTE, buf.readVarInt())));
                 attributeCosts.add(Math.max(0, Math.min(10000000, buf.readVarInt())));
             }
+            boolean etInstalled = buf.readBoolean();
+            boolean etCapabilityAvailable = buf.readBoolean();
+            double etPlayerLevel = readFiniteDouble(buf.readDouble());
+            double etLevelPoints = readFiniteDouble(buf.readDouble());
+            double etLevelPointsNeeded = readFiniteDouble(buf.readDouble());
+            double etSkillPoints = readFiniteDouble(buf.readDouble());
+            int disciplineCount = Math.max(0, Math.min(10, buf.readVarInt()));
+            List<EternalTalesIntegration.DisciplineSnapshot> disciplines = new ArrayList<>();
+            for (int i = 0; i < disciplineCount; i++) {
+                String id = buf.readUtf(32);
+                String name = buf.readUtf(64);
+                disciplines.add(new EternalTalesIntegration.DisciplineSnapshot(id, name,
+                    readFiniteDouble(buf.readDouble()), readFiniteDouble(buf.readDouble()),
+                    readFiniteDouble(buf.readDouble())));
+            }
+            EternalTalesIntegration.Snapshot eternalTales = new EternalTalesIntegration.Snapshot(
+                etInstalled, etCapabilityAvailable, etPlayerLevel, etLevelPoints,
+                etLevelPointsNeeded, etSkillPoints, List.copyOf(disciplines));
             return new DivineTreeState(pathLevel, points, patronId, patronName,
                 List.copyOf(unlocked), List.copyOf(available), trainingXp, levelProgressXp,
-                levelRequiredXp, skillRefunds, List.copyOf(attributeValues), List.copyOf(attributeCosts));
+                levelRequiredXp, skillRefunds, List.copyOf(attributeValues),
+                List.copyOf(attributeCosts), eternalTales);
         }
 
         private static void handle(DivineTreeState message, Supplier<NetworkEvent.Context> supplier) {
@@ -364,7 +407,7 @@ public final class WorldsBeyondNetwork {
                     message.pathLevel(), message.points(), message.patronId(), message.patronName(),
                     message.unlocked(), message.available(), message.trainingXp(),
                     message.levelProgressXp(), message.levelRequiredXp(), message.skillRefunds(),
-                    message.attributeValues(), message.attributeCosts())));
+                    message.attributeValues(), message.attributeCosts(), message.eternalTales())));
             context.setPacketHandled(true);
         }
     }

@@ -21,7 +21,12 @@ public final class DivineBlessingEvents {
         // Refresh title passives more frequently so switching or unequipping a title
         // does not leave its previous bonus active for several seconds.
         if (player.tickCount % 20 == 0) TitleProgress.applyTitleBlessing(player);
-        if (player.tickCount % 100 != 0 || !DivineProgress.hasPatron(player)) return;
+        if (player.tickCount % 100 != 0) return;
+
+        // Import only newly earned Eternal Tales discipline progress into the shared path.
+        int eternalXp = EternalTalesIntegration.synchronize(player);
+        if (eternalXp > 0) WorldsBeyondNetwork.syncDivineSkillTree(player);
+        if (!DivineProgress.hasPatron(player)) return;
 
         DivineCatalog.Deity deity = DivineCatalog.byId(DivineProgress.getPatron(player));
         if (deity == null) return;
