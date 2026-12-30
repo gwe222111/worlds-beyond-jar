@@ -23,6 +23,12 @@ public final class ClientKeyHandler {
             minecraft.getConnection().sendCommand("worldsbeyond floor");
         }
 
+        if (ClientKeyBindings.OPEN_WEAPON_SHEATH_MENU.consumeClick()
+            && minecraft.player != null
+            && minecraft.getConnection() != null) {
+            minecraft.getConnection().sendCommand("worldsbeyond weapon menu");
+        }
+
         if (ClientKeyBindings.OPEN_CLOAK_WARDROBE.consumeClick()
             && minecraft.player != null
             && minecraft.getConnection() != null) {
