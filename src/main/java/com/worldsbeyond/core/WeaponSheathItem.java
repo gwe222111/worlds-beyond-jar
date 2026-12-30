@@ -72,8 +72,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     }
 
     public static boolean validFabricType(String fabricType) {
-        return "cotton_cloth".equals(fabricType) || "silk_cloth".equals(fabricType)
-            || "wool_cloth".equals(fabricType) || "jeans_cloth".equals(fabricType);
+        return WeaponDurabilitySystem.validFabricType(fabricType);
     }
 
     public static boolean fabricCanClean(ItemStack stack) {
