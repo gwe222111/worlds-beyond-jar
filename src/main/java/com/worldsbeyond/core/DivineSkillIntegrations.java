@@ -36,15 +36,23 @@ public final class DivineSkillIntegrations {
     /** Remaining game ticks on the selected patron ability cooldown. */
     public static int remainingPatronAbilityCooldownTicks(ServerPlayer player) {
         if (player == null) return 0;
-        long remaining = player.getPersistentData().getLong(COOLDOWN_KEY)
-            - player.level().getGameTime();
-        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, remaining));
+        net.minecraft.nbt.CompoundTag persistent = player.getPersistentData();
+        long now = player.level().getGameTime();
+        long latest = persistent.getLong(COOLDOWN_KEY);
+        // Include relic passive proc timers as well as the activated patron ability.
+        for (String key : persistent.getAllKeys()) {
+            if (key.startsWith("WorldsBeyondRelicProc_")) {
+                latest = Math.max(latest, persistent.getLong(key));
+            }
+        }
+        long remaining = latest - now;
+        return (int) Math.max(0L, Math.min(32767L * 20L, remaining));
     }
 
     /** Seconds remaining on the god artifact ability shown in the sheath panel. */
     public static int remainingPatronAbilityCooldownSeconds(ServerPlayer player) {
         int ticks = remainingPatronAbilityCooldownTicks(player);
-        return (ticks + 19) / 20;
+        return (int) Math.min(32767L, (ticks + 19L) / 20L);
     }
 
     public static void bootstrap() {
