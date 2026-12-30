@@ -15,6 +15,9 @@ class WeaponDurabilitySystemTest {
             WeaponDurabilitySystem.SheathMaterial.SPELL_ELDRITCH.magicAttributeId());
         assertEquals("irons_spellbooks:max_mana",
             WeaponDurabilitySystem.SheathMaterial.EXTRABOTANY_ORICHALCOS.magicAttributeId());
+        assertEquals("irons_spellbooks:cast_time_reduction",
+            WeaponDurabilitySystem.SheathMaterial.EXTRABOTANY_PHOTONIUM.magicAttributeId());
+        assertTrue(WeaponDurabilitySystem.SheathMaterial.EXTRABOTANY_PHOTONIUM.additiveMagicBonus());
         for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
             assertTrue(material.extraWearMultiplier() >= 0.0F
                 && material.extraWearMultiplier() <= 1.0F);
