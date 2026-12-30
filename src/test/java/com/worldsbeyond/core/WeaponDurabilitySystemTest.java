@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class WeaponDurabilitySystemTest {
     @Test
@@ -30,11 +31,58 @@ class WeaponDurabilitySystemTest {
     void exposesEveryMaterialSheathToTheCuriosBackSlot() throws Exception {
         String tag = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/data/curios/tags/items/back.json"));
-        assertTrue(tag.contains("worldsbeyond:weapon_sheath"));
+        java.util.List<String> values = com.google.gson.JsonParser.parseString(tag)
+            .getAsJsonObject().getAsJsonArray("values").asList().stream()
+            .map(com.google.gson.JsonElement::getAsString).toList();
+        assertFalse(values.contains("worldsbeyond:weapon_sheath"),
+            "The generic non-material sheath must not be registered in Curios.");
         for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
             String itemId = "worldsbeyond:weapon_sheath_" + material.id();
             assertTrue(tag.contains(itemId), itemId);
         }
+    }
+
+    @Test
+    void materialQualityControlsFourPotionCellCapacityFromSixteenToSixtyFour() {
+        assertEquals(16, WeaponDurabilitySystem.SheathMaterial.RAW_HIDE.potionStackCapacityPerSlot());
+        assertEquals(64, WeaponDurabilitySystem.SheathMaterial.EXTRABOTANY_ORICHALCOS.potionStackCapacityPerSlot());
+        for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
+            assertTrue(material.potionStackCapacityPerSlot() >= 16
+                && material.potionStackCapacityPerSlot() <= 64, material.id());
+        }
+    }
+
+    @Test
+    void everyCraftedSheathRequiresAClothInsertAndCanBeReplaced() throws Exception {
+        String generator = java.nio.file.Files.readString(
+            java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
+        assertTrue(generator.contains("\"pattern\": [\"LFL\", \" M \", \" S \"]"));
+        assertTrue(generator.contains("\"F\": {\"item\": \"minecraft:white_wool\"}"));
+        String recipe = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/resources/data/worldsbeyond/recipes/sheath_fabric_replacement.json"));
+        assertTrue(recipe.contains("worldsbeyond:sheath_fabric_replacement"));
+        String implementation = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/java/com/worldsbeyond/core/SheathFabricReplacementRecipe.java"));
+        assertTrue(implementation.contains("WeaponSheathItem.setFabricDirt(result, 0)"));
+        assertTrue(implementation.contains("result = sheath.copyWithCount(1)"));
+    }
+
+    @Test
+    void dirtIncreasesCombatWearAndACompletelyDirtyFabricCannotClean() {
+        assertEquals(1.0F, WeaponDurabilitySystem.combatDirtWearMultiplier(0), 0.0001F);
+        assertEquals(1.375F, WeaponDurabilitySystem.combatDirtWearMultiplier(50), 0.0001F);
+        assertEquals(1.75F, WeaponDurabilitySystem.combatDirtWearMultiplier(100), 0.0001F);
+        assertTrue(WeaponDurabilitySystem.canFabricClean(99));
+        assertFalse(WeaponDurabilitySystem.canFabricClean(100));
+        assertEquals(45, WeaponDurabilitySystem.fabricDirtAfterCleaning(20, 100));
+        assertEquals(100, WeaponDurabilitySystem.fabricDirtAfterCleaning(90, 100));
+        assertEquals(100, WeaponDurabilitySystem.fabricDirtAfterCleaning(100, 100));
+    }
+
+    @Test
+    void exposedWeaponsAccumulateGrimeAndLoseDurabilityOverTime() {
+        assertEquals(1200, WeaponDurabilitySystem.EXPOSURE_DIRT_INTERVAL_TICKS);
+        assertEquals(12000, WeaponDurabilitySystem.EXPOSURE_WEAR_INTERVAL_TICKS);
     }
 
     @Test
