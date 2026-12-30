@@ -1683,5 +1683,9 @@
   "item.worldsbeyond.sword_blade": "Клинок оружия Simply Swords",
   "item.worldsbeyond.sword_hilt": "Рукоять оружия Simply Swords",
   "tooltip.worldsbeyond.sword_part.original": "Часть меча: %s",
-  "tooltip.worldsbeyond.sword_part.reassemble": "Положи клинок и рукоять вместе в верстак, чтобы собрать оружие обратно."
+  "tooltip.worldsbeyond.sword_part.reassemble": "Положи клинок и рукоять вместе в верстак, чтобы собрать оружие обратно.",
+  "tooltip.worldsbeyond.sheath.paired_mount": "Парное крепление: хранит два компактных клинка.",
+  "tooltip.worldsbeyond.sheath.secondary_weapon": "Второй клинок: %s",
+  "tooltip.worldsbeyond.sheath.draw_pair_hint": "При свободной второй руке оба клинка извлекаются сразу.",
+  "tooltip.worldsbeyond.sheath.pair_mount_anvil": "Установить парное крепление: помести цепь на наковальню вместе с ножнами."
 }

@@ -28,6 +28,8 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String UPGRADE_LEVEL_TAG = "SheathUpgradeLevel";
     public static final String SPECIAL_TYPE_TAG = "SpecialSheathType";
     public static final String POTION_SLOTS_TAG = "PotionCompartments";
+    public static final String SECONDARY_STORED_WEAPON_TAG = "SecondaryStoredWeapon";
+    public static final String PAIRED_MOUNT_TAG = "PairedWeaponMount";
     // Kept for binary compatibility with the dormant renderer; no transition data is written.
     public static final String ANIMATING_WEAPON_TAG = "AnimatingWeapon";
     public static final String ANIMATION_TYPE_TAG = "AnimationType";
@@ -98,6 +100,17 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
         stack.getOrCreateTag().putInt(UPGRADE_LEVEL_TAG, Math.max(0, Math.min(3, level)));
     }
 
+    public static boolean hasPairedWeaponMount(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.hasTag()
+            && stack.getTag().getBoolean(PAIRED_MOUNT_TAG);
+    }
+
+    public static void setPairedWeaponMount(ItemStack stack, boolean enabled) {
+        if (stack == null || stack.isEmpty()) return;
+        if (enabled) stack.getOrCreateTag().putBoolean(PAIRED_MOUNT_TAG, true);
+        else if (stack.hasTag()) stack.getTag().remove(PAIRED_MOUNT_TAG);
+    }
+
     public static String specialType(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return "";
         return stack.getTag().getString(SPECIAL_TYPE_TAG);
@@ -163,7 +176,8 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     @Override
     public boolean canUnequip(SlotContext slotContext, ItemStack stack) {
         return stack == null || !stack.hasTag()
-            || !stack.getTag().contains(STORED_WEAPON_TAG)
+            || (!stack.getTag().contains(STORED_WEAPON_TAG)
+                && !stack.getTag().contains(SECONDARY_STORED_WEAPON_TAG))
             || stack.getTag().getBoolean(FORCE_REMOVE_TAG);
     }
 
@@ -218,6 +232,10 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                     : wear >= 70 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
             tooltip.add(Component.literal("Укрепление: " + upgrade + "/3")
                 .withStyle(upgrade >= 3 ? ChatFormatting.GOLD : ChatFormatting.AQUA));
+            if (hasPairedWeaponMount(stack)) {
+                tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.paired_mount")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
             WeaponDurabilitySystem.SpecialSheath special =
                 WeaponDurabilitySystem.SpecialSheath.byId(specialType(stack));
             if (special != WeaponDurabilitySystem.SpecialSheath.NONE) {
@@ -257,6 +275,15 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 .withStyle(ChatFormatting.GRAY));
         }
         CompoundTag tag = stack.getTag();
+        if (tag != null && tag.contains(SECONDARY_STORED_WEAPON_TAG)) {
+            ItemStack secondary = ItemStack.of(tag.getCompound(SECONDARY_STORED_WEAPON_TAG).copy());
+            if (!secondary.isEmpty()) {
+                tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.secondary_weapon",
+                    secondary.getHoverName()).withStyle(ChatFormatting.GOLD));
+                tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.draw_pair_hint")
+                    .withStyle(ChatFormatting.GRAY));
+            }
+        }
         if (tag != null && tag.contains(STORED_WEAPON_TAG)) {
             ItemStack stored = ItemStack.of(tag.getCompound(STORED_WEAPON_TAG).copy());
             if (!stored.isEmpty()) {

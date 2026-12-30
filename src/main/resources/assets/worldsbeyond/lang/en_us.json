@@ -1616,5 +1616,9 @@
   "item.worldsbeyond.sword_blade": "Simply Swords weapon blade",
   "item.worldsbeyond.sword_hilt": "Simply Swords weapon hilt",
   "tooltip.worldsbeyond.sword_part.original": "Weapon part: %s",
-  "tooltip.worldsbeyond.sword_part.reassemble": "Place the blade and hilt together in a crafting grid to restore the weapon."
+  "tooltip.worldsbeyond.sword_part.reassemble": "Place the blade and hilt together in a crafting grid to restore the weapon.",
+  "tooltip.worldsbeyond.sheath.paired_mount": "Paired mount: stores two compact blades.",
+  "tooltip.worldsbeyond.sheath.secondary_weapon": "Second blade: %s",
+  "tooltip.worldsbeyond.sheath.draw_pair_hint": "With an empty offhand, both blades are drawn together.",
+  "tooltip.worldsbeyond.sheath.pair_mount_anvil": "Install a paired mount by combining a chain with the sheath on an anvil."
 }

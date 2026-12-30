@@ -114,33 +114,75 @@ public final class WeaponSheathService {
         boolean disposable = sheath.isDisposable();
         CompoundTag tag = replacement.getOrCreateTag();
         ItemStack held = player.getMainHandItem();
+        ItemStack primary = readStoredWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
+        ItemStack secondary = readStoredWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        boolean hasStoredWeapon = tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)
+            || tag.contains(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
 
-        if (tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)) {
-            ItemStack stored = ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
-            if (stored.isEmpty()) {
+        if (hasStoredWeapon) {
+            // A paired mount is a second loop for compact blades, not a second general-purpose storage slot.
+            if (!held.isEmpty()) {
+                if (!disposable && WeaponSheathItem.hasPairedWeaponMount(replacement)
+                    && !primary.isEmpty() && secondary.isEmpty()
+                    && sheath.acceptsWeapon(held)
+                    && WeaponSheathPairing.canStoreTogether(primary, held)) {
+                    ItemStack storedSecondary = held.copy();
+                    boolean cleaned = WeaponDurabilitySystem.cleanWeaponWithFabric(storedSecondary, replacement);
+                    tag.put(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG,
+                        storedSecondary.save(new CompoundTag()));
+                    player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    handler.setEquippedCurio(context.identifier(), context.index(), replacement);
+                    player.sendSystemMessage(Component.literal(
+                        "Второй компактный клинок закреплён в парных ножнах: "
+                            + held.getHoverName().getString() + "."));
+                    if (cleaned) player.sendSystemMessage(Component.literal(
+                        "Ткань ножен очистила второй клинок. Загрязнение ткани: "
+                            + WeaponSheathItem.fabricDirt(replacement) + "/100."));
+                    return 1;
+                }
+
+                player.sendSystemMessage(Component.literal(
+                    "Освободи основную руку перед извлечением оружия. Для второго клинка нужны парное крепление и два компактных клинка."));
+                return 0;
+            }
+
+            if (primary.isEmpty() && secondary.isEmpty()) {
                 tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
+                tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
                 handler.setEquippedCurio(context.identifier(), context.index(),
                     disposable ? ItemStack.EMPTY : replacement);
                 player.sendSystemMessage(Component.literal("Повреждённая запись оружия удалена из ножен."));
                 return 0;
             }
-            if (!held.isEmpty()) {
-                player.sendSystemMessage(Component.literal(
-                    "Освободи основную руку перед тем, как доставать оружие из ножен."));
-                return 0;
+
+            ItemStack toMainHand = !primary.isEmpty() ? primary : secondary;
+            if (!primary.isEmpty()) tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
+            else tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, toMainHand);
+
+            boolean drewOffhand = false;
+            if (!primary.isEmpty() && !secondary.isEmpty() && player.getOffhandItem().isEmpty()) {
+                player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, secondary);
+                tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+                drewOffhand = true;
             }
-            tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
-            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stored);
+
             if (disposable) {
                 // Mark the live Curios stack so canUnequip permits this intentional one-time consumption.
                 ItemStack equippedPaper = result.stack();
                 equippedPaper.getOrCreateTag().remove(WeaponSheathItem.STORED_WEAPON_TAG);
+                equippedPaper.getOrCreateTag().remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
                 equippedPaper.getOrCreateTag().putBoolean(WeaponSheathItem.FORCE_REMOVE_TAG, true);
             }
             handler.setEquippedCurio(context.identifier(), context.index(),
                 disposable ? ItemStack.EMPTY : replacement);
             player.sendSystemMessage(Component.literal(
-                "Ты достал из ножен: " + stored.getHoverName().getString() + "."));
+                "Ты достал из ножен: " + toMainHand.getHoverName().getString() + "."));
+            if (drewOffhand) player.sendSystemMessage(Component.literal(
+                "Второй клинок оказался во второй руке: " + secondary.getHoverName().getString() + "."));
+            else if (!secondary.isEmpty() && !tag.contains(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG)) {
+                player.sendSystemMessage(Component.literal("Второй клинок остался в ножнах: вторая рука занята."));
+            }
             if (disposable) {
                 player.sendSystemMessage(Component.literal("Бумажные ножны порвались и исчезли.")
                     .withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -186,6 +228,13 @@ public final class WeaponSheathService {
                 "Оружие осталось грязным: ткань ножен полностью загрязнена. Замени её тканью Weavers Paradise."));
         }
         return 1;
+    }
+
+    private static ItemStack readStoredWeapon(CompoundTag tag, String key) {
+        if (tag == null || !tag.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            return ItemStack.EMPTY;
+        }
+        return ItemStack.of(tag.getCompound(key).copy());
     }
 
     /** Accept vanilla and modded weapons using their item class or actual main-hand attack attributes. */

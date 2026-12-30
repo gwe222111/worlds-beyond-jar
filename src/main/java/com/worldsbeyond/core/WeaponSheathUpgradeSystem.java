@@ -31,6 +31,15 @@ public final class WeaponSheathUpgradeSystem {
             return;
         }
 
+        if (!WeaponSheathItem.hasPairedWeaponMount(left) && right.is(Items.CHAIN)) {
+            ItemStack output = left.copy();
+            WeaponSheathItem.setPairedWeaponMount(output, true);
+            event.setOutput(output);
+            event.setCost(4);
+            event.setMaterialCost(1);
+            return;
+        }
+
         int level = WeaponSheathItem.upgradeLevel(left);
         int nextLevel = level + 1;
         if (nextLevel <= 3 && isReinforcementMaterial(right, nextLevel)) {
