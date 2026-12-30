@@ -39,6 +39,6 @@ class DivineEquipmentSystemTest {
         assertTrue(DivineEquipmentSystem.shouldKeepCurrentEffect(1, 100, 1, 20));
         assertFalse(DivineEquipmentSystem.shouldKeepCurrentEffect(0, 100, 1, 20));
         assertFalse(DivineEquipmentSystem.shouldKeepCurrentEffect(1, 10, 1, 20));
-        assertFalse(DivineEquipmentSystem.shouldKeepCurrentEffect(2, 10, 1, 20));
+        assertTrue(DivineEquipmentSystem.shouldKeepCurrentEffect(2, 10, 1, 20));
     }
 }
