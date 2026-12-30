@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "worldsbeyond:weapon_sheath",
     "worldsbeyond:weapon_sheath_raw_hide",
     "worldsbeyond:weapon_sheath_leather",
     "worldsbeyond:weapon_sheath_tanned_leather",
