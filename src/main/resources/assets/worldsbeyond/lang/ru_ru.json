@@ -247,5 +247,6 @@
   "tooltip.worldsbeyond.compact_ranged.title": "Компактная версия",
   "tooltip.worldsbeyond.compact_ranged.damage": "Урон снарядов: −%s%%",
   "tooltip.worldsbeyond.compact_ranged.speed": "Скорость использования: +%s%%",
-  "tooltip.worldsbeyond.compact_ranged.control": "Удерживай среднюю кнопку мыши для натяжения / зарядки."
+  "tooltip.worldsbeyond.compact_ranged.control": "Удерживай среднюю кнопку мыши для натяжения / зарядки.",
+  "block.worldsbeyond.cloak_bedroll": "Подстилка из плаща"
 }

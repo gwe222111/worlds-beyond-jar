@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "worldsbeyond:block/cloak_bedroll" },
+    "facing=east": { "model": "worldsbeyond:block/cloak_bedroll", "y": 90 },
+    "facing=south": { "model": "worldsbeyond:block/cloak_bedroll", "y": 180 },
+    "facing=west": { "model": "worldsbeyond:block/cloak_bedroll", "y": 270 }
+  }
+}

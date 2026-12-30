@@ -34,6 +34,7 @@ public final class WorldsBeyond {
 
     public WorldsBeyond(FMLJavaModLoadingContext context) {
         WorldsBeyondItems.register(context.getModEventBus());
+        WorldsBeyondBlocks.register(context.getModEventBus());
         context.getModEventBus().addListener(CompactRangedCuriosCompat::onCommonSetup);
         WorldsBeyondRecipes.register(context.getModEventBus());
         CapesAndCloaksCuriosCompat.registerValidator();

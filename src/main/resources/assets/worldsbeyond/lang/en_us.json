@@ -178,5 +178,6 @@
   "tooltip.worldsbeyond.compact_ranged.title": "Compact variant",
   "tooltip.worldsbeyond.compact_ranged.damage": "Projectile damage: −%s%%",
   "tooltip.worldsbeyond.compact_ranged.speed": "Use speed: +%s%%",
-  "tooltip.worldsbeyond.compact_ranged.control": "Hold the middle mouse button to draw / charge."
+  "tooltip.worldsbeyond.compact_ranged.control": "Hold the middle mouse button to draw / charge.",
+  "block.worldsbeyond.cloak_bedroll": "Cloak Bedroll"
 }
