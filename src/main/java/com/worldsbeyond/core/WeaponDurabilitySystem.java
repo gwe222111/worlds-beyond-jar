@@ -32,8 +32,8 @@ public final class WeaponDurabilitySystem {
     private static final String WEAPON_DIRT_TAG = "WorldsBeyondWeaponDirt";
     private static final String EXPOSURE_TICKS_TAG = "WorldsBeyondExposureTicks";
     private static final String EXPOSURE_WEAR_TICKS_TAG = "WorldsBeyondExposureWearTicks";
-    private static final int EXPOSURE_DIRT_INTERVAL_TICKS = 1200;
-    private static final int EXPOSURE_WEAR_INTERVAL_TICKS = 12000;
+    public static final int EXPOSURE_DIRT_INTERVAL_TICKS = 1200;
+    public static final int EXPOSURE_WEAR_INTERVAL_TICKS = 12000;
 
     private WeaponDurabilitySystem() {}
 
@@ -265,7 +265,7 @@ public final class WeaponDurabilitySystem {
 
         float sheathMultiplier = equippedSheathWearMultiplier(player);
         CompoundTag tag = weapon.getOrCreateTag();
-        float dirtMultiplier = 1.0F + getWeaponDirt(weapon) * 0.0075F;
+        float dirtMultiplier = combatDirtWearMultiplier(getWeaponDirt(weapon));
         float accumulated = tag.getFloat(COMBAT_WEAR_REMAINDER)
             + extraWearForMaterial(sheathMultiplier) * dirtMultiplier;
 
@@ -293,13 +293,28 @@ public final class WeaponDurabilitySystem {
      * The sheath can clean a weapon only while its fabric is not completely dirty.
      * Grime is transferred to the fabric; a dirty insert must be replaced with wool.
      */
+    public static float combatDirtWearMultiplier(int dirt) {
+        int bounded = Math.max(0, Math.min(100, dirt));
+        return 1.0F + bounded * 0.0075F;
+    }
+
+    public static boolean canFabricClean(int fabricDirt) {
+        return Math.max(0, Math.min(100, fabricDirt)) < 100;
+    }
+
+    public static int fabricDirtAfterCleaning(int fabricDirt, int weaponDirt) {
+        int current = Math.max(0, Math.min(100, fabricDirt));
+        int dirt = Math.max(0, Math.min(100, weaponDirt));
+        if (dirt == 0 || current >= 100) return current;
+        return Math.min(100, current + Math.max(5, (dirt + 3) / 4));
+    }
+
     public static boolean cleanWeaponWithFabric(ItemStack weapon, ItemStack sheath) {
         int weaponDirt = getWeaponDirt(weapon);
-        if (weaponDirt <= 0 || !WeaponSheathItem.fabricCanClean(sheath)) return false;
         int fabricDirt = WeaponSheathItem.fabricDirt(sheath);
+        if (weaponDirt <= 0 || !canFabricClean(fabricDirt)) return false;
         setWeaponDirt(weapon, 0);
-        WeaponSheathItem.setFabricDirt(sheath,
-            fabricDirt + Math.max(5, (weaponDirt + 3) / 4));
+        WeaponSheathItem.setFabricDirt(sheath, fabricDirtAfterCleaning(fabricDirt, weaponDirt));
         return true;
     }
 
