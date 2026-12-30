@@ -111,18 +111,19 @@ public final class DivineEquipmentSystem {
         String deityId = reward.deityId();
         if (reward.type() == DivineEquipmentCatalog.RewardType.WEAPON) {
             String itemId = reward.itemIds().get(0);
-            return isMarkedItem(player.getMainHandItem(), deityId, itemId)
-                || isMarkedItem(player.getOffhandItem(), deityId, itemId);
+            return isMarkedItem(player.getMainHandItem(), deityId, reward.rewardId(), itemId)
+                || isMarkedItem(player.getOffhandItem(), deityId, reward.rewardId(), itemId);
         }
-        return isMarkedItem(player.getItemBySlot(EquipmentSlot.HEAD), deityId, reward.itemIds().get(0))
-            && isMarkedItem(player.getItemBySlot(EquipmentSlot.CHEST), deityId, reward.itemIds().get(1))
-            && isMarkedItem(player.getItemBySlot(EquipmentSlot.LEGS), deityId, reward.itemIds().get(2))
-            && isMarkedItem(player.getItemBySlot(EquipmentSlot.FEET), deityId, reward.itemIds().get(3));
+        return isMarkedItem(player.getItemBySlot(EquipmentSlot.HEAD), deityId, reward.rewardId(), reward.itemIds().get(0))
+            && isMarkedItem(player.getItemBySlot(EquipmentSlot.CHEST), deityId, reward.rewardId(), reward.itemIds().get(1))
+            && isMarkedItem(player.getItemBySlot(EquipmentSlot.LEGS), deityId, reward.rewardId(), reward.itemIds().get(2))
+            && isMarkedItem(player.getItemBySlot(EquipmentSlot.FEET), deityId, reward.rewardId(), reward.itemIds().get(3));
     }
 
-    private static boolean isMarkedItem(ItemStack stack, String deityId, String expectedItemId) {
+    private static boolean isMarkedItem(ItemStack stack, String deityId, String rewardId, String expectedItemId) {
         if (stack.isEmpty() || !stack.hasTag()) return false;
-        if (!deityId.equals(stack.getTag().getString(ITEM_DEITY_KEY))) return false;
+        if (!deityId.equals(stack.getTag().getString(ITEM_DEITY_KEY))
+            || !rewardId.equals(stack.getTag().getString(ITEM_REWARD_KEY))) return false;
         ResourceLocation actual = ForgeRegistries.ITEMS.getKey(stack.getItem());
         return actual != null && actual.getNamespace().equals("hazennstuff")
             && actual.getPath().equals(expectedItemId);
