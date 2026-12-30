@@ -48,6 +48,16 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         String label = AtlasSession.hasAtlas() ? "Назад" : "Закрыть";
         addRenderableWidget(Button.builder(Component.literal(label), b -> closeOrReturnToAtlas())
             .bounds(leftPos + 54, topPos - 22, 68, 18).build());
+
+        // The native menu still owns nine hotbar indices, but four reserve
+        // slots are disabled here so they are not visible or interactable.
+        for (var slot : this.slots) {
+            if (slot.container == minecraft.player.getInventory()
+                && slot.getSlotIndex() >= FiveSlotHotbarRules.SLOT_COUNT
+                && slot.getSlotIndex() < 9) {
+                slot.active = false;
+            }
+        }
     }
 
     @Override
@@ -103,12 +113,8 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
                 slotWell(g, x + 7 + col * 18, y + 83 + row * 18);
             }
         }
-        for (int col = 0; col < 5; col++) {
+        for (int col = 0; col < FiveSlotHotbarRules.SLOT_COUNT; col++) {
             slotWell(g, x + 7 + col * 18, y + 141);
-        }
-        // The remaining four native inventory slots are preserved as reserve storage.
-        for (int col = 5; col < 9; col++) {
-            reserveSlotWell(g, x + 7 + col * 18, y + 141);
         }
 
         // Brass rivets and a tiny page-number cartouche.
@@ -129,14 +135,6 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         }
     }
 
-    private static void reserveSlotWell(GuiGraphics g, int x, int y) {
-        g.fill(x, y, x + 18, y + 18, 0xFF75634D);
-        g.fill(x + 1, y + 1, x + 17, y + 17, 0xFF98856A);
-        g.fill(x + 2, y + 2, x + 16, y + 16, 0xFFBDAE91);
-        g.fill(x + 2, y + 2, x + 16, y + 3, 0x447A7060);
-        g.fill(x + 2, y + 2, x + 3, y + 16, 0x447A7060);
-    }
-
     private static void slotWell(GuiGraphics g, int x, int y) {
         g.fill(x, y, x + 18, y + 18, 0xFF8A633C);
         g.fill(x + 1, y + 1, x + 17, y + 17, 0xFFB89560);
@@ -151,7 +149,6 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         g.drawString(font, "РЕМЕСЛО", 98, -9, 0xFF6A4A2A, false);
         g.drawString(font, "РЮКЗАК", 8, 74, 0xFF51371F, false);
         g.drawString(font, "БЫСТРЫЙ ДОСТУП: 5", 8, 132, 0xFF6A4A2A, false);
-        g.drawString(font, "ЗАПАС", 112, 132, 0xFF75634D, false);
         g.drawString(font, "100 FLOORS • АТЛАС", 43, 155, 0xFF6A4A2A, false);
     }
 
