@@ -58,6 +58,17 @@ MATERIALS = [
 ]
 
 
+# Keep these recipes gated by their owning mod even when their ingredients
+# happen to use a vanilla item (for example Fire/Evocation sheaths).
+REQUIRED_MODS = {
+    "spell_fire": "irons_spellbooks",
+    "spell_evocation": "irons_spellbooks",
+    "spell_nature": "irons_spellbooks",
+    "spell_ender": "irons_spellbooks",
+    "spell_eldritch": "irons_spellbooks",
+}
+
+
 def write_json(path: Path, payload):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
