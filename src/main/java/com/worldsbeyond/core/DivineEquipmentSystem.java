@@ -25,6 +25,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class DivineEquipmentSystem {
     public static final int REWARD_LEVEL = 75;
     public static final int EFFECT_LEVEL = 80;
+    static final int EFFECT_REFRESH_INTERVAL_TICKS = 10;
+    static final int EFFECT_DURATION_TICKS = 20;
     private static final String ROOT_KEY = "WorldsBeyondDivineEquipment";
     private static final String ITEM_DEITY_KEY = "WorldsBeyondDivineDeity";
     private static final String ITEM_REWARD_KEY = "WorldsBeyondDivineReward";
@@ -34,8 +36,8 @@ public final class DivineEquipmentSystem {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) return;
-        // Refresh blessings every second so loadout or patron changes take effect quickly.
-        if (player.tickCount % 20 != 0 || !DivineProgress.hasPatron(player)) return;
+        // Refresh twice per second; a removed loadout or changed patron loses its blessing within one second.
+        if (!shouldRefreshEffectsAtTick(player.tickCount) || !DivineProgress.hasPatron(player)) return;
         String deityId = DivineProgress.getPatron(player);
         DivineEquipmentCatalog.Reward reward = DivineEquipmentCatalog.byDeityId(deityId);
         if (reward == null) return;
@@ -132,10 +134,9 @@ public final class DivineEquipmentSystem {
 
     private static void applyLoadoutEffects(ServerPlayer player,
             DivineEquipmentCatalog.Reward reward, int pathLevel) {
-        int amplifier = pathLevel >= DivineProgress.MAX_LEVEL ? 2 : pathLevel >= 211 ? 1 : 0;
-        // A 40-tick duration refreshed every 20 ticks leaves only a one-second grace period.
-        apply(player, toMobEffect(reward.primaryEffect()), 40, amplifier);
-        apply(player, toMobEffect(reward.secondaryEffect()), 40, amplifier);
+        int amplifier = effectAmplifierForLevel(pathLevel);
+        apply(player, toMobEffect(reward.primaryEffect()), EFFECT_DURATION_TICKS, amplifier);
+        apply(player, toMobEffect(reward.secondaryEffect()), EFFECT_DURATION_TICKS, amplifier);
     }
 
     private static MobEffect toMobEffect(DivineEquipmentCatalog.EffectType effect) {
@@ -155,9 +156,24 @@ public final class DivineEquipmentSystem {
         };
     }
 
+    static boolean shouldRefreshEffectsAtTick(int tickCount) {
+        return tickCount >= 0 && tickCount % EFFECT_REFRESH_INTERVAL_TICKS == 0;
+    }
+
+    static int effectAmplifierForLevel(int pathLevel) {
+        return pathLevel >= DivineProgress.MAX_LEVEL ? 2 : pathLevel >= 211 ? 1 : 0;
+    }
+
+    static boolean shouldKeepCurrentEffect(int existingAmplifier, int existingDuration,
+            int requestedAmplifier, int requestedDuration) {
+        return existingAmplifier > requestedAmplifier
+            || (existingAmplifier == requestedAmplifier && existingDuration > requestedDuration);
+    }
+
     private static void apply(ServerPlayer player, MobEffect effect, int duration, int amplifier) {
         MobEffectInstance current = player.getEffect(effect);
-        if (current != null && current.getAmplifier() > amplifier) return;
+        if (current != null && shouldKeepCurrentEffect(current.getAmplifier(), current.getDuration(),
+                amplifier, duration)) return;
         player.addEffect(new MobEffectInstance(effect, duration, amplifier, true, false, false));
     }
 
