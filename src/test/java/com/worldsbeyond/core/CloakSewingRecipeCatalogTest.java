@@ -225,8 +225,8 @@ class CloakSewingRecipeCatalogTest {
         String removalJava = Files.readString(removalSource);
         assertTrue(removalJava.contains("getRemainingItems"),
             "The removed lining must return to the player instead of being destroyed.");
-        assertTrue(removalJava.contains("data.getFloat(\"Quality\")"),
-            "Recovered linings must keep their original quality.");
+        assertTrue(removalJava.contains("CloakLiningQuality.qualityFromData(data)"),
+            "Recovered linings must keep their original quality, including migrated save data.");
 
         String stationSource = Files.readString(stationEvents);
         assertTrue(stationSource.contains("clothcrafting_station") && stationSource.contains("isShiftKeyDown"),
