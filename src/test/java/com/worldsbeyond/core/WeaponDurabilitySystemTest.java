@@ -58,9 +58,14 @@ class WeaponDurabilitySystemTest {
     void everyCraftedSheathRequiresAClothInsertAndCanBeReplaced() throws Exception {
         String generator = java.nio.file.Files.readString(
             java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
-        assertTrue(generator.contains("\"pattern\": [\"LFL\", \" M \", \" S \"]"));
-        assertTrue(generator.contains("\"F\": {\"item\": \"weaversparadise:cotton_cloth\"}"));
-        assertTrue(generator.contains("required_mods = {\"weaversparadise\"}"));
+        assertTrue(generator.contains("\"type\": \"worldsbeyond:weapon_sheath_crafting\""));
+        assertTrue(generator.contains("weapon_sheath_crafting_{material_id}.json"));
+        assertTrue(generator.contains("ingredient_ids = [ingredient for _, ingredient in MATERIALS]"));
+        assertTrue(generator.contains("weaversparadise"));
+        String implementation = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/java/com/worldsbeyond/core/WeaponSheathCraftingRecipe.java"));
+        assertTrue(implementation.contains("WeaponDurabilitySystem.typeFor(weaponId.toString())"));
+        assertTrue(implementation.contains("remaining.set(inputs.weaponSlot(), inputs.weapon().copyWithCount(1))"));
         String recipe = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/data/worldsbeyond/recipes/sheath_fabric_replacement.json"));
         assertTrue(recipe.contains("worldsbeyond:sheath_fabric_replacement"));
@@ -74,9 +79,10 @@ class WeaponDurabilitySystemTest {
     void everyWeaponCategoryReceivesASeparateSheathFamily() throws Exception {
         String generator = java.nio.file.Files.readString(
             java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
-        assertTrue(generator.contains("for weapon_id, weapon_token in WEAPON_TYPES:"));
+        assertTrue(generator.contains("for weapon_id, _ in WEAPON_TYPES:"));
         assertTrue(generator.contains("for material_id, ingredient in MATERIALS:"));
         assertTrue(generator.contains("weapon_sheath_{weapon_id}_{material_id}"));
+        assertTrue(generator.contains("len(ingredient_ids) != len(set(ingredient_ids))"));
         assertTrue(generator.contains("paper_wrap_pixels()"));
         assertTrue(generator.contains('textures / f"{item_id}.png"'));
         assertTrue(generator.contains("crafting_shapeless"));

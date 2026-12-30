@@ -56,7 +56,8 @@ public final class SheathFabricReplacementRecipe extends CustomRecipe {
         ItemStack found = ItemStack.EMPTY;
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (stack.isEmpty() || !(stack.getItem() instanceof WeaponSheathItem)) continue;
+            if (stack.isEmpty() || !(stack.getItem() instanceof WeaponSheathItem sheath)
+                || sheath.isDisposable()) continue;
             if (!found.isEmpty()) return null;
             found = stack;
         }

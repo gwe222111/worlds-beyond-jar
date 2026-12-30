@@ -2,6 +2,7 @@
 """Generate the complete weapon-type × sheath-material matrix and disposable paper sheath."""
 from pathlib import Path
 import json
+import shutil
 import struct
 import zlib
 
@@ -11,18 +12,18 @@ OUT = ROOT / "build/generated/weapon-sheaths"
 MATERIALS = [
     ("raw_hide", "minecraft:rabbit_hide"),
     ("leather", "minecraft:leather"),
-    ("tanned_leather", "minecraft:leather"),
+    ("tanned_leather", "minecraft:leather_horse_armor"),
     ("studded_leather", "minecraft:iron_nugget"),
     ("wool", "minecraft:white_wool"),
-    ("canvas", "minecraft:white_wool"),
-    ("reinforced_canvas", "minecraft:iron_nugget"),
+    ("canvas", "minecraft:paper"),
+    ("reinforced_canvas", "minecraft:flint"),
     ("copper", "minecraft:copper_ingot"),
-    ("bronze", "minecraft:copper_ingot"),
+    ("bronze", "minecraft:gold_nugget"),
     ("chainmail", "minecraft:chain"),
     ("iron", "minecraft:iron_ingot"),
     ("gold", "minecraft:gold_ingot"),
-    ("silver", "minecraft:iron_ingot"),
-    ("steel", "minecraft:iron_ingot"),
+    ("silver", "minecraft:iron_horse_armor"),
+    ("steel", "minecraft:netherite_scrap"),
     ("obsidian", "minecraft:obsidian"),
     ("amethyst", "minecraft:amethyst_shard"),
     ("prismarine", "minecraft:prismarine_shard"),
@@ -48,7 +49,7 @@ MATERIALS = [
     ("spell_blood", "irons_spellbooks:blood_vial"),
     ("spell_evocation", "minecraft:emerald"),
     ("spell_nature", "minecraft:poisonous_potato"),
-    ("spell_eldritch", "minecraft:echo_shard"),
+    ("spell_eldritch", "minecraft:ghast_tear"),
     ("botania_manasteel", "botania:manasteel_ingot"),
     ("botania_terrasteel", "botania:terrasteel_ingot"),
     ("extrabotany_photonium", "extrabotany:photonium_ingot"),
@@ -238,12 +239,17 @@ def paper_wrap_pixels():
     return pixels
 
 def main():
+    # Clear previous generated recipes so removed legacy patterns cannot shadow the dynamic recipe.
+    if OUT.exists():
+        shutil.rmtree(OUT)
+
     assets = OUT / "assets/worldsbeyond/models/item"
     textures = OUT / "assets/worldsbeyond/textures/item"
     recipes = OUT / "data/worldsbeyond/recipes"
     total = 0
 
-    for weapon_id, weapon_token in WEAPON_TYPES:
+    # Every weapon/material pair gets a distinct model and category silhouette.
+    for weapon_id, _ in WEAPON_TYPES:
         for material_id, ingredient in MATERIALS:
             item_id = f"weapon_sheath_{weapon_id}_{material_id}"
             write_json(assets / f"{item_id}.json", {
@@ -251,40 +257,38 @@ def main():
                 "textures": {"layer0": f"worldsbeyond:item/{item_id}"},
             })
             write_png(textures / f"{item_id}.png", sheath_pixels(weapon_id, material_id))
-
-            required_mods = {"weaversparadise"}
-            for candidate in (ingredient, weapon_token):
-                namespace = candidate.split(":", 1)[0]
-                if namespace not in ("minecraft", "worldsbeyond"):
-                    required_mods.add(namespace)
-            material_mod = REQUIRED_MODS.get(material_id)
-            if material_mod:
-                required_mods.add(material_mod)
-
-            recipe = {
-                "type": "minecraft:crafting_shaped",
-                "pattern": ["LFW", " M ", " S "],
-                "key": {
-                    "L": {"item": "minecraft:leather"},
-                    "F": {"item": "weaversparadise:cotton_cloth"},
-                    "W": {"item": weapon_token},
-                    "M": {"item": ingredient},
-                    "S": {"item": "minecraft:string"},
-                },
-                "result": {"item": f"worldsbeyond:{item_id}", "count": 1},
-            }
-            recipe = {
-                "type": "forge:conditional",
-                "recipes": [{
-                    "conditions": [
-                        {"type": "forge:mod_loaded", "modid": modid}
-                        for modid in sorted(required_mods)
-                    ],
-                    "recipe": recipe,
-                }],
-            }
-            write_json(recipes / f"{item_id}.json", recipe)
             total += 1
+
+    # Unique material tokens prevent duplicate recipe matches. The actual weapon is
+    # supplied as a reusable pattern and returned intact by WeaponSheathCraftingRecipe.
+    ingredient_ids = [ingredient for _, ingredient in MATERIALS]
+    if len(ingredient_ids) != len(set(ingredient_ids)):
+        raise SystemExit("Material crafting tokens must be unique to avoid recipe conflicts.")
+
+    for material_id, ingredient in MATERIALS:
+        required_mods = {"weaversparadise"}
+        ingredient_namespace = ingredient.split(":", 1)[0]
+        if ingredient_namespace not in ("minecraft", "worldsbeyond"):
+            required_mods.add(ingredient_namespace)
+        material_mod = REQUIRED_MODS.get(material_id)
+        if material_mod:
+            required_mods.add(material_mod)
+
+        recipe = {
+            "type": "worldsbeyond:weapon_sheath_crafting",
+            "category": "misc",
+        }
+        recipe = {
+            "type": "forge:conditional",
+            "recipes": [{
+                "conditions": [
+                    {"type": "forge:mod_loaded", "modid": modid}
+                    for modid in sorted(required_mods)
+                ],
+                "recipe": recipe,
+            }],
+        }
+        write_json(recipes / f"weapon_sheath_crafting_{material_id}.json", recipe)
 
     write_json(assets / "paper_weapon_sheath.json", {
         "parent": "minecraft:item/generated",
@@ -296,7 +300,7 @@ def main():
         "ingredients": [{"item": "minecraft:paper"}],
         "result": {"item": "worldsbeyond:paper_weapon_sheath", "count": 1},
     })
-    print(f"Generated {total} permanent sheath variants and one disposable paper sheath.")
+    print(f"Generated {total} permanent sheath variants, 44 material recipes and one disposable paper sheath.")
     if total != 1452:
         raise SystemExit(f"Expected 1452 variants, generated {total}.")
 

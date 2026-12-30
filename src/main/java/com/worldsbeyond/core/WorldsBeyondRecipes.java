@@ -23,6 +23,10 @@ public final class WorldsBeyondRecipes {
         SERIALIZERS.register("sheath_fabric_replacement",
             () -> new SimpleCraftingRecipeSerializer<>(SheathFabricReplacementRecipe::new));
 
+    public static final RegistryObject<RecipeSerializer<?>> WEAPON_SHEATH_CRAFTING =
+        SERIALIZERS.register("weapon_sheath_crafting",
+            () -> new SimpleCraftingRecipeSerializer<>(WeaponSheathCraftingRecipe::new));
+
     private WorldsBeyondRecipes() {}
 
     public static void register(IEventBus modBus) {
