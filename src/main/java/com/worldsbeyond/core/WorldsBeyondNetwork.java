@@ -22,7 +22,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "11";
+    private static final String VERSION = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -129,6 +129,15 @@ public final class WorldsBeyondNetwork {
             .encoder(CloakWardrobeData::encode)
             .decoder(CloakWardrobeData::decode)
             .consumerMainThread(CloakWardrobeData::handle).add();
+        CHANNEL.messageBuilder(CompactRangedInput.class, packetId++)
+            .encoder((msg, buf) -> buf.writeBoolean(msg.pressed()))
+            .decoder(buf -> new CompactRangedInput(buf.readBoolean()))
+            .consumerMainThread(CompactRangedInput::handle).add();
+    }
+
+    /** Start or release the compact bow/crossbow equipped in Curios' hands slot. */
+    public static void compactRangedInput(boolean pressed) {
+        CHANNEL.sendToServer(new CompactRangedInput(pressed));
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
@@ -747,4 +756,16 @@ public final class WorldsBeyondNetwork {
         }
     }
 
+    private record CompactRangedInput(boolean pressed) {
+        private static void handle(CompactRangedInput message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) {
+                context.enqueueWork(() ->
+                    CompactRangedWeaponEvents.handleInput(player, message.pressed()));
+            }
+            context.setPacketHandled(true);
+        }
+    }
 }

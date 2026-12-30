@@ -12,6 +12,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CompactRangedWeaponProfileTest {
     @Test
+    void fractionalSpeedAccumulatorAddsFifteenTicksPerHundredTicks() {
+        int remainder = 0;
+        int extraTicks = 0;
+        for (int i = 0; i < 100; i++) {
+            if (CompactRangedWeaponProfile.consumeExtraUseTick(remainder)) extraTicks++;
+            remainder = CompactRangedWeaponProfile.nextUseTickRemainder(remainder);
+        }
+        assertEquals(15, extraTicks);
+        assertEquals(0, remainder);
+    }
+
+    @Test
     void compactShotsKeepEightyPercentOfOriginalDamage() {
         assertEquals(8.0D, CompactRangedWeaponProfile.scaleDamage(10.0D), 0.000001D);
         assertEquals(1.6D, CompactRangedWeaponProfile.scaleDamage(2.0D), 0.000001D);

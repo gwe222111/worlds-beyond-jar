@@ -1,5 +1,4 @@
 {
-  "size": 1,
   "validators": [
     "worldsbeyond:compact_ranged"
   ]

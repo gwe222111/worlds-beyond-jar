@@ -8,6 +8,8 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID, value = Dist.CLIENT)
 public final class ClientKeyHandler {
+    private static boolean compactRangedWasDown;
+
     private ClientKeyHandler() {}
 
     @SubscribeEvent
@@ -33,6 +35,18 @@ public final class ClientKeyHandler {
             && minecraft.player != null
             && minecraft.getConnection() != null) {
             minecraft.getConnection().sendCommand("worldsbeyond weapon toggle");
+        }
+
+        if (minecraft.player == null || minecraft.getConnection() == null) {
+            compactRangedWasDown = false;
+            return;
+        }
+
+        boolean compactRangedDown = minecraft.screen == null
+            && ClientKeyBindings.USE_COMPACT_RANGED.isDown();
+        if (compactRangedDown != compactRangedWasDown) {
+            WorldsBeyondNetwork.compactRangedInput(compactRangedDown);
+            compactRangedWasDown = compactRangedDown;
         }
     }
 }

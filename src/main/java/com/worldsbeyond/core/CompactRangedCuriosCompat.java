@@ -5,7 +5,6 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.registries.ForgeRegistries;
 import top.theillusivec4.curios.api.CuriosApi;
@@ -53,7 +52,9 @@ public final class CompactRangedCuriosCompat {
     }
 
     private static boolean isValidCompactSlotItem(SlotResult result) {
-        return result != null && isCompactRangedWeapon(result.stack());
+        return result != null
+            && HANDS_SLOT.equals(result.slotContext().identifier())
+            && isCompactRangedWeapon(result.stack());
     }
 
     public static boolean isEternalTalesRangedWeapon(Item item) {

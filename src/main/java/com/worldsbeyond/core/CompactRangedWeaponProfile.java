@@ -32,6 +32,17 @@ public final class CompactRangedWeaponProfile {
         return compact;
     }
 
+    /** Carries the fractional 15% tick acceleration across whole server ticks. */
+    public static boolean consumeExtraUseTick(int remainder) {
+        int normalized = Math.max(0, Math.min(99, remainder));
+        return normalized + 15 >= 100;
+    }
+
+    public static int nextUseTickRemainder(int remainder) {
+        int normalized = Math.max(0, Math.min(99, remainder));
+        return (normalized + 15) % 100;
+    }
+
     public static double scaleDamage(double originalDamage) {
         if (!Double.isFinite(originalDamage) || originalDamage <= 0.0D) {
             return 0.0D;
