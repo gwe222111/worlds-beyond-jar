@@ -3,9 +3,9 @@ package com.worldsbeyond.core;
 /**
  * Shared rules for the reduced quick-access bar.
  *
- * The player inventory remains the vanilla 36-slot inventory. Only slots
- * 0-4 are selectable from the HUD; slots 5-8 remain available from the
- * inventory screen as reserve storage.
+ * The vanilla player inventory container is retained for compatibility, but
+ * only indices 0-4 are valid quick-access slots. Legacy indices 5-8 are
+ * inactive and their contents are migrated into the backpack when possible.
  */
 public final class FiveSlotHotbarRules {
     public static final int SLOT_COUNT = 5;
