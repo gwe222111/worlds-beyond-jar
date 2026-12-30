@@ -63,6 +63,7 @@ dependencies {
     // Curios 5.14.1 for Forge 1.20.1: compile against API-only artifact, load full mod at runtime.
     compileOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api')
     runtimeOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.14.1+1.20.1')
+    // Tests load WeaponSheathItem directly, so they also need the Curios API interface on compile classpath.
     testCompileOnly fg.deobf('top.theillusivec4.curios:curios-forge:5.14.1+1.20.1:api')
     // GeckoLib 4.8.6: animated 3D atlas/book models and GUI item rendering (Forge 1.20.1).
     implementation fg.deobf('curse.maven:geckolib-388172:9842853')
