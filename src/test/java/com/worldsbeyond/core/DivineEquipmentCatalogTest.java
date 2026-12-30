@@ -69,6 +69,35 @@ class DivineEquipmentCatalogTest {
     }
 
     @Test
+    void primaryBlessingMatchesPatronSpecialization() {
+        for (DivineEquipmentCatalog.Reward reward : DivineEquipmentCatalog.all()) {
+            DivineCatalog.Deity deity = DivineCatalog.byId(reward.deityId());
+            assertNotNull(deity);
+            assertTrue(preferredEffects(deity.focus()).contains(reward.primaryEffect()),
+                "Primary blessing does not match focus for " + reward.deityId());
+        }
+    }
+
+    private static List<DivineEquipmentCatalog.EffectType> preferredEffects(DivineCatalog.Focus focus) {
+        return switch (focus) {
+            case COMBAT -> List.of(DivineEquipmentCatalog.EffectType.POWER,
+                DivineEquipmentCatalog.EffectType.HASTE, DivineEquipmentCatalog.EffectType.SWIFTNESS);
+            case DEFENSE -> List.of(DivineEquipmentCatalog.EffectType.GUARD,
+                DivineEquipmentCatalog.EffectType.ABSORPTION, DivineEquipmentCatalog.EffectType.FEATHERFALL);
+            case MAGIC -> List.of(DivineEquipmentCatalog.EffectType.NIGHT_SIGHT,
+                DivineEquipmentCatalog.EffectType.HASTE, DivineEquipmentCatalog.EffectType.FORTUNE);
+            case RECOVERY -> List.of(DivineEquipmentCatalog.EffectType.REGENERATION,
+                DivineEquipmentCatalog.EffectType.ABSORPTION, DivineEquipmentCatalog.EffectType.WATER_BREATH);
+            case EXPLORATION -> List.of(DivineEquipmentCatalog.EffectType.SWIFTNESS,
+                DivineEquipmentCatalog.EffectType.NIGHT_SIGHT, DivineEquipmentCatalog.EffectType.LEAP);
+            case ELEMENTAL -> List.of(DivineEquipmentCatalog.EffectType.FIRE_WARD,
+                DivineEquipmentCatalog.EffectType.WATER_BREATH, DivineEquipmentCatalog.EffectType.POWER);
+            case BALANCED -> List.of(DivineEquipmentCatalog.EffectType.ABSORPTION,
+                DivineEquipmentCatalog.EffectType.FORTUNE, DivineEquipmentCatalog.EffectType.SWIFTNESS);
+        };
+    }
+
+    @Test
     void assignmentUsesFortyEightWeaponsAndSeventeenArmorSets() {
         assertEquals(48, DivineEquipmentCatalog.count(DivineEquipmentCatalog.RewardType.WEAPON));
         assertEquals(17, DivineEquipmentCatalog.count(DivineEquipmentCatalog.RewardType.ARMOR));
