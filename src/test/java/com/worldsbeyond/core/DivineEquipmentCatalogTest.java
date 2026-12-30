@@ -98,6 +98,16 @@ class DivineEquipmentCatalogTest {
     }
 
     @Test
+    void effectDescriptionNamesExactlyTheTwoAppliedBlessings() {
+        for (DivineEquipmentCatalog.Reward reward : DivineEquipmentCatalog.all()) {
+            String description = reward.effectDescription();
+            assertTrue(description.startsWith("Активные эффекты: "), reward.deityId());
+            assertTrue(description.contains(reward.primaryEffect().displayName()), reward.deityId());
+            assertTrue(description.contains(reward.secondaryEffect().displayName()), reward.deityId());
+        }
+    }
+
+    @Test
     void assignmentUsesFortyEightWeaponsAndSeventeenArmorSets() {
         assertEquals(48, DivineEquipmentCatalog.count(DivineEquipmentCatalog.RewardType.WEAPON));
         assertEquals(17, DivineEquipmentCatalog.count(DivineEquipmentCatalog.RewardType.ARMOR));
