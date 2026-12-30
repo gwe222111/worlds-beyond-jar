@@ -60,6 +60,21 @@ public final class CloakLiningQuality {
         return clamp((float) (value > 1.0D ? value / 100.0D : value));
     }
 
+    /**
+     * Reads quality from an applied lining's nested NBT. The stored value is
+     * normalized when written; older or incomplete save data safely uses 65%.
+     */
+    public static float qualityFromData(CompoundTag data) {
+        if (data == null) return DEFAULT_QUALITY;
+        Tag stored = data.get("Quality");
+        if (stored != null) {
+            OptionalDouble parsed = parseQuality("quality", stored);
+            if (parsed.isPresent()) return clamp((float) parsed.getAsDouble());
+        }
+        OptionalDouble nested = readFabricQuality(data);
+        return nested.isPresent() ? clamp((float) nested.getAsDouble()) : DEFAULT_QUALITY;
+    }
+
     public static int stars(float quality) {
         return Math.max(0, Math.min(5, Math.round(clamp(quality) * 5.0F)));
     }
