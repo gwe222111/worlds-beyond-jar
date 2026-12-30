@@ -67,6 +67,15 @@ public final class CloakTooltipCompat {
                 .withStyle(ChatFormatting.DARK_GRAY));
         }
 
+        CloakThermalLiningItem.Mode thermalMode = CloakThermalLiningData.mode(event.getItemStack());
+        if (thermalMode != null) {
+            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.thermal_lining.applied",
+                Component.translatable(thermalMode.itemNameKey()))
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
+            event.getToolTip().add(Component.translatable(thermalMode.effectKey())
+                .withStyle(ChatFormatting.AQUA));
+        }
+
         if (CloakWardrobeService.isAppearanceOnly(event.getItemStack())) {
             event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_appearance_only")
                 .withStyle(ChatFormatting.GRAY));
