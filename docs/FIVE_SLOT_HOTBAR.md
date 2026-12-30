@@ -2,10 +2,11 @@
 
 Worlds Beyond replaces the vanilla nine-cell HUD hotbar with five active cells.
 
-- Slots 1-5 (inventory indices 0-4) remain the active quick-access slots.
+- Only inventory indices 0-4 are selectable from the HUD.
 - Mouse-wheel selection wraps across those five slots only.
 - Selection of indices 5-8 is clamped client-side and server-side.
 - The offhand remains visible in a separate, unnumbered cell.
-- The four reserve stacks (indices 5-8) are preserved and remain accessible from the full inventory screen. They are not deleted or migrated.
+- The atlas inventory screen shows only five hotbar cells; indices 5-8 are disabled and not rendered as slots.
+- Any stacks left in removed indices 5-8 are moved into empty or compatible stacks in the main inventory (indices 9-35). If the main inventory has no room, the remainder stays safe in the original slot and is retried on subsequent server ticks.
 
-This deliberately keeps Minecraft's native 36-slot inventory and inventory menu intact, avoiding world/player-data migration and preventing stored items from being lost.
+The native 36-slot player inventory data structure is retained for Minecraft compatibility. The four removed quick-access cells are no longer part of the usable UI, and their contents are migrated rather than deleted.
