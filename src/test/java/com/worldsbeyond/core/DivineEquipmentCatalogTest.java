@@ -58,8 +58,10 @@ class DivineEquipmentCatalogTest {
         Set<String> descriptions = new HashSet<>();
         for (DivineEquipmentCatalog.Reward reward : DivineEquipmentCatalog.all()) {
             assertNotEquals(reward.primaryEffect(), reward.secondaryEffect());
-            String pair = reward.primaryEffect().name() + "/" + reward.secondaryEffect().name();
-            assertTrue(pairs.add(pair), "Repeated effect pair: " + pair);
+            String first = reward.primaryEffect().name();
+            String second = reward.secondaryEffect().name();
+            String pair = first.compareTo(second) < 0 ? first + "/" + second : second + "/" + first;
+            assertTrue(pairs.add(pair), "Repeated unordered effect pair: " + pair);
             assertTrue(descriptions.add(reward.effectDescription()), "Repeated blessing: " + reward.deityId());
         }
         assertEquals(65, pairs.size());
