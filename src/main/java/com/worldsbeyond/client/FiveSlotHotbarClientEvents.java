@@ -89,7 +89,8 @@ public final class FiveSlotHotbarClientEvents {
         for (int menuIndex = 0; menuIndex < slots.size(); menuIndex++) {
             Slot original = slots.get(menuIndex);
             if (original.container == inventory
-                && FiveSlotHotbarRules.isRemovedHotbarSlot(original.getSlotIndex())) {
+                && FiveSlotHotbarRules.isRemovedHotbarSlot(original.getSlotIndex())
+                && !(original instanceof HiddenHotbarSlot)) {
                 slots.set(menuIndex, new HiddenHotbarSlot(original));
             }
         }
