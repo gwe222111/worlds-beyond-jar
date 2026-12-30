@@ -26,7 +26,7 @@ import top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler;
 import java.util.Optional;
 
 /**
- * Server-authoritative middle-mouse use bridge for compact Eternal Tales bows/crossbows.
+ * Server-authoritative middle-mouse use bridge for compact vanilla and Eternal Tales bows/crossbows.
  * While charging, the exact Curios ItemStack is temporarily moved to the offhand so
  * Eternal Tales keeps control of its native use, charge, release and projectile logic.
  */
@@ -214,7 +214,7 @@ public final class CompactRangedWeaponEvents {
     @SubscribeEvent
     public static void addCompactWeaponTooltip(ItemTooltipEvent event) {
         if (!CompactRangedWeaponProfile.isCompact(event.getItemStack())
-            || !CompactRangedCuriosCompat.isEternalTalesRangedWeapon(event.getItemStack().getItem())) {
+            || !CompactRangedCuriosCompat.isSupportedRangedWeapon(event.getItemStack().getItem())) {
             return;
         }
         event.getToolTip().add(Component.translatable(
