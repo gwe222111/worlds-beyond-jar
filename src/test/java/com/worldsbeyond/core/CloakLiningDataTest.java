@@ -1,11 +1,26 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class CloakLiningDataTest {
+    @Test
+    void emptyNbtDoesNotCreateFabricLining() {
+        ItemStack cloak = new ItemStack(Items.LEATHER_CHESTPLATE);
+        cloak.getOrCreateTag().putBoolean("WorldsBeyondUnrelatedData", true);
+        assertNull(CloakLiningData.tier(cloak));
+
+        CompoundTag lining = new CompoundTag();
+        lining.putString("TierId", "frostbound_cloak_lining");
+        cloak.getTag().put(CloakLiningItem.NBT_KEY, lining);
+        assertEquals(CloakLiningItem.Tier.FROSTBOUND, CloakLiningData.tier(cloak));
+    }
+
     @Test
     void fabricQualityScalesTheLiningBonus() {
         CloakThermalProfile.Resistance result = CloakLiningData.withLining(
