@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate texture-free sheath item models and their recipes."""
+"""Generate shared vanilla-icon sheath models and recipes for vanilla and optional mod materials."""
 from pathlib import Path
 import json
 
@@ -31,6 +31,30 @@ MATERIALS = [
     ("netherite", "minecraft:netherite_ingot"),
     ("echo_crystal", "minecraft:echo_shard"),
     ("dragon_scale", "minecraft:dragon_breath"),
+    # Eternal Tales material-inspired sheath variants.
+    ("et_pyronzyte", "eternal_tales:pyronzyte_ingot"),
+    ("et_amber", "eternal_tales:amber"),
+    ("et_corundum", "eternal_tales:corundum"),
+    ("et_orichalcum", "eternal_tales:orichalcum_ingot"),
+    # Dungeons & Combat material-inspired variants.
+    ("dac_bronze", "dungeons_and_combat:bronze_ingot"),
+    ("dac_cursed_silk", "dungeons_and_combat:cursed_silk"),
+    ("dac_crimson", "dungeons_and_combat:crimson_ingot"),
+    # Iron's Spellbooks school focuses: one sheath for each of its nine schools.
+    ("spell_fire", "minecraft:blaze_rod"),
+    ("spell_ice", "irons_spellbooks:frozen_bone"),
+    ("spell_lightning", "irons_spellbooks:lightning_bottle"),
+    ("spell_holy", "irons_spellbooks:divine_pearl"),
+    ("spell_ender", "minecraft:ender_pearl"),
+    ("spell_blood", "irons_spellbooks:blood_vial"),
+    ("spell_evocation", "minecraft:emerald"),
+    ("spell_nature", "minecraft:poisonous_potato"),
+    ("spell_eldritch", "minecraft:echo_shard"),
+    # Botania and ExtraBotany mana materials.
+    ("botania_manasteel", "botania:manasteel_ingot"),
+    ("botania_terrasteel", "botania:terrasteel_ingot"),
+    ("extrabotany_photonium", "extrabotany:photonium"),
+    ("extrabotany_orichalcos", "extrabotany:ingotorichalcos"),
 ]
 
 
@@ -51,7 +75,8 @@ def main():
         write_json(assets / f"weapon_sheath_{material_id}.json", sheath_model)
     recipes = OUT / "data/worldsbeyond/recipes"
     for material_id, ingredient in MATERIALS:
-        write_json(recipes / f"weapon_sheath_{material_id}.json", {
+        namespace = ingredient.split(":", 1)[0]
+        recipe = {
             "type": "minecraft:crafting_shaped",
             "pattern": ["LSL", " M ", " S "],
             "key": {
@@ -60,7 +85,17 @@ def main():
                 "M": {"item": ingredient},
             },
             "result": {"item": f"worldsbeyond:weapon_sheath_{material_id}", "count": 1},
-        })
+        }
+        if namespace not in ("minecraft", "worldsbeyond"):
+            # Optional-mod recipes do not load at all when their source mod is absent.
+            recipe = {
+                "type": "forge:conditional",
+                "recipes": [{
+                    "conditions": [{"type": "forge:mod_loaded", "modid": namespace}],
+                    "recipe": recipe,
+                }],
+            }
+        write_json(recipes / f"weapon_sheath_{material_id}.json", recipe)
     print(f"Generated {len(MATERIALS)} material sheath models and {len(MATERIALS)} recipes.")
 
 
