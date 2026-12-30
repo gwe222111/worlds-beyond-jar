@@ -1,7 +1,9 @@
 package com.worldsbeyond.core;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.nbt.CompoundTag;
@@ -54,8 +56,17 @@ public final class DivineEquipmentSystem {
         CompoundTag data = data(player);
         if (data.getBoolean("Granted_" + reward.deityId())) return;
 
-        List<ItemStack> stacks = new ArrayList<>();
-        for (String itemId : reward.itemIds()) {
+        // Recover safely if inventory contents were saved but the claim flag was not.
+        // Scan all player inventory slots, including equipped armor and offhand.
+        Set<String> alreadyPresent = presentRewardItems(player, reward);
+        List<String> missingItemIds = missingItemIds(reward.itemIds(), alreadyPresent);
+        if (missingItemIds.isEmpty()) {
+            data.putBoolean("Granted_" + reward.deityId(), true);
+            return;
+        }
+
+        List<ItemStack> stacks = new ArrayList<>(missingItemIds.size());
+        for (String itemId : missingItemIds) {
             ResourceLocation id = new ResourceLocation("hazennstuff", itemId);
             Item item = ForgeRegistries.ITEMS.getValue(id);
             if (item == null || item == Items.AIR) return;
@@ -67,11 +78,45 @@ public final class DivineEquipmentSystem {
             stacks.add(stack);
         }
 
-        // Simulate every insertion before writing, so a four-piece set is all-or-nothing.
+        // Simulate every missing insertion before writing; no new partial set is delivered.
         if (!insertAtomically(player, stacks)) return;
         data.putBoolean("Granted_" + reward.deityId(), true);
         player.sendSystemMessage(Component.literal("Получена божественная награда: "
             + reward.displayName() + ". Её сила пробудится на " + EFFECT_LEVEL + " уровне."));
+    }
+
+    private static Set<String> presentRewardItems(ServerPlayer player,
+            DivineEquipmentCatalog.Reward reward) {
+        Set<String> present = new HashSet<>();
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            String itemId = matchingRewardItemId(inventory.getItem(slot),
+                reward.deityId(), reward.rewardId(), reward.itemIds());
+            if (itemId != null) present.add(itemId);
+        }
+        return present;
+    }
+
+    private static String matchingRewardItemId(ItemStack stack, String deityId,
+            String rewardId, List<String> expectedItemIds) {
+        if (stack.isEmpty() || !stack.hasTag()) return null;
+        CompoundTag tag = stack.getTag();
+        if (!deityId.equals(tag.getString(ITEM_DEITY_KEY))
+            || !rewardId.equals(tag.getString(ITEM_REWARD_KEY))) return null;
+
+        ResourceLocation actual = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (actual == null || !actual.getNamespace().equals("hazennstuff")) return null;
+        String path = actual.getPath();
+        return expectedItemIds.contains(path) ? path : null;
+    }
+
+    /** Returns missing item IDs in catalogue order; safe to use during interrupted-grant recovery. */
+    static List<String> missingItemIds(List<String> expectedItemIds, Set<String> presentItemIds) {
+        List<String> missing = new ArrayList<>();
+        for (String itemId : expectedItemIds) {
+            if (!presentItemIds.contains(itemId)) missing.add(itemId);
+        }
+        return List.copyOf(missing);
     }
 
     private static boolean insertAtomically(ServerPlayer player, List<ItemStack> additions) {
