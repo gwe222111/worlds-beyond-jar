@@ -2,6 +2,7 @@ package com.worldsbeyond.client;
 
 import com.worldsbeyond.core.WeaponDurabilitySystem;
 import com.worldsbeyond.core.WeaponSheathItem;
+import com.worldsbeyond.core.WeaponSheathService;
 import com.worldsbeyond.core.WorldsBeyond;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -72,7 +73,7 @@ public final class WeaponSheathHudOverlay {
         }
 
         ItemStack weapon = storedWeapon(sheath);
-        if (weapon.isEmpty() && WeaponDurabilitySystem.isWeapon(player.getMainHandItem())) {
+        if (weapon.isEmpty() && WeaponSheathService.isWeapon(player.getMainHandItem())) {
             weapon = player.getMainHandItem();
         }
 
