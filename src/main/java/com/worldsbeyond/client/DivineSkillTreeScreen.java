@@ -403,7 +403,7 @@ public final class DivineSkillTreeScreen extends Screen {
                 AtlasSession.returnToAtlas();
                 return true;
             }
-            if (inside(mouseX, mouseY, left + 142, buttonY, 142, 18)) {
+            if (!eternalTalesTab && inside(mouseX, mouseY, left + 142, buttonY, 142, 18)) {
                 sendCommand("worldsbeyond skills refund");
                 return true;
             }
@@ -824,8 +824,10 @@ public final class DivineSkillTreeScreen extends Screen {
         int buttonY = top + PAGE_H - 24;
         drawInscribedButton(graphics, left + 12, buttonY, 104, 18,
             "‹  К АТЛАСУ", inside(mouseX, mouseY, left + 12, buttonY, 104, 18), 0xFF76502D);
-        drawInscribedButton(graphics, left + 142, buttonY, 142, 18,
-            "СБРОС ДРЕВА", inside(mouseX, mouseY, left + 142, buttonY, 142, 18), 0xFF9B6C3D);
+        if (!eternalTalesTab) {
+            drawInscribedButton(graphics, left + 142, buttonY, 142, 18,
+                "СБРОС ДРЕВА", inside(mouseX, mouseY, left + 142, buttonY, 142, 18), 0xFF9B6C3D);
+        }
         if (!trainingTab && !eternalTalesTab) {
             int activeX = left + PAGE_W - 300;
             boolean patronOpen = unlockedNodes.contains("patron_awakening");

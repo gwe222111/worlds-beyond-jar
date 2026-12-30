@@ -117,7 +117,7 @@ public final class EternalTalesIntegration {
             Class<?> owner = Class.forName(VARIABLES_CLASS, false, EternalTalesIntegration.class.getClassLoader());
             Field capabilityField = owner.getField("PLAYER_VARIABLES_CAPABILITY");
             Capability capability = (Capability) capabilityField.get(null);
-            LazyOptional<?> optional = player.getCapability(capability);
+            LazyOptional<?> optional = player.getCapability(capability, null);
             Object variables = optional.orElse(null);
             if (variables == null) return Snapshot.waitingForCapability();
 
