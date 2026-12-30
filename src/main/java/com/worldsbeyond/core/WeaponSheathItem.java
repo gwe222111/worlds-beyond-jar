@@ -109,6 +109,12 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
             && slotContext.entity() instanceof Player;
     }
 
+    /** A stored weapon must be drawn before the containing sheath can be removed. */
+    @Override
+    public boolean canUnequip(SlotContext slotContext, ItemStack stack) {
+        return stack == null || !stack.hasTag() || !stack.getTag().contains(STORED_WEAPON_TAG);
+    }
+
     @Override
     public boolean canSync(SlotContext slotContext, ItemStack stack) {
         return true;
