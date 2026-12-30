@@ -304,6 +304,12 @@ public final class WeaponDurabilitySystem {
         return 1 + Math.max(0, Math.min(10, quality)) / 5;
     }
 
+    /** Pure textile-ID validation kept outside Item subclasses so unit tests need no Minecraft bootstrap. */
+    public static boolean validFabricType(String fabricType) {
+        return "cotton_cloth".equals(fabricType) || "silk_cloth".equals(fabricType)
+            || "wool_cloth".equals(fabricType) || "jeans_cloth".equals(fabricType);
+    }
+
     public static boolean canFabricClean(int fabricDirt) {
         return Math.max(0, Math.min(100, fabricDirt)) < 100;
     }
@@ -336,7 +342,7 @@ public final class WeaponDurabilitySystem {
             if (ingredient.isEmpty()) continue;
             ResourceLocation id = ForgeRegistries.ITEMS.getKey(ingredient.getItem());
             if (id == null || !"weaversparadise".equals(id.getNamespace())
-                || !WeaponSheathItem.validFabricType(id.getPath())) {
+                || !validFabricType(id.getPath())) {
                 continue;
             }
 
