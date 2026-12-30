@@ -3,27 +3,38 @@ package com.worldsbeyond.core;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 import java.util.List;
 
-/** Curios back-slot sheath that stores one weapon ItemStack without losing its NBT or durability. */
+/** Texture-free Curios back-slot sheath; the complete original weapon stack is stored in NBT. */
 public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String STORED_WEAPON_TAG = "StoredWeapon";
+    // Kept for binary compatibility with the dormant renderer; no transition data is written.
     public static final String ANIMATING_WEAPON_TAG = "AnimatingWeapon";
     public static final String ANIMATION_TYPE_TAG = "AnimationType";
     public static final String ANIMATION_TICKS_TAG = "AnimationTicks";
     public static final int ANIMATION_DURATION_TICKS = 8;
 
+    private final WeaponDurabilitySystem.SheathMaterial material;
+
     public WeaponSheathItem(Properties properties) {
+        this(properties, WeaponDurabilitySystem.SheathMaterial.LEATHER);
+    }
+
+    public WeaponSheathItem(Properties properties, WeaponDurabilitySystem.SheathMaterial material) {
         super(properties.stacksTo(1));
+        this.material = material;
+    }
+
+    public WeaponDurabilitySystem.SheathMaterial material() {
+        return material;
     }
 
     @Override
@@ -37,37 +48,9 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
         return true;
     }
 
+    /** Intentionally empty: the first implementation ships without animations or custom rendering. */
     @Override
     public void curioTick(SlotContext slotContext, ItemStack stack) {
-        if (slotContext.entity().level().isClientSide()) return;
-        CompoundTag tag = stack.getTag();
-        if (tag == null || !tag.contains(ANIMATION_TICKS_TAG)) return;
-
-        int ticks = tag.getInt(ANIMATION_TICKS_TAG) - 1;
-        if (ticks <= 0) {
-            if ("DRAW".equals(tag.getString(ANIMATION_TYPE_TAG))
-                && tag.contains(STORED_WEAPON_TAG)) {
-                ItemStack pending = ItemStack.of(tag.getCompound(STORED_WEAPON_TAG).copy());
-                if (!pending.isEmpty()) {
-                    if (slotContext.entity() instanceof Player player) {
-                        if (!player.getMainHandItem().isEmpty()
-                            && !player.getInventory().add(pending)) {
-                            player.drop(pending, false);
-                        } else if (player.getMainHandItem().isEmpty()) {
-                            player.setItemInHand(InteractionHand.MAIN_HAND, pending);
-                        }
-                    } else {
-                        slotContext.entity().spawnAtLocation(pending);
-                    }
-                }
-                tag.remove(STORED_WEAPON_TAG);
-            }
-            tag.remove(ANIMATING_WEAPON_TAG);
-            tag.remove(ANIMATION_TYPE_TAG);
-            tag.remove(ANIMATION_TICKS_TAG);
-        } else {
-            tag.putInt(ANIMATION_TICKS_TAG, ticks);
-        }
     }
 
     @Override
@@ -83,18 +66,22 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        tooltip.add(Component.literal("Ножны для оружия").withStyle(ChatFormatting.GOLD));
-        if (stack.getTag() != null && stack.getTag().contains(STORED_WEAPON_TAG)) {
-            ItemStack stored = ItemStack.of(stack.getTag().getCompound(STORED_WEAPON_TAG));
+        tooltip.add(Component.literal("Ножны: " + material.displayName())
+            .withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.literal("Снижение дополнительного износа: "
+            + material.extraWearReductionPercent() + "%")
+            .withStyle(ChatFormatting.GREEN));
+        tooltip.add(Component.literal("Надень в слот спины Curios.")
+            .withStyle(ChatFormatting.GRAY));
+        CompoundTag tag = stack.getTag();
+        if (tag != null && tag.contains(STORED_WEAPON_TAG)) {
+            ItemStack stored = ItemStack.of(tag.getCompound(STORED_WEAPON_TAG).copy());
             if (!stored.isEmpty()) {
                 tooltip.add(Component.literal("Внутри: " + stored.getHoverName().getString())
                     .withStyle(ChatFormatting.YELLOW));
-                tooltip.add(Component.literal("Нажми H или используй /worldsbeyond weapon toggle, чтобы достать.")
+                tooltip.add(Component.literal("Нажми H или используй /worldsbeyond weapon toggle.")
                     .withStyle(ChatFormatting.GRAY));
-                return;
             }
         }
-        tooltip.add(Component.literal("Пустые. Возьми оружие в основную руку и нажми H.")
-            .withStyle(ChatFormatting.GRAY));
     }
 }

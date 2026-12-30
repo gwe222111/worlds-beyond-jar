@@ -1,25 +1,30 @@
-# Generic weapon sheaths
+# Weapon sheaths and weapon durability
 
-Target: Minecraft 1.20.1, Forge 47.x, Curios 5.14.1+.
+Target: Minecraft 1.20.1 Forge, Curios 5.14.1+.
 
-## What stays in the mod
+## Sheaths
 
-- One wearable sheath item registered as `worldsbeyond:weapon_sheath`.
-- Equip it in the Curios `back` slot.
-- Press **H** or use `/worldsbeyond weapon toggle` to store the main-hand weapon or draw it again.
-- The sheath stores the full weapon `ItemStack`, including durability, enchantments and item NBT.
-- The back renderer draws the stored weapon's own item sprite and layers a 2D sheath rig over it.
-- Eight generic 2D sheath profiles are generated: sword, greatsword, katana, dagger, polearm, trident, axe and bow.
+- Sheaths are worn in the Curios `back` slot.
+- Press **H** or use `/worldsbeyond weapon toggle` to instantly store the main-hand weapon or draw it again.
+- The full original `ItemStack` is saved, including damage, enchantments and item NBT.
+- The first implementation intentionally has no custom textures, back renderer or draw/sheathe animations. Inventory icons temporarily reuse vanilla leather and stone icons.
+- Twenty-four separately registered sheath materials are available: rawhide, leather, tanned leather, studded leather, wool, canvas, reinforced canvas, copper, bronze, chainmail, iron, gold, silver, steel, obsidian, amethyst, prismarine, scute, phantom membrane, quartz, diamond, netherite, echo crystal and dragon scale.
+- Material recipes use vanilla ingredients only; no new mod dependencies are added.
 
-## Weapon compatibility
+## Combat durability
 
-Sheaths are independent of Worlds Beyond's removed personal divine-weapon system.
+The requested 85% durability reduction is implemented as an 85% reduction in effective combat lifetime: before sheath protection, a successful weapon hit produces an average of 6.67 durability points of wear instead of the usual 1. The fractional part is saved on the weapon stack, preventing rounding exploits. A sheath reduces only this additional wear; its material multiplier ranges from 1.00 (rawhide) to 0.12 (dragon scale). Normal vanilla durability damage is not suppressed.
 
-- Vanilla swords, axes, bows, crossbows and tridents are recognized by their item classes.
-- Modded weapons are accepted when they expose a main-hand attack-damage attribute.
-- The back-rig style is selected from common registry-name fragments (for example `katana`, `dagger`, `spear`, `halberd`, `greatsword`, `bow` or `axe`). Unknown modded weapons fall back to the standard sword rig.
-- The actual modded weapon item remains stored as its original stack; Worlds Beyond does not replace it with a custom item or require Epic Fight / CompatLink.
+Weapons are recognized by vanilla weapon classes or a main-hand attack-damage attribute, so Simply Swords and other modded weapons do not require compile-time integrations.
 
-## Boundaries
+## Sharpening
 
-The sheath is a 2D back overlay, not a 3D scabbard model. Its eight-tick draw/sheathe transition is visual only; it does not animate the player's arm to the weapon. In-game placement, Curios synchronization and compatibility with specific third-party weapon renderers still need testing in Minecraft with the relevant mods installed.
+- Hold the weapon in the main hand and a sharpening stone in the offhand, then right-click.
+- Sharpening fully restores the weapon's durability and consumes one use of the stone.
+- Each weapon stack tracks how many times it has been sharpened.
+- The cap is selected from 33 weapon profiles: the 15 Simply Swords archetypes, its Hammer and Dagger families, and 16 common Epic Fight weapon families. Each has its own cap (4–12 sharpenings); unknown modded weapons fall back to the generic sword profile.
+- The item tooltip displays the current sharpening count and its profile limit.
+
+## Validation boundary
+
+This change is code-level implementation. Actual Forge/Curios gameplay, weapon hit events for each third-party weapon, and recipe loading still need verification in a Minecraft instance with the target modpack.

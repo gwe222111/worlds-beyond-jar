@@ -9,6 +9,10 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+
 
 /** Campaign items, boss essences and wearable progression artifacts. */
 public final class WorldsBeyondItems {
@@ -22,6 +26,9 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> GOLD_COIN = ITEMS.register("gold_coin", () -> new LoreItem("gold_coin"));
     public static final RegistryObject<Item> EXPLORER_ATLAS = ITEMS.register("explorer_atlas", () -> new ExplorerAtlasItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> WEAPON_SHEATH = ITEMS.register("weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
+    public static final Map<WeaponDurabilitySystem.SheathMaterial, RegistryObject<Item>> MATERIAL_WEAPON_SHEATHS = registerMaterialSheaths();
+    public static final RegistryObject<Item> SHARPENING_STONE = ITEMS.register("sharpening_stone",
+        () -> new WeaponDurabilitySystem.SharpeningStoneItem(new Item.Properties().durability(64)));
     public static final RegistryObject<Item> ROUND_TABLE_TALENT_BOOK = ITEMS.register(
         "round_table_talent_book", () -> new TalentBookItem(new Item.Properties(),
             "round_table", "round_table", 1));
@@ -145,6 +152,8 @@ public final class WorldsBeyondItems {
             .displayItems((parameters, output) -> {
                 output.accept(EXPLORER_ATLAS.get());
                 output.accept(WEAPON_SHEATH.get());
+                MATERIAL_WEAPON_SHEATHS.values().forEach(sheath -> output.accept(sheath.get()));
+                output.accept(SHARPENING_STONE.get());
                 output.accept(COTTON_CLOAK_LINING.get());
                 output.accept(WOOL_CLOAK_LINING.get());
                 output.accept(SILK_CLOAK_LINING.get());
@@ -332,6 +341,16 @@ public final class WorldsBeyondItems {
     }
 
     private WorldsBeyondItems() {}
+
+    private static Map<WeaponDurabilitySystem.SheathMaterial, RegistryObject<Item>> registerMaterialSheaths() {
+        EnumMap<WeaponDurabilitySystem.SheathMaterial, RegistryObject<Item>> sheaths =
+            new EnumMap<>(WeaponDurabilitySystem.SheathMaterial.class);
+        for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
+            sheaths.put(material, ITEMS.register("weapon_sheath_" + material.id(),
+                () -> new WeaponSheathItem(new Item.Properties(), material)));
+        }
+        return Collections.unmodifiableMap(sheaths);
+    }
 
     private static RegistryObject<Item> lining(String id, CloakLiningItem.Tier tier) {
         return ITEMS.register(id, () -> new CloakLiningItem(new Item.Properties().stacksTo(16), tier));
