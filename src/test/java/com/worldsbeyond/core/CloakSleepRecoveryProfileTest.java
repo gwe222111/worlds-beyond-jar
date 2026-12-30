@@ -26,6 +26,26 @@ class CloakSleepRecoveryProfileTest {
     }
 
     @Test
+    void weaversParadiseTextileClothingPathsAreRecognized() {
+        String[] clothing = {
+            "shirt_cotton", "long_sleeve_cotton", "sweater_wool", "poncho",
+            "cotton_crop_top_long_sleeved", "t_shirt", "tank_top", "wool_vest",
+            "cotton_hoodie", "wool_hoodie", "pants_jeans", "pants_cotton",
+            "overalls", "skirt_cotton", "pompon_hat", "cap", "ushanka",
+            "leather_gloves", "choker", "thigh_highs_cotton",
+            "hand_warmers_silk", "cotton_cape"
+        };
+        for (String path : clothing) {
+            org.junit.jupiter.api.Assertions.assertTrue(
+                CloakSleepRecoveryProfile.isWeaversClothingPath(path), path);
+        }
+        org.junit.jupiter.api.Assertions.assertFalse(
+            CloakSleepRecoveryProfile.isWeaversClothingPath("bottled_dye"));
+        org.junit.jupiter.api.Assertions.assertFalse(
+            CloakSleepRecoveryProfile.isWeaversClothingPath("cotton_cloth"));
+    }
+
+    @Test
     void recoveryAboveOneHundredCreatesAStoredRestedBuffer() {
         CloakSleepRecoveryProfile.RecoveryResult result =
             CloakSleepRecoveryProfile.recover(100.0F, 120);

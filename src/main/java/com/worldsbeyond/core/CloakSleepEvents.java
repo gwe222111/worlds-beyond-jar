@@ -209,15 +209,6 @@ public final class CloakSleepEvents {
         if (stack == null || stack.isEmpty()) return false;
         var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
         if (id == null || !id.getNamespace().equals("weaversparadise")) return false;
-        String path = id.getPath().toLowerCase(Locale.ROOT);
-        String[] clothingTokens = {
-            "shirt", "crop_top", "top", "poncho", "sweater", "hoodie", "overall",
-            "vest", "ushanka", "pompon_hat", "cap", "thigh", "hand_warmer",
-            "pants", "shorts", "skirt", "cape", "cosmetic_armor"
-        };
-        for (String token : clothingTokens) {
-            if (path.contains(token)) return true;
-        }
-        return false;
+        return CloakSleepRecoveryProfile.isWeaversClothingPath(id.getPath());
     }
 }
