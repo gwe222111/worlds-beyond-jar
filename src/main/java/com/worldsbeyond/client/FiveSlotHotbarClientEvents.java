@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Replaces the vanilla nine-cell HUD with five active quick-access cells.
- * The other four vanilla inventory slots remain accessible in the inventory.
+ * Legacy indices 5-8 are not part of the visible or selectable hotbar.
  */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID, value = Dist.CLIENT)
 public final class FiveSlotHotbarClientEvents {
