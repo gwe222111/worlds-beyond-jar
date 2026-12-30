@@ -8,6 +8,12 @@ import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraftforge.network.NetworkHooks;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +27,71 @@ import java.util.Optional;
 /** Server-authoritative, instant storage/draw operations for the Curios back-slot sheath. */
 public final class WeaponSheathService {
     private WeaponSheathService() {}
+
+    /** Opens the four potion compartments for the exact equipped back-slot sheath. */
+    public static int openMenu(ServerPlayer player) {
+        ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
+        if (handler == null) {
+            player.sendSystemMessage(Component.literal("Инвентарь Curios недоступен."));
+            return 0;
+        }
+        Optional<SlotResult> found = handler.findFirstCurio(
+            stack -> stack.getItem() instanceof WeaponSheathItem);
+        if (found.isEmpty()) {
+            player.sendSystemMessage(Component.literal("Сначала надень материальные ножны в слот спины."));
+            return 0;
+        }
+        SlotContext context = found.get().slotContext();
+        NetworkHooks.openScreen(player,
+            new SimpleMenuProvider((containerId, inventory, user) ->
+                new WeaponSheathMenu(containerId, inventory,
+                    context.identifier(), context.index()),
+                Component.literal("Ножны • снаряжение")),
+            buffer -> {
+                buffer.writeUtf(context.identifier(), 64);
+                buffer.writeVarInt(context.index());
+            });
+        return 1;
+    }
+
+    /** Counts vanilla and Eternal Tales arrow/bolt stacks currently carried by the player. */
+    public static int countArrows(ServerPlayer player) {
+        long total = 0L;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (stack.isEmpty()) continue;
+            boolean arrow = stack.getItem() instanceof ArrowItem
+                || stack.is(Items.SPECTRAL_ARROW);
+            var id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+            if (!arrow && id != null && "eternal_tales".equals(id.getNamespace())) {
+                String path = id.getPath();
+                arrow = path.contains("arrow") || path.contains("bolt");
+            }
+            if (arrow) total += stack.getCount();
+        }
+        return (int) Math.min(Integer.MAX_VALUE, total);
+    }
+
+    /**
+     * External ranged weapons keep reload state in their original ItemStack NBT.
+     * These common remaining-tick keys are read without a compile-time dependency.
+     * Returns -1 when the item uses no timed reload.
+     */
+    public static int reloadRemainingSeconds(ItemStack weapon) {
+        if (weapon == null || weapon.isEmpty() || !weapon.hasTag()) return -1;
+        CompoundTag tag = weapon.getTag();
+        String[] keys = {
+            "ReloadRemainingTicks", "reloadRemainingTicks", "ReloadTicksRemaining",
+            "reloadTicksRemaining", "ReloadTimeRemaining", "reloadTimeRemaining"
+        };
+        for (String key : keys) {
+            if (tag.contains(key, net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
+                long ticks = Math.max(0L, tag.getLong(key));
+                return (int) Math.min(Integer.MAX_VALUE, (ticks + 19L) / 20L);
+            }
+        }
+        return -1;
+    }
 
     public static int toggle(ServerPlayer player) {
         ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
