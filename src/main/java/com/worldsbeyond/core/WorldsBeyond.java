@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
@@ -209,6 +210,46 @@ public final class WorldsBeyond {
                     "Ты достиг границы этажа 128 × 128 чанков."));
             }
         }
+    }
+
+    /**
+     * Vanilla sleep can leave custom floor dimensions at night on some servers.
+     * Mirror the vanilla sleep threshold per floor and explicitly move that floor
+     * to dawn once enough players have completed the 100-tick sleep.
+     */
+    @SubscribeEvent
+    public void skipNightAfterFloorSleep(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)) return;
+
+        if (!level.dimension().location().getNamespace().equals(MOD_ID)
+            || !level.dimension().location().getPath().startsWith("floor_")) return;
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)
+            || !FloorSleepController.isNight(level.getDayTime())) return;
+
+        java.util.List<ServerPlayer> participants = level.players().stream()
+            .filter(player -> !player.isSpectator())
+            .toList();
+        if (participants.isEmpty()) return;
+
+        int sleepers = (int) participants.stream()
+            .filter(ServerPlayer::isSleepingLongEnough)
+            .count();
+        int requiredPercentage = level.getGameRules()
+            .getInt(GameRules.RULE_PLAYERS_SLEEPING_PERCENTAGE);
+        if (!FloorSleepController.hasEnoughSleepingPlayers(
+            participants.size(), sleepers, requiredPercentage)) return;
+
+        long dawn = FloorSleepController.nextMorning(level.getDayTime());
+        level.setDayTime(dawn);
+
+        // Wake sleepers explicitly as a fallback; the next vanilla tick then sees daylight.
+        for (ServerPlayer player : participants) {
+            if (player.isSleeping()) {
+                player.stopSleepInBed(false, false);
+            }
+        }
+        LOGGER.debug("Skipped night on {} after {} of {} players slept.",
+            level.dimension().location(), sleepers, participants.size());
     }
 
     /** Nether and End are intentionally unavailable in Worlds Beyond progression. */
