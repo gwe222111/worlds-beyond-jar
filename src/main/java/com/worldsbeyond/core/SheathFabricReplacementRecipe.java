@@ -25,7 +25,7 @@ public final class SheathFabricReplacementRecipe extends CustomRecipe {
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         ItemStack sheath = findSheath(inventory);
-        if (sheath == null || findWool(inventory) == null || countNonEmpty(inventory) != 2) {
+        if (sheath == null || findFabric(inventory) == null || countNonEmpty(inventory) != 2) {
             return ItemStack.EMPTY;
         }
         ItemStack result = sheath.copyWithCount(1);
