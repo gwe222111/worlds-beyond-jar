@@ -11,7 +11,6 @@ import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.network.chat.Component;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.world.item.SwordItem;
