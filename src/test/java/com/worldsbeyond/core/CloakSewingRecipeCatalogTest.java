@@ -59,10 +59,10 @@ class CloakSewingRecipeCatalogTest {
             JsonParser.parseString(json);
             assertTrue(json.contains("weaversparadise:quality_shapeless_crafting"),
                 "Recipe must preserve the Weavers Paradise quality score: " + entry.getKey());
-            assertTrue(json.contains("\\\"modid\\\": \\\"weaversparadise\\\""),
+            assertTrue(json.contains("\"modid\": \"weaversparadise\""),
                 "Recipe must require Weavers Paradise: " + entry.getKey());
-            assertTrue(json.contains("\\\"modid\\\": \\\"capesandcloaks\\\"")
-                && json.contains("\\\"modid\\\": \\\"golgepelerini\\\""),
+            assertTrue(json.contains("\"modid\": \"capesandcloaks\"")
+                && json.contains("\"modid\": \"golgepelerini\""),
                 "Recipe must support both current and legacy Capes & Cloaks mod IDs: " + entry.getKey());
 
             var root = JsonParser.parseString(json).getAsJsonObject();
@@ -83,7 +83,7 @@ class CloakSewingRecipeCatalogTest {
                 outputNamespaces.add(namespace);
                 assertTrue(output.endsWith(":" + entry.getValue()),
                     "Recipe must output the expected Capes & Cloaks item: " + entry.getKey());
-                assertTrue(branch.toString().contains("\\\"modid\\\":\\\"" + namespace + "\\\""),
+                assertTrue(branch.toString().contains("\"modid\":\"" + namespace + "\""),
                     "The output namespace must match the loaded Capes & Cloaks mod ID: " + entry.getKey());
                 assertTrue(recipe.get("type").getAsString()
                     .equals("weaversparadise:quality_shapeless_crafting"),
@@ -102,7 +102,7 @@ class CloakSewingRecipeCatalogTest {
                 "dungeons_and_combat", "eternal_tales", "botania", "extrabotany"
             }) {
                 if (json.contains(modId + ":")) {
-                    assertTrue(json.contains("\\\"modid\\\": \\\"" + modId + "\\\""),
+                    assertTrue(json.contains("\"modid\": \"" + modId + "\""),
                         "Missing optional-mod condition for ingredient namespace " + modId + ": " + entry.getKey());
                 }
             }
@@ -194,9 +194,9 @@ class CloakSewingRecipeCatalogTest {
             assertTrue(itemRegistry.contains(registryId), "Missing item registration: " + itemId);
             assertTrue(textureBuild.contains("'" + itemId + "'"),
                 "Missing generated texture registration: " + itemId);
-            assertTrue(ru.contains("\\\"item.worldsbeyond." + itemId + "\\\""),
+            assertTrue(ru.contains("\"item.worldsbeyond." + itemId + "\""),
                 "Missing Russian item name: " + itemId);
-            assertTrue(en.contains("\\\"item.worldsbeyond." + itemId + "\\\""),
+            assertTrue(en.contains("\"item.worldsbeyond." + itemId + "\""),
                 "Missing English item name: " + itemId);
 
             Path recipePath = Path.of("src/main/resources/data/worldsbeyond/recipes", itemId + ".json");
@@ -258,7 +258,7 @@ class CloakSewingRecipeCatalogTest {
 
         String recipeJson = Files.readString(recipe);
         JsonParser.parseString(recipeJson);
-        assertTrue(recipeJson.contains("\\\"modid\\\": \\\"" + modId + "\\\""));
+        assertTrue(recipeJson.contains("\"modid\": \"" + modId + "\""));
         assertTrue(recipeJson.contains(material));
         assertTrue(recipeJson.contains("worldsbeyond:" + id));
     }
