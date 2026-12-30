@@ -212,12 +212,12 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 + material.extraWearReductionPercent() + "%")
                 .withStyle(ChatFormatting.GREEN));
             int wear = sheathWear(stack);
-            int level = upgradeLevel(stack);
+            int upgrade = upgradeLevel(stack);
             tooltip.add(Component.literal("Состояние ножен: " + (100 - wear) + "% (износ " + wear + "/100)")
                 .withStyle(wear >= 100 ? ChatFormatting.RED
                     : wear >= 70 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
-            tooltip.add(Component.literal("Укрепление: " + level + "/3")
-                .withStyle(level >= 3 ? ChatFormatting.GOLD : ChatFormatting.AQUA));
+            tooltip.add(Component.literal("Укрепление: " + upgrade + "/3")
+                .withStyle(upgrade >= 3 ? ChatFormatting.GOLD : ChatFormatting.AQUA));
             WeaponDurabilitySystem.SpecialSheath special =
                 WeaponDurabilitySystem.SpecialSheath.byId(specialType(stack));
             if (special != WeaponDurabilitySystem.SpecialSheath.NONE) {
