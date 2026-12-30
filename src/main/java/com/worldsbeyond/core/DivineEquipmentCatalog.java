@@ -106,7 +106,7 @@ public final class DivineEquipmentCatalog {
         };
 
         Map<String, Reward> result = new LinkedHashMap<>();
-        Set<String> usedEffectPairs = new HashSet<>();
+        Map<String, EffectType[]> effectPairs = assignEffectPairs(DivineCatalog.all());
         for (int index = 0; index < assignments.length; index++) {
             String[] row = assignments[index];
             String deityId = row[0];
@@ -131,7 +131,8 @@ public final class DivineEquipmentCatalog {
 
             // Prefer effects that fit the patron's specialization, while keeping all 65
             // unordered pairs unique across the full pantheon catalogue.
-            EffectType[] pair = effectPair(deity, usedEffectPairs);
+            EffectType[] pair = effectPairs.get(deityId);
+            if (pair == null) throw new IllegalStateException("Missing focus-aligned effect pair: " + deityId);
             EffectType first = pair[0];
             EffectType second = pair[1];
             String description = deity.blessingSummary() + ". Даёт "
@@ -155,39 +156,63 @@ public final class DivineEquipmentCatalog {
         return Map.copyOf(result);
     }
 
-    private static EffectType[] effectPair(DivineCatalog.Deity deity, Set<String> used) {
+    private static Map<String, EffectType[]> assignEffectPairs(List<DivineCatalog.Deity> deities) {
+        Map<String, EffectType[]> assigned = new LinkedHashMap<>();
+        Map<String, DivineCatalog.Deity> owners = new LinkedHashMap<>();
+        for (DivineCatalog.Deity deity : deities) {
+            if (!assignEffectPair(deity, assigned, owners, new HashSet<>())) {
+                throw new IllegalStateException("Could not assign a unique focus-aligned blessing to " + deity.id());
+            }
+        }
+        return assigned;
+    }
+
+    /** Bipartite matching prevents early entries from exhausting a later patron's themed pairs. */
+    private static boolean assignEffectPair(DivineCatalog.Deity deity,
+            Map<String, EffectType[]> assigned, Map<String, DivineCatalog.Deity> owners,
+            Set<String> visitedPairs) {
         List<EffectType> preferred = preferredEffects(deity.focus());
-        EffectType[] best = null;
-        int bestScore = Integer.MAX_VALUE;
-        int start = Math.floorMod(deity.id().hashCode(), EFFECTS.size() * (EFFECTS.size() - 1) / 2);
-        int cursor = 0;
+        List<EffectType[]> candidates = new java.util.ArrayList<>();
         for (int first = 0; first < EFFECTS.size() - 1; first++) {
             for (int second = first + 1; second < EFFECTS.size(); second++) {
                 EffectType a = EFFECTS.get(first);
                 EffectType b = EFFECTS.get(second);
-                String key = pairKey(a, b);
-                int aRank = preferred.indexOf(a);
-                int bRank = preferred.indexOf(b);
-                int score = aRank < 0 && bRank < 0 ? 100
-                    : Math.min(aRank < 0 ? 100 : aRank, bRank < 0 ? 100 : bRank);
-                // Rotate equal-score candidates by deity ID for deterministic variety.
-                score = score * 100 + Math.floorMod(cursor++ - start, 66);
-                if (!used.contains(key) && score < bestScore) {
-                    bestScore = score;
-                    best = new EffectType[] { a, b };
+                if (preferred.contains(a) || preferred.contains(b)) {
+                    candidates.add(new EffectType[] { a, b });
                 }
             }
         }
-        if (best == null) throw new IllegalStateException("No unique effect pair for " + deity.id());
-        used.add(pairKey(best[0], best[1]));
-        if (preferred.contains(best[1]) && !preferred.contains(best[0])) {
-            return new EffectType[] { best[1], best[0] };
+        int start = Math.floorMod(deity.id().hashCode(), candidates.size());
+        candidates.sort((left, right) -> {
+            int leftRank = Math.min(rank(preferred, left[0]), rank(preferred, left[1]));
+            int rightRank = Math.min(rank(preferred, right[0]), rank(preferred, right[1]));
+            return Integer.compare(leftRank, rightRank);
+        });
+        // Rotate equal-priority options deterministically by deity ID.
+        java.util.Collections.rotate(candidates, -start);
+        for (EffectType[] pair : candidates) {
+            String key = pairKey(pair[0], pair[1]);
+            if (!visitedPairs.add(key)) continue;
+            DivineCatalog.Deity previous = owners.get(key);
+            if (previous == null || assignEffectPair(previous, assigned, owners, visitedPairs)) {
+                owners.put(key, deity);
+                assigned.put(deity.id(), orderedPair(preferred, pair));
+                return true;
+            }
         }
-        if (preferred.contains(best[0]) && preferred.contains(best[1])
-            && preferred.indexOf(best[1]) < preferred.indexOf(best[0])) {
-            return new EffectType[] { best[1], best[0] };
-        }
-        return best;
+        return false;
+    }
+
+    private static int rank(List<EffectType> preferred, EffectType effect) {
+        int rank = preferred.indexOf(effect);
+        return rank < 0 ? 100 : rank;
+    }
+
+    private static EffectType[] orderedPair(List<EffectType> preferred, EffectType[] pair) {
+        int firstRank = rank(preferred, pair[0]);
+        int secondRank = rank(preferred, pair[1]);
+        return secondRank < firstRank
+            ? new EffectType[] { pair[1], pair[0] } : pair.clone();
     }
 
     private static String pairKey(EffectType first, EffectType second) {
