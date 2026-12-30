@@ -58,7 +58,8 @@ public final class WeaponSheathScreen extends AbstractContainerScreen<WeaponShea
         int loaded = menu.status(2);
         String loadedText = loaded < 0 ? "—" : loaded + " loaded";
         int reload = menu.status(3);
-        String reloadText = reload < 0 ? "—" : reload == 0 ? "ready" : reload + " s";
+        String reloadText = reload >= 0 ? reload == 0 ? "ready" : reload + " s"
+            : loaded >= 0 ? loaded > 0 ? "charged" : "reload needed" : "—";
         graphics.drawString(font, "Crossbow: " + loadedText + "  Reload: " + reloadText,
             8, 80, 0xFF332719, false);
 
