@@ -54,7 +54,8 @@ class WeaponDurabilitySystemTest {
         String generator = java.nio.file.Files.readString(
             java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
         assertTrue(generator.contains("\"pattern\": [\"LFL\", \" M \", \" S \"]"));
-        assertTrue(generator.contains("\"F\": {\"item\": \"minecraft:white_wool\"}"));
+        assertTrue(generator.contains("\"F\": {\"item\": \"weaversparadise:cotton_cloth\"}"));
+        assertTrue(generator.contains("required_mods = {\"weaversparadise\"}"));
         String recipe = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/data/worldsbeyond/recipes/sheath_fabric_replacement.json"));
         assertTrue(recipe.contains("worldsbeyond:sheath_fabric_replacement"));
@@ -62,6 +63,20 @@ class WeaponDurabilitySystemTest {
             java.nio.file.Path.of("src/main/java/com/worldsbeyond/core/SheathFabricReplacementRecipe.java"));
         assertTrue(implementation.contains("WeaponSheathItem.setFabricDirt(result, 0)"));
         assertTrue(implementation.contains("result = sheath.copyWithCount(1)"));
+    }
+
+    @Test
+    void weaversParadiseFabricQualitySlowsClothDirtAndAcceptsAllFourTextiles() {
+        assertEquals(1, WeaponDurabilitySystem.fabricDaysPerDirtPoint(0));
+        assertEquals(1, WeaponDurabilitySystem.fabricDaysPerDirtPoint(4));
+        assertEquals(2, WeaponDurabilitySystem.fabricDaysPerDirtPoint(5));
+        assertEquals(2, WeaponDurabilitySystem.fabricDaysPerDirtPoint(9));
+        assertEquals(3, WeaponDurabilitySystem.fabricDaysPerDirtPoint(10));
+        assertTrue(WeaponSheathItem.validFabricType("cotton_cloth"));
+        assertTrue(WeaponSheathItem.validFabricType("silk_cloth"));
+        assertTrue(WeaponSheathItem.validFabricType("wool_cloth"));
+        assertTrue(WeaponSheathItem.validFabricType("jeans_cloth"));
+        assertFalse(WeaponSheathItem.validFabricType("white_wool"));
     }
 
     @Test
