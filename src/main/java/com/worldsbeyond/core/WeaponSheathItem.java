@@ -16,6 +16,9 @@ import java.util.List;
 /** Texture-free Curios back-slot sheath; the complete original weapon stack is stored in NBT. */
 public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String STORED_WEAPON_TAG = "StoredWeapon";
+    public static final String FABRIC_DIRT_TAG = "FabricDirt";
+    public static final String FABRIC_AGE_DAY_TAG = "FabricAgeDay";
+    public static final String POTION_SLOTS_TAG = "PotionCompartments";
     // Kept for binary compatibility with the dormant renderer; no transition data is written.
     public static final String ANIMATING_WEAPON_TAG = "AnimatingWeapon";
     public static final String ANIMATION_TYPE_TAG = "AnimationType";
@@ -24,10 +27,6 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
 
     private final WeaponDurabilitySystem.SheathMaterial material;
 
-    public WeaponSheathItem(Properties properties) {
-        this(properties, WeaponDurabilitySystem.SheathMaterial.LEATHER);
-    }
-
     public WeaponSheathItem(Properties properties, WeaponDurabilitySystem.SheathMaterial material) {
         super(properties.stacksTo(1));
         this.material = material;
@@ -35,6 +34,24 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
 
     public WeaponDurabilitySystem.SheathMaterial material() {
         return material;
+    }
+
+    public int potionStackCapacityPerSlot() {
+        return material.potionStackCapacityPerSlot();
+    }
+
+    public static int fabricDirt(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return 0;
+        return Math.max(0, Math.min(100, stack.getTag().getInt(FABRIC_DIRT_TAG)));
+    }
+
+    public static void setFabricDirt(ItemStack stack, int dirt) {
+        if (stack == null || stack.isEmpty()) return;
+        stack.getOrCreateTag().putInt(FABRIC_DIRT_TAG, Math.max(0, Math.min(100, dirt)));
+    }
+
+    public static boolean fabricCanClean(ItemStack stack) {
+        return fabricDirt(stack) < 100;
     }
 
     @Override
@@ -81,6 +98,16 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
             tooltip.add(Component.literal("Бонус действует при установленном Iron's Spellbooks.")
                 .withStyle(ChatFormatting.GRAY));
         }
+        int fabricDirt = fabricDirt(stack);
+        tooltip.add(Component.literal("Загрязнение ткани: " + fabricDirt + "/100")
+            .withStyle(fabricDirt >= 100 ? ChatFormatting.RED
+                : fabricDirt >= 70 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
+        tooltip.add(Component.literal("4 ячейки зелий • " + potionStackCapacityPerSlot()
+            + " в каждой").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal("Замена ткани: ножны + белая шерсть в верстаке.")
+            .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("Открой управление: /worldsbeyond weapon menu.")
+            .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal("Надень в слот спины Curios.")
             .withStyle(ChatFormatting.GRAY));
         CompoundTag tag = stack.getTag();
