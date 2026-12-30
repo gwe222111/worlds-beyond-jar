@@ -37,5 +37,7 @@ public final class DivineEquipmentTooltipEvents {
         event.getToolTip().add(Component.literal("§6Усиление: §f211 уровень"));
         event.getToolTip().add(Component.literal("§cСовершенное пробуждение: §f364 уровень"));
         event.getToolTip().add(Component.literal("§8Бонусы работают только с этим покровителем."));
+        event.getToolTip().add(Component.literal("§8После снятия награды бонус исчезает не позднее чем через 1 секунду."));
+        event.getToolTip().add(Component.literal("§8Более сильные и более долгие равные эффекты зелий не перезаписываются."));
     }
 }
