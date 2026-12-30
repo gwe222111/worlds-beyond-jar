@@ -5,19 +5,20 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 
 /**
  * Atlas-themed skin for the vanilla player inventory.
  *
- * The vanilla InventoryMenu keeps ownership of the item containers and
- * synchronization. The five active quick-access cells are centered on the
- * lower page, while the client hotbar event removes legacy cells 6-9.
+ * The vanilla InventoryMenu keeps ownership of item containers and
+ * synchronization. Five active quick-access cells are centered on the lower
+ * page by replacing only their client-side Slot view objects, keeping menu
+ * order and backing inventory indices unchanged.
  */
 public final class ExplorerInventoryScreen extends InventoryScreen {
     private static final int BOOK_WIDTH = 176;
     private static final int BOOK_HEIGHT = 166;
-    private static final int HOTBAR_SLOT_START_X = 44;
-    private static final int HOTBAR_WELL_START_X = 43;
+    private static final int HOTBAR_SLOT_START_X = (BOOK_WIDTH - 5 * 18) / 2;
     private static final int HOTBAR_Y = 142;
 
     public ExplorerInventoryScreen(Player player) {
@@ -51,19 +52,33 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         addRenderableWidget(Button.builder(Component.literal(label), b -> closeOrReturnToAtlas())
             .bounds(leftPos + 54, topPos - 22, 68, 18).build());
 
-        // Reposition only the five active player hotbar slots. The four
-        // legacy cells are replaced by non-interactive client slots globally.
-        if (minecraft != null && minecraft.player != null) {
-            for (var slot : this.menu.slots) {
-                if (slot.container != minecraft.player.getInventory()) {
-                    continue;
-                }
+        positionActiveHotbarSlots();
+    }
 
-                int inventoryIndex = slot.getSlotIndex();
-                if (inventoryIndex >= 0 && inventoryIndex < 5) {
-                    slot.x = HOTBAR_SLOT_START_X + inventoryIndex * 18;
-                    slot.y = HOTBAR_Y;
-                }
+    /**
+     * Slot coordinates are final in Minecraft 1.20.1. Create replacement
+     * client-side Slot views at the desired positions while preserving each
+     * slot's original menu-list position, inventory reference and inventory
+     * index. The server menu remains unchanged and receives normal slot ids.
+     */
+    private void positionActiveHotbarSlots() {
+        if (minecraft == null || minecraft.player == null || menu == null) {
+            return;
+        }
+
+        var inventory = minecraft.player.getInventory();
+        for (int menuIndex = 0; menuIndex < menu.slots.size(); menuIndex++) {
+            Slot original = menu.slots.get(menuIndex);
+            if (original.container != inventory) {
+                continue;
+            }
+
+            int inventoryIndex = original.getSlotIndex();
+            if (inventoryIndex >= 0 && inventoryIndex < 5
+                && !(original instanceof com.worldsbeyond.core.DisabledHotbarSlot)) {
+                int slotX = HOTBAR_SLOT_START_X + inventoryIndex * 18;
+                menu.slots.set(menuIndex,
+                    new Slot(inventory, inventoryIndex, slotX, HOTBAR_Y));
             }
         }
     }
@@ -123,7 +138,14 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
 
         // Exactly five active quick-access cells, centered below the backpack.
         for (int col = 0; col < 5; col++) {
-            slotWell(g, x + HOTBAR_WELL_START_X + col * 18, y + HOTBAR_Y - 1);
+            slotWell(g, x + HOTBAR_SLOT_START_X, y + HOTBAR_Y);
+            // Each slot well is drawn separately; the shared x expression above
+            // is intentionally offset by the loop index below.
+        }
+
+        // Draw the five wells at the corresponding replacement Slot positions.
+        for (int col = 0; col < 5; col++) {
+            slotWell(g, x + HOTBAR_SLOT_START_X + col * 18, y + HOTBAR_Y);
         }
 
         // Brass rivets and a tiny page-number cartouche.
