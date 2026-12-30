@@ -23,6 +23,10 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String FABRIC_AGE_PROGRESS_TAG = "FabricAgeProgress";
     public static final String FABRIC_QUALITY_TAG = "FabricQuality";
     public static final String FABRIC_TYPE_TAG = "FabricType";
+    public static final String SHEATH_WEAR_TAG = "SheathWear";
+    public static final String SHEATH_WEAR_REMAINDER_TAG = "SheathWearRemainder";
+    public static final String UPGRADE_LEVEL_TAG = "SheathUpgradeLevel";
+    public static final String SPECIAL_TYPE_TAG = "SpecialSheathType";
     public static final String POTION_SLOTS_TAG = "PotionCompartments";
     // Kept for binary compatibility with the dormant renderer; no transition data is written.
     public static final String ANIMATING_WEAPON_TAG = "AnimatingWeapon";
@@ -65,7 +69,52 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     }
 
     public int potionStackCapacityPerSlot() {
-        return disposable ? 0 : material.potionStackCapacityPerSlot();
+        return disposable ? 0 : WeaponDurabilitySystem.royalPotionCapacity(
+            material.potionStackCapacityPerSlot(), "");
+    }
+
+    public int potionStackCapacityPerSlot(ItemStack stack) {
+        return disposable ? 0 : WeaponDurabilitySystem.royalPotionCapacity(
+            material.potionStackCapacityPerSlot(), specialType(stack));
+    }
+
+    public static int sheathWear(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return 0;
+        return Math.max(0, Math.min(100, stack.getTag().getInt(SHEATH_WEAR_TAG)));
+    }
+
+    public static void setSheathWear(ItemStack stack, int wear) {
+        if (stack == null || stack.isEmpty()) return;
+        stack.getOrCreateTag().putInt(SHEATH_WEAR_TAG, Math.max(0, Math.min(100, wear)));
+    }
+
+    public static int upgradeLevel(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return 0;
+        return Math.max(0, Math.min(3, stack.getTag().getInt(UPGRADE_LEVEL_TAG)));
+    }
+
+    public static void setUpgradeLevel(ItemStack stack, int level) {
+        if (stack == null || stack.isEmpty()) return;
+        stack.getOrCreateTag().putInt(UPGRADE_LEVEL_TAG, Math.max(0, Math.min(3, level)));
+    }
+
+    public static String specialType(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return "";
+        return stack.getTag().getString(SPECIAL_TYPE_TAG);
+    }
+
+    public static void setSpecialType(ItemStack stack, String specialType) {
+        if (stack == null || stack.isEmpty()) return;
+        WeaponDurabilitySystem.SpecialSheath type =
+            WeaponDurabilitySystem.SpecialSheath.byId(specialType);
+        stack.getOrCreateTag().putString(SPECIAL_TYPE_TAG, type.id());
+    }
+
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return upgradeLevel(stack) > 0
+            || WeaponDurabilitySystem.SpecialSheath.byId(specialType(stack))
+                != WeaponDurabilitySystem.SpecialSheath.NONE;
     }
 
     public static int fabricDirt(ItemStack stack) {
@@ -162,6 +211,29 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
             tooltip.add(Component.literal("Снижение дополнительного износа: "
                 + material.extraWearReductionPercent() + "%")
                 .withStyle(ChatFormatting.GREEN));
+            int wear = sheathWear(stack);
+            int level = upgradeLevel(stack);
+            tooltip.add(Component.literal("Состояние ножен: " + (100 - wear) + "% (износ " + wear + "/100)")
+                .withStyle(wear >= 100 ? ChatFormatting.RED
+                    : wear >= 70 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
+            tooltip.add(Component.literal("Укрепление: " + level + "/3")
+                .withStyle(level >= 3 ? ChatFormatting.GOLD : ChatFormatting.AQUA));
+            WeaponDurabilitySystem.SpecialSheath special =
+                WeaponDurabilitySystem.SpecialSheath.byId(specialType(stack));
+            if (special != WeaponDurabilitySystem.SpecialSheath.NONE) {
+                tooltip.add(Component.literal(special.displayName())
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+                tooltip.add(Component.literal(special.description())
+                    .withStyle(ChatFormatting.GRAY));
+            }
+            if (wear >= 100) {
+                tooltip.add(Component.literal("Ножны сильно повреждены: защита от износа отключена.")
+                    .withStyle(ChatFormatting.RED));
+            }
+            tooltip.add(Component.literal("Наковальня: кожа/нить/ткань — ремонт; железо, алмаз, незерит — укрепление.")
+                .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal("Особая специализация: осколок эха, роза иссушения, золотой блок или стихия.")
+                .withStyle(ChatFormatting.GRAY));
             if (material.hasMagicBonus()) {
                 tooltip.add(Component.literal("Магический бонус: " + material.magicBonusDescription())
                     .withStyle(ChatFormatting.LIGHT_PURPLE));

@@ -56,6 +56,21 @@ The requested 85% durability reduction is implemented as an 85% reduction in eff
 
 Weapons are recognized by vanilla weapon classes or a main-hand attack-damage attribute, so Simply Swords and other modded weapons do not require compile-time integrations.
 
+## Sheath wear, repair and reinforcement
+
+- A permanent sheath gains structural wear during successful weapon hits. Material quality and reinforcement level reduce how quickly it wears.
+- Structural condition is shown in the sheath tooltip as condition and wear from 0 to 100. At 100 wear, the sheath still stores its weapon and potion cells, but its combat-wear protection is disabled.
+- Repair at an anvil with leather, string or one Weavers Paradise cloth. Each repair restores up to 35 condition points and preserves the stored weapon, potion compartments, textile quality and specialization.
+- Reinforce at an anvil in three stages: iron ingot (level I), diamond (level II), netherite ingot (level III). Each level slows sheath wear and improves weapon-wear mitigation.
+- A sheath can have one special specialization. Apply it at an anvil; specializations are stored on the existing item stack, so the 1,452 weapon/material variants and paper wrap remain unchanged. Specializations and upgrades show an enchantment glint.
+
+## Special sheath specializations
+
+- **Runic** — apply an echo shard. The sheath prevents carried weapons from accumulating grime and cleans the weapon when it is stored without transferring that grime to the textile.
+- **Cursed** — apply a wither rose. While worn, it grants Strength I but also Hunger I.
+- **Royal** — apply a gold block. It reduces additional combat wear by a further 25% and adds up to 16 items to each potion compartment, up to the normal 64-item cap. It also slows structural sheath wear.
+- **Elemental** — apply one catalyst to choose an element: blaze powder for Fire (burns the target), packed ice for Ice (Slowness), lightning rod for Lightning (Glowing), or moss block for Nature (Poison). Effects trigger on a successful weapon hit.
+
 ## Sharpening
 
 - Use the ordinary Minecraft grindstone block. Hold a damaged weapon in the main hand and right-click the grindstone.
