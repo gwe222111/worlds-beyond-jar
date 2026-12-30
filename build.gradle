@@ -1142,7 +1142,7 @@ tasks.register('inspectCapesAndCloaks') {
 tasks.register('inspectWeaversParadise') {
     doLast {
         def matches = configurations.runtimeClasspath.files.findAll {
-            it.isFile() && it.name.toLowerCase().contains('weaversparadise')
+            it.isFile() && it.name.toLowerCase().contains('weavers')
         }
         if (matches.isEmpty()) throw new GradleException('Weavers Paradise runtime JAR was not resolved')
         matches.each { modJar ->
