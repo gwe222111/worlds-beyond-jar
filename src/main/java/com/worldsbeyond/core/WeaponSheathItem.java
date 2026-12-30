@@ -116,6 +116,10 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
             if (!stored.isEmpty()) {
                 tooltip.add(Component.literal("Внутри: " + stored.getHoverName().getString())
                     .withStyle(ChatFormatting.YELLOW));
+                int weaponDirt = WeaponDurabilitySystem.getWeaponDirt(stored);
+                tooltip.add(Component.literal("Загрязнение оружия: " + weaponDirt + "/100")
+                    .withStyle(weaponDirt >= 70 ? ChatFormatting.RED
+                        : weaponDirt >= 30 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
                 tooltip.add(Component.literal("Нажми H или используй /worldsbeyond weapon toggle.")
                     .withStyle(ChatFormatting.GRAY));
             }
