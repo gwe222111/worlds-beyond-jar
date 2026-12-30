@@ -24,6 +24,13 @@ public final class ClientKeyBindings {
         "key.categories.worldsbeyond"
     );
 
+    public static final KeyMapping OPEN_WEAPON_SHEATH_MENU = new KeyMapping(
+        "key.worldsbeyond.open_weapon_sheath_menu",
+        InputConstants.Type.KEYSYM,
+        GLFW.GLFW_KEY_K,
+        "key.categories.worldsbeyond"
+    );
+
     public static final KeyMapping OPEN_CLOAK_WARDROBE = new KeyMapping(
         "key.worldsbeyond.open_cloak_wardrobe",
         InputConstants.Type.KEYSYM,
@@ -37,6 +44,7 @@ public final class ClientKeyBindings {
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(SHOW_FLOOR);
         event.register(TOGGLE_WEAPON_SHEATH);
+        event.register(OPEN_WEAPON_SHEATH_MENU);
         event.register(OPEN_CLOAK_WARDROBE);
     }
 }
