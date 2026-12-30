@@ -11,7 +11,7 @@ Target: Minecraft 1.20.1 Forge, Curios 5.14.1+.
 - Every weapon category has its own sheath for all 44 materials: 33 × 44 = **1,452 permanent variants**. The generic one-size-fits-all permanent sheath has been removed.
 - Permanent sheaths only accept their matching weapon category. For example, a dagger sheath cannot store a greatsword.
 - One extra disposable paper sheath is crafted from a single sheet of paper. It accepts any recognized weapon, provides no cleaning, potion storage or wear reduction, and is destroyed when the weapon is drawn.
-- Each permanent sheath recipe uses the actual weapon as a reusable pattern, plus a unique material token, Weavers Paradise cotton cloth, leather and string. The weapon is returned to the grid unchanged. The crafted insert keeps its Weavers Paradise quality (0–10).
+- Each permanent sheath recipe uses the actual weapon as a reusable pattern, plus a unique material token, Weavers Paradise cotton cloth, a wooden support stick and string. The weapon is returned to the grid unchanged. The crafted insert keeps its Weavers Paradise quality (0–10).
 - Press **H** or use `/worldsbeyond weapon toggle` to store/draw the main-hand weapon.
 - Press **K** or use `/worldsbeyond weapon menu` to open the sheath's four potion cells and status panel.
 - The four potion cells accept potion items. Each cell stores 16–64 potions depending on the sheath material (rawhide = 16; ExtraBotany Orichalcos = 64).

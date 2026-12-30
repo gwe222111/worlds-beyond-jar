@@ -62,10 +62,10 @@ class WeaponDurabilitySystemTest {
         assertTrue(generator.contains("weapon_sheath_crafting_{material_id}.json"));
         assertTrue(generator.contains("ingredient_ids = [ingredient for _, ingredient in MATERIALS]"));
         assertTrue(generator.contains("weaversparadise"));
-        String implementation = java.nio.file.Files.readString(
+        String craftingImplementation = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/java/com/worldsbeyond/core/WeaponSheathCraftingRecipe.java"));
-        assertTrue(implementation.contains("WeaponDurabilitySystem.typeFor(weaponId.toString())"));
-        assertTrue(implementation.contains("remaining.set(inputs.weaponSlot(), inputs.weapon().copyWithCount(1))"));
+        assertTrue(craftingImplementation.contains("WeaponDurabilitySystem.typeFor(weaponId.toString())"));
+        assertTrue(craftingImplementation.contains("remaining.set(inputs.weaponSlot(), inputs.weapon().copyWithCount(1))"));
         String recipe = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/data/worldsbeyond/recipes/sheath_fabric_replacement.json"));
         assertTrue(recipe.contains("worldsbeyond:sheath_fabric_replacement"));

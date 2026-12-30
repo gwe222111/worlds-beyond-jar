@@ -154,7 +154,7 @@ public final class WeaponSheathCraftingRecipe extends CustomRecipe {
             } else if (isWeaversCottonCloth(stack)) {
                 if (fabric) return null;
                 fabric = true;
-            } else if (stack.is(Items.LEATHER)) {
+            } else if (stack.is(Items.STICK)) {
                 if (leather) return null;
                 leather = true;
             } else if (stack.is(Items.STRING)) {
