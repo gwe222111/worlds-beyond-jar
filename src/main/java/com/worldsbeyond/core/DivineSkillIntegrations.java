@@ -33,6 +33,20 @@ public final class DivineSkillIntegrations {
 
     private DivineSkillIntegrations() {}
 
+    /** Remaining game ticks on the selected patron ability cooldown. */
+    public static int remainingPatronAbilityCooldownTicks(ServerPlayer player) {
+        if (player == null) return 0;
+        long remaining = player.getPersistentData().getLong(COOLDOWN_KEY)
+            - player.level().getGameTime();
+        return (int) Math.max(0L, Math.min(Integer.MAX_VALUE, remaining));
+    }
+
+    /** Seconds remaining on the god artifact ability shown in the sheath panel. */
+    public static int remainingPatronAbilityCooldownSeconds(ServerPlayer player) {
+        int ticks = remainingPatronAbilityCooldownTicks(player);
+        return (ticks + 19) / 20;
+    }
+
     public static void bootstrap() {
         if (bootstrapped) return;
         bootstrapped = true;
