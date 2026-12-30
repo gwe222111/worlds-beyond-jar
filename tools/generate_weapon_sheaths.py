@@ -49,11 +49,6 @@ def main():
     write_json(assets / "weapon_sheath.json", sheath_model)
     for material_id, _ in MATERIALS:
         write_json(assets / f"weapon_sheath_{material_id}.json", sheath_model)
-    write_json(assets / "sharpening_stone.json", {
-        "parent": "minecraft:item/generated",
-        "textures": {"layer0": "minecraft:item/flint"},
-    })
-
     recipes = OUT / "data/worldsbeyond/recipes"
     for material_id, ingredient in MATERIALS:
         write_json(recipes / f"weapon_sheath_{material_id}.json", {
@@ -66,17 +61,7 @@ def main():
             },
             "result": {"item": f"worldsbeyond:weapon_sheath_{material_id}", "count": 1},
         })
-    write_json(recipes / "sharpening_stone.json", {
-        "type": "minecraft:crafting_shaped",
-        "pattern": [" S ", "SIS", " F "],
-        "key": {
-            "S": {"item": "minecraft:stone"},
-            "I": {"item": "minecraft:iron_ingot"},
-            "F": {"item": "minecraft:flint"},
-        },
-        "result": {"item": "worldsbeyond:sharpening_stone", "count": 1},
-    })
-    print(f"Generated {len(MATERIALS)} material sheaths, 1 sharpening stone model and {len(MATERIALS) + 1} recipes.")
+    print(f"Generated {len(MATERIALS)} material sheath models and {len(MATERIALS)} recipes.")
 
 
 if __name__ == "__main__":

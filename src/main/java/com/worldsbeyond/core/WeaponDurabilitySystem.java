@@ -5,8 +5,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.item.BowItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -168,11 +169,6 @@ public final class WeaponDurabilitySystem {
     public static int materialCount() { return SheathMaterial.values().length; }
     public static int weaponTypeCount() { return WeaponType.values().length; }
 
-    /** Marker item for the reusable, damageable sharpening tool. */
-    public static final class SharpeningStoneItem extends Item {
-        public SharpeningStoneItem(Properties properties) { super(properties.stacksTo(1)); }
-    }
-
     @SubscribeEvent
     public static void onWeaponHit(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide()
@@ -209,21 +205,31 @@ public final class WeaponDurabilitySystem {
         return sheath.material().extraWearMultiplier();
     }
 
+    /**
+     * Use the ordinary vanilla grindstone block as the sharpening station.
+     * With a damaged weapon in the main hand, right-clicking a grindstone
+     * restores it without opening the vanilla disenchanting menu. All other
+     * interactions keep the normal Minecraft grindstone behavior.
+     */
     @SubscribeEvent
-    public static void sharpenWeapon(PlayerInteractEvent.RightClickItem event) {
-        if (event.getHand() != InteractionHand.OFF_HAND
-            || !(event.getEntity() instanceof ServerPlayer player)
-            || !(event.getItemStack().getItem() instanceof SharpeningStoneItem)) {
+    public static void sharpenAtVanillaGrindstone(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getHand() != InteractionHand.MAIN_HAND
+            || !event.getLevel().getBlockState(event.getPos()).is(Blocks.GRINDSTONE)) {
             return;
         }
-        event.setCanceled(true);
 
-        ItemStack weapon = player.getMainHandItem();
+        ItemStack weapon = event.getEntity().getMainHandItem();
         if (!WeaponSheathService.isWeapon(weapon) || !weapon.isDamageableItem()) {
-            player.sendSystemMessage(Component.literal(
-                "Держи повреждённое оружие в основной руке, а точильный камень — во второй."));
             return;
         }
+
+        event.setCanceled(true);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        if (event.getLevel().isClientSide()
+            || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+
         if (weapon.getDamageValue() <= 0) {
             player.sendSystemMessage(Component.literal("Это оружие уже полностью заточено."));
             return;
@@ -243,10 +249,10 @@ public final class WeaponDurabilitySystem {
 
         weapon.setDamageValue(0);
         tag.putInt(SHARPEN_COUNT, used + 1);
-        event.getItemStack().hurtAndBreak(1, player,
-            entity -> entity.broadcastBreakEvent(InteractionHand.OFF_HAND));
+        player.swing(InteractionHand.MAIN_HAND, true);
         player.sendSystemMessage(Component.literal(
-            "Оружие заточено полностью. Использовано заточек: " + (used + 1) + "/" + limit + ".")
+            "Оружие заточено на обычном точиле. Использовано заточек: "
+                + (used + 1) + "/" + limit + ".")
             .withStyle(ChatFormatting.GREEN));
     }
 

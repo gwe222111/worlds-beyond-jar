@@ -7,7 +7,7 @@ Target: Minecraft 1.20.1 Forge, Curios 5.14.1+.
 - Sheaths are worn in the Curios `back` slot.
 - Press **H** or use `/worldsbeyond weapon toggle` to instantly store the main-hand weapon or draw it again.
 - The full original `ItemStack` is saved, including damage, enchantments and item NBT.
-- The first implementation intentionally has no custom textures, back renderer or draw/sheathe animations. Inventory icons temporarily reuse vanilla leather and stone icons.
+- The first implementation intentionally has no custom textures, back renderer or draw/sheathe animations. Inventory icons temporarily reuse a vanilla leather icon.
 - Twenty-four separately registered sheath materials are available: rawhide, leather, tanned leather, studded leather, wool, canvas, reinforced canvas, copper, bronze, chainmail, iron, gold, silver, steel, obsidian, amethyst, prismarine, scute, phantom membrane, quartz, diamond, netherite, echo crystal and dragon scale.
 - Material recipes use vanilla ingredients only; no new mod dependencies are added.
 
@@ -19,8 +19,9 @@ Weapons are recognized by vanilla weapon classes or a main-hand attack-damage at
 
 ## Sharpening
 
-- Hold the weapon in the main hand and a sharpening stone in the offhand, then right-click.
-- Sharpening fully restores the weapon's durability and consumes one use of the stone.
+- Use the ordinary Minecraft grindstone block. Hold a damaged weapon in the main hand and right-click the grindstone.
+- The weapon is fully repaired; there is no separate sharpening-stone item.
+- The normal vanilla grindstone menu remains available when the player is not holding a recognized damageable weapon.
 - Each weapon stack tracks how many times it has been sharpened.
 - The cap is selected from 33 weapon profiles: the 15 Simply Swords archetypes, its Hammer and Dagger families, and 16 common Epic Fight weapon families. Each has its own cap (4–12 sharpenings); unknown modded weapons fall back to the generic sword profile.
 - The item tooltip displays the current sharpening count and its profile limit.
