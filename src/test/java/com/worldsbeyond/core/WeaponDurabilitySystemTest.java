@@ -72,11 +72,11 @@ class WeaponDurabilitySystemTest {
         assertEquals(2, WeaponDurabilitySystem.fabricDaysPerDirtPoint(5));
         assertEquals(2, WeaponDurabilitySystem.fabricDaysPerDirtPoint(9));
         assertEquals(3, WeaponDurabilitySystem.fabricDaysPerDirtPoint(10));
-        assertTrue(WeaponSheathItem.validFabricType("cotton_cloth"));
-        assertTrue(WeaponSheathItem.validFabricType("silk_cloth"));
-        assertTrue(WeaponSheathItem.validFabricType("wool_cloth"));
-        assertTrue(WeaponSheathItem.validFabricType("jeans_cloth"));
-        assertFalse(WeaponSheathItem.validFabricType("white_wool"));
+        assertTrue(WeaponDurabilitySystem.validFabricType("cotton_cloth"));
+        assertTrue(WeaponDurabilitySystem.validFabricType("silk_cloth"));
+        assertTrue(WeaponDurabilitySystem.validFabricType("wool_cloth"));
+        assertTrue(WeaponDurabilitySystem.validFabricType("jeans_cloth"));
+        assertFalse(WeaponDurabilitySystem.validFabricType("white_wool"));
     }
 
     @Test
