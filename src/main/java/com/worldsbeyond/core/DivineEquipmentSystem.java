@@ -166,19 +166,4 @@ public final class DivineEquipmentSystem {
         return root.getCompound(ROOT_KEY);
     }
 
-    @SubscribeEvent
-    public static void onItemTooltip(ItemTooltipEvent event) {
-        ItemStack stack = event.getItemStack();
-        if (!stack.hasTag()) return;
-        String deityId = stack.getTag().getString(ITEM_DEITY_KEY);
-        if (deityId.isEmpty()) return;
-
-        DivineEquipmentCatalog.Reward reward = DivineEquipmentCatalog.byDeityId(deityId);
-        DivineCatalog.Deity deity = DivineCatalog.byId(deityId);
-        if (reward == null || deity == null) return;
-        event.getToolTip().add(Component.literal("§6Божественная награда: " + deity.name()));
-        event.getToolTip().add(Component.literal("§7" + reward.effectDescription()));
-        event.getToolTip().add(Component.literal("§8Активна при выборе этого покровителя; пробуждение с "
-            + EFFECT_LEVEL + " уровня."));
-    }
 }
