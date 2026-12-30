@@ -12,11 +12,9 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainer;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.network.NetworkHooks;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotResult;
@@ -59,7 +57,6 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
         }
 
         for (int slot = 0; slot < POTION_CELLS; slot++) {
-            final int cell = slot;
             addSlot(new Slot(potionStorage, slot, 8 + slot * 22, 32) {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
@@ -69,6 +66,28 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
                 @Override
                 public int getMaxStackSize(ItemStack stack) {
                     return Math.max(16, Math.min(64, data.get(0)));
+                }
+
+                @Override
+                public ItemStack safeInsert(ItemStack stack, int amount) {
+                    if (stack.isEmpty() || !mayPlace(stack)) return stack;
+                    int capacity = getMaxStackSize(stack);
+                    ItemStack present = getItem();
+                    if (present.isEmpty()) {
+                        int moved = Math.min(Math.min(amount, capacity), stack.getCount());
+                        ItemStack placed = stack.copy();
+                        placed.setCount(moved);
+                        set(placed);
+                        stack.shrink(moved);
+                        return stack;
+                    }
+                    if (!ItemStack.isSameItemSameTags(present, stack)) return stack;
+                    int moved = Math.min(Math.min(amount, capacity - present.getCount()), stack.getCount());
+                    if (moved <= 0) return stack;
+                    present.grow(moved);
+                    stack.shrink(moved);
+                    setChanged();
+                    return stack;
                 }
             });
         }
@@ -154,7 +173,6 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
             slots.add(potionStorage.getItem(slot).save(new CompoundTag()));
         }
         replacement.getOrCreateTag().put(WeaponSheathItem.POTION_SLOTS_TAG, slots);
-        found.slotContext();
         ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
         if (handler != null) {
             handler.setEquippedCurio(curioIdentifier, curioIndex, replacement);
@@ -180,7 +198,7 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
         if (index < POTION_CELLS) {
             if (!moveItemStackTo(source, POTION_CELLS, slots.size(), true)) return ItemStack.EMPTY;
         } else if (source.getItem() instanceof PotionItem) {
-            if (!moveItemStackTo(source, 0, POTION_CELLS, false)) return ItemStack.EMPTY;
+            if (!storePotionIntoCompartments(source)) return ItemStack.EMPTY;
         } else if (index < POTION_CELLS + 27) {
             if (!moveItemStackTo(source, POTION_CELLS + 27, slots.size(), false)) return ItemStack.EMPTY;
         } else {
@@ -192,6 +210,34 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
         if (source.getCount() == original.getCount()) return ItemStack.EMPTY;
         sourceSlot.onTake(player, source);
         return original;
+    }
+
+    /** Merge single potion items into the four larger custom-capacity cells. */
+    private boolean storePotionIntoCompartments(ItemStack source) {
+        if (source.isEmpty() || !(source.getItem() instanceof PotionItem)) return false;
+        int capacity = Math.max(16, Math.min(64, data.get(0)));
+        boolean changed = false;
+        for (int slot = 0; slot < POTION_CELLS && !source.isEmpty(); slot++) {
+            ItemStack present = potionStorage.getItem(slot);
+            if (present.isEmpty() || !ItemStack.isSameItemSameTags(present, source)) continue;
+            int moved = Math.min(capacity - present.getCount(), source.getCount());
+            if (moved > 0) {
+                present.grow(moved);
+                source.shrink(moved);
+                potionStorage.setChanged();
+                changed = true;
+            }
+        }
+        for (int slot = 0; slot < POTION_CELLS && !source.isEmpty(); slot++) {
+            if (!potionStorage.getItem(slot).isEmpty()) continue;
+            int moved = Math.min(capacity, source.getCount());
+            ItemStack placed = source.copy();
+            placed.setCount(moved);
+            potionStorage.setItem(slot, placed);
+            source.shrink(moved);
+            changed = true;
+        }
+        return changed;
     }
 
     @Override
