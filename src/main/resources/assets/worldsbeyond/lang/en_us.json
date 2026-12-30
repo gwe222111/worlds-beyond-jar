@@ -1612,5 +1612,9 @@
   "tooltip.worldsbeyond.thermal_lining.use": "Sew into a cloak at the Clothcrafting Station (Shift + right-click).",
   "tooltip.worldsbeyond.thermal_lining.requires_cold_sweat": "Cold Sweat is required for the thermal source effect.",
   "tooltip.worldsbeyond.thermal_lining.applied": "Thermal lining: %s",
-  "message.worldsbeyond.thermal_lining.applied": "Sewn in thermal lining: %s."
+  "message.worldsbeyond.thermal_lining.applied": "Sewn in thermal lining: %s.",
+  "item.worldsbeyond.sword_blade": "Simply Swords weapon blade",
+  "item.worldsbeyond.sword_hilt": "Simply Swords weapon hilt",
+  "tooltip.worldsbeyond.sword_part.original": "Weapon part: %s",
+  "tooltip.worldsbeyond.sword_part.reassemble": "Place the blade and hilt together in a crafting grid to restore the weapon."
 }
