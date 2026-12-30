@@ -37,7 +37,7 @@ public final class WeaponSheathHudOverlay {
         if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.options.hideGui) return;
+        if (player == null || minecraft.options.hideGui || minecraft.screen != null) return;
 
         ItemStack sheath = findEquippedSheath(player);
         if (sheath.isEmpty()) return;
@@ -85,9 +85,11 @@ public final class WeaponSheathHudOverlay {
         int fabricQuality = WeaponSheathItem.fabricQuality(sheath);
 
         graphics.drawString(font, "Стрелы: " + arrows, left + 104, top + 7, 0xFFFFFFFF, true);
-        String wearText = weaponWear < 0 ? "Износ: —" : "Износ: " + weaponWear + "%";
-        int wearColor = weaponWear >= 80 ? 0xFFFF5555 : weaponWear >= 50 ? 0xFFFFD166 : 0xFFFFFFFF;
-        graphics.drawString(font, wearText, left + 104, top + 18, wearColor, true);
+        String wearText = weaponWear < 0 ? "Износ: —" : "Износ " + weaponWear + "%";
+        String weaponStatus = wearText + "  •  грязь " + weaponDirt;
+        int wearColor = weaponWear >= 80 || weaponDirt >= 80 ? 0xFFFF5555
+            : weaponWear >= 50 || weaponDirt >= 50 ? 0xFFFFD166 : 0xFFFFFFFF;
+        graphics.drawString(font, weaponStatus, left + 104, top + 18, wearColor, true);
 
         graphics.drawString(font, "Ткань " + fabricDirt + "/100  •  качество " + fabricQuality + "/10",
             left + 5, top + 30, fabricDirt >= 90 ? 0xFFFF5555
@@ -102,9 +104,6 @@ public final class WeaponSheathHudOverlay {
             : fabricDirt >= 65 ? 0xFFD19A33 : 0xFF568B57;
         if (filled > 0) graphics.fill(barLeft, barTop, barLeft + filled, barTop + 5, barColor);
 
-        if (weaponDirt > 0) {
-            graphics.drawString(font, "Грязь " + weaponDirt, left + 184, top + 7, 0xFFEAD7B0, true);
-        }
     }
 
     private static ItemStack findEquippedSheath(LocalPlayer player) {
