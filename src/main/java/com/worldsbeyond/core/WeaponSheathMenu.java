@@ -15,7 +15,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
-import net.minecraftforge.network.NetworkHooks;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotResult;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
@@ -50,6 +49,8 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
         this.playerInventory = inventory;
         this.curioIdentifier = identifier == null ? "back" : identifier;
         this.curioIndex = Math.max(0, index);
+
+        potionStorage.startOpen(inventory.player);
 
         if (serverSide && inventory.player instanceof ServerPlayer player) {
             loadPotionSlots(player);
