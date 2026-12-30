@@ -100,7 +100,7 @@ class CloakSewingRecipeCatalogTest {
         assertLiningIntegration("pyrebound_cloak_lining", "irons_spellbooks", "irons_spellbooks:fire_rune");
         assertLiningIntegration("eldritch_cloak_lining", "irons_spellbooks", "irons_spellbooks:eldritch_manuscript");
         assertLiningIntegration("elementium_cloak_lining", "botania", "botania:elementium_ingot");
-        assertLiningIntegration("shadowium_cloak_lining", "extrabotany", "extrabotany:shadowium");
+        assertLiningIntegration("shadowium_cloak_lining", "extrabotany", "extrabotany:shadowium_ingot");
 
         String arcaneRecipe = Files.readString(Path.of(
             "src/main/resources/data/worldsbeyond/recipes/arcane_cloak_lining.json"));
@@ -193,15 +193,15 @@ class CloakSewingRecipeCatalogTest {
     void extrabotanyLiningRecipesUseCurrentReburnItemIds() throws Exception {
         String lining = Files.readString(Path.of(
             "src/main/resources/data/worldsbeyond/recipes/extrabotany_cloak_lining.json"));
-        assertTrue(lining.contains("extrabotany:orichalcos"));
+        assertTrue(lining.contains("extrabotany:orichalcos_ingot"));
         assertTrue(lining.contains("extrabotany:photonium_ingot"));
         assertTrue(lining.contains("extrabotany:spirit_fragment"));
-        assertTrue(!lining.contains("extrabotany:orichalcos_ingot"));
+        assertTrue(!lining.contains("extrabotany:ingotorichalcos"));
 
         String shadow = Files.readString(Path.of(
             "src/main/resources/data/worldsbeyond/recipes/shadowium_cloak_lining.json"));
-        assertTrue(shadow.contains("extrabotany:shadowium"));
-        assertTrue(!shadow.contains("extrabotany:shadowium_ingot"));
+        assertTrue(shadow.contains("extrabotany:shadowium_ingot"));
+        assertTrue(!shadow.contains("\"item\": \"extrabotany:shadowium\""));
     }
 
     private static void assertLiningIntegration(String id, String modId, String material) throws Exception {
