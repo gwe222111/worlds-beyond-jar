@@ -130,7 +130,7 @@ public final class DivineEquipmentSystem {
 
     private static void applyLoadoutEffects(ServerPlayer player,
             DivineEquipmentCatalog.Reward reward, int pathLevel) {
-        int amplifier = Math.min(2, Math.max(0, (pathLevel - EFFECT_LEVEL) / 95));
+        int amplifier = pathLevel >= DivineProgress.MAX_LEVEL ? 2 : pathLevel >= 211 ? 1 : 0;
         apply(player, toMobEffect(reward.primaryEffect()), 120, amplifier);
         apply(player, toMobEffect(reward.secondaryEffect()), 120, amplifier);
     }
