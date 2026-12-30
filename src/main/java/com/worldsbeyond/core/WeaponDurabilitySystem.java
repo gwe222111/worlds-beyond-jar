@@ -292,7 +292,7 @@ public final class WeaponDurabilitySystem {
 
     /**
      * The sheath can clean a weapon only while its fabric is not completely dirty.
-     * Grime is transferred to the fabric; a dirty insert must be replaced with wool.
+     * Grime is transferred to the fabric; a saturated Weavers Paradise textile must be replaced.
      */
     public static float combatDirtWearMultiplier(int dirt) {
         int bounded = Math.max(0, Math.min(100, dirt));
