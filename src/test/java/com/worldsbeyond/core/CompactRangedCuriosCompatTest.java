@@ -26,7 +26,16 @@ class CompactRangedCuriosCompatTest {
     }
 
     @Test
-    void onlyEternalTalesBowAndCrossbowRegistryPathsAreAccepted() {
+    void acceptsVanillaBowAndCrossbowButNoOtherVanillaItems() {
+        assertTrue(CompactRangedCuriosCompat.isVanillaRangedRegistryPath("minecraft", "bow"));
+        assertTrue(CompactRangedCuriosCompat.isVanillaRangedRegistryPath("minecraft", "crossbow"));
+        assertFalse(CompactRangedCuriosCompat.isVanillaRangedRegistryPath("minecraft", "longbow"));
+        assertFalse(CompactRangedCuriosCompat.isVanillaRangedRegistryPath("minecraft", "arrow"));
+        assertFalse(CompactRangedCuriosCompat.isVanillaRangedRegistryPath("eternal_tales", "bow"));
+    }
+
+    @Test
+    void onlyEternalTalesBowAndCrossbowRegistryPathsAreAcceptedByTheModFallback() {
         assertTrue(CompactRangedCuriosCompat.isRangedRegistryPath("eternal_tales", "ancient_bow"));
         assertTrue(CompactRangedCuriosCompat.isRangedRegistryPath("eternal_tales", "siege_crossbow"));
         assertTrue(CompactRangedCuriosCompat.isRangedRegistryPath("eternal_tales", "crystbow"));
