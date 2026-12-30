@@ -173,5 +173,6 @@
   "item.worldsbeyond.dragon_black_cloak_lining": "Black Dragon Scale Lining",
   "tooltip.worldsbeyond.lining.specialization.dragon_black": "Black scales: powerful offensive plating and heat resistance.",
   "tooltip.worldsbeyond.lining.magic_bonus": "Magic bonuses: max mana +%s / mana regeneration +%s / spell power +%s%%",
-  "tooltip.worldsbeyond.cloak_magic_bonus": "Lining magic bonus: max mana +%s / regeneration +%s / spell power +%s%%"
+  "tooltip.worldsbeyond.cloak_magic_bonus": "Lining magic bonus: max mana +%s / regeneration +%s / spell power +%s%%",
+  "curios.identifier.hands": "Support Hand"
 }

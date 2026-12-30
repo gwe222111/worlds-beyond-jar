@@ -1,5 +1,7 @@
 package com.worldsbeyond.core;
 
+import net.minecraft.world.item.ItemStack;
+
 /**
  * Shared balance profile for Eternal Tales compact bows and crossbows.
  *
@@ -13,7 +15,22 @@ public final class CompactRangedWeaponProfile {
     /** Compact weapons complete their normal use/charge cycle 15% faster. */
     public static final double USE_SPEED_MULTIPLIER = 1.15D;
 
+    public static final String COMPACT_NBT_TAG = "WorldsBeyondCompactRanged";
+
     private CompactRangedWeaponProfile() {}
+
+    public static boolean isCompact(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.hasTag()
+            && stack.getTag().getBoolean(COMPACT_NBT_TAG);
+    }
+
+    /** Returns a copy of the exact source stack with only the compact marker added. */
+    public static ItemStack createCompactCopy(ItemStack original) {
+        if (original == null || original.isEmpty()) return ItemStack.EMPTY;
+        ItemStack compact = original.copy();
+        compact.getOrCreateTag().putBoolean(COMPACT_NBT_TAG, true);
+        return compact;
+    }
 
     public static double scaleDamage(double originalDamage) {
         if (!Double.isFinite(originalDamage) || originalDamage <= 0.0D) {
