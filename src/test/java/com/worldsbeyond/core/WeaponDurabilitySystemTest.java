@@ -31,10 +31,7 @@ class WeaponDurabilitySystemTest {
     void exposesEveryMaterialSheathToTheCuriosBackSlot() throws Exception {
         String tag = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/data/curios/tags/items/back.json"));
-        java.util.List<String> values = com.google.gson.JsonParser.parseString(tag)
-            .getAsJsonObject().getAsJsonArray("values").asList().stream()
-            .map(com.google.gson.JsonElement::getAsString).toList();
-        assertFalse(values.contains("worldsbeyond:weapon_sheath"),
+        assertFalse(tag.contains("\"worldsbeyond:weapon_sheath\""),
             "The generic non-material sheath must not be registered in Curios.");
         for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
             String itemId = "worldsbeyond:weapon_sheath_" + material.id();
