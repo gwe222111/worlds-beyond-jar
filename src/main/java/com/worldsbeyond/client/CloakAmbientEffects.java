@@ -2,6 +2,7 @@ package com.worldsbeyond.client;
 
 import com.worldsbeyond.core.CapesAndCloaksCuriosCompat;
 import com.worldsbeyond.core.CloakThermalLiningItem;
+import com.worldsbeyond.core.CloakLiningItem;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -46,7 +47,7 @@ public final class CloakAmbientEffects {
 
         // Any thermal lining now gives every supported cloak a subtle, mode-colored glow.
         // This is a lightweight visual aura only; it does not change world light levels.
-        spawnThermalLiningGlow(minecraft, player, cloak, x, y, z);
+        spawnLiningGlow(minecraft, player, cloak, x, y, z);
 
         BlockPos weatherPos = BlockPos.containing(player.getX(), player.getY() + player.getBbHeight(), player.getZ());
         if (minecraft.level.isRainingAt(weatherPos)) {
@@ -103,17 +104,33 @@ public final class CloakAmbientEffects {
     }
 
 
-    private static void spawnThermalLiningGlow(Minecraft minecraft, Player player,
-                                                ItemStack cloak, double x, double y, double z) {
-        CloakThermalLiningItem.Mode mode = com.worldsbeyond.core.CloakThermalLiningData.mode(cloak);
-        if (mode == null) return;
+    private static void spawnLiningGlow(Minecraft minecraft, Player player,
+                                         ItemStack cloak, double x, double y, double z) {
+        CloakThermalLiningItem.Mode thermalMode = com.worldsbeyond.core.CloakThermalLiningData.mode(cloak);
+        CloakLiningItem.Tier fabricTier = com.worldsbeyond.core.CloakLiningData.tier(cloak);
+        if (thermalMode == null && fabricTier == null) return;
 
+        // Legacy fabric/magic linings also glow; the chosen hue follows their theme.
+        if (fabricTier != null) {
+            DustParticleOptions fabricGlow = new DustParticleOptions(colorForFabricLining(fabricTier), 0.78F);
+            addLiningDust(minecraft, player, fabricGlow, x, y, z, 0.0D);
+            if (player.tickCount % 24 == 0) {
+                minecraft.level.addParticle(ParticleTypes.END_ROD,
+                    x + (player.getRandom().nextDouble() - 0.5D) * 0.24D,
+                    y + player.getRandom().nextDouble() * 0.30D,
+                    z + (player.getRandom().nextDouble() - 0.5D) * 0.18D,
+                    0.0D, 0.01D, 0.0D);
+            }
+        }
+
+        // Permanent thermal-source linings keep their distinct warm/cool signature.
+        if (thermalMode == null) return;
         DustParticleOptions warm = new DustParticleOptions(
             new Vector3f(1.0F, 0.42F, 0.12F), 0.82F);
         DustParticleOptions cool = new DustParticleOptions(
             new Vector3f(0.28F, 0.68F, 1.0F), 0.82F);
 
-        switch (mode) {
+        switch (thermalMode) {
             case WARMING -> {
                 addLiningDust(minecraft, player, warm, x, y, z, 0.0D);
                 if (player.tickCount % 18 == 0) {
@@ -146,6 +163,31 @@ public final class CloakAmbientEffects {
                 }
             }
         }
+    }
+
+    private static Vector3f colorForFabricLining(CloakLiningItem.Tier tier) {
+        return switch (tier) {
+            case COTTON -> new Vector3f(1.0F, 0.86F, 0.58F);
+            case WOOL -> new Vector3f(1.0F, 0.68F, 0.30F);
+            case SILK -> new Vector3f(0.88F, 0.78F, 1.0F);
+            case CURSED -> new Vector3f(0.68F, 0.12F, 0.24F);
+            case TIDAL -> new Vector3f(0.16F, 0.78F, 1.0F);
+            case STORM -> new Vector3f(0.52F, 0.76F, 1.0F);
+            case VERDANT -> new Vector3f(0.24F, 0.92F, 0.36F);
+            case ICHOR -> new Vector3f(1.0F, 0.82F, 0.22F);
+            case BOTANIA -> new Vector3f(0.30F, 1.0F, 0.62F);
+            case EXTRABOTANY -> new Vector3f(0.68F, 0.42F, 1.0F);
+            case ARCANE -> new Vector3f(0.48F, 0.34F, 1.0F);
+            case CRIMSON -> new Vector3f(1.0F, 0.16F, 0.20F);
+            case EBONY -> new Vector3f(0.54F, 0.44F, 0.68F);
+            case PYRONZYTE, PYREBOUND -> new Vector3f(1.0F, 0.32F, 0.08F);
+            case GAIA -> new Vector3f(0.66F, 1.0F, 0.28F);
+            case SANGUINE -> new Vector3f(0.96F, 0.08F, 0.34F);
+            case FROSTBOUND -> new Vector3f(0.42F, 0.84F, 1.0F);
+            case ELDRITCH -> new Vector3f(0.72F, 0.28F, 0.92F);
+            case ELEMENTIUM -> new Vector3f(0.30F, 0.92F, 0.74F);
+            case SHADOWIUM -> new Vector3f(0.44F, 0.22F, 0.78F);
+        };
     }
 
     private static void addLiningDust(Minecraft minecraft, Player player,
