@@ -75,7 +75,6 @@ public final class CompactRangedCuriosCompat {
     static boolean isRangedRegistryPath(String namespace, String path) {
         if (!ETERNAL_TALES_NAMESPACE.equals(namespace) || path == null) return false;
         String normalized = path.toLowerCase(Locale.ROOT);
-        return normalized.endsWith("_bow") || normalized.endsWith("_crossbow")
-            || normalized.contains("bow_") || normalized.contains("crossbow_");
+        return normalized.endsWith("bow");
     }
 }

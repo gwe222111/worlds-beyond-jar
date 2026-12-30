@@ -22,7 +22,7 @@ class CompactRangedCuriosCompatTest {
 
         String entities = Files.readString(Path.of(
             "src/main/resources/data/worldsbeyond/curios/entities/entities.json"));
-        assertTrue(entities.contains("\\\"hands\\\""));
+        assertTrue(entities.contains("\"hands\""));
     }
 
     @Test
