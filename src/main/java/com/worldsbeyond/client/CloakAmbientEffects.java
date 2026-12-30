@@ -1,6 +1,7 @@
 package com.worldsbeyond.client;
 
 import com.worldsbeyond.core.CapesAndCloaksCuriosCompat;
+import com.worldsbeyond.core.CloakThermalLiningItem;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
