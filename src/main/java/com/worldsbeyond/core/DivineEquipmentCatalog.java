@@ -135,7 +135,7 @@ public final class DivineEquipmentCatalog {
             if (pair == null) throw new IllegalStateException("Missing focus-aligned effect pair: " + deityId);
             EffectType first = pair[0];
             EffectType second = pair[1];
-            String description = deity.blessingSummary() + ". Даёт "
+            String description = "Активные эффекты: "
                 + first.displayName() + " и " + second.displayName() + ".";
 
             Reward reward = new Reward(deityId, type, rewardId,
