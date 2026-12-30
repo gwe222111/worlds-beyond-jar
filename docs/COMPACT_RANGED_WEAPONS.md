@@ -7,7 +7,7 @@ Target: Minecraft 1.20.1, Forge 47.x, Curios 5.14.1+.
 - Compact variants are derived from the original Eternal Tales bow/crossbow stacks.
 - Keep the original item type, registry ID, model, item components/NBT, enchantments and durability. Do not replace the source weapon with a generic Worlds Beyond bow/crossbow.
 - Equip compact variants in Curios' existing preset `hands` slot. Worlds Beyond adds that preset to players but does not create a new slot type. The slot keeps Curios' native item-tag validator and adds a compact-weapon validator.
-- Use the middle mouse button as the default activation control. While a compact weapon is equipped, the vanilla pick-block action is suppressed so the same click does not also select blocks.
+- The compact weapon is a true auxiliary weapon: the player must hold another recognized weapon in the main hand. Use the middle mouse button to draw/charge it. While a compact weapon is equipped, vanilla pick-block is suppressed so the same click does not also select blocks.
 - Preserve the source weapon's bow/crossbow behavior and special projectile/mechanics wherever its item implementation supports it.
 - Damage multiplier: **0.80** (20% less damage than the source weapon).
 - Use/charge speed multiplier: **1.15** (15% faster than the source weapon).
@@ -33,7 +33,7 @@ Minecraft use durations are integer ticks. The shared profile rounds the adjuste
 - [x] Add unit tests for damage scaling and tick-duration rounding.
 - [x] Add Curios' existing preset `hands` slot to players with both its native `curios:tag` validator and a compact-only validator; no slot type is created.
 - [x] Add a conversion recipe that marks the original item stack in NBT, preserving its item ID and all existing data.
-- [x] Add middle-mouse hold/release handling with server-authoritative use of the original item, including vanilla pick-block conflict suppression.
+- [x] Add middle-mouse hold/release handling with server-authoritative use of the original item, restricted to an occupied weapon main hand and including vanilla pick-block conflict suppression.
 - [x] Keep Curios' native rendering and avoid overriding Eternal Tales-owned Curio renderers.
 - [x] Apply a 0.80 damage multiplier to projectiles created while a compact weapon is active.
 - [x] Accelerate native use duration by 15% through Forge's item-use tick event, retaining original bow/crossbow logic.

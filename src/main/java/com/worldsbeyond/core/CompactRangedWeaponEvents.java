@@ -64,6 +64,11 @@ public final class CompactRangedWeaponEvents {
     private static void beginUse(ServerPlayer player) {
         CompoundTag playerData = player.getPersistentData();
         if (playerData.getBoolean(ACTIVE) || player.isUsingItem() || player.isSpectator()) return;
+        if (!WeaponSheathService.isWeapon(player.getMainHandItem())) {
+            player.sendSystemMessage(Component.literal(
+                "Возьми другое оружие в основную руку, чтобы использовать компактный лук или арбалет."));
+            return;
+        }
 
         ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
         if (handler == null) {
