@@ -138,13 +138,6 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
 
         // Exactly five active quick-access cells, centered below the backpack.
         for (int col = 0; col < 5; col++) {
-            slotWell(g, x + HOTBAR_SLOT_START_X, y + HOTBAR_Y);
-            // Each slot well is drawn separately; the shared x expression above
-            // is intentionally offset by the loop index below.
-        }
-
-        // Draw the five wells at the corresponding replacement Slot positions.
-        for (int col = 0; col < 5; col++) {
             slotWell(g, x + HOTBAR_SLOT_START_X + col * 18, y + HOTBAR_Y);
         }
 
