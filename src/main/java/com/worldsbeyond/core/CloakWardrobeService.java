@@ -60,7 +60,7 @@ public final class CloakWardrobeService {
     }
 
     public static void setAppearance(ServerPlayer player, String requestedId) {
-        if (!ModList.get().isLoaded("capesandcloaks")) {
+        if (!CapesAndCloaksCuriosCompat.isModLoaded()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Гардероб недоступен: Capes & Cloaks не установлен."));
             return;

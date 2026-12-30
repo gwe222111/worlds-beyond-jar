@@ -18,7 +18,7 @@ public final class CloakLiningQuality {
     public static final String SOURCE_WEAVERS_PARADISE = "weavers_paradise";
     public static final String SOURCE_FALLBACK = "fallback";
 
-    private static final float DEFAULT_QUALITY = 0.65F;
+    public static final float DEFAULT_QUALITY = 0.65F;
     private static final Pattern STAR_FRACTION = Pattern.compile(
         "^([0-5](?:[.,]\\d+)?)\\s*(?:/|of)\\s*5(?:\\s*stars?)?$");
     private static final Pattern STAR_WORDS = Pattern.compile(
