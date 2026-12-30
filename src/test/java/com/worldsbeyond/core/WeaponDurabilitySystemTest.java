@@ -25,6 +25,18 @@ class WeaponDurabilitySystemTest {
         }
     }
 
+
+    @Test
+    void exposesEveryMaterialSheathToTheCuriosBackSlot() throws Exception {
+        String tag = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/resources/data/curios/tags/items/back.json"));
+        assertTrue(tag.contains("\\\"worldsbeyond:weapon_sheath\\\""));
+        for (WeaponDurabilitySystem.SheathMaterial material : WeaponDurabilitySystem.SheathMaterial.values()) {
+            String itemId = "worldsbeyond:weapon_sheath_" + material.id();
+            assertTrue(tag.contains("\\\"" + itemId + "\\\""), itemId);
+        }
+    }
+
     @Test
     void assignsModuleCapacityBySheathQuality() {
         assertEquals(1, WeaponDurabilitySystem.SheathMaterial.RAW_HIDE.moduleCapacity());
