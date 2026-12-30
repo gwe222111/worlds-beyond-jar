@@ -85,13 +85,43 @@ class WeaponDurabilitySystemTest {
         assertTrue(generator.contains("len(ingredient_ids) != len(set(ingredient_ids))"));
         assertTrue(generator.contains("paper_wrap_pixels()"));
         assertTrue(generator.contains("TEXTURE_SIZE = 64"));
-        assertTrue(generator.contains('struct.pack(">2I5B", width, height'));
+        assertTrue(generator.contains("struct.pack(\">2I5B\", width, height"));
         assertTrue(generator.contains("_soft_shadow(pixels, mask"));
         assertTrue(generator.contains("textures / f\"{item_id}.png\""));
         assertTrue(generator.contains("crafting_shapeless"));
         assertEquals(33, WeaponDurabilitySystem.weaponTypeCount());
         assertEquals(44, WeaponDurabilitySystem.materialCount());
         assertEquals(1452, WeaponDurabilitySystem.permanentSheathVariantCount());
+    }
+
+    @Test
+    void generatedWeaponSheathTexturesAre64PixelsAndIncludeSoftTransparency() throws Exception {
+        String[] textureIds = {
+            "weapon_sheath_dagger_extrabotany_orichalcos",
+            "weapon_sheath_crossbow_spell_ice",
+            "weapon_sheath_chakram_dac_cursed_silk",
+            "paper_weapon_sheath"
+        };
+        for (String id : textureIds) {
+            java.nio.file.Path texturePath = java.nio.file.Path.of(
+                "build/generated/weapon-sheaths/assets/worldsbeyond/textures/item/" + id + ".png");
+            java.awt.image.BufferedImage image =
+                javax.imageio.ImageIO.read(texturePath.toFile());
+            assertTrue(image != null, "PNG could not be decoded: " + id);
+            assertEquals(64, image.getWidth(), id + " width");
+            assertEquals(64, image.getHeight(), id + " height");
+            int partialAlpha = 0;
+            int transparent = 0;
+            for (int y = 0; y < image.getHeight(); y++) {
+                for (int x = 0; x < image.getWidth(); x++) {
+                    int alpha = (image.getRGB(x, y) >>> 24) & 0xFF;
+                    if (alpha > 0 && alpha < 255) partialAlpha++;
+                    if (alpha == 0) transparent++;
+                }
+            }
+            assertTrue(partialAlpha > 0, id + " has no soft shadow pixels");
+            assertTrue(transparent > 0, id + " must keep a transparent background");
+        }
     }
 
     @Test
