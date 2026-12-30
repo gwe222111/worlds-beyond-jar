@@ -34,8 +34,8 @@ MATERIALS = [
     # Eternal Tales material-inspired sheath variants.
     ("et_pyronzyte", "eternal_tales:pyronzyte_ingot"),
     ("et_amber", "eternal_tales:amber"),
-    ("et_corundum", "eternal_tales:corundum"),
-    ("et_orichalcum", "eternal_tales:orichalcum_ingot"),
+    ("et_ancienzyte", "eternal_tales:ancienzyte_ingot"),
+    ("et_basalt_fiber", "eternal_tales:basalt_fiber"),
     # Dungeons & Combat material-inspired variants.
     ("dac_bronze", "dungeons_and_combat:bronze_ingot"),
     ("dac_cursed_silk", "dungeons_and_combat:cursed_silk"),
