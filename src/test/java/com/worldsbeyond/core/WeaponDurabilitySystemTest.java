@@ -3,7 +3,6 @@ package com.worldsbeyond.core;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WeaponDurabilitySystemTest {
@@ -29,6 +28,17 @@ class WeaponDurabilitySystemTest {
         assertEquals(2, WeaponDurabilitySystem.SheathMaterial.DIAMOND.moduleCapacity());
         assertEquals(3, WeaponDurabilitySystem.SheathMaterial.DRAGON_SCALE.moduleCapacity());
         assertEquals(3, WeaponDurabilitySystem.SheathMaterial.EXTRABOTANY_ORICHALCOS.moduleCapacity());
+    }
+
+    @Test
+    void exposesAllRequestedOptionalModMaterialFamilies() {
+        assertEquals("Eternal Tales", WeaponDurabilitySystem.SheathMaterial.ET_PYRONZYTE.sourceMod());
+        assertEquals("Dungeons & Combat", WeaponDurabilitySystem.SheathMaterial.DAC_CURSED_SILK.sourceMod());
+        assertEquals("Botania", WeaponDurabilitySystem.SheathMaterial.BOTANIA_MANASTEEL.sourceMod());
+        assertEquals("ExtraBotany", WeaponDurabilitySystem.SheathMaterial.EXTRABOTANY_PHOTONIUM.sourceMod());
+        assertEquals(20, java.util.Arrays.stream(WeaponDurabilitySystem.SheathMaterial.values())
+            .filter(material -> !"Worlds Beyond".equals(material.sourceMod()))
+            .count());
     }
 
     @Test
