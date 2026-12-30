@@ -68,9 +68,21 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
         super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.literal("Ножны: " + material.displayName())
             .withStyle(ChatFormatting.GOLD));
+        if (!"Worlds Beyond".equals(material.sourceMod())) {
+            tooltip.add(Component.literal("Материал: " + material.sourceMod())
+                .withStyle(ChatFormatting.DARK_AQUA));
+        }
         tooltip.add(Component.literal("Снижение дополнительного износа: "
             + material.extraWearReductionPercent() + "%")
             .withStyle(ChatFormatting.GREEN));
+        tooltip.add(Component.literal("Модули: " + material.moduleCapacity() + "/3")
+            .withStyle(ChatFormatting.YELLOW));
+        if (material.hasMagicBonus()) {
+            tooltip.add(Component.literal("Магический бонус: " + material.magicBonusDescription())
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(Component.literal("Бонус действует при установленном Iron's Spellbooks.")
+                .withStyle(ChatFormatting.GRAY));
+        }
         tooltip.add(Component.literal("Надень в слот спины Curios.")
             .withStyle(ChatFormatting.GRAY));
         CompoundTag tag = stack.getTag();
