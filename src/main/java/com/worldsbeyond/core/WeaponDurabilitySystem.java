@@ -341,7 +341,7 @@ public final class WeaponDurabilitySystem {
             }
 
             int quality = ingredient.hasTag()
-                ? Math.max(0, Math.min(10, ingredient.getTag().getInt("quality")) : 0;
+                ? Math.max(0, Math.min(10, ingredient.getTag().getInt("quality"))) : 0;
             WeaponSheathItem.setFabricData(crafted, id.getPath(), quality);
             WeaponSheathItem.setFabricDirt(crafted, 0);
             if (event.getEntity() instanceof ServerPlayer player) {
