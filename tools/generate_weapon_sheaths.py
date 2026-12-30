@@ -88,10 +88,11 @@ def main():
         namespace = REQUIRED_MODS.get(material_id, ingredient.split(":", 1)[0])
         recipe = {
             "type": "minecraft:crafting_shaped",
-            "pattern": ["LSL", " M ", " S "],
+            "pattern": ["LFL", " M ", " S "],
             "key": {
                 "L": {"item": "minecraft:leather"},
                 "S": {"item": "minecraft:string"},
+                "F": {"item": "minecraft:white_wool"},
                 "M": {"item": ingredient},
             },
             "result": {"item": f"worldsbeyond:weapon_sheath_{material_id}", "count": 1},
