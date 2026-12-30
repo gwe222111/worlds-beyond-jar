@@ -7,7 +7,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -256,9 +255,6 @@ public final class WeaponDurabilitySystem {
         CompoundTag tag = weapon.getOrCreateTag();
         float accumulated = tag.getFloat(COMBAT_WEAR_REMAINDER)
             + extraWearForMaterial(sheathMultiplier);
-
-        // Vanilla bows do not spend durability when fired; give them the normal base point here.
-        if (weapon.getItem() instanceof BowItem) accumulated += 1.0F;
 
         int extraDamage = (int) Math.floor(accumulated);
         tag.putFloat(COMBAT_WEAR_REMAINDER, accumulated - extraDamage);
