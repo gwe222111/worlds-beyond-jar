@@ -37,8 +37,49 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:ascetic_cloak"
+          "item": "capesandcloaks:ascetic_cloak",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "botania"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:wool_cape"
+          },
+          {
+            "item": "botania:terrasteel_ingot"
+          },
+          {
+            "item": "eternal_tales:livetreesawdust"
+          },
+          {
+            "item": "minecraft:fern"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:ascetic_cloak",
+          "count": 1
         }
       }
     }

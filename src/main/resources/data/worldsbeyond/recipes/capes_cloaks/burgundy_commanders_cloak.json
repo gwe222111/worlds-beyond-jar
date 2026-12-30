@@ -33,8 +33,45 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:burgundy_commander_cloak"
+          "item": "capesandcloaks:burgundy_commander_cloak",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "dungeons_and_combat"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:silk_cape"
+          },
+          {
+            "item": "minecraft:ominous_banner"
+          },
+          {
+            "item": "minecraft:red_dye"
+          },
+          {
+            "item": "dungeons_and_combat:cursed_silk"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:burgundy_commander_cloak",
+          "count": 1
         }
       }
     }

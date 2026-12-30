@@ -20,7 +20,8 @@ public final class CloakTooltipCompat {
     @SubscribeEvent
     public static void addCloakStats(ItemTooltipEvent event) {
         ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
-        if (itemId == null || !"capesandcloaks".equals(itemId.getNamespace())) return;
+        if (itemId == null
+            || !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getItemStack())) return;
 
         CloakThermalProfile.Resistance baseThermal =
             CloakThermalProfile.forRegistryPath(itemId.getPath());
@@ -40,6 +41,13 @@ public final class CloakTooltipCompat {
             event.getToolTip().add(Component.translatable(
                 "tooltip.worldsbeyond.cloak_toughness", decimal(combat.armorToughness()))
                 .withStyle(ChatFormatting.AQUA));
+        }
+
+        CloakLiningData.MagicStats magic = CloakLiningData.withMagic(event.getItemStack());
+        if (magic.hasBonuses()) {
+            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_magic_bonus",
+                Math.round(magic.maxMana()), decimal(magic.manaRegen()),
+                decimal(magic.spellPower() * 100.0D)).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
 
         if (ModList.get().isLoaded("cold_sweat")) {

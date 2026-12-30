@@ -18,7 +18,7 @@ public final class CloakLiningQuality {
     public static final String SOURCE_WEAVERS_PARADISE = "weavers_paradise";
     public static final String SOURCE_FALLBACK = "fallback";
 
-    private static final float DEFAULT_QUALITY = 0.65F;
+    public static final float DEFAULT_QUALITY = 0.65F;
     private static final Pattern STAR_FRACTION = Pattern.compile(
         "^([0-5](?:[.,]\\d+)?)\\s*(?:/|of)\\s*5(?:\\s*stars?)?$");
     private static final Pattern STAR_WORDS = Pattern.compile(
@@ -60,6 +60,26 @@ public final class CloakLiningQuality {
         return clamp((float) (value > 1.0D ? value / 100.0D : value));
     }
 
+    /**
+     * Reads quality from an applied lining's nested NBT. The stored value is
+     * normalized when written; older or incomplete save data safely uses 65%.
+     */
+    public static float qualityFromData(CompoundTag data) {
+        if (data == null) return DEFAULT_QUALITY;
+        Tag stored = data.get("Quality");
+        if (stored instanceof NumericTag number) {
+            // Worlds Beyond stores this field normalized (0..1), unlike
+            // Weavers Paradise's source "quality" field (0..10).
+            return normalizeQuality(number.getAsDouble());
+        }
+        if (stored != null) {
+            OptionalDouble parsed = parseTextQuality("quality", stored.getAsString());
+            if (parsed.isPresent()) return clamp((float) parsed.getAsDouble());
+        }
+        OptionalDouble nested = readFabricQuality(data);
+        return nested.isPresent() ? clamp((float) nested.getAsDouble()) : DEFAULT_QUALITY;
+    }
+
     public static int stars(float quality) {
         return Math.max(0, Math.min(5, Math.round(clamp(quality) * 5.0F)));
     }
@@ -75,7 +95,22 @@ public final class CloakLiningQuality {
     }
 
     public static String sourceKey(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) {
+            return "tooltip.worldsbeyond.lining.source.fallback";
+        }
+        CompoundTag root = stack.getTag();
+        if (root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) {
+            return sourceKey(root.getCompound(CloakLiningItem.NBT_KEY));
+        }
         return SOURCE_WEAVERS_PARADISE.equals(source(stack))
+            ? "tooltip.worldsbeyond.lining.source.weavers_paradise"
+            : "tooltip.worldsbeyond.lining.source.fallback";
+    }
+
+    /** Source stored inside an applied cloak's nested lining data. */
+    public static String sourceKey(CompoundTag liningData) {
+        return liningData != null
+            && SOURCE_WEAVERS_PARADISE.equals(liningData.getString("QualitySource"))
             ? "tooltip.worldsbeyond.lining.source.weavers_paradise"
             : "tooltip.worldsbeyond.lining.source.fallback";
     }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "worldsbeyond:item/dragon_white_cloak_lining"
+  }
+}

@@ -33,8 +33,45 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:cowboy_cloak"
+          "item": "capesandcloaks:cowboy_cloak",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "extrabotany"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:cotton_cape"
+          },
+          {
+            "item": "extrabotany:aerialite_ingot"
+          },
+          {
+            "item": "minecraft:leather"
+          },
+          {
+            "item": "minecraft:wheat"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:cowboy_cloak",
+          "count": 1
         }
       }
     }

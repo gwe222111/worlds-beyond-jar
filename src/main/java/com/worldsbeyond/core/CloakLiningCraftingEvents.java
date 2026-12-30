@@ -54,7 +54,7 @@ public final class CloakLiningCraftingEvents {
         CompoundTag data = result.getTag().getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier tier = CloakLiningData.tierFromData(data);
         if (tier == null) return;
-        float quality = data.getFloat("Quality");
+        float quality = CloakLiningQuality.qualityFromData(data);
         event.getEntity().displayClientMessage(Component.translatable("message.worldsbeyond.lining.applied",
             Component.translatable("item.worldsbeyond." + tier.itemId()),
             Math.round(quality * 100.0F),
@@ -75,7 +75,6 @@ public final class CloakLiningCraftingEvents {
         if ("weaversparadise".equals(id.getNamespace())) {
             return path.endsWith("_cloth") || path.endsWith("_cloth_block") || path.endsWith("_cape");
         }
-        return "capesandcloaks".equals(id.getNamespace())
-            && CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(stack);
+        return CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(stack);
     }
 }

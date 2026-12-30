@@ -33,8 +33,45 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:viper_cloak"
+          "item": "capesandcloaks:viper_cloak",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:silk_cape"
+          },
+          {
+            "item": "minecraft:spider_eye"
+          },
+          {
+            "item": "minecraft:poisonous_potato"
+          },
+          {
+            "item": "eternal_tales:pyronzyte_ingot"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:viper_cloak",
+          "count": 1
         }
       }
     }

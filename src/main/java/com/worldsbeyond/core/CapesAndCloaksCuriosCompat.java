@@ -2,8 +2,11 @@ package com.worldsbeyond.core;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 import top.theillusivec4.curios.api.CuriosApi;
+
+import java.util.Set;
 
 /**
  * Optional Capes & Cloaks integration.
@@ -15,11 +18,21 @@ import top.theillusivec4.curios.api.CuriosApi;
  */
 public final class CapesAndCloaksCuriosCompat {
     public static final String SLOT_ID = "worldsbeyond_cloak";
-    private static final String MOD_ID = "capesandcloaks";
+    private static final Set<String> MOD_IDS = Set.of("capesandcloaks", "golgepelerini");
     private static final ResourceLocation VALIDATOR_ID =
         new ResourceLocation(WorldsBeyond.MOD_ID, "capes_and_cloaks");
 
     private CapesAndCloaksCuriosCompat() {}
+
+    /** True for the current mod ID and the original ID used before Capes & Cloaks 1.0.0. */
+    public static boolean isSupportedNamespace(String namespace) {
+        return namespace != null && MOD_IDS.contains(namespace);
+    }
+
+    /** Whether either the current or legacy Capes & Cloaks mod ID is loaded. */
+    public static boolean isModLoaded() {
+        return MOD_IDS.stream().anyMatch(id -> ModList.get().isLoaded(id));
+    }
 
     /** Register before server datapacks are loaded. */
     public static void registerValidator() {
@@ -31,7 +44,7 @@ public final class CapesAndCloaksCuriosCompat {
     /** Ordinary cloaks and mantles eligible for the dedicated cosmetic Curios slot. */
     public static boolean isCloak(ItemStack stack) {
         ResourceLocation id = getItemId(stack);
-        return id != null && MOD_ID.equals(id.getNamespace())
+        return id != null && isSupportedNamespace(id.getNamespace())
             && CloakThermalProfile.isWearableCloakPath(id.getPath());
     }
 
@@ -43,14 +56,14 @@ public final class CapesAndCloaksCuriosCompat {
      */
     public static boolean isCapesAndCloaksCloak(ItemStack stack) {
         ResourceLocation id = getItemId(stack);
-        return id != null && MOD_ID.equals(id.getNamespace())
+        return id != null && isSupportedNamespace(id.getNamespace())
             && CloakThermalProfile.isThermalCloakPath(id.getPath());
     }
 
     /** Recognizes glider-specific registry paths when a version uses them. */
     public static boolean isGlidingCloak(ItemStack stack) {
         ResourceLocation id = getItemId(stack);
-        return id != null && MOD_ID.equals(id.getNamespace())
+        return id != null && isSupportedNamespace(id.getNamespace())
             && CloakThermalProfile.isGlidingCloakPath(id.getPath());
     }
 

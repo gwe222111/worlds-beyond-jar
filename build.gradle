@@ -154,7 +154,8 @@ def worldsBeyondItemIds = [
     'cotton_cloak_lining', 'wool_cloak_lining', 'silk_cloak_lining', 'cursed_cloak_lining',
     'tidal_cloak_lining', 'storm_cloak_lining', 'verdant_cloak_lining', 'ichor_cloak_lining', 'botania_cloak_lining', 'extrabotany_cloak_lining', 'arcane_cloak_lining',
     'crimson_cloak_lining', 'ebony_cloak_lining', 'pyronzyte_cloak_lining', 'gaia_cloak_lining', 'sanguine_cloak_lining',
-    'frostbound_cloak_lining', 'pyrebound_cloak_lining', 'eldritch_cloak_lining', 'elementium_cloak_lining', 'shadowium_cloak_lining'
+    'frostbound_cloak_lining', 'pyrebound_cloak_lining', 'eldritch_cloak_lining', 'elementium_cloak_lining', 'shadowium_cloak_lining',
+    'dragon_red_cloak_lining', 'dragon_bronze_cloak_lining', 'dragon_gray_cloak_lining', 'dragon_green_cloak_lining', 'dragon_blue_cloak_lining', 'dragon_white_cloak_lining', 'dragon_sapphire_cloak_lining', 'dragon_silver_cloak_lining', 'dragon_electric_cloak_lining', 'dragon_amethyst_cloak_lining', 'dragon_copper_cloak_lining', 'dragon_black_cloak_lining'
 ]
 
 def worldsBeyondRelicsByPantheon = [
@@ -232,7 +233,19 @@ def worldsBeyondTexturePalettes = [
     pyrebound_cloak_lining: [0xA94C22, 0xFFB44F, 0x411B18, 0xFFF0A0],
     eldritch_cloak_lining: [0x4C326F, 0xC2A6F0, 0x1C1630, 0x73E8E6],
     elementium_cloak_lining: [0x4E977A, 0xB7F3D0, 0x173B36, 0xF5D87A],
-    shadowium_cloak_lining: [0x37343D, 0xA8A2B5, 0x17141E, 0xD6B9FF]
+    shadowium_cloak_lining: [0x37343D, 0xA8A2B5, 0x17141E, 0xD6B9FF],
+    dragon_red_cloak_lining: [0x91352D, 0xF18A59, 0x351B27, 0xFFE0A0],
+    dragon_bronze_cloak_lining: [0x90623B, 0xE2B56D, 0x38251C, 0xFFE0A0],
+    dragon_gray_cloak_lining: [0x666B77, 0xBEC3CE, 0x252A37, 0xE5D8C6],
+    dragon_green_cloak_lining: [0x347B4D, 0xA0D66C, 0x173B2D, 0xE4F6A2],
+    dragon_blue_cloak_lining: [0x286C9F, 0x8ECBF0, 0x142C4B, 0xE1F7FF],
+    dragon_white_cloak_lining: [0xA6C6D9, 0xF2FBFF, 0x344E67, 0xFFFFFF],
+    dragon_sapphire_cloak_lining: [0x284EAC, 0x8EB8FF, 0x151F58, 0xE2ECFF],
+    dragon_silver_cloak_lining: [0x899CB5, 0xE4F0FF, 0x313D55, 0xFFFFFF],
+    dragon_electric_cloak_lining: [0x6944A6, 0xB6A1FF, 0x24183F, 0x77FFF2],
+    dragon_amethyst_cloak_lining: [0x74449D, 0xC89CF2, 0x29173F, 0xF3E2FF],
+    dragon_copper_cloak_lining: [0x9E5837, 0xE7A06B, 0x3E2119, 0xFFE4A8],
+    dragon_black_cloak_lining: [0x30313B, 0x777D94, 0x11131E, 0xD6D6F2]
 ]
 
 def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')
@@ -427,6 +440,20 @@ tasks.register('generateItemTextures') {
                     g.setColor(accent); g.drawOval(7, 7, 18, 18); g.drawArc(9, 9, 14, 14, 35, 285)
                     g.drawArc(9, 9, 14, 14, 215, 285)
                     g.setColor(light); g.fillOval(12, 12, 8, 8); g.setColor(dark); g.fillRect(15, 15, 2, 2)
+                } else if (itemId.contains('dragon_')) {
+                    // Overlapping dragon scale plates, visibly making the lining from scales.
+                    g.setColor(dark)
+                    g.fillPolygon([8, 16, 24] as int[], [8, 2, 8] as int[], 3)
+                    g.fillPolygon([4, 12, 20] as int[], [15, 9, 15] as int[], 3)
+                    g.fillPolygon([12, 20, 28] as int[], [15, 9, 15] as int[], 3)
+                    g.fillPolygon([8, 16, 24] as int[], [23, 17, 23] as int[], 3)
+                    g.setColor(light)
+                    g.fillPolygon([8, 16, 24] as int[], [7, 2, 7] as int[], 3)
+                    g.fillPolygon([4, 12, 20] as int[], [14, 9, 14] as int[], 3)
+                    g.fillPolygon([12, 20, 28] as int[], [14, 9, 14] as int[], 3)
+                    g.fillPolygon([8, 16, 24] as int[], [22, 17, 22] as int[], 3)
+                    g.setColor(accent); g.drawLine(16, 5, 16, 26)
+                    g.fillOval(13, 12, 6, 7)
                 } else {
                     g.fillOval(11, 9, 11, 14); g.fillPolygon([11, 16, 22] as int[], [17, 25, 17] as int[], 3)
                     g.setColor(accent); g.fillOval(14, 13, 4, 5)

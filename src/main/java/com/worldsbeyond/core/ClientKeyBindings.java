@@ -31,6 +31,13 @@ public final class ClientKeyBindings {
         "key.categories.worldsbeyond"
     );
 
+    public static final KeyMapping USE_COMPACT_RANGED = new KeyMapping(
+        "key.worldsbeyond.use_compact_ranged",
+        InputConstants.Type.MOUSE,
+        GLFW.GLFW_MOUSE_BUTTON_MIDDLE,
+        "key.categories.worldsbeyond"
+    );
+
     private ClientKeyBindings() {}
 
     @SubscribeEvent
@@ -38,5 +45,6 @@ public final class ClientKeyBindings {
         event.register(SHOW_FLOOR);
         event.register(TOGGLE_WEAPON_SHEATH);
         event.register(OPEN_CLOAK_WARDROBE);
+        event.register(USE_COMPACT_RANGED);
     }
 }

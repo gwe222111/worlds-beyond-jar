@@ -103,6 +103,16 @@ class CloakLiningQualityTest {
     }
 
     @Test
+    void appliedCloakReadsQualitySourceFromNestedLiningData() {
+        CompoundTag applied = new CompoundTag();
+        applied.putString("QualitySource", CloakLiningQuality.SOURCE_WEAVERS_PARADISE);
+        assertEquals("tooltip.worldsbeyond.lining.source.weavers_paradise",
+            CloakLiningQuality.sourceKey(applied));
+        assertEquals("tooltip.worldsbeyond.lining.source.fallback",
+            CloakLiningQuality.sourceKey(new CompoundTag()));
+    }
+
+    @Test
     void carriedQualityNbtIsRecognizedWhenReusedAsQualityMetadata() {
         CompoundTag tag = new CompoundTag();
         tag.putFloat(CloakLiningQuality.QUALITY_KEY, 0.87F);

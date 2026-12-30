@@ -18,21 +18,21 @@ import net.minecraftforge.registries.ForgeRegistries;
  * returning the same garment with all original NBT plus the selected lining.
  */
 public final class CloakLiningApplicationRecipe extends CustomRecipe {
-    public CloakLiningApplicationRecipe(CraftingBookCategory category) {
-        super(category);
+    public CloakLiningApplicationRecipe(ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
         Inputs inputs = findInputs(inventory);
-        return inventory.getMenu() instanceof CloakSewingMenu
+        return CloakSewingMenu.isSewingGrid(inventory)
             && inputs != null && canApply(inputs.cloak(), inputs.lining());
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu)
+        if (!(CloakSewingMenu.isSewingGrid(inventory))
             || inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
@@ -60,7 +60,8 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
         NonNullList<ItemStack> remaining =
             NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         Inputs inputs = findInputs(inventory);
-        if (inputs == null || !inputs.cloak().hasTag()
+        if (!CloakSewingMenu.isSewingGrid(inventory)
+            || inputs == null || !inputs.cloak().hasTag()
             || !inputs.cloak().getTag().contains(CloakLiningItem.NBT_KEY, 10)) return remaining;
 
         CompoundTag oldData = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
@@ -72,7 +73,7 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
         if (oldItem == null) return remaining;
 
         ItemStack recovered = new ItemStack(oldItem);
-        CloakLiningQuality.storeQuality(recovered, oldData.getFloat("Quality"),
+        CloakLiningQuality.storeQuality(recovered, CloakLiningQuality.qualityFromData(oldData),
             oldData.getString("QualitySource"));
         remaining.set(inputs.cloakSlot(), recovered);
         return remaining;
@@ -125,8 +126,8 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
         if (!cloak.hasTag() || !cloak.getTag().contains(CloakLiningItem.NBT_KEY, 10)) return true;
         CompoundTag old = cloak.getTag().getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier oldTier = CloakLiningData.tierFromData(old);
-        if (oldTier == null) return true;
-        float oldQuality = old.getFloat("Quality");
+        if (oldTier == null) return false;
+        float oldQuality = CloakLiningQuality.qualityFromData(old);
         CloakLiningItem.Tier newTier = liningItem.tier();
         float newQuality = CloakLiningQuality.readStoredQuality(lining);
         return newTier.progressionRank() > oldTier.progressionRank()

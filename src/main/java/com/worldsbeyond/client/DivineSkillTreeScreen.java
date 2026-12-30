@@ -2,6 +2,7 @@ package com.worldsbeyond.client;
 
 import com.worldsbeyond.core.DivineCatalog;
 import com.worldsbeyond.core.DivineProgress;
+import com.worldsbeyond.core.EternalTalesIntegration;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -55,6 +56,9 @@ public final class DivineSkillTreeScreen extends Screen {
     private Set<String> availableNodes = Set.of();
     private boolean serverStateLoaded;
     private boolean trainingTab;
+    private boolean eternalTalesTab;
+    private EternalTalesIntegration.Snapshot eternalTalesSnapshot =
+        EternalTalesIntegration.Snapshot.unavailable();
     private int currentPage;
     private int currentCategory = CATEGORY_PASSIVE;
     private int trainingXpBank;
@@ -267,14 +271,14 @@ public final class DivineSkillTreeScreen extends Screen {
                                          List<String> unlocked, List<String> available) {
         updateServerState(pathLevel, points, "", patronName, unlocked, available,
             0, 0, 0, 0, List.of(0, 0, 0, 0, 0, 0, 0, 0),
-            List.of(0, 0, 0, 0, 0, 0, 0, 0));
+            List.of(0, 0, 0, 0, 0, 0, 0, 0), EternalTalesIntegration.Snapshot.unavailable());
     }
 
     public static void updateServerState(int pathLevel, int points, String patronId, String patronName,
                                          List<String> unlocked, List<String> available) {
         updateServerState(pathLevel, points, patronId, patronName, unlocked, available,
             0, 0, 0, 0, List.of(0, 0, 0, 0, 0, 0, 0, 0),
-            List.of(0, 0, 0, 0, 0, 0, 0, 0));
+            List.of(0, 0, 0, 0, 0, 0, 0, 0), EternalTalesIntegration.Snapshot.unavailable());
     }
 
     /** Full server snapshot: XP reserve, training bar, refunds, and eight attribute prices. */
@@ -283,6 +287,17 @@ public final class DivineSkillTreeScreen extends Screen {
                                          int trainingXp, int levelProgressXp, int levelRequiredXp,
                                          int skillRefunds, List<Integer> attributeValues,
                                          List<Integer> attributeCosts) {
+        updateServerState(pathLevel, points, patronId, patronName, unlocked, available,
+            trainingXp, levelProgressXp, levelRequiredXp, skillRefunds, attributeValues,
+            attributeCosts, EternalTalesIntegration.Snapshot.unavailable());
+    }
+
+    public static void updateServerState(int pathLevel, int points, String patronId, String patronName,
+                                         List<String> unlocked, List<String> available,
+                                         int trainingXp, int levelProgressXp, int levelRequiredXp,
+                                         int skillRefunds, List<Integer> attributeValues,
+                                         List<Integer> attributeCosts,
+                                         EternalTalesIntegration.Snapshot eternalTalesSnapshot) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof DivineSkillTreeScreen screen) {
             screen.playerPathLevel = Math.max(1, Math.min(364, pathLevel));
             screen.playerPoints = Math.max(0, points);
@@ -300,6 +315,8 @@ public final class DivineSkillTreeScreen extends Screen {
             if (attributeCosts != null && attributeCosts.size() == ATTRIBUTE_IDS.size()) {
                 screen.attributeCosts = List.copyOf(attributeCosts);
             }
+            screen.eternalTalesSnapshot = eternalTalesSnapshot == null
+                ? EternalTalesIntegration.Snapshot.unavailable() : eternalTalesSnapshot;
             screen.serverStateLoaded = true;
         }
     }
@@ -341,32 +358,42 @@ public final class DivineSkillTreeScreen extends Screen {
             int tabY = top + 72;
             if (inside(mouseX, mouseY, left + 18, tabY, 120, 18)) {
                 trainingTab = true;
+                eternalTalesTab = false;
                 return true;
             }
             if (inside(mouseX, mouseY, left + 148, tabY, 120, 18)) {
                 trainingTab = false;
+                eternalTalesTab = false;
                 return true;
             }
-            if (!trainingTab && inside(mouseX, mouseY, left + 286, tabY, 82, 18)) {
+            if (inside(mouseX, mouseY, left + 278, tabY, 132, 18)) {
+                trainingTab = false;
+                eternalTalesTab = true;
+                return true;
+            }
+
+            int categoryY = tabY + 24;
+            if (!trainingTab && !eternalTalesTab
+                && inside(mouseX, mouseY, left + 286, categoryY, 82, 18)) {
                 currentCategory = CATEGORY_ACTIVE;
                 currentPage = 0;
                 return true;
             }
-            if (!trainingTab && inside(mouseX, mouseY, left + 372, tabY, 92, 18)) {
+            if (!trainingTab && !eternalTalesTab && inside(mouseX, mouseY, left + 372, categoryY, 92, 18)) {
                 currentCategory = CATEGORY_PASSIVE;
                 currentPage = 0;
                 return true;
             }
-            if (!trainingTab && inside(mouseX, mouseY, left + 468, tabY, 98, 18)) {
+            if (!trainingTab && !eternalTalesTab && inside(mouseX, mouseY, left + 468, categoryY, 98, 18)) {
                 currentCategory = CATEGORY_ATTRIBUTES;
                 currentPage = 0;
                 return true;
             }
-            if (!trainingTab && inside(mouseX, mouseY, left + 574, tabY, 34, 18)) {
+            if (!trainingTab && !eternalTalesTab && inside(mouseX, mouseY, left + 574, categoryY, 34, 18)) {
                 currentPage = Math.max(0, currentPage - 1);
                 return true;
             }
-            if (!trainingTab && inside(mouseX, mouseY, left + 612, tabY, 34, 18)) {
+            if (!trainingTab && !eternalTalesTab && inside(mouseX, mouseY, left + 612, categoryY, 34, 18)) {
                 currentPage = Math.min(pageCount() - 1, currentPage + 1);
                 return true;
             }
@@ -376,11 +403,11 @@ public final class DivineSkillTreeScreen extends Screen {
                 AtlasSession.returnToAtlas();
                 return true;
             }
-            if (inside(mouseX, mouseY, left + 142, buttonY, 142, 18)) {
+            if (!eternalTalesTab && inside(mouseX, mouseY, left + 142, buttonY, 142, 18)) {
                 sendCommand("worldsbeyond skills refund");
                 return true;
             }
-            if (!trainingTab) {
+            if (!trainingTab && !eternalTalesTab) {
                 int activeX = left + PAGE_W - 300;
                 if (inside(mouseX, mouseY, activeX, buttonY, 88, 18)) {
                     sendCommand("worldsbeyond skills invoke patron_awakening");
@@ -428,6 +455,8 @@ public final class DivineSkillTreeScreen extends Screen {
         if (trainingTab) {
             hoveredAttribute = attributeAt(mouseX, mouseY, left, top);
             drawTrainingCards(graphics, left, top, hoveredAttribute);
+        } else if (eternalTalesTab) {
+            drawEternalTalesCards(graphics, left, top);
         } else {
             drawConnections(graphics, left, top);
             hoveredSkill = skillAt(mouseX, mouseY, left, top);
@@ -570,15 +599,18 @@ public final class DivineSkillTreeScreen extends Screen {
         drawInscribedButton(graphics, left + 18, y, 120, 18,
             "ХАРАКТЕРИСТИКИ", trainingTab, 0xFF8A6A39);
         drawInscribedButton(graphics, left + 148, y, 120, 18,
-            "ДРЕВО НАВЫКОВ", !trainingTab, 0xFF98743A);
-        if (!trainingTab) {
-            drawInscribedButton(graphics, left + 286, y, 82, 18, "АКТИВ. 3", currentCategory == CATEGORY_ACTIVE, 0xFFC49A58);
-            drawInscribedButton(graphics, left + 372, y, 92, 18, "ПАССИВ. 60", currentCategory == CATEGORY_PASSIVE, 0xFF70A66D);
-            drawInscribedButton(graphics, left + 468, y, 98, 18, "ХАР-КИ 190", currentCategory == CATEGORY_ATTRIBUTES, 0xFFB88A4D);
-            drawInscribedButton(graphics, left + 574, y, 34, 18, "‹", currentPage > 0, 0xFF8A6A39);
-            drawInscribedButton(graphics, left + 612, y, 34, 18, "›", currentPage < pageCount() - 1, 0xFF8A6A39);
+            "ДРЕВО НАВЫКОВ", !trainingTab && !eternalTalesTab, 0xFF98743A);
+        drawInscribedButton(graphics, left + 278, y, 132, 18,
+            "ДИСЦИПЛИНЫ ET", eternalTalesTab, 0xFF9B8752);
+        if (!trainingTab && !eternalTalesTab) {
+            int categoryY = y + 24;
+            drawInscribedButton(graphics, left + 286, categoryY, 82, 18, "АКТИВ. 3", currentCategory == CATEGORY_ACTIVE, 0xFFC49A58);
+            drawInscribedButton(graphics, left + 372, categoryY, 92, 18, "ПАССИВ. 60", currentCategory == CATEGORY_PASSIVE, 0xFF70A66D);
+            drawInscribedButton(graphics, left + 468, categoryY, 98, 18, "ХАР-КИ 190", currentCategory == CATEGORY_ATTRIBUTES, 0xFFB88A4D);
+            drawInscribedButton(graphics, left + 574, categoryY, 34, 18, "‹", currentPage > 0, 0xFF8A6A39);
+            drawInscribedButton(graphics, left + 612, categoryY, 34, 18, "›", currentPage < pageCount() - 1, 0xFF8A6A39);
             graphics.drawString(font, (currentPage + 1) + "/" + pageCount(),
-                left + 650, y + 5, 0xFFB7A58A);
+                left + 650, categoryY + 5, 0xFFB7A58A);
         }
     }
 
@@ -638,6 +670,81 @@ public final class DivineSkillTreeScreen extends Screen {
             graphics.drawCenteredString(font, focusBonusDescription(deity.focus()),
                 width / 2, top + 353, 0xFF9C927E);
         }
+    }
+
+    private void drawEternalTalesCards(GuiGraphics graphics, int left, int top) {
+        EternalTalesIntegration.Snapshot snapshot = eternalTalesSnapshot;
+        if (!snapshot.installed()) {
+            graphics.drawCenteredString(font, "ETERNAL TALES НЕ УСТАНОВЛЕН",
+                width / 2, top + 190, 0xFF9C7650);
+            graphics.drawCenteredString(font, "Страница включится автоматически после установки мода.",
+                width / 2, top + 208, 0xFF786A54);
+            return;
+        }
+        if (!snapshot.capabilityAvailable() || snapshot.disciplines().size() != 10) {
+            graphics.drawCenteredString(font, "ОЖИДАЕМ ДАННЫЕ ДИСЦИПЛИН ETERNAL TALES…",
+                width / 2, top + 190, 0xFF9C7650);
+            graphics.drawCenteredString(font, "Проверь, что мод загружен и данные игрока синхронизированы.",
+                width / 2, top + 208, 0xFF786A54);
+            return;
+        }
+
+        String level = formatEtNumber(snapshot.playerLevel());
+        String skills = formatEtNumber(snapshot.skillPoints());
+        String progress = snapshot.levelPointsNeeded() > 0.0D
+            ? formatEtNumber(snapshot.levelPoints()) + "/" + formatEtNumber(snapshot.levelPointsNeeded())
+            : formatEtNumber(snapshot.levelPoints());
+        graphics.drawCenteredString(font, "ОБЩИЙ УРОВЕНЬ ET " + level
+            + "   •   ОЧКИ НАВЫКОВ " + skills + "   •   ПРОГРЕСС " + progress,
+            width / 2, top + 111, 0xFF75542F);
+
+        for (int i = 0; i < snapshot.disciplines().size(); i++) {
+            EternalTalesIntegration.DisciplineSnapshot discipline = snapshot.disciplines().get(i);
+            int column = i % 5;
+            int row = i / 5;
+            int x = left + 18 + column * 132;
+            int y = top + 128 + row * 98;
+            int w = 126;
+            int h = 88;
+            int accent = switch (discipline.id()) {
+                case "digging", "archaeology" -> 0xFFB98A4B;
+                case "fishing", "catching" -> 0xFF5C9CB1;
+                case "growing" -> 0xFF78995A;
+                case "sorcery" -> 0xFF9875C2;
+                case "fear", "slaying" -> 0xFFB65B45;
+                case "speech" -> 0xFFC4A76A;
+                case "archery" -> 0xFF9A865C;
+                default -> 0xFF9A865C;
+            };
+            graphics.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0xFF080A10);
+            graphics.fill(x, y, x + w, y + h, 0xFF79603B);
+            graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFF1C202A);
+            graphics.fill(x + 5, y + 5, x + w - 5, y + 6, accent);
+            graphics.drawCenteredString(font, discipline.name(), x + w / 2, y + 13, 0xFFFFE6B0);
+            graphics.drawCenteredString(font, "УРОВЕНЬ " + formatEtNumber(discipline.level()),
+                x + w / 2, y + 31, 0xFFD5D7E0);
+            String barText = discipline.pointsNeeded() > 0.0D
+                ? formatEtNumber(discipline.points()) + " / " + formatEtNumber(discipline.pointsNeeded())
+                : formatEtNumber(discipline.points());
+            graphics.drawCenteredString(font, barText, x + w / 2, y + 49, 0xFFFFD27A);
+            int barWidth = discipline.pointsNeeded() <= 0.0D ? 0
+                : (int) Math.round(100.0D * Math.max(0.0D,
+                    Math.min(1.0D, discipline.points() / discipline.pointsNeeded())));
+            graphics.fill(x + 13, y + 70, x + 113, y + 74, 0xFF414653);
+            if (barWidth > 0) graphics.fill(x + 13, y + 70, x + 13 + barWidth, y + 74, accent);
+            graphics.drawCenteredString(font, "МАСТЕРСТВО В ПУТИ", x + w / 2, y + 78, 0xFFB7A58A);
+        }
+        graphics.drawCenteredString(font, "Каждые 10 суммарных рангов дисциплин дают XP Божественного пути.",
+            width / 2, top + 333, 0xFF9C927E);
+        graphics.drawCenteredString(font, "Родные уровни и очки Eternal Tales сохраняются и не изменяются.",
+            width / 2, top + 347, 0xFF9C927E);
+    }
+
+    private static String formatEtNumber(double value) {
+        if (!Double.isFinite(value)) return "0";
+        double safe = Math.max(0.0D, Math.min(value, 1_000_000_000.0D));
+        if (Math.abs(safe - Math.rint(safe)) < 0.0001D) return Long.toString(Math.round(safe));
+        return String.format(java.util.Locale.ROOT, "%.1f", safe).replace('.', ',');
     }
 
     private void drawConnections(GuiGraphics graphics, int left, int top) {
@@ -706,18 +813,22 @@ public final class DivineSkillTreeScreen extends Screen {
     private void drawFooter(GuiGraphics graphics, int left, int top, int mouseX, int mouseY) {
         graphics.fill(left + 20, top + PAGE_H - 44, left + PAGE_W - 20, top + PAGE_H - 43, 0x997D5A34);
         String summary = !serverStateLoaded ? "ПОЛУЧАЕМ ДАННЫЕ ПРОГРЕССА…"
-            : (trainingTab
-                ? "XP " + trainingXpBank + "  •  ОЧКИ " + playerPoints + "/729  •  СБРОСЫ " + freeSkillRefunds
-                : "ОТКРЫТО " + unlockedNodes.size() + "/253  •  ОЧКИ " + playerPoints + "/729"
-                    + "  •  " + categoryName() + "  " + (currentPage + 1) + "/" + pageCount());
+            : (eternalTalesTab
+                ? "10 ДИСЦИПЛИН ET  •  ОБЩИЙ XP СВЯЗАН С БОЖЕСТВЕННЫМ ПУТЁМ"
+                : trainingTab
+                    ? "XP " + trainingXpBank + "  •  ОЧКИ " + playerPoints + "/729  •  СБРОСЫ " + freeSkillRefunds
+                    : "ОТКРЫТО " + unlockedNodes.size() + "/253  •  ОЧКИ " + playerPoints + "/729"
+                        + "  •  " + categoryName() + "  " + (currentPage + 1) + "/" + pageCount());
         graphics.drawCenteredString(font, font.plainSubstrByWidth(summary, PAGE_W - 36),
             width / 2, top + PAGE_H - 39, 0xFFB7A58A);
         int buttonY = top + PAGE_H - 24;
         drawInscribedButton(graphics, left + 12, buttonY, 104, 18,
             "‹  К АТЛАСУ", inside(mouseX, mouseY, left + 12, buttonY, 104, 18), 0xFF76502D);
-        drawInscribedButton(graphics, left + 142, buttonY, 142, 18,
-            "СБРОС ДРЕВА", inside(mouseX, mouseY, left + 142, buttonY, 142, 18), 0xFF9B6C3D);
-        if (!trainingTab) {
+        if (!eternalTalesTab) {
+            drawInscribedButton(graphics, left + 142, buttonY, 142, 18,
+                "СБРОС ДРЕВА", inside(mouseX, mouseY, left + 142, buttonY, 142, 18), 0xFF9B6C3D);
+        }
+        if (!trainingTab && !eternalTalesTab) {
             int activeX = left + PAGE_W - 300;
             boolean patronOpen = unlockedNodes.contains("patron_awakening");
             boolean burstOpen = unlockedNodes.contains("divine_burst");

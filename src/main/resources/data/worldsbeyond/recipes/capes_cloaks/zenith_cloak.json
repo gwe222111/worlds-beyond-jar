@@ -37,8 +37,49 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:zenith_cloak"
+          "item": "capesandcloaks:zenith_cloak",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "extrabotany"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:silk_cape"
+          },
+          {
+            "item": "eternal_tales:pyronzyte_ingot"
+          },
+          {
+            "item": "extrabotany:photonium_ingot"
+          },
+          {
+            "item": "minecraft:blaze_rod"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:zenith_cloak",
+          "count": 1
         }
       }
     }

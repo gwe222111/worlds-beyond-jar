@@ -4,7 +4,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
@@ -30,7 +29,7 @@ public final class CloakWardrobeService {
     private CloakWardrobeService() {}
 
     public static void open(ServerPlayer player) {
-        if (!ModList.get().isLoaded("capesandcloaks")) {
+        if (!CapesAndCloaksCuriosCompat.isModLoaded()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Гардероб требует установленный мод Capes & Cloaks."));
             return;
@@ -61,7 +60,7 @@ public final class CloakWardrobeService {
     }
 
     public static void setAppearance(ServerPlayer player, String requestedId) {
-        if (!ModList.get().isLoaded("capesandcloaks")) {
+        if (!CapesAndCloaksCuriosCompat.isModLoaded()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Гардероб недоступен: Capes & Cloaks не установлен."));
             return;
@@ -97,7 +96,7 @@ public final class CloakWardrobeService {
         }
 
         ResourceLocation id = ResourceLocation.tryParse(requestedId);
-        if (id == null || !"capesandcloaks".equals(id.getNamespace())) {
+        if (id == null || !CapesAndCloaksCuriosCompat.isSupportedNamespace(id.getNamespace())) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Недопустимый внешний вид плаща."));
             return;

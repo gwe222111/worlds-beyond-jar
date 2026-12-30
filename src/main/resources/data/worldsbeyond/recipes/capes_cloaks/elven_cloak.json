@@ -33,8 +33,45 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:elven_cloak"
+          "item": "capesandcloaks:elven_cloak",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "botania"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:silk_cape"
+          },
+          {
+            "item": "botania:pixie_dust"
+          },
+          {
+            "item": "botania:life_essence"
+          },
+          {
+            "item": "botania:mana_string"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:elven_cloak",
+          "count": 1
         }
       }
     }

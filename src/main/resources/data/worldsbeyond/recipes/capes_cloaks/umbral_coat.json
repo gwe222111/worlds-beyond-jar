@@ -37,8 +37,49 @@
           }
         ],
         "result": {
-          "count": 1,
-          "id": "capesandcloaks:umbral_coat"
+          "item": "capesandcloaks:umbral_coat",
+          "count": 1
+        }
+      }
+    },
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "golgepelerini"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "extrabotany"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "dungeons_and_combat"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:silk_cape"
+          },
+          {
+            "item": "extrabotany:orichalcos_ingot"
+          },
+          {
+            "item": "extrabotany:spirit_fragment"
+          },
+          {
+            "item": "dungeons_and_combat:cursed_soul"
+          }
+        ],
+        "result": {
+          "item": "golgepelerini:umbral_coat",
+          "count": 1
         }
       }
     }
