@@ -66,7 +66,7 @@ public final class WeaponSheathMagicBonusEvents {
         ICuriosItemHandler curios = CuriosApi.getCuriosInventory(player).orElse(null);
         if (curios == null) return;
         Optional<SlotResult> found = curios.findFirstCurio(
-            stack -> stack.getItem() instanceof WeaponSheathItem);
+            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
         if (found.isEmpty()) return;
 
         WeaponSheathItem sheath = (WeaponSheathItem) found.get().stack().getItem();

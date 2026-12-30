@@ -8,6 +8,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.registries.ForgeRegistries;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
@@ -29,10 +30,33 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final int ANIMATION_DURATION_TICKS = 8;
 
     private final WeaponDurabilitySystem.SheathMaterial material;
+    private final WeaponDurabilitySystem.WeaponType weaponType;
+    private final boolean disposable;
 
-    public WeaponSheathItem(Properties properties, WeaponDurabilitySystem.SheathMaterial material) {
+    public WeaponSheathItem(Properties properties, WeaponDurabilitySystem.SheathMaterial material,
+                            WeaponDurabilitySystem.WeaponType weaponType) {
         super(properties.stacksTo(1));
         this.material = material;
+        this.weaponType = weaponType;
+        this.disposable = false;
+    }
+
+    /** Single-use paper wrap: it can hold any weapon once and is consumed when that weapon is drawn. */
+    public WeaponSheathItem(Properties properties) {
+        super(properties.stacksTo(1));
+        this.material = WeaponDurabilitySystem.SheathMaterial.RAW_HIDE;
+        this.weaponType = null;
+        this.disposable = true;
+    }
+
+    public boolean isDisposable() { return disposable; }
+    public WeaponDurabilitySystem.WeaponType weaponType() { return weaponType; }
+
+    public boolean acceptsWeapon(ItemStack weapon) {
+        if (disposable) return WeaponSheathService.isWeapon(weapon);
+        if (!WeaponSheathService.isWeapon(weapon) || weaponType == null) return false;
+        var id = ForgeRegistries.ITEMS.getKey(weapon.getItem());
+        return id != null && WeaponDurabilitySystem.typeFor(id.toString()) == weaponType;
     }
 
     public WeaponDurabilitySystem.SheathMaterial material() {
@@ -40,7 +64,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     }
 
     public int potionStackCapacityPerSlot() {
-        return material.potionStackCapacityPerSlot();
+        return disposable ? 0 : material.potionStackCapacityPerSlot();
     }
 
     public static int fabricDirt(ItemStack stack) {
@@ -108,36 +132,49 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        tooltip.add(Component.literal("Ножны: " + material.displayName())
-            .withStyle(ChatFormatting.GOLD));
-        if (!"Worlds Beyond".equals(material.sourceMod())) {
-            tooltip.add(Component.literal("Материал: " + material.sourceMod())
+        if (disposable) {
+            tooltip.add(Component.literal("Одноразовые бумажные ножны")
+                .withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.literal("Подходят для любой категории оружия.")
+                .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal("При извлечении оружия бумажная обёртка исчезает.")
+                .withStyle(ChatFormatting.RED));
+            tooltip.add(Component.literal("Не очищают оружие и не дают защиты от износа.")
+                .withStyle(ChatFormatting.GRAY));
+        } else {
+            tooltip.add(Component.literal("Категория оружия: " + weaponType.name())
+                .withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.literal("Материал ножен: " + material.displayName())
                 .withStyle(ChatFormatting.DARK_AQUA));
-        }
-        tooltip.add(Component.literal("Снижение дополнительного износа: "
-            + material.extraWearReductionPercent() + "%")
-            .withStyle(ChatFormatting.GREEN));
-        if (material.hasMagicBonus()) {
-            tooltip.add(Component.literal("Магический бонус: " + material.magicBonusDescription())
-                .withStyle(ChatFormatting.LIGHT_PURPLE));
-            tooltip.add(Component.literal("Бонус действует при установленном Iron's Spellbooks.")
+            if (!"Worlds Beyond".equals(material.sourceMod())) {
+                tooltip.add(Component.literal("Материал интеграции: " + material.sourceMod())
+                    .withStyle(ChatFormatting.DARK_AQUA));
+            }
+            tooltip.add(Component.literal("Снижение дополнительного износа: "
+                + material.extraWearReductionPercent() + "%")
+                .withStyle(ChatFormatting.GREEN));
+            if (material.hasMagicBonus()) {
+                tooltip.add(Component.literal("Магический бонус: " + material.magicBonusDescription())
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+                tooltip.add(Component.literal("Бонус действует при установленном Iron's Spellbooks.")
+                    .withStyle(ChatFormatting.GRAY));
+            }
+            int fabricDirt = fabricDirt(stack);
+            tooltip.add(Component.literal("Загрязнение ткани: " + fabricDirt + "/100")
+                .withStyle(fabricDirt >= 100 ? ChatFormatting.RED
+                    : fabricDirt >= 70 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
+            tooltip.add(Component.literal("Ткань Weavers Paradise: " + fabricType(stack)
+                + " • качество " + fabricQuality(stack) + "/10")
+                .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal("4 ячейки зелий • " + potionStackCapacityPerSlot()
+                + " в каждой").withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.literal("Замена ткани: ножны + ткань Weavers Paradise в верстаке.")
+                .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal("Открой управление: /worldsbeyond weapon menu.")
+                .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal("Надень в слот спины Curios.")
                 .withStyle(ChatFormatting.GRAY));
         }
-        int fabricDirt = fabricDirt(stack);
-        tooltip.add(Component.literal("Загрязнение ткани: " + fabricDirt + "/100")
-            .withStyle(fabricDirt >= 100 ? ChatFormatting.RED
-                : fabricDirt >= 70 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
-        tooltip.add(Component.literal("Ткань Weavers Paradise: " + fabricType(stack)
-            + " • качество " + fabricQuality(stack) + "/10")
-            .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("4 ячейки зелий • " + potionStackCapacityPerSlot()
-            + " в каждой").withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.literal("Замена ткани: ножны + ткань Weavers Paradise в верстаке.")
-            .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Открой управление: /worldsbeyond weapon menu.")
-            .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.literal("Надень в слот спины Curios.")
-            .withStyle(ChatFormatting.GRAY));
         CompoundTag tag = stack.getTag();
         if (tag != null && tag.contains(STORED_WEAPON_TAG)) {
             ItemStack stored = ItemStack.of(tag.getCompound(STORED_WEAPON_TAG).copy());

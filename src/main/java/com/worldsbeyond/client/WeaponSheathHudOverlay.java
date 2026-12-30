@@ -118,7 +118,7 @@ public final class WeaponSheathHudOverlay {
         var handler = CuriosApi.getCuriosInventory(player).orElse(null);
         if (handler == null) return ItemStack.EMPTY;
         Optional<SlotResult> found = handler.findFirstCurio(
-            stack -> stack.getItem() instanceof WeaponSheathItem);
+            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
         return found.map(SlotResult::stack).orElse(ItemStack.EMPTY);
     }
 

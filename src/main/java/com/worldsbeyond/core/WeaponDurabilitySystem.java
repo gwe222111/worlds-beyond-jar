@@ -220,6 +220,7 @@ public final class WeaponDurabilitySystem {
         }
 
         public int sharpeningLimit() { return sharpeningLimit; }
+        public String id() { return name().toLowerCase(Locale.ROOT); }
 
         private boolean matches(String path) {
             return Arrays.stream(registryFragments).anyMatch(path::contains);
@@ -253,6 +254,9 @@ public final class WeaponDurabilitySystem {
     /** Small internal test/accessor methods keep the balancing data independently verifiable. */
     public static int materialCount() { return SheathMaterial.values().length; }
     public static int weaponTypeCount() { return WeaponType.values().length; }
+    public static int permanentSheathVariantCount() {
+        return materialCount() * weaponTypeCount();
+    }
 
     @SubscribeEvent
     public static void onWeaponHit(LivingHurtEvent event) {
@@ -397,7 +401,7 @@ public final class WeaponDurabilitySystem {
         ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
         if (handler == null) return;
         Optional<SlotResult> found = handler.findFirstCurio(
-            stack -> stack.getItem() instanceof WeaponSheathItem);
+            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
         if (found.isEmpty()) return;
 
         SlotResult result = found.get();
@@ -431,7 +435,7 @@ public final class WeaponDurabilitySystem {
         ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
         if (handler == null) return 1.0F;
         Optional<SlotResult> found = handler.findFirstCurio(
-            stack -> stack.getItem() instanceof WeaponSheathItem);
+            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
         if (found.isEmpty()) return 1.0F;
         WeaponSheathItem sheath = (WeaponSheathItem) found.get().stack().getItem();
         return sheath.material().extraWearMultiplier();

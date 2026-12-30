@@ -35,7 +35,7 @@ public final class WeaponSheathService {
             return 0;
         }
         Optional<SlotResult> found = handler.findFirstCurio(
-            stack -> stack.getItem() instanceof WeaponSheathItem);
+            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
         if (found.isEmpty()) {
             player.sendSystemMessage(Component.literal("Сначала надень материальные ножны в слот спины."));
             return 0;
@@ -110,6 +110,8 @@ public final class WeaponSheathService {
         SlotResult result = found.get();
         SlotContext context = result.slotContext();
         ItemStack replacement = result.stack().copy();
+        WeaponSheathItem sheath = (WeaponSheathItem) replacement.getItem();
+        boolean disposable = sheath.isDisposable();
         CompoundTag tag = replacement.getOrCreateTag();
         ItemStack held = player.getMainHandItem();
 
@@ -117,7 +119,8 @@ public final class WeaponSheathService {
             ItemStack stored = ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
             if (stored.isEmpty()) {
                 tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
-                handler.setEquippedCurio(context.identifier(), context.index(), replacement);
+                handler.setEquippedCurio(context.identifier(), context.index(),
+                    disposable ? ItemStack.EMPTY : replacement);
                 player.sendSystemMessage(Component.literal("Повреждённая запись оружия удалена из ножен."));
                 return 0;
             }
@@ -128,9 +131,14 @@ public final class WeaponSheathService {
             }
             tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stored);
-            handler.setEquippedCurio(context.identifier(), context.index(), replacement);
+            handler.setEquippedCurio(context.identifier(), context.index(),
+                disposable ? ItemStack.EMPTY : replacement);
             player.sendSystemMessage(Component.literal(
                 "Ты достал из ножен: " + stored.getHoverName().getString() + "."));
+            if (disposable) {
+                player.sendSystemMessage(Component.literal("Бумажные ножны порвались и исчезли.")
+                    .withStyle(net.minecraft.ChatFormatting.GRAY));
+            }
             return 1;
         }
 
@@ -139,21 +147,33 @@ public final class WeaponSheathService {
                 "Возьми оружие в основную руку, чтобы убрать его в ножны."));
             return 0;
         }
+        if (!sheath.acceptsWeapon(held)) {
+            player.sendSystemMessage(Component.literal(
+                "Эти ножны сделаны под другую категорию оружия. Подбери подходящий размер."));
+            return 0;
+        }
 
         ItemStack storedWeapon = held.copy();
-        boolean cleaned = WeaponDurabilitySystem.cleanWeaponWithFabric(storedWeapon, replacement);
+        boolean cleaned = !disposable
+            && WeaponDurabilitySystem.cleanWeaponWithFabric(storedWeapon, replacement);
         tag.put(WeaponSheathItem.STORED_WEAPON_TAG, storedWeapon.save(new CompoundTag()));
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         handler.setEquippedCurio(context.identifier(), context.index(), replacement);
         player.sendSystemMessage(Component.literal(
-            "Ты убрал в ножны: " + held.getHoverName().getString() + "."));
+            disposable ? "Ты обернул оружие одноразовой бумагой: "
+                + held.getHoverName().getString() + "."
+                : "Ты убрал в ножны: " + held.getHoverName().getString() + "."));
         if (cleaned) {
             player.sendSystemMessage(Component.literal(
                 "Ткань ножен очистила оружие. Загрязнение ткани: "
                     + WeaponSheathItem.fabricDirt(replacement) + "/100."));
+        } else if (disposable) {
+            player.sendSystemMessage(Component.literal(
+                "Бумага только закрывает оружие от внешней среды и не очищает его.")
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
         } else if (WeaponDurabilitySystem.getWeaponDirt(storedWeapon) > 0) {
             player.sendSystemMessage(Component.literal(
-                "Оружие осталось грязным: ткань ножен полностью загрязнена. Замени её белой шерстью."));
+                "Оружие осталось грязным: ткань ножен полностью загрязнена. Замени её тканью Weavers Paradise."));
         }
         return 1;
     }
