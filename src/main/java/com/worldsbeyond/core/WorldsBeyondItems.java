@@ -56,6 +56,14 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> ELEMENTIUM_CLOAK_LINING = lining("elementium_cloak_lining", CloakLiningItem.Tier.ELEMENTIUM);
     public static final RegistryObject<Item> SHADOWIUM_CLOAK_LINING = lining("shadowium_cloak_lining", CloakLiningItem.Tier.SHADOWIUM);
 
+    // Independent permanent temperature sources; these do not replace legacy resistance linings.
+    public static final RegistryObject<Item> WARMING_CLOAK_LINING = ITEMS.register(
+        "warming_cloak_lining", () -> new CloakThermalLiningItem(new Item.Properties(), CloakThermalLiningItem.Mode.WARMING));
+    public static final RegistryObject<Item> COOLING_CLOAK_LINING = ITEMS.register(
+        "cooling_cloak_lining", () -> new CloakThermalLiningItem(new Item.Properties(), CloakThermalLiningItem.Mode.COOLING));
+    public static final RegistryObject<Item> COMBINED_CLOAK_LINING = ITEMS.register(
+        "combined_cloak_lining", () -> new CloakThermalLiningItem(new Item.Properties(), CloakThermalLiningItem.Mode.COMBINED));
+
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
     public static final RegistryObject<Item> ICE_ESSENCE = essence("ice_essence");
@@ -174,6 +182,9 @@ public final class WorldsBeyondItems {
                 output.accept(ELDRITCH_CLOAK_LINING.get());
                 output.accept(ELEMENTIUM_CLOAK_LINING.get());
                 output.accept(SHADOWIUM_CLOAK_LINING.get());
+                output.accept(WARMING_CLOAK_LINING.get());
+                output.accept(COOLING_CLOAK_LINING.get());
+                output.accept(COMBINED_CLOAK_LINING.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());
@@ -356,6 +367,15 @@ public final class WorldsBeyondItems {
 
     private static RegistryObject<Item> lining(String id, CloakLiningItem.Tier tier) {
         return ITEMS.register(id, () -> new CloakLiningItem(new Item.Properties().stacksTo(16), tier));
+    }
+
+    public static Item thermalLining(CloakThermalLiningItem.Mode mode) {
+        if (mode == null) return net.minecraft.world.item.Items.AIR;
+        return switch (mode) {
+            case WARMING -> WARMING_CLOAK_LINING.get();
+            case COOLING -> COOLING_CLOAK_LINING.get();
+            case COMBINED -> COMBINED_CLOAK_LINING.get();
+        };
     }
 
     private static RegistryObject<Item> essence(String id) {
