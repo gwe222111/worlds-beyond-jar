@@ -2,6 +2,7 @@
 """Generate the complete weapon-type × sheath-material matrix and disposable paper sheath."""
 from pathlib import Path
 import json
+import math
 import shutil
 import struct
 import zlib
@@ -245,125 +246,139 @@ def _lerp(a, b, t):
 def _segment_point(a, b, t):
     return (round(a[0] + (b[0] - a[0]) * t), round(a[1] + (b[1] - a[1]) * t))
 
-def _sheath_shape(weapon_id):
-    # Category-specific scabbards, guards and protective cases.
-    if weapon_id == "crossbow":
-        return [(8, 24), (15, 17), (49, 17), (57, 24), (55, 42), (14, 46), (7, 39)]
-    if weapon_id == "bow":
-        return [(13, 54), (8, 46), (15, 34), (24, 23), (36, 14), (48, 10), (54, 15),
-                (49, 23), (39, 31), (30, 42), (23, 55)]
-    if weapon_id == "chakram":
-        return None
-    if weapon_id == "whip":
-        return [(12, 49), (15, 34), (22, 21), (33, 12), (47, 13), (51, 22),
-                (42, 27), (32, 24), (25, 34), (22, 53), (16, 57)]
-    if weapon_id == "flail":
-        return [(12, 42), (18, 24), (31, 15), (47, 18), (53, 30), (45, 43),
-                (33, 47), (21, 57), (14, 53)]
-    if weapon_id in {"fist", "sai"}:
-        return [(17, 18), (45, 16), (51, 24), (48, 46), (42, 54), (19, 52), (13, 43)]
-    if weapon_id in {"dagger", "knife"}:
-        return [(17, 47), (39, 18), (48, 23), (27, 53), (21, 56)]
-    if weapon_id == "rapier":
-        return [(20, 54), (42, 12), (47, 14), (25, 58), (21, 58)]
-    if weapon_id == "katana":
-        return [(12, 52), (23, 35), (37, 17), (49, 14), (44, 26), (27, 45), (19, 57)]
-    if weapon_id == "cutlass":
-        return [(12, 49), (25, 28), (43, 13), (53, 19), (43, 35), (24, 55), (17, 56)]
-    if weapon_id == "longsword":
-        return [(13, 54), (39, 13), (49, 18), (23, 59), (17, 60)]
-    if weapon_id == "claymore":
-        return [(9, 51), (34, 10), (50, 15), (27, 60), (16, 59)]
-    if weapon_id == "greatsword":
-        return [(7, 49), (33, 7), (54, 14), (29, 61), (14, 58)]
-    if weapon_id == "sword":
-        return [(14, 53), (39, 15), (48, 20), (24, 58), (18, 59)]
-    if weapon_id == "twinblade":
-        return [(13, 53), (35, 18), (43, 14), (53, 21), (25, 58), (19, 59)]
-    if weapon_id in {"greataxe", "battleaxe", "axe"}:
-        return [(8, 45), (35, 12), (47, 10), (58, 21), (55, 35), (26, 59), (17, 56)]
-    if weapon_id == "halberd":
-        return [(7, 48), (35, 9), (50, 13), (55, 24), (26, 59), (16, 56)]
-    if weapon_id == "greathammer":
-        return [(9, 45), (33, 12), (53, 12), (58, 24), (26, 59), (16, 56)]
-    if weapon_id == "warhammer":
-        return [(11, 45), (35, 12), (52, 16), (56, 30), (27, 58), (17, 55)]
-    if weapon_id == "hammer":
-        return [(13, 46), (35, 13), (49, 18), (53, 29), (25, 57), (18, 55)]
-    if weapon_id == "mace":
-        return [(12, 47), (36, 13), (52, 18), (54, 31), (26, 58), (17, 55)]
-    if weapon_id == "scythe":
-        return [(8, 47), (31, 19), (44, 8), (56, 11), (50, 26), (37, 24), (23, 57), (15, 59)]
-    if weapon_id == "glaive":
-        return [(11, 50), (36, 13), (51, 13), (47, 28), (24, 59), (17, 57)]
-    if weapon_id == "warglaive":
-        return [(12, 48), (32, 12), (47, 9), (55, 20), (51, 32), (25, 59), (18, 57)]
-    if weapon_id == "spear":
-        return [(18, 56), (44, 8), (51, 11), (25, 60), (21, 61)]
-    if weapon_id == "pike":
-        return [(16, 59), (45, 5), (53, 9), (24, 63), (20, 63)]
-    if weapon_id == "lance":
-        return [(16, 57), (41, 9), (55, 12), (26, 61), (19, 60)]
-    if weapon_id == "trident":
-        return [(15, 56), (39, 11), (44, 5), (49, 11), (56, 8), (28, 62), (19, 60)]
-    if weapon_id == "staff":
-        return [(19, 56), (43, 8), (51, 11), (27, 60), (21, 60)]
-    if weapon_id == "lance":
-        return [(17, 57), (42, 9), (55, 14), (26, 61), (19, 60)]
-    if weapon_id == "greathammer":
-        return [(9, 45), (33, 12), (53, 12), (58, 24), (26, 59), (16, 56)]
-    if weapon_id == "sai":
-        return [(17, 18), (45, 16), (51, 24), (48, 46), (42, 54), (19, 52), (13, 43)]
-    return [(14, 52), (39, 14), (49, 19), (24, 58), (18, 58)]
+def _profile_for(weapon_id):
+    """Return a centreline and varying case width for a naturally fitted scabbard."""
+    profiles = {
+        # Short blades: compact, rounded tips and tight mouths.
+        "dagger": ([(18, 53), (23, 45), (29, 37), (35, 29), (43, 18)], [8, 8, 7, 5, 3]),
+        "knife": ([(19, 49), (25, 42), (31, 34), (39, 24)], [7, 7, 6, 4]),
+        "sai": ([(18, 47), (25, 39), (32, 31), (39, 24)], [9, 9, 8, 7]),
+        # Sidearms and swords: each has its own curve, width and taper.
+        "sword": ([(16, 55), (23, 46), (30, 36), (38, 25), (47, 12)], [7, 7, 6, 5, 3]),
+        "longsword": ([(15, 56), (22, 46), (30, 35), (38, 24), (48, 10)], [8, 8, 7, 6, 3.5]),
+        "katana": ([(13, 55), (20, 47), (27, 38), (34, 28), (42, 19), (50, 12)], [7, 7, 6.5, 6, 5, 3.5]),
+        "rapier": ([(19, 56), (25, 46), (31, 36), (37, 26), (44, 13)], [5, 4.5, 4, 3.5, 2.5]),
+        "cutlass": ([(14, 53), (21, 45), (29, 36), (37, 29), (45, 24), (51, 24)], [8, 8, 7, 6, 5, 3]),
+        "claymore": ([(9, 57), (18, 47), (28, 36), (38, 25), (50, 10)], [11, 10, 9, 7, 4]),
+        "greatsword": ([(8, 58), (18, 47), (29, 36), (40, 24), (53, 8)], [13, 12, 10, 8, 4.5]),
+        "twinblade": ([(11, 54), (20, 44), (30, 34), (40, 24), (52, 12)], [8, 7, 6, 7, 8]),
+        # Long hafted weapons: a fitted padded sleeve with a reinforced head cover.
+        "spear": ([(15, 59), (22, 48), (30, 37), (38, 25), (48, 9)], [7, 6, 5.5, 6, 10]),
+        "pike": ([(14, 61), (22, 49), (30, 37), (39, 24), (50, 7)], [6, 5.5, 5, 6, 9]),
+        "lance": ([(15, 58), (23, 47), (31, 35), (40, 22), (51, 8)], [8, 7, 6, 7, 11]),
+        "trident": ([(14, 60), (22, 49), (30, 37), (39, 23), (49, 8)], [7, 6, 6, 8, 13]),
+        "staff": ([(17, 58), (24, 47), (32, 35), (40, 23), (48, 11)], [6, 6, 5.5, 5.5, 6]),
+        "glaive": ([(14, 59), (22, 48), (30, 37), (39, 25), (49, 9)], [7, 6, 6, 8, 12]),
+        "warglaive": ([(14, 57), (22, 47), (30, 36), (39, 25), (49, 12)], [8, 7, 7, 9, 12]),
+        "scythe": ([(14, 60), (22, 49), (30, 38), (39, 27), (48, 13)], [7, 6, 6, 8, 12]),
+    }
+    return profiles.get(weapon_id)
 
-def _pattern_stamps(pixels, weapon_id, base):
-    light = _tone(base, 64)
-    dark = _tone(base, -55)
-    cx, cy = 32, 34
-    if weapon_id in {"crossbow"}:
-        _line(pixels, (18, 31), (48, 31), light, 2)
-        _rect(pixels, 29, 26, 35, 36, BRASS)
-        _rect(pixels, 30, 27, 34, 35, dark)
-    elif weapon_id == "katana":
-        _line(pixels, (22, 43), (42, 22), light, 2)
-        _line(pixels, (24, 44), (44, 23), BRASS, 1)
-    elif weapon_id == "rapier":
-        _line(pixels, (27, 42), (40, 23), BRASS, 1)
-        _ellipse(pixels, 34, 35, 5, 3, light, False)
-    elif weapon_id == "cutlass":
-        _line(pixels, (22, 43), (40, 22), BRASS, 2)
-        _ellipse(pixels, 34, 31, 5, 4, light)
-    elif weapon_id == "chakram":
-        _ellipse(pixels, cx, cy, 10, 10, BRASS, False)
-        _ellipse(pixels, cx, cy, 6, 6, dark, False)
-        _put(pixels, cx, cy, light)
-    elif weapon_id in {"axe", "battleaxe", "greataxe", "halberd", "greathammer", "hammer", "warhammer", "mace"}:
-        _rect(pixels, 28, 28, 36, 37, BRASS)
-        _line(pixels, (30, 30), (34, 35), dark, 2)
-    elif weapon_id == "whip":
-        _line(pixels, (22, 43), (42, 18), BRASS, 2)
-        _ellipse(pixels, 43, 18, 5, 5, light, False)
-    elif weapon_id == "flail":
-        _line(pixels, (22, 42), (37, 29), BRASS, 2)
-        _ellipse(pixels, 41, 25, 7, 7, light)
-        _ellipse(pixels, 41, 25, 3, 3, BRASS)
-    elif weapon_id in {"bow"}:
-        _line(pixels, (20, 33), (45, 25), BRASS, 1)
-        _ellipse(pixels, 34, 29, 4, 4, light)
-    elif weapon_id == "trident":
-        _line(pixels, (31, 39), (31, 25), BRASS, 2)
-        _line(pixels, (25, 29), (31, 19), light, 2)
-        _line(pixels, (37, 29), (31, 19), light, 2)
-    elif weapon_id in {"spear", "pike", "lance", "staff"}:
-        _ellipse(pixels, 33, 31, 4, 4, BRASS)
-        _ellipse(pixels, 33, 31, 2, 2, dark)
-    elif weapon_id in {"fist", "sai"}:
-        for x in (24, 30, 36):
-            _rect(pixels, x, 26, x + 3, 31, light)
-        _line(pixels, (22, 38), (40, 38), BRASS, 1)
-    else:
-        _ellipse(pixels, 33, 31, 4, 4, BRASS)
-        _put(pixels, 33, 31, dark)
+def _sheath_shape(weapon_id):
+    """Cases whose silhouette is not a simple tapered tube."""
+    if weapon_id == "crossbow":
+        # Rigid rectangular travel case with a shaped limb compartment and rounded corners.
+        return [(8, 22), (13, 16), (50, 16), (57, 22), (56, 39),
+                (51, 46), (13, 46), (7, 40)]
+    if weapon_id == "bow":
+        # Curved bow sleeve follows the recurve and leaves room around the grip.
+        return [(13, 55), (8, 47), (11, 36), (18, 25), (29, 16),
+                (41, 10), (51, 13), (55, 20), (49, 24), (41, 19),
+                (31, 25), (24, 35), (20, 47), (21, 55)]
+    if weapon_id in {"axe", "battleaxe", "greataxe"}:
+        # Broad blade hood merges into a narrow padded haft sleeve.
+        return [(7, 20), (15, 12), (31, 10), (42, 14), (52, 23),
+                (50, 34), (42, 39), (31, 34), (26, 43), (22, 60),
+                (15, 61), (17, 42), (11, 35), (6, 29)]
+    if weapon_id in {"hammer", "warhammer", "greathammer", "mace"}:
+        # Padded head cover with a reinforced neck and short haft channel.
+        return [(11, 14), (45, 12), (54, 18), (56, 31), (50, 40),
+                (39, 42), (28, 38), (24, 48), (21, 60), (14, 60),
+                (16, 43), (10, 36), (8, 24)]
+    if weapon_id == "halberd":
+        # Long polearm travel sleeve; wide protective hood around the axe blade.
+        return [(14, 59), (21, 48), (29, 37), (37, 25), (43, 10),
+                (49, 7), (57, 13), (55, 25), (47, 32), (25, 60), (19, 62)]
+    if weapon_id == "flail":
+        # Chain-and-head pouch with a separate slim haft sleeve.
+        return [(12, 52), (16, 41), (22, 34), (30, 31), (34, 22),
+                (40, 14), (50, 13), (56, 20), (55, 31), (48, 38),
+                (39, 38), (31, 47), (23, 59), (16, 59)]
+    if weapon_id in {"fist"}:
+        # Pair of padded hand guards held in a broad leather carrier.
+        return [(12, 20), (19, 14), (30, 15), (35, 22), (42, 14),
+                (52, 17), (56, 27), (51, 37), (47, 48), (38, 53),
+                (29, 48), (23, 56), (14, 52), (9, 42)]
+    if weapon_id == "whip":
+        # Whip is coiled into a soft oval roll rather than stored as a straight sword.
+        return [(14, 26), (20, 18), (33, 14), (46, 18), (53, 27),
+                (54, 40), (47, 50), (34, 54), (21, 50), (13, 41)]
+    return None
+
+def _profile_mask(path, widths):
+    """Rasterise a variable-width curved tube, including rounded ends."""
+    mask = [[False] * TEXTURE_SIZE for _ in range(TEXTURE_SIZE)]
+    if len(path) < 2 or len(path) != len(widths):
+        return mask
+    for y in range(TEXTURE_SIZE):
+        for x in range(TEXTURE_SIZE):
+            for index in range(len(path) - 1):
+                ax, ay = path[index]
+                bx, by = path[index + 1]
+                dx, dy = bx - ax, by - ay
+                length_sq = dx * dx + dy * dy
+                if length_sq <= 0:
+                    continue
+                t = max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / length_sq))
+                px, py = ax + t * dx, ay + t * dy
+                width = widths[index] * (1.0 - t) + widths[index + 1] * t
+                if (x - px) ** 2 + (y - py) ** 2 <= (width / 2.0) ** 2:
+                    mask[y][x] = True
+                    break
+    return mask
+
+def _paint_mask(pixels, mask, color):
+    for y in range(TEXTURE_SIZE):
+        for x in range(TEXTURE_SIZE):
+            if mask[y][x]:
+                _put(pixels, x, y, color)
+
+def _outline_mask(pixels, mask, color):
+    for y in range(TEXTURE_SIZE):
+        for x in range(TEXTURE_SIZE):
+            if not mask[y][x]:
+                continue
+            if (x == 0 or y == 0 or x == TEXTURE_SIZE - 1 or y == TEXTURE_SIZE - 1
+                or not mask[y][x - 1] or not mask[y][x + 1]
+                or not mask[y - 1][x] or not mask[y + 1][x]):
+                _put(pixels, x, y, color)
+
+def _shrink_profile(widths, amount):
+    return [max(1.2, width - amount) for width in widths]
+
+def _profile_bands(pixels, path, widths, rgb):
+    """Two tiny cross-straps follow the local angle of the scabbard."""
+    low = _tone(rgb, -75)
+    high = _tone(rgb, 76)
+    for position in (0.18, 0.82):
+        scaled = position * (len(path) - 1)
+        index = min(len(path) - 2, int(scaled))
+        t = scaled - index
+        ax, ay = path[index]
+        bx, by = path[index + 1]
+        cx = round(ax + (bx - ax) * t)
+        cy = round(ay + (by - ay) * t)
+        dx, dy = bx - ax, by - ay
+        length = max(1.0, math.hypot(dx, dy))
+        nx, ny = -dy / length, dx / length
+        width = widths[index] * (1.0 - t) + widths[index + 1] * t
+        half = width * 0.48
+        p1 = (round(cx - nx * half), round(cy - ny * half))
+        p2 = (round(cx + nx * half), round(cy + ny * half))
+        _line(pixels, p1, p2, low, 4)
+        _line(pixels, (p1[0] - 1, p1[1] - 1), (p2[0] - 1, p2[1] - 1), high, 1)
+        _line(pixels, p1, p2, BRASS, 1)
+
 
 def _material_texture(pixels, mask, material_id, rgb):
     light = _tone(rgb, 34)
@@ -417,23 +432,24 @@ def _draw_stitches(pixels, a, b, color, every=6, width=1):
         x, y = _segment_point(a, b, t)
         _rect(pixels, x - width, y - width, x + width, y + width, color)
 
-def _draw_sheath_bands(pixels, weapon_id, rgb):
+def _draw_sheath_bands(pixels, weapon_id, rgb, profile=None):
     hi = _tone(rgb, 76)
     lo = _tone(rgb, -75)
-    if weapon_id == "crossbow":
-        for x in (20, 44):
-            _rect(pixels, x - 2, 18, x + 2, 44, lo)
-            _line(pixels, (x - 1, 19), (x - 1, 43), hi, 1)
+    if profile is not None:
+        _profile_bands(pixels, profile[0], profile[1], rgb)
+    elif weapon_id == "crossbow":
+        for x in (19, 45):
+            _rect(pixels, x - 2, 17, x + 2, 45, lo)
+            _line(pixels, (x - 1, 18), (x - 1, 44), hi, 1)
     elif weapon_id == "chakram":
-        _ellipse(pixels, 32, 34, 27, 27, BRASS, False)
+        _ellipse(pixels, 32, 32, 25, 25, BRASS, False)
+    elif weapon_id == "whip":
+        _line(pixels, (19, 31), (46, 31), lo, 4)
+        _line(pixels, (20, 30), (45, 30), hi, 1)
+        _ellipse(pixels, 33, 31, 5, 5, BRASS)
     elif weapon_id in {"fist", "sai"}:
-        _rect(pixels, 15, 38, 49, 41, lo)
-        _line(pixels, (16, 38), (48, 38), hi, 1)
-    else:
-        _line(pixels, (18, 43), (43, 13), lo, 7)
-        _line(pixels, (18, 42), (43, 12), hi, 2)
-        _line(pixels, (24, 51), (49, 21), lo, 3)
-        _line(pixels, (24, 50), (48, 20), BRASS, 1)
+        _rect(pixels, 13, 39, 51, 42, lo)
+        _line(pixels, (14, 39), (50, 39), hi, 1)
 
 def sheath_pixels(weapon_id, material_id):
     pixels = [[TRANSPARENT for _ in range(TEXTURE_SIZE)] for _ in range(TEXTURE_SIZE)]
@@ -441,72 +457,150 @@ def sheath_pixels(weapon_id, material_id):
     highlight = _tone(rgb, 58)
     outline = _tone(rgb, -88)
     shape = _sheath_shape(weapon_id)
+    profile = _profile_for(weapon_id)
 
     if weapon_id == "chakram":
+        # Flat round leather carrier: the centre stays covered, with a stitched raised rim.
         mask = [[False] * TEXTURE_SIZE for _ in range(TEXTURE_SIZE)]
-        _ellipse(pixels, 33, 33, 24, 24, outline)
-        _ellipse(pixels, 32, 32, 21, 21, (*rgb, 255))
-        _ellipse(pixels, 32, 32, 17, 17, (*_tone(rgb, 23), 255))
-        for y in range(TEXTURE_SIZE):
-            for x in range(TEXTURE_SIZE):
-                dx, dy = x - 32, y - 32
-                mask[y][x] = 18 * 18 <= dx * dx + dy * dy <= 21 * 21
-        _soft_shadow(pixels, mask, (2, 4))
-        _ellipse(pixels, 32, 32, 11, 11, outline)
-        _ellipse(pixels, 32, 32, 8, 8, TRANSPARENT)
-        _ellipse(pixels, 22, 20, 4, 2, (*highlight[:3], 255))
-        _ellipse(pixels, 44, 42, 3, 2, BRASS)
-        _draw_stitches(pixels, (16, 32), (48, 32), BRASS, every=8)
+        for py in range(TEXTURE_SIZE):
+            for px in range(TEXTURE_SIZE):
+                dx, dy = (px - 32) / 1.0, (py - 32) / 0.92
+                mask[py][px] = dx * dx + dy * dy <= 23 * 23
+        _soft_shadow(pixels, mask, (3, 5))
+        _paint_mask(pixels, mask, outline)
+        inner = [[False] * TEXTURE_SIZE for _ in range(TEXTURE_SIZE)]
+        for py in range(TEXTURE_SIZE):
+            for px in range(TEXTURE_SIZE):
+                dx, dy = px - 32, (py - 32) / 0.92
+                inner[py][px] = dx * dx + dy * dy <= 20 * 20
+        _paint_mask(pixels, inner, (*rgb, 255))
+        _material_texture(pixels, inner, material_id, rgb)
+        _ellipse(pixels, 32, 32, 16, 15, _tone(rgb, -28), False)
+        _ellipse(pixels, 32, 32, 13, 12, highlight, False)
+        _line(pixels, (20, 27), (44, 27), outline, 2)
+        _line(pixels, (21, 26), (43, 26), highlight, 1)
+        _ellipse(pixels, 32, 42, 5, 4, BRASS)
+        _ellipse(pixels, 31, 41, 2, 2, (255, 238, 173, 255))
+        _draw_stitches(pixels, (13, 32), (51, 32), BRASS, every=7)
         return pixels
 
-    mask = _polygon_mask(shape)
-    _soft_shadow(pixels, mask, (3, 5))
-    _poly(pixels, shape, outline, outline, 2)
-    inner = []
-    cx = sum(p[0] for p in shape) / len(shape)
-    cy = sum(p[1] for p in shape) / len(shape)
-    for x, y in shape:
-        inner.append((round(cx + (x - cx) * 0.79), round(cy + (y - cy) * 0.79)))
-    inner_mask = _poly(pixels, inner, (*rgb, 255), _tone(rgb, -50), 1)
-    _material_texture(pixels, inner_mask, material_id, rgb)
+    if weapon_id == "whip":
+        # A coiled whip is carried in a soft, oval case with a tied leather keeper.
+        mask = [[False] * TEXTURE_SIZE for _ in range(TEXTURE_SIZE)]
+        for py in range(TEXTURE_SIZE):
+            for px in range(TEXTURE_SIZE):
+                dx, dy = (px - 33) / 1.0, (py - 32) / 0.82
+                mask[py][px] = dx * dx + dy * dy <= 19 * 19
+        _soft_shadow(pixels, mask, (3, 5))
+        _paint_mask(pixels, mask, outline)
+        inner = [[False] * TEXTURE_SIZE for _ in range(TEXTURE_SIZE)]
+        for py in range(TEXTURE_SIZE):
+            for px in range(TEXTURE_SIZE):
+                dx, dy = px - 33, (py - 32) / 0.82
+                inner[py][px] = dx * dx + dy * dy <= 16 * 16
+        _paint_mask(pixels, inner, (*rgb, 255))
+        _material_texture(pixels, inner, material_id, rgb)
+        _ellipse(pixels, 33, 32, 12, 10, _tone(rgb, -22), False)
+        _ellipse(pixels, 33, 32, 9, 7, highlight, False)
+        _line(pixels, (19, 30), (47, 30), outline, 4)
+        _line(pixels, (20, 29), (46, 29), BRASS, 1)
+        _line(pixels, (23, 42), (41, 21), _tone(rgb, -42), 2)
+        _ellipse(pixels, 33, 32, 3, 3, BRASS)
+        _ellipse(pixels, 32, 31, 1, 1, (255, 238, 173, 255))
+        _draw_stitches(pixels, (19, 39), (45, 24), BRASS, every=6)
+        return pixels
 
-    # Raised bevels, inset groove, and a thin metallic throat create a readable 3D casing.
-    if weapon_id == "crossbow":
-        _line(pixels, (13, 23), (51, 23), highlight, 2)
-        _line(pixels, (13, 39), (51, 39), outline, 2)
-        _rect(pixels, 26, 16, 38, 22, BRASS)
-        _rect(pixels, 28, 17, 36, 21, highlight)
-        _draw_stitches(pixels, (14, 43), (50, 42), BRASS, every=6)
-    elif weapon_id == "bow":
-        _line(pixels, (15, 48), (47, 16), highlight, 2)
-        _line(pixels, (20, 51), (51, 20), outline, 1)
-        _ellipse(pixels, 34, 27, 5, 5, BRASS)
-        _ellipse(pixels, 34, 27, 2, 2, highlight)
-    elif weapon_id in {"fist", "sai"}:
-        _rect(pixels, 17, 22, 47, 26, outline)
-        _line(pixels, (18, 23), (46, 23), highlight, 2)
-        for x in (21, 29, 37, 45):
-            _ellipse(pixels, x, 47, 2, 2, BRASS)
+    if weapon_id == "flail":
+        # The head sits in a rounded pouch; a separate fitted sleeve protects the handle.
+        pouch_mask = [[False] * TEXTURE_SIZE for _ in range(TEXTURE_SIZE)]
+        for py in range(TEXTURE_SIZE):
+            for px in range(TEXTURE_SIZE):
+                dx, dy = (px - 43) / 1.0, (py - 21) / 0.82
+                pouch_mask[py][px] = dx * dx + dy * dy <= 11 * 11
+        shaft = _profile_mask([(15, 57), (22, 49), (29, 42), (36, 34)], [5, 5, 5, 5])
+        mask = [[pouch_mask[py][px] or shaft[py][px] for px in range(TEXTURE_SIZE)]
+                for py in range(TEXTURE_SIZE)]
+        _soft_shadow(pixels, mask, (3, 5))
+        _paint_mask(pixels, mask, outline)
+        _outline_mask(pixels, mask, outline)
+        _ellipse(pixels, 43, 21, 8, 7, (*rgb, 255))
+        _ellipse(pixels, 43, 21, 6, 5, highlight)
+        _ellipse(pixels, 43, 21, 3, 3, BRASS)
+        _paint_mask(pixels, shaft, (*rgb, 255))
+        _line(pixels, (16, 56), (35, 35), highlight, 2)
+        _line(pixels, (19, 58), (38, 37), _tone(rgb, -35), 1)
+        _line(pixels, (31, 36), (39, 29), BRASS, 2)
+        _draw_stitches(pixels, (16, 54), (33, 37), BRASS, every=5)
+        return pixels
+
+    if shape is not None:
+        outer_mask = _polygon_mask(shape)
+        _soft_shadow(pixels, outer_mask, (3, 5))
+        _paint_mask(pixels, outer_mask, outline)
+        _outline_mask(pixels, outer_mask, outline)
+        cx = sum(p[0] for p in shape) / len(shape)
+        cy = sum(p[1] for p in shape) / len(shape)
+        inner_shape = [(round(cx + (px - cx) * 0.84), round(cy + (py - cy) * 0.84))
+                       for px, py in shape]
+        inner_mask = _polygon_mask(inner_shape)
+        _paint_mask(pixels, inner_mask, (*rgb, 255))
+        _material_texture(pixels, inner_mask, material_id, rgb)
+        _outline_mask(pixels, inner_mask, _tone(rgb, -42))
+    elif profile is not None:
+        path, widths = profile
+        outer_mask = _profile_mask(path, widths)
+        _soft_shadow(pixels, outer_mask, (3, 5))
+        _paint_mask(pixels, outer_mask, outline)
+        _outline_mask(pixels, outer_mask, outline)
+        inner_mask = _profile_mask(path, _shrink_profile(widths, 2.8))
+        _paint_mask(pixels, inner_mask, (*rgb, 255))
+        _material_texture(pixels, inner_mask, material_id, rgb)
+        # Recessed centre channel and the raised lit edge make the curved sheath read as a case.
+        _line(pixels, (path[0][0] - 1, path[0][1] - 1),
+              (path[-1][0] - 1, path[-1][1] - 1), highlight, 1)
+        _line(pixels, (path[0][0] + 2, path[0][1] + 2),
+              (path[-1][0] + 2, path[-1][1] + 2), _tone(rgb, -48), 1)
+        _profile_bands(pixels, path, widths, rgb)
+        # Rounded end caps and a reinforced opening keep the silhouette from looking like a bare blade.
+        _ellipse(pixels, path[0][0], path[0][1], max(2, round(widths[0] / 2) - 1),
+                 max(2, round(widths[0] / 2) - 1), _tone(rgb, -12))
+        _ellipse(pixels, path[-1][0], path[-1][1], max(2, round(widths[-1] / 2) + 1),
+                 max(2, round(widths[-1] / 2) + 1), BRASS)
+        _ellipse(pixels, path[-1][0] - 1, path[-1][1] - 1, 2, 2, highlight)
+        _draw_stitches(pixels, path[0], path[-1], BRASS, every=7)
     else:
-        _line(pixels, (16, 52), (43, 15), highlight, 3)
-        _line(pixels, (22, 55), (49, 22), outline, 2)
-        _line(pixels, (21, 51), (45, 18), _tone(rgb, 82), 1)
-        # Throat/collar at the mouth and reinforced end cap at the tip.
-        _line(pixels, (39, 15), (50, 21), BRASS, 4)
-        _line(pixels, (40, 14), (50, 19), highlight, 1)
-        _line(pixels, (16, 52), (23, 57), BRASS, 4)
-        _line(pixels, (17, 52), (22, 56), highlight, 1)
-        _draw_stitches(pixels, (19, 49), (41, 20), BRASS, every=7)
+        raise ValueError(f"No sheath silhouette defined for weapon category: {weapon_id}")
 
-    _draw_sheath_bands(pixels, weapon_id, rgb)
+    # Custom hardware follows the shape instead of drawing the same diagonal stripe on every item.
+    _draw_sheath_bands(pixels, weapon_id, rgb, profile)
     _pattern_stamps(pixels, weapon_id, rgb)
-    # Tiny inset rivets catch light; paired bright/dark pixels create bevelled depth.
-    for x, y in ((22, 47), (30, 35), (38, 24)):
-        _ellipse(pixels, x + 1, y + 1, 2, 2, outline)
-        _ellipse(pixels, x, y, 2, 2, BRASS)
-        _put(pixels, x - 1, y - 1, (255, 238, 173, 255))
-    _put(pixels, 16, 53, highlight)
+
+    if weapon_id in {"axe", "battleaxe", "greataxe", "halberd"}:
+        # The broad hood is the functional part: add a bright bevel to the cutting edge.
+        _line(pixels, (13, 18), (45, 17), highlight, 2)
+        _line(pixels, (14, 19), (46, 18), BRASS, 1)
+        _ellipse(pixels, 24, 29, 3, 3, BRASS)
+        _ellipse(pixels, 23, 28, 1, 1, (255, 238, 173, 255))
+    if weapon_id in {"hammer", "warhammer", "greathammer", "mace"}:
+        # Hammer heads get cushioned corners and two solid retaining straps.
+        _ellipse(pixels, 17, 23, 3, 3, BRASS)
+        _ellipse(pixels, 49, 23, 3, 3, BRASS)
+        _line(pixels, (14, 30), (51, 30), highlight, 2)
+    if weapon_id == "bow":
+        _line(pixels, (16, 48), (45, 15), BRASS, 2)
+        _ellipse(pixels, 29, 34, 5, 4, BRASS)
+        _ellipse(pixels, 28, 33, 2, 2, highlight)
+    if weapon_id == "crossbow":
+        _rect(pixels, 23, 16, 41, 21, BRASS)
+        _rect(pixels, 25, 17, 39, 19, highlight)
+        _line(pixels, (13, 24), (52, 24), highlight, 2)
+        _draw_stitches(pixels, (13, 43), (51, 43), BRASS, every=6)
+    if weapon_id in {"fist", "sai"}:
+        for x, y in ((18, 24), (30, 22), (42, 24), (24, 45), (38, 45)):
+            _ellipse(pixels, x, y, 2, 2, BRASS)
+            _put(pixels, x - 1, y - 1, (255, 238, 173, 255))
     return pixels
+
 
 def paper_wrap_pixels():
     pixels = [[TRANSPARENT for _ in range(TEXTURE_SIZE)] for _ in range(TEXTURE_SIZE)]
