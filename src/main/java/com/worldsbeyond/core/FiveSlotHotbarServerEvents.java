@@ -10,7 +10,7 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Keeps the authoritative selected slot inside the five active quick-access
- * cells, even if a client tries to select one of the four reserve slots.
+ * cells, even if a client tries to select a legacy hotbar index.
  */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class FiveSlotHotbarServerEvents {
@@ -18,7 +18,7 @@ public final class FiveSlotHotbarServerEvents {
     }
 
     /**
-     * Moves any stacks left in removed hotbar indices 5-8 into the main
+     * Moves any stacks left in legacy hotbar indices 5-8 into the main
      * inventory (indices 9-35). If the main inventory is full, the remainder
      * stays safely in its original slot and is retried on a later tick.
      */
