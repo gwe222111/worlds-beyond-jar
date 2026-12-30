@@ -65,8 +65,8 @@ public final class WeaponDurabilitySystem {
         // Eternal Tales materials: higher-tier regional metals and crystals.
         ET_PYRONZYTE("et_pyronzyte", "Пиронзитовые ножны", "Pyronzyte", 0.18F, "Eternal Tales"),
         ET_AMBER("et_amber", "Янтарные ножны", "Amber", 0.24F, "Eternal Tales"),
-        ET_CORUNDUM("et_corundum", "Корундовые ножны", "Corundum", 0.22F, "Eternal Tales"),
-        ET_ORICHALCUM("et_orichalcum", "Орихалковые ножны", "Orichalcum", 0.16F, "Eternal Tales"),
+        ET_ANCIENZYTE("et_ancienzyte", "Ножны из аньенцита", "Ancienzyte", 0.22F, "Eternal Tales"),
+        ET_BASALT_FIBER("et_basalt_fiber", "Ножны из базальтового волокна", "Basalt Fiber", 0.16F, "Eternal Tales"),
 
         // Dungeons & Combat materials and faction craftwork.
         DAC_BRONZE("dac_bronze", "Бронзовые боевые ножны", "Dungeons & Combat Bronze", 0.40F, "Dungeons & Combat"),
