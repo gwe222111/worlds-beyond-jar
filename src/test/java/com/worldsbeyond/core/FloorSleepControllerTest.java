@@ -13,7 +13,7 @@ class FloorSleepControllerTest {
         assertTrue(FloorSleepController.isNight(12_542L));
         assertTrue(FloorSleepController.isNight(23_459L));
         assertFalse(FloorSleepController.isNight(23_460L));
-        assertTrue(FloorSleepController.isNight(36_000L));
+        assertTrue(FloorSleepController.isNight(36_542L));
     }
 
     @Test
