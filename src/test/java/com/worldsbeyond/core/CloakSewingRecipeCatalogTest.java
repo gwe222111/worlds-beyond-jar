@@ -189,6 +189,21 @@ class CloakSewingRecipeCatalogTest {
             "Removing a lining must consume one shears durability.");
     }
 
+    @Test
+    void extrabotanyLiningRecipesUseCurrentReburnItemIds() throws Exception {
+        String lining = Files.readString(Path.of(
+            "src/main/resources/data/worldsbeyond/recipes/extrabotany_cloak_lining.json"));
+        assertTrue(lining.contains("extrabotany:orichalcos"));
+        assertTrue(lining.contains("extrabotany:photonium_ingot"));
+        assertTrue(lining.contains("extrabotany:spirit_fragment"));
+        assertTrue(!lining.contains("extrabotany:orichalcos_ingot"));
+
+        String shadow = Files.readString(Path.of(
+            "src/main/resources/data/worldsbeyond/recipes/shadowium_cloak_lining.json"));
+        assertTrue(shadow.contains("extrabotany:shadowium"));
+        assertTrue(!shadow.contains("extrabotany:shadowium_ingot"));
+    }
+
     private static void assertLiningIntegration(String id, String modId, String material) throws Exception {
         Path recipe = Path.of("src/main/resources/data/worldsbeyond/recipes", id + ".json");
         Path model = Path.of("src/main/resources/assets/worldsbeyond/models/item", id + ".json");
