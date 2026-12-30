@@ -17,7 +17,8 @@ public final class CloakWearEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void damageCloakInCombat(LivingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0.0F) return;
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)
+            || event.getAmount() <= 0.0F) return;
         // Only attacker/projectile damage counts as combat wear. Falls, fire, poison and drowning do not.
         if (event.getSource().getEntity() == null && event.getSource().getDirectEntity() == null) return;
         CloakDurabilityService.damageEquipped(player, CloakDurabilityRules.COMBAT_WEAR);

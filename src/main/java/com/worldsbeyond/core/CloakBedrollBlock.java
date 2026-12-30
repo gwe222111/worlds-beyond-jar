@@ -105,6 +105,10 @@ public final class CloakBedrollBlock extends Block implements net.minecraft.worl
 
         if (level.isClientSide) return InteractionResult.SUCCESS;
         ItemStack cloak = bedroll.getCloak();
+        if (bedroll.isOccupied()) {
+            player.displayClientMessage(Component.literal("На этой подстилке уже кто-то отдыхает."), true);
+            return InteractionResult.CONSUME;
+        }
         if (cloak.isEmpty() || !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(cloak)) {
             player.displayClientMessage(Component.literal("Подстилка повреждена: плащ внутри не найден."), true);
             return InteractionResult.CONSUME;
@@ -145,7 +149,10 @@ public final class CloakBedrollBlock extends Block implements net.minecraft.worl
     @Override
     public void setBedOccupied(BlockState state, Level level, BlockPos pos,
                                LivingEntity sleeper, boolean occupied) {
-        // The bedroll has no occupied flag; Sleep Rework and vanilla sleep state own the session.
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity instanceof CloakBedrollBlockEntity bedroll) {
+            bedroll.setOccupied(occupied);
+        }
     }
 
     @Override

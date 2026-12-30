@@ -24,15 +24,13 @@ public final class CloakTooltipCompat {
             || !CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(event.getItemStack())) return;
 
         int cloakDurability = CloakDurabilityService.remaining(event.getItemStack());
-        event.getToolTip().add(Component.literal("Прочность плаща: " + cloakDurability + "/"
-            + CloakDurabilityRules.MAX_DURABILITY).withStyle(
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_durability",
+            cloakDurability, CloakDurabilityRules.MAX_DURABILITY).withStyle(
                 cloakDurability > 25 ? ChatFormatting.GREEN : ChatFormatting.RED));
-        event.getToolTip().add(Component.literal(
-            "Ремонт: ПКМ с плащом в руке и нитью во второй руке (+25 прочности).")
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_repair_hint")
             .withStyle(ChatFormatting.DARK_GRAY));
         if (!CloakDurabilityService.isUsable(event.getItemStack())) {
-            event.getToolTip().add(Component.literal(
-                "Плащ изношен: боевые и температурные бонусы отключены.")
+            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_broken")
                 .withStyle(ChatFormatting.RED));
         }
 

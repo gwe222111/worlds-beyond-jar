@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class CloakBedrollBlockEntity extends BlockEntity {
     private static final String CLOAK_TAG = "StoredCloak";
     private ItemStack cloak = ItemStack.EMPTY;
+    private boolean occupied;
 
     public CloakBedrollBlockEntity(BlockPos pos, BlockState state) {
         super(WorldsBeyondBlocks.CLOAK_BEDROLL_ENTITY.get(), pos, state);
@@ -17,6 +18,15 @@ public final class CloakBedrollBlockEntity extends BlockEntity {
 
     public ItemStack getCloak() {
         return cloak;
+    }
+
+    public boolean isOccupied() {
+        return occupied;
+    }
+
+    public void setOccupied(boolean occupied) {
+        this.occupied = occupied;
+        setChanged();
     }
 
     public void setCloak(ItemStack stack) {
