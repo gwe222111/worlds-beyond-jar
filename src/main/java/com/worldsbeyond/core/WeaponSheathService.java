@@ -169,7 +169,11 @@ public final class WeaponSheathService {
             disposable ? "Ты обернул оружие одноразовой бумагой: "
                 + held.getHoverName().getString() + "."
                 : "Ты убрал в ножны: " + held.getHoverName().getString() + "."));
-        if (cleaned) {
+        if (cleaned && WeaponSheathItem.specialType(replacement).equals("runic")) {
+            player.sendSystemMessage(Component.literal(
+                "Руны ножен очистили оружие и запечатали его от новой грязи.")
+                .withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+        } else if (cleaned) {
             player.sendSystemMessage(Component.literal(
                 "Ткань ножен очистила оружие. Загрязнение ткани: "
                     + WeaponSheathItem.fabricDirt(replacement) + "/100."));

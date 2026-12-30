@@ -23,7 +23,7 @@ public final class WeaponSheathUpgradeSystem {
         int wear = WeaponSheathItem.sheathWear(left);
         if (isRepairMaterial(right) && wear > 0) {
             ItemStack output = left.copy();
-            WeaponSheathItem.setSheathWear(output, Math.max(0, wear - 35 * right.getCount()));
+            WeaponSheathItem.setSheathWear(output, Math.max(0, wear - 35));
             output.getOrCreateTag().putFloat(WeaponSheathItem.SHEATH_WEAR_REMAINDER_TAG, 0.0F);
             event.setOutput(output);
             event.setCost(2);

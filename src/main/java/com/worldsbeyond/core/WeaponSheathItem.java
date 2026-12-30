@@ -247,7 +247,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
             tooltip.add(Component.literal("Ткань Weavers Paradise: " + fabricType(stack)
                 + " • качество " + fabricQuality(stack) + "/10")
                 .withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.literal("4 ячейки зелий • " + potionStackCapacityPerSlot()
+            tooltip.add(Component.literal("4 ячейки зелий • " + potionStackCapacityPerSlot(stack)
                 + " в каждой").withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.literal("Замена ткани: ножны + ткань Weavers Paradise в верстаке.")
                 .withStyle(ChatFormatting.GRAY));

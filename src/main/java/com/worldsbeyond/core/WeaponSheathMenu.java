@@ -128,7 +128,7 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
         ItemStack sheath = found.stack();
         WeaponSheathItem sheathItem = (WeaponSheathItem) sheath.getItem();
         ItemStack storedWeapon = readStoredWeapon(sheath);
-        data.set(0, sheathItem.potionStackCapacityPerSlot());
+        data.set(0, sheathItem.potionStackCapacityPerSlot(sheath));
         data.set(1, WeaponSheathService.countArrows(player));
         data.set(2, loadedProjectileCount(storedWeapon));
         data.set(3, WeaponSheathService.reloadRemainingSeconds(storedWeapon));
