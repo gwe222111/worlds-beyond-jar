@@ -154,14 +154,11 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
     }
 
     private static boolean hasStoredWeapon(ItemStack sheath, String key) {
-        return !sheath.isEmpty() && sheath.hasTag()
-            && sheath.getTag().contains(key, Tag.TAG_COMPOUND)
-            && !ItemStack.of(sheath.getTag().getCompound(key).copy()).isEmpty();
+        return WeaponSheathItem.hasStoredWeapon(sheath, key);
     }
 
     private static ItemStack readStoredWeapon(ItemStack sheath) {
-        if (sheath.isEmpty() || !sheath.hasTag()
-            || !sheath.getTag().contains(WeaponSheathItem.STORED_WEAPON_TAG, Tag.TAG_COMPOUND)) {
+        if (!WeaponSheathItem.hasStoredWeapon(sheath, WeaponSheathItem.STORED_WEAPON_TAG)) {
             return ItemStack.EMPTY;
         }
         return ItemStack.of(sheath.getTag().getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
