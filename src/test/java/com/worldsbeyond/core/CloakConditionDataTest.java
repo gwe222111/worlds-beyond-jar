@@ -43,6 +43,13 @@ class CloakConditionDataTest {
     }
 
     @Test
+    void highDirtResistanceSlowsTravelSoiling() {
+        assertEquals(1, CloakConditionData.dirtGainForResistance(100));
+        assertEquals(2, CloakConditionData.dirtGainForResistance(50));
+        assertEquals(3, CloakConditionData.dirtGainForResistance(10));
+    }
+
+    @Test
     void hoodAndUpgradesImproveWindAndMoistureProtection() {
         var base = CloakConditionData.weatherStats("traveler_cloak", CloakConditionData.State.DEFAULT);
         var improved = CloakConditionData.weatherStats("traveler_cloak",
