@@ -996,6 +996,18 @@ tasks.named('processResources') {
     dependsOn tasks.named('generateCloakSlotIcon')
 }
 
+// Generate a distinct alchemy-vial icon for the independent quick-potion belt Curios slot.
+def generatedPotionBeltSlotIcon = layout.buildDirectory.dir('generated/potion-belt-slot-icon')
+sourceSets.main.resources.srcDir(generatedPotionBeltSlotIcon)
+tasks.register('generatePotionBeltSlotIcon', Exec) {
+    inputs.file('tools/generate_potion_belt_slot_icon.py')
+    outputs.dir(generatedPotionBeltSlotIcon)
+    commandLine 'python3', 'tools/generate_potion_belt_slot_icon.py'
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generatePotionBeltSlotIcon')
+}
+
 // Generate the generic 2D sheath item and back-rig textures, independently of weapon registries.
 def generatedWeaponSheaths = layout.buildDirectory.dir('generated/weapon-sheaths')
 sourceSets.main.resources.srcDir(generatedWeaponSheaths)

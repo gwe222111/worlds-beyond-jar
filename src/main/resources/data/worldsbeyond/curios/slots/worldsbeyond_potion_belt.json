@@ -2,6 +2,7 @@
   "size": 1,
   "order": 55,
   "add_cosmetic": false,
+  "icon": "worldsbeyond:slot/potion_belt",
   "validators": [
     "worldsbeyond:potion_belt"
   ]
