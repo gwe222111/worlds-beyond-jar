@@ -25,6 +25,7 @@ public final class OriginsEvolutionEvents {
         }
         if (floor < 1 || floor > 100) return;
         OriginsProgressSync.syncFloorResource(player, floor);
+        RaceEvolutionProgress.promptIfReady(player, floor);
         DivineEvolutionProgress.promptIfReady(player, floor);
     }
 }
