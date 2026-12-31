@@ -334,4 +334,28 @@ class WeaponDurabilitySystemTest {
         assertTrue(rendererRegistration.contains("PAPER_WEAPON_SHEATH"));
     }
 
+    @Test
+    void sheathStorageOnlyLocksForARealSerializedItemStack() {
+        net.minecraft.nbt.CompoundTag root = new net.minecraft.nbt.CompoundTag();
+        assertFalse(WeaponSheathItem.hasStoredWeaponData(root, WeaponSheathItem.STORED_WEAPON_TAG));
+
+        root.put(WeaponSheathItem.STORED_WEAPON_TAG, new net.minecraft.nbt.CompoundTag());
+        assertFalse(WeaponSheathItem.hasStoredWeaponData(root, WeaponSheathItem.STORED_WEAPON_TAG));
+
+        net.minecraft.nbt.CompoundTag stored = new net.minecraft.nbt.CompoundTag();
+        stored.putString("id", "minecraft:iron_sword");
+        assertFalse(WeaponSheathItem.hasStoredWeaponData(
+            new net.minecraft.nbt.CompoundTag() {{
+                put(WeaponSheathItem.STORED_WEAPON_TAG, stored.copy());
+            }}, WeaponSheathItem.STORED_WEAPON_TAG));
+
+        stored.putByte("Count", (byte) 0);
+        root.put(WeaponSheathItem.STORED_WEAPON_TAG, stored.copy());
+        assertFalse(WeaponSheathItem.hasStoredWeaponData(root, WeaponSheathItem.STORED_WEAPON_TAG));
+
+        stored.putByte("Count", (byte) 1);
+        root.put(WeaponSheathItem.STORED_WEAPON_TAG, stored);
+        assertTrue(WeaponSheathItem.hasStoredWeaponData(root, WeaponSheathItem.STORED_WEAPON_TAG));
+    }
+
 }
