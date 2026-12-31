@@ -301,4 +301,37 @@ class WeaponDurabilitySystemTest {
         assertEquals(0.12F * ((1.0F / 0.15F) - 1.0F),
             WeaponDurabilitySystem.extraWearForMaterial(0.12F), 0.0001F);
     }
+    @Test
+    void materialAwareBackTexturesCoverAllEightRenderStylesAndPaperSheath() throws Exception {
+        java.nio.file.Path directory = java.nio.file.Path.of(
+            "build/generated/weapon-sheaths/assets/worldsbeyond/textures/entity");
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.list(directory)) {
+            assertEquals(353L, files.filter(path -> path.getFileName().toString().endsWith(".png")).count());
+        }
+
+        for (String id : new String[] {
+            "weapon_sheath_sword_leather",
+            "weapon_sheath_greatsword_netherite",
+            "weapon_sheath_katana_et_amber",
+            "weapon_sheath_dagger_extrabotany_orichalcos",
+            "weapon_sheath_polearm_spell_ice",
+            "weapon_sheath_trident_prismarine",
+            "weapon_sheath_axe_dac_bronze",
+            "weapon_sheath_bow_dragon_scale",
+            "paper_weapon_sheath"
+        }) {
+            byte[] png = java.nio.file.Files.readAllBytes(directory.resolve(id + ".png"));
+            assertTrue(png.length > 64, id + " PNG is unexpectedly small");
+            java.nio.ByteBuffer header = java.nio.ByteBuffer.wrap(png);
+            assertEquals(64, header.getInt(16), id + " width");
+            assertEquals(64, header.getInt(20), id + " height");
+        }
+
+        String rendererRegistration = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/java/com/worldsbeyond/client/WeaponSheathClientEvents.java"));
+        assertTrue(rendererRegistration.contains("CuriosRendererRegistry.register"));
+        assertTrue(rendererRegistration.contains("WEAPON_SHEATHS.values()"));
+        assertTrue(rendererRegistration.contains("PAPER_WEAPON_SHEATH"));
+    }
+
 }
