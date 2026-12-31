@@ -134,6 +134,37 @@ public final class BlacksmithingCompatibility {
         return 1;
     }
 
+    private static int inspectHeldItem(CommandSourceStack source)
+        throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = source.getPlayerOrException();
+        var stack = player.getMainHandItem();
+        if (stack.isEmpty()) {
+            source.sendFailure(Component.literal("Возьми выкованный предмет в основную руку."));
+            return 0;
+        }
+
+        ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        source.sendSuccess(() -> Component.literal(
+            "Предмет в руке: " + (itemId == null ? "unknown" : itemId)
+                + " ×" + stack.getCount()
+        ), false);
+
+        var tag = stack.getTag();
+        if (tag == null || tag.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("У предмета нет NBT-данных."), false);
+            return 1;
+        }
+
+        List<String> keys = new ArrayList<>(tag.getAllKeys());
+        keys.sort(String::compareTo);
+        source.sendSuccess(() -> Component.literal("NBT (" + keys.size() + " полей):"), false);
+        for (String key : keys) {
+            String value = String.valueOf(tag.get(key));
+            source.sendSuccess(() -> Component.literal("  " + key + " = " + value), false);
+        }
+        return 1;
+    }
+
     /**
      * Adds diagnostics without linking against either third-party Java API.
      * Cross-mod item/NBT transfer remains disabled until registry IDs and heat data
@@ -183,6 +214,9 @@ public final class BlacksmithingCompatibility {
                     )
                     .then(Commands.literal("inspect")
                         .executes(context -> inspect(context.getSource()))
+                        .then(Commands.literal("held")
+                            .executes(context -> inspectHeldItem(context.getSource()))
+                        )
                     )
                 )
         );
