@@ -213,14 +213,148 @@ RACE_BRANCHES_EN = {
 "demonborn": ("Ash Demon", "Fire Demon", "Blood Demon"),
 }
 RACE_STAGE_ASPECTS = {
-2: ("Воинская закалка", "Стойкость стража", "Пробуждение инстинктов"),
-3: ("Владычество", "Нерушимая эгида", "Сверхъестественная грация"),
-4: ("Воплощение силы", "Вечный бастион", "Астральный странник"),
+"human": {
+2: ("Мастерство клинка", "Несокрушимая воля", "Пробуждённый разум"),
+3: ("Герой легенд", "Непоколебимый бастион", "Молниеносный стратег"),
+4: ("Вершина человечества", "Живая легенда защиты", "Астральный первопроходец"),
+},
+"elf": {
+2: ("Лунный стрелок", "Древесный хранитель", "Бегущий по ветру"),
+3: ("Король чащи", "Древний страж рощи", "Танцующий с ветром"),
+4: ("Звёздный лучник", "Сердце мирового древа", "Владыка небесных троп"),
+},
+"dwarf": {
+2: ("Мастер оружия", "Горный бастион", "Рунный следопыт"),
+3: ("Легендарный кузнец", "Неприступная цитадель", "Рунный странник"),
+4: ("Архимастер стали", "Живая крепость", "Ходок древних рун"),
+},
+"orc": {
+2: ("Кровавый натиск", "Несгибаемый громила", "Охотничий инстинкт"),
+3: ("Вождь войны", "Несокрушимый воевода", "Теневой охотник"),
+4: ("Легендарный завоеватель", "Оплот клана", "Первобытный охотник"),
+},
+"beastfolk": {
+2: ("Духовный охотник", "Хранитель святилища", "Ловкач ки"),
+3: ("Священный хищник", "Непоколебимый защитник ками", "Мастер иллюзий"),
+4: ("Небесный зверь", "Бессмертный страж духов", "Дух лунного пути"),
+},
+"dragonborn": {
+2: ("Сердце дракона", "Чешуя древнего змея", "Крылатый охотник"),
+3: ("Пожиратель пламени", "Непробиваемая чешуя", "Повелитель воздушных потоков"),
+4: ("Древний дракон", "Небесная драконья броня", "Астральный дракон"),
+},
+"fairy": {
+2: ("Фейский дуэлянт", "Цветочная эгида", "Искра ветра"),
+3: ("Королева шипов", "Неприкосновенный цветок", "Танец светлячка"),
+4: ("Владыка фейского двора", "Вечная цветочная защита", "Звёздный мотылёк"),
+},
+"undead": {
+2: ("Жнец душ", "Костяная крепость", "Бестелесный скиталец"),
+3: ("Владыка могил", "Нерушимый легион", "Призрачный охотник"),
+4: ("Вестник смерти", "Вечная гробница", "Тень загробного мира"),
+},
+"construct": {
+2: ("Осадный автоматон", "Адамантовый корпус", "Точный механизм"),
+3: ("Разрушитель бастионов", "Непробиваемый голем", "Мастер часовых рун"),
+4: ("Титан древней ковки", "Живая крепость", "Совершенный механизм"),
+},
+"sea_folk": {
+2: ("Копьё прилива", "Панцирь рифа", "Течение глубин"),
+3: ("Владыка волн", "Непробиваемый коралл", "Охотник бездны"),
+4: ("Душа океана", "Вечный рифовый страж", "Повелитель течений"),
+},
+"winged": {
+2: ("Небесный налётчик", "Крылатый страж", "Вихревой танцор"),
+3: ("Владыка высоты", "Небесная крепость", "Штормовой сокол"),
+4: ("Солнечный архонт", "Неприступный небесный бастион", "Астральное крыло"),
+},
+"giant_descendant": {
+2: ("Сокрушитель гор", "Каменная кожа", "Громовой бегун"),
+3: ("Титан войны", "Непоколебимый колосс", "Властелин грозы"),
+4: ("Первозданный великан", "Живая гора", "Небесный исполин"),
+},
+"shadowborn": {
+2: ("Клинок сумрака", "Теневая броня", "Шаг сквозь мрак"),
+3: ("Палач бездны", "Непроницаемая тень", "Призрачный следопыт"),
+4: ("Владыка ночи", "Вечная завеса", "Астральная тень"),
+},
+"demonborn": {
+2: ("Палач преисподней", "Адская броня", "Пепельный охотник"),
+3: ("Князь разрушения", "Непробиваемая демоническая кожа", "Огненный скиталец"),
+4: ("Архидемон войны", "Вечный адский бастион", "Демон астрального пламени"),
+},
 }
 RACE_STAGE_ASPECTS_EN = {
-2: ("Warrior's Tempering", "Guardian's Resilience", "Awakened Instincts"),
-3: ("Dominion", "Unbroken Aegis", "Supernatural Grace"),
-4: ("Incarnation of Power", "Eternal Bastion", "Astral Wanderer"),
+"human": {
+2: ("Blade Mastery", "Unbroken Will", "Awakened Mind"),
+3: ("Legendary Hero", "Immovable Bastion", "Lightning Strategist"),
+4: ("Pinnacle of Humanity", "Living Aegis", "Astral Pathfinder"),
+},
+"elf": {
+2: ("Moon Archer", "Woodland Keeper", "Windrunner"),
+3: ("Forest Sovereign", "Ancient Grove Warden", "Wind Dancer"),
+4: ("Starbound Archer", "Heart of the World Tree", "Skyway Sovereign"),
+},
+"dwarf": {
+2: ("Weapon Master", "Mountain Bastion", "Runic Pathfinder"),
+3: ("Legendary Smith", "Unbreachable Citadel", "Runic Wanderer"),
+4: ("Archmaster of Steel", "Living Fortress", "Ancient Rune Walker"),
+},
+"orc": {
+2: ("Blood Assault", "Unyielding Brute", "Hunter's Instinct"),
+3: ("War Chieftain", "Unbreakable Warlord", "Shadow Hunter"),
+4: ("Legendary Conqueror", "Clan Bastion", "Primal Stalker"),
+},
+"beastfolk": {
+2: ("Spirit Hunter", "Shrine Keeper", "Ki Trickster"),
+3: ("Sacred Predator", "Unshaken Kami Guardian", "Illusion Master"),
+4: ("Celestial Beast", "Eternal Spirit Warden", "Moonpath Spirit"),
+},
+"dragonborn": {
+2: ("Dragonheart", "Ancient Serpent Scales", "Winged Hunter"),
+3: ("Flame Devourer", "Impenetrable Scales", "Wind Sovereign"),
+4: ("Elder Dragon", "Heavenly Dragon Armor", "Astral Dragon"),
+},
+"fairy": {
+2: ("Fey Duelist", "Flower Aegis", "Wind Spark"),
+3: ("Thorn Queen", "Untouchable Blossom", "Firefly Dance"),
+4: ("Fey Court Sovereign", "Eternal Floral Ward", "Starlit Moth"),
+},
+"undead": {
+2: ("Soul Reaper", "Bone Bastion", "Incorporeal Wanderer"),
+3: ("Grave Sovereign", "Unbroken Legion", "Phantom Hunter"),
+4: ("Harbinger of Death", "Eternal Tomb", "Shadow of the Afterlife"),
+},
+"construct": {
+2: ("Siege Automaton", "Adamantine Frame", "Precision Mechanism"),
+3: ("Bastion Breaker", "Impenetrable Golem", "Runic Clockmaster"),
+4: ("Titan of the First Forge", "Living Fortress", "Perfect Mechanism"),
+},
+"sea_folk": {
+2: ("Tide Spear", "Reef Carapace", "Abyssal Current"),
+3: ("Wave Sovereign", "Unbreakable Coral", "Abyss Hunter"),
+4: ("Ocean Soul", "Eternal Reef Warden", "Current Sovereign"),
+},
+"winged": {
+2: ("Sky Raider", "Winged Guardian", "Whirlwind Dancer"),
+3: ("High Sovereign", "Sky Fortress", "Storm Falcon"),
+4: ("Solar Archon", "Unassailable Sky Bastion", "Astral Wing"),
+},
+"giant_descendant": {
+2: ("Mountain Crusher", "Stonehide", "Thunder Runner"),
+3: ("War Titan", "Unyielding Colossus", "Storm Sovereign"),
+4: ("Primordial Giant", "Living Mountain", "Sky Colossus"),
+},
+"shadowborn": {
+2: ("Duskblade", "Shadow Armor", "Step Through Darkness"),
+3: ("Abyssal Executioner", "Veil Unbroken", "Phantom Pathfinder"),
+4: ("Night Sovereign", "Eternal Shroud", "Astral Shade"),
+},
+"demonborn": {
+2: ("Infernal Executioner", "Hellforged Armor", "Ashen Stalker"),
+3: ("Prince of Ruin", "Unbreakable Demonic Hide", "Flame Wanderer"),
+4: ("Archfiend of War", "Eternal Hellbastion", "Astral Flame Demon"),
+},
 }
 BEASTFOLK_PATRONS = {"inari", "amaterasu", "susanoo", "tsukuyomi"}
 # Subtle built-in Origins model-color tints: race identity plus the chosen pantheon.
@@ -318,6 +452,19 @@ def attr_power(attr, value, label):
     return {"type":"origins:attribute","modifier":{"attribute":attr,"operation":"addition","value":value,"name":label}}
 def model_color_power(rgb):
     return {"type":"origins:model_color","red":rgb[0],"green":rgb[1],"blue":rgb[2],"alpha":1.0}
+def validate_race_stage_aspects():
+    expected_races = set(RACES)
+    for label, mapping in (("ru", RACE_STAGE_ASPECTS), ("en", RACE_STAGE_ASPECTS_EN)):
+        if set(mapping) != expected_races:
+            raise SystemExit(f"Race stage aspects ({label}) do not cover the exact race catalog")
+        for race, phases in mapping.items():
+            if set(phases) != {2, 3, 4}:
+                raise SystemExit(f"Race stage aspects ({label}) for {race} must define phases 2, 3 and 4")
+            for phase, names in phases.items():
+                if len(names) != 3 or len(set(names)) != 3 or any(not name.strip() for name in names):
+                    raise SystemExit(f"Race stage aspects ({label}) for {race} phase {phase} need three distinct names")
+
+
 def validate_deity_ability_coverage(repo_root, catalog_ids):
     """Ensure every deity has one active ability, cooldown profile and execution branch."""
     core = repo_root / "src" / "main" / "java" / "com" / "worldsbeyond" / "core"
@@ -532,6 +679,7 @@ def validate_all_origin_resources(data, lang_ru, lang_en):
 
 
 def main(out, catalog):
+    validate_race_stage_aspects()
     source = catalog.read_text(encoding="utf-8")
     entries = re.findall(r'deity\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*Pantheon\.([A-Z_]+)\s*,\s*Focus\.([A-Z_]+)', source)
     if len(entries) != 65 or len({e[0] for e in entries}) != 65:
@@ -638,7 +786,7 @@ def main(out, catalog):
                     path=f"race_evolution/{race}/p{phase}_{code}"
                     children.append(oid(path))
                     route=[RACE_BRANCHES[race][int(code[0])-1]] + [
-                        RACE_STAGE_ASPECTS[stage][int(ch)-1]
+                        RACE_STAGE_ASPECTS[race][stage][int(ch)-1]
                         for stage,ch in enumerate(code[1:],start=2)]
                     race_attribute=RACE_STAT_ATTRIBUTES[race][branch-1]
                     race_value=STAT_VALUES[race_attribute][phase-1]
@@ -660,7 +808,7 @@ def main(out, catalog):
                         f"Пассивный бонус: +{race_value:g} к характеристике «{attribute_ru}». "
                         "Это продолжение именно выбранной формы; соседние ветви закрыты.")
                     route_en=[RACE_BRANCHES_EN[race][int(code[0])-1]] + [
-                        RACE_STAGE_ASPECTS_EN[stage][int(ch)-1]
+                        RACE_STAGE_ASPECTS_EN[race][stage][int(ch)-1]
                         for stage,ch in enumerate(code[1:],start=2)]
                     lang_en[f"origin.worldsbeyond.{path}.name"]=(
                         f"{PHASES_EN[phase]}: {' -> '.join(route_en)} — {attribute_en}")
