@@ -37,15 +37,10 @@ public final class RaceEvolutionProgress {
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(!tag.getBoolean("Phase"+phase+"Chosen")) break;
             String key="Phase"+phase+"Path";
-            String path=tag.getString(key);
-            if(EvolutionTreeRules.extendsPrevious(previous,path,phase)) {
-                previous=path;
-                continue;
-            }
-            int legacyBranch=tag.getInt("Phase"+phase+"Branch");
-            if(!EvolutionTreeRules.isValidBranch(legacyBranch)) break;
-            path=previous+legacyBranch;
-            tag.putString(key,path);
+            String path=EvolutionTreeRules.migrateLegacyPath(previous,tag.getString(key),
+                tag.getInt("Phase"+phase+"Branch"),phase);
+            if(path==null) break;
+            if(!path.equals(tag.getString(key))) tag.putString(key,path);
             previous=path;
         }
     }

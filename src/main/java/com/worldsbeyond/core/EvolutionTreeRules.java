@@ -30,6 +30,21 @@ public final class EvolutionTreeRules {
         return isValidPath(previousPath, phase - 1) && path.startsWith(previousPath);
     }
 
+    /**
+     * Preserve an existing full path, or reconstruct an older branch-only save
+     * by appending its selected branch to the previously migrated prefix.
+     * Returns null if neither representation is valid.
+     */
+    public static String migrateLegacyPath(String previousPath,String storedPath,
+                                           int legacyBranch,int phase) {
+        if(extendsPrevious(previousPath,storedPath,phase)) return storedPath;
+        if(!isValidBranch(legacyBranch)) return null;
+        String prefix=phase==1?"":previousPath;
+        if(prefix==null) return null;
+        String migrated=prefix+legacyBranch;
+        return extendsPrevious(previousPath,migrated,phase)?migrated:null;
+    }
+
     /** An already committed evolution cannot be replaced with a sibling form. */
     public static boolean mustRestoreLockedSelection(boolean alreadyChosen, String selectedPath,
                                                       String attemptedPath) {
