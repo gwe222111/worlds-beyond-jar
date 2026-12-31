@@ -465,6 +465,38 @@ def validate_race_stage_aspects():
                     raise SystemExit(f"Race stage aspects ({label}) for {race} phase {phase} need three distinct names")
 
 
+def validate_stat_progression():
+    """Catch missing, duplicate or non-monotonic passive stat profiles before resources are emitted."""
+    expected_races = set(RACES)
+    race_maps = {
+        "race branch names": RACE_BRANCHES,
+        "race stat attributes": RACE_STAT_ATTRIBUTES,
+        "race model colors": RACE_MODEL_COLORS,
+    }
+    for label, mapping in race_maps.items():
+        if set(mapping) != expected_races:
+            raise SystemExit(f"{label} do not cover the exact race catalog")
+    for attribute, values in STAT_VALUES.items():
+        if len(values) != 4 or any(value < 0 for value in values):
+            raise SystemExit(f"Stat profile {attribute} must have four non-negative phase values")
+        if any(values[index] > values[index + 1] for index in range(3)):
+            raise SystemExit(f"Stat profile {attribute} decreases between evolution phases")
+    for race in RACES:
+        attributes = RACE_STAT_ATTRIBUTES[race]
+        if len(attributes) != 3 or len(set(attributes)) != 3:
+            raise SystemExit(f"Race {race} must have three distinct branch attributes")
+        if any(attribute not in STAT_VALUES for attribute in attributes):
+            raise SystemExit(f"Race {race} references an unknown stat profile")
+        names = RACE_BRANCHES[race]
+        if len(names) != 3 or len(set(names)) != 3 or any(not name.strip() for name in names):
+            raise SystemExit(f"Race {race} must have three distinct initial forms")
+    for focus, attributes in DEITY_ROLE_ATTRIBUTES.items():
+        if focus not in FOCUS or len(attributes) != 3 or len(set(attributes)) != 3:
+            raise SystemExit(f"Deity focus {focus} must map to three distinct stat attributes")
+        if any(attribute not in STAT_VALUES for attribute in attributes):
+            raise SystemExit(f"Deity focus {focus} references an unknown stat profile")
+
+
 def validate_deity_ability_coverage(repo_root, catalog_ids):
     """Ensure every deity has one active ability, cooldown profile and execution branch."""
     core = repo_root / "src" / "main" / "java" / "com" / "worldsbeyond" / "core"
@@ -680,6 +712,7 @@ def validate_all_origin_resources(data, lang_ru, lang_en):
 
 def main(out, catalog):
     validate_race_stage_aspects()
+    validate_stat_progression()
     source = catalog.read_text(encoding="utf-8")
     entries = re.findall(r'deity\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*Pantheon\.([A-Z_]+)\s*,\s*Focus\.([A-Z_]+)', source)
     if len(entries) != 65 or len({e[0] for e in entries}) != 65:
