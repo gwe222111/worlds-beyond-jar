@@ -34,16 +34,28 @@ public final class DivineEvolutionProgress {
     }
 
     /** Called only by the Origins callback power attached to a chosen phase form. */
-    public static boolean markChosen(ServerPlayer player, int phase) {
-        if (phase < 1 || phase > PHASE_COUNT || !DivineProgress.hasPatron(player)) return false;
-        if (FloorProgress.get(player) < floorForPhase(phase)) return false;
-        if (phase > 1 && !isChosen(player, phase - 1)) return false;
-        CompoundTag tag = data(player);
-        if (tag.getBoolean("Phase" + phase + "Chosen")) return true;
-        tag.putBoolean("Phase" + phase + "Chosen", true);
-        String next = phase == PHASE_COUNT ? "финальная фаза пройдена" : "следующая фаза откроется на этаже " + floorForPhase(phase + 1);
-        player.sendSystemMessage(Component.literal("Божественная эволюция закреплена: фаза " + phase + "/4; " + next + "."));
+    public static boolean markChosen(ServerPlayer player,int phase,int branch,String deityId) {
+        if(phase<1 || phase>PHASE_COUNT || !EvolutionTreeRules.isValidBranch(branch)
+            || !DivineProgress.hasPatron(player) || !DivineProgress.getPatron(player).equals(deityId)) return false;
+        if(FloorProgress.get(player)<floorForPhase(phase)) return false;
+        if(phase>1 && !isChosen(player,phase-1)) return false;
+        CompoundTag tag=data(player);
+        String key="Phase"+phase+"Branch";
+        if(tag.getBoolean("Phase"+phase+"Chosen")) return tag.getInt(key)==branch;
+        tag.putInt(key,branch);
+        tag.putBoolean("Phase"+phase+"Chosen",true);
+        String next=phase==PHASE_COUNT?"финальная фаза пройдена":"следующая фаза откроется на этаже "+floorForPhase(phase+1);
+        player.sendSystemMessage(Component.literal("Божественная эволюция закреплена: фаза "+phase+"/4, вариант "+branch+"/3; "+next+"."));
         return true;
+    }
+
+    /** Number of selected phases which followed one of the three deity branches. */
+    public static int branchCount(ServerPlayer player,int branch) {
+        if(!EvolutionTreeRules.isValidBranch(branch)) return 0;
+        CompoundTag tag=data(player); int count=0;
+        for(int phase=1;phase<=PHASE_COUNT;phase++)
+            if(tag.getBoolean("Phase"+phase+"Chosen") && tag.getInt("Phase"+phase+"Branch")==branch) count++;
+        return count;
     }
 
     /** Opens the next eligible Origins layer, with a cooldown when the player closes the screen. */
@@ -57,7 +69,7 @@ public final class DivineEvolutionProgress {
             phaseToOpen = phase;
             break;
         }
-        if (phaseToOpen == 0) return;
+        if (phaseToOpen == 0 || !RaceEvolutionProgress.isChosen(player, phaseToOpen)) return;
         CompoundTag tag = data(player);
         String key = "Phase" + phaseToOpen + "LastPromptTick";
         long now = player.level().getGameTime();
