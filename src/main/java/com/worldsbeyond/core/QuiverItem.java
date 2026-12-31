@@ -165,17 +165,52 @@ public final class QuiverItem extends Item implements top.theillusivec4.curios.a
         return movedTotal;
     }
 
-    /** One arrow is copied out only after the caller has secured inventory space. */
-    public static ItemStack takeOne(ItemStack quiver) {
+    /** Read one arrow without changing the saved quiver; used by the client prediction path. */
+    public static ItemStack peekOne(ItemStack quiver) {
         List<ItemStack> contents = readContents(quiver);
-        for (ItemStack stored : contents) {
-            if (stored.isEmpty()) continue;
-            ItemStack result = stored.copy();
-            result.setCount(1);
+        if (contents.isEmpty()) return ItemStack.EMPTY;
+        ItemStack result = contents.get(0).copy();
+        result.setCount(1);
+        return result;
+    }
+
+    /**
+     * Move one stored arrow into a real player inventory slot and return that live stack.
+     * Forge's LivingGetProjectileEvent then lets vanilla consume this very stack on a shot.
+     * When a shot is cancelled or the bow is released too early, the arrow simply remains
+     * in the inventory instead of being lost.
+     */
+    public static ItemStack moveOneToInventory(Player player, ItemStack quiver) {
+        if (player == null || quiver == null || quiver.isEmpty()) return ItemStack.EMPTY;
+        List<ItemStack> contents = readContents(quiver);
+        if (contents.isEmpty()) return ItemStack.EMPTY;
+
+        ItemStack stored = contents.get(0);
+        ItemStack oneArrow = stored.copy();
+        oneArrow.setCount(1);
+
+        // Prefer merging with an identical arrow stack to avoid using a new inventory slot.
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack existing = player.getInventory().getItem(slot);
+            if (existing.isEmpty() || !ItemStack.isSameItemSameTags(existing, oneArrow)
+                || existing.getCount() >= existing.getMaxStackSize()) continue;
+            existing.grow(1);
             stored.shrink(1);
             contents.removeIf(ItemStack::isEmpty);
             writeContents(quiver, contents);
-            return result;
+            player.getInventory().setChanged();
+            return existing;
+        }
+
+        // If no matching stack has room, use an empty main-inventory slot.
+        for (int slot = 0; slot < 36; slot++) {
+            if (!player.getInventory().getItem(slot).isEmpty()) continue;
+            player.getInventory().setItem(slot, oneArrow);
+            stored.shrink(1);
+            contents.removeIf(ItemStack::isEmpty);
+            writeContents(quiver, contents);
+            player.getInventory().setChanged();
+            return player.getInventory().getItem(slot);
         }
         return ItemStack.EMPTY;
     }
