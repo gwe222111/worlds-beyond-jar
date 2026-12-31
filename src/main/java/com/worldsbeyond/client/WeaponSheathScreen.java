@@ -63,25 +63,25 @@ public final class WeaponSheathScreen extends AbstractContainerScreen<WeaponShea
         int reload = menu.status(3);
         String reloadText = reload >= 0 ? reload == 0 ? "готов" : reload + " с"
             : loaded >= 0 ? loaded > 0 ? "заряжен" : "нужна перезарядка" : "—";
-        graphics.drawString(font, "Арбалет: " + loadedText + " • " + reloadText,
-            8, 80, 0xFF332719, false);
+        graphics.drawString(font, "Арбалет: " + loadedText, 8, 80, 0xFF332719, false);
+        graphics.drawString(font, "Перезарядка: " + reloadText, 116, 80, 0xFF332719, false);
         graphics.drawString(font, "Укрепление: " + menu.status(8) + "/3",
-            116, 80, 0xFF332719, false);
+            8, 93, 0xFF332719, false);
 
         int artifactCooldown = menu.status(4);
         graphics.drawString(font, "Артефакт: "
             + (artifactCooldown <= 0 ? "готов" : artifactCooldown + " с"),
-            8, 93, 0xFF332719, false);
+            116, 93, 0xFF332719, false);
         int occupied = menu.status(10) + menu.status(11);
         int capacity = Math.max(1, menu.status(9));
         graphics.drawString(font, "Петли: " + occupied + "/" + capacity,
-            116, 93, 0xFF332719, false);
-
-        graphics.drawString(font, "Грязь оружия: " + menu.status(5) + "/100",
             8, 105, 0xFF332719, false);
-        graphics.drawString(font, "Грязь ткани: " + menu.status(6) + "/100",
+
+        graphics.drawString(font, "Оружие: " + menu.status(5) + "/100",
             116, 105, 0xFF332719, false);
-        graphics.drawString(font, "Инвентарь", 8, 118, 0xFF332719, false);
+        graphics.drawString(font, "Ткань: " + menu.status(6) + "/100",
+            8, 118, 0xFF332719, false);
+        graphics.drawString(font, "Инвентарь", 8, 130, 0xFF332719, false);
     }
 
     @Override
