@@ -97,7 +97,11 @@ public final class EvolutionTreeRules {
     }
 
     public static int branchAt(String path, int phase) {
-        return isValidPath(path, phase) ? path.charAt(phase - 1) - '0' : 0;
+        if (phase < 1 || phase > PHASE_COUNT || path == null || phase > path.length()
+            || !isValidPath(path, path.length())) {
+            return 0;
+        }
+        return path.charAt(phase - 1) - '0';
     }
 
     public static int formsInPhase(int phase) {

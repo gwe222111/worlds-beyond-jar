@@ -10,7 +10,7 @@ class CurrencyWalletRulesTest {
     @Test
     void negativeLegacyBalancesAreTreatedAsZero() {
         assertEquals(0L, CurrencyWalletRules.safeBalance(-100L));
-        assertEquals(0L, CurrencyWalletRules.saturatingAdd(-100L, 10L));
+        assertEquals(10L, CurrencyWalletRules.saturatingAdd(-100L, 10L));
     }
 
     @Test
