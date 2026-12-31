@@ -170,8 +170,9 @@ public final class CloakTemperatureCompat {
         if (thermal == null || combat == null) return;
 
         target.add(new EquippedCloakProfile(priority, stack,
-            CloakLiningData.withLining(thermal, stack),
-            CloakLiningData.withLining(combat, stack)));
+            CloakConditionData.applyThermal(CloakLiningData.withLining(thermal, stack),
+                stack, itemId.getPath()),
+            CloakConditionData.applyCombat(CloakLiningData.withLining(combat, stack), stack)));
     }
 
     private static double combinedProfileScore(EquippedCloakProfile profile) {
@@ -186,8 +187,10 @@ public final class CloakTemperatureCompat {
         CloakThermalProfile.Resistance thermal = CloakThermalProfile.forRegistryPath(itemId.getPath());
         CloakCombatProfile.Stats combat = CloakCombatProfile.forRegistryPath(itemId.getPath());
         if (thermal == null || combat == null) return Double.NEGATIVE_INFINITY;
-        return combinedProfileScore(CloakLiningData.withLining(thermal, cloak),
-            CloakLiningData.withLining(combat, cloak));
+        return combinedProfileScore(
+            CloakConditionData.applyThermal(CloakLiningData.withLining(thermal, cloak),
+                cloak, itemId.getPath()),
+            CloakConditionData.applyCombat(CloakLiningData.withLining(combat, cloak), cloak));
     }
 
     static double combinedProfileScore(CloakThermalProfile.Resistance thermal,
