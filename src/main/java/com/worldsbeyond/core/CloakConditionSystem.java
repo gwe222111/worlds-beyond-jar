@@ -63,8 +63,11 @@ public final class CloakConditionSystem {
         int quietness = CloakConditionData.weatherStats(
             id.getPath(), CloakConditionData.read(cloak)).silence();
         if (quietness <= 0) return;
-        double followRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
-        double reducedRange = Math.max(2.0D, followRange * (1.0D - quietness * 0.0025D));
+        var followRangeAttribute = mob.getAttribute(Attributes.FOLLOW_RANGE);
+        if (followRangeAttribute == null) return;
+        double followRange = followRangeAttribute.getValue();
+        double reducedRange = Math.max(2.0D,
+            followRange * CloakConditionData.detectionRangeMultiplier(quietness));
         if (mob.distanceToSqr(player) > reducedRange * reducedRange) {
             event.setNewTarget(null);
         }
@@ -72,7 +75,8 @@ public final class CloakConditionSystem {
 
     @SubscribeEvent
     public static void onPlayerHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()) return;
+        if (!(event.getEntity() instanceof Player player) || player.level().isClientSide()
+            || event.getAmount() <= 0.0F) return;
         ItemStack cloak = findFunctionalCloak(player);
         if (cloak.isEmpty()) return;
         int wear = Math.max(1, Math.min(3, (int) Math.ceil(event.getAmount() / 6.0F)));
