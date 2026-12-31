@@ -1162,8 +1162,14 @@ tasks.named('processResources') {
 def generatedOriginsEvolution = layout.buildDirectory.dir('generated/origins-evolution')
 sourceSets.main.resources.srcDir(generatedOriginsEvolution)
 tasks.register('generateOriginsEvolution', Exec) {
-    inputs.file('tools/generate_origins_evolution.py')
-    inputs.file('src/main/java/com/worldsbeyond/core/DivineCatalog.java')
+    inputs.files(
+        'tools/generate_origins_evolution.py',
+        'src/main/java/com/worldsbeyond/core/DivineCatalog.java',
+        'src/main/java/com/worldsbeyond/core/DivineAbilityCatalog.java',
+        'src/main/java/com/worldsbeyond/core/DivineAbilityCooldowns.java',
+        'src/main/java/com/worldsbeyond/core/DivineAbilityExecution.java',
+        'src/main/java/com/worldsbeyond/core/EvolutionTreeRules.java'
+    )
     outputs.dir(generatedOriginsEvolution)
     commandLine 'python3', 'tools/generate_origins_evolution.py',
         generatedOriginsEvolution.get().asFile.absolutePath,
