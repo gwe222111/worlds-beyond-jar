@@ -36,6 +36,17 @@ class ForgeQualityRulesTest {
     }
 
     @Test
+    void forgedDurabilityReducesCustomWearAndSlowsExposureWear() {
+        assertEquals(1.0F, ForgeQualityRules.durabilityWearMultiplier(0), 0.0001F);
+        assertEquals(0.875F, ForgeQualityRules.durabilityWearMultiplier(50), 0.0001F);
+        assertEquals(0.75F, ForgeQualityRules.durabilityWearMultiplier(100), 0.0001F);
+        assertEquals(12000, ForgeQualityRules.exposureWearIntervalTicks(12000, 0));
+        assertEquals(13800, ForgeQualityRules.exposureWearIntervalTicks(12000, 50));
+        assertEquals(15600, ForgeQualityRules.exposureWearIntervalTicks(12000, 100));
+        assertEquals(15600, ForgeQualityRules.exposureWearIntervalTicks(12000, 180));
+    }
+
+    @Test
     void calculatesSixMasteryRanksWithoutUnboundedProgression() {
         assertEquals(1, ForgeQualityRules.masteryLevel(0));
         assertEquals(2, ForgeQualityRules.masteryLevel(100));

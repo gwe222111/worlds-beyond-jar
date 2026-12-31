@@ -81,12 +81,8 @@ public final class WeaponSheathUpgradeSystem {
     }
 
     private static boolean isReinforcementMaterial(ItemStack stack, int nextLevel) {
-        return switch (nextLevel) {
-            case 1 -> stack.is(Items.IRON_INGOT);
-            case 2 -> stack.is(Items.DIAMOND);
-            case 3 -> stack.is(Items.NETHERITE_INGOT);
-            default -> false;
-        };
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return id != null && SheathReinforcementRules.accepts(id.toString(), nextLevel);
     }
 
     private static String specialTypeFor(ItemStack stack) {

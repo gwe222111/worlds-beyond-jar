@@ -61,6 +61,17 @@ public final class ForgeQualityRules {
         return 1.0F + clampScore(balance) * 0.0004F;
     }
 
+    /** Forged material toughness reduces only Worlds Beyond's additional custom durability wear. */
+    public static float durabilityWearMultiplier(int durability) {
+        return 1.0F - clampScore(durability) * 0.0025F;
+    }
+
+    /** Better forged materials also take longer to accumulate exposure wear while carried unsheathed. */
+    public static int exposureWearIntervalTicks(int baseTicks, int durability) {
+        int base = Math.max(1, baseTicks);
+        return (int) Math.round(base * (1.0D + clampScore(durability) * 0.003D));
+    }
+
     public static int masteryLevel(int experience) {
         int safe = Math.max(0, experience);
         int level = 1;

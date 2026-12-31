@@ -129,7 +129,8 @@ public final class ForgingQualitySystem {
         String path = id.getPath();
         return namespace.equals("realforging") || namespace.equals("overgeared")
             || (namespace.equals(WorldsBeyond.MOD_ID)
-                && (path.endsWith("_steel_ingot") || path.endsWith("_metal_ingot")));
+                && (path.endsWith("_steel_ingot") || path.endsWith("_metal_ingot")
+                    || path.equals("runic_iron_ingot")));
     }
 
     /** Called after normal recipe output and the Real Forging NBT bridge are applied. */
@@ -166,6 +167,16 @@ public final class ForgingQualitySystem {
         return tag == null ? 0 : Math.max(0, Math.min(100, tag.getInt(key)));
     }
 
+    public static int durabilityRating(ItemStack stack) {
+        return rating(stack, "Durability");
+    }
+
+    /** Returns the multiplier for extra wear, leaving vanilla item durability untouched. */
+    public static float extraWearMultiplier(ItemStack stack) {
+        if (qualityData(stack) == null) return 1.0F;
+        return ForgeQualityRules.durabilityWearMultiplier(durabilityRating(stack));
+    }
+
     @SubscribeEvent
     public static void onTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
@@ -176,8 +187,13 @@ public final class ForgingQualitySystem {
         event.getToolTip().add(Component.literal("Острота: " + data.getInt("Sharpness")
             + "  •  Баланс: " + data.getInt("Balance"))
             .withStyle(ChatFormatting.GRAY));
+        int wearReduction = Math.round((1.0F
+            - ForgeQualityRules.durabilityWearMultiplier(data.getInt("Durability"))) * 100.0F);
         event.getToolTip().add(Component.literal("Стойкость материала: " + data.getInt("Durability")
-            + "  •  Мастерство кузнеца: " + data.getInt("MasteryLevel"))
+            + "  •  до -" + wearReduction + "% дополнительного износа")
+            .withStyle(ChatFormatting.DARK_GRAY));
+        event.getToolTip().add(Component.literal("Мастерство кузнеца: " + data.getInt("MasteryLevel")
+            + "/6  •  Мастерская: " + data.getInt("WorkshopTier") + "/5")
             .withStyle(ChatFormatting.DARK_GRAY));
     }
 
@@ -204,6 +220,8 @@ public final class ForgingQualitySystem {
             .then(Commands.literal("forge")
                 .then(Commands.literal("mastery").executes(context ->
                     showMastery(context.getSource().getPlayerOrException())))
+                .then(Commands.literal("quality").executes(context ->
+                    showHeldQuality(context.getSource().getPlayerOrException())))
                 .then(Commands.literal("workshop")
                     .then(Commands.literal("status").executes(context ->
                         showWorkshop(context.getSource().getPlayerOrException())))
@@ -220,6 +238,32 @@ public final class ForgingQualitySystem {
             "Мастерство кузнечного дела: уровень " + level + "/6 — " + progress + "."));
         player.sendSystemMessage(Component.literal(
             "Мастерство повышает качество новых выкованных предметов; отдельной профессии или специализации нет.")
+            .withStyle(ChatFormatting.GRAY));
+        return 1;
+    }
+
+    private static int showHeldQuality(ServerPlayer player) {
+        ItemStack stack = player.getMainHandItem();
+        CompoundTag data = qualityData(stack);
+        if (stack.isEmpty() || data == null) {
+            player.sendSystemMessage(Component.literal(
+                "В основной руке нет предмета с данными кузнечного качества.")
+                .withStyle(ChatFormatting.YELLOW));
+            return 0;
+        }
+        player.sendSystemMessage(Component.literal("Кузнечное качество: " + stack.getHoverName().getString())
+            .withStyle(ChatFormatting.GOLD));
+        player.sendSystemMessage(Component.literal(
+            "Общее качество: " + data.getInt("Quality") + "/100"
+                + " • Острота: " + data.getInt("Sharpness") + "/100"
+                + " • Баланс: " + data.getInt("Balance") + "/100"));
+        player.sendSystemMessage(Component.literal(
+            "Стойкость: " + data.getInt("Durability") + "/100"
+                + " • Снижение дополнительного износа: "
+                + Math.round((1.0F - extraWearMultiplier(stack)) * 100.0F) + "%"));
+        player.sendSystemMessage(Component.literal(
+            "Ранг мастерства при изготовлении: " + data.getInt("MasteryLevel") + "/6"
+                + " • Уровень мастерской: " + data.getInt("WorkshopTier") + "/5")
             .withStyle(ChatFormatting.GRAY));
         return 1;
     }
