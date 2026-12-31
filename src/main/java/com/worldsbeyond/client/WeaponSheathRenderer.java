@@ -64,44 +64,9 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         float netHeadYaw,
         float headPitch
     ) {
-        LivingEntity wearer = slotContext.entity();
-        CompoundTag tag = stack.getTag();
-        ItemStack stored = storedWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
-        ItemStack secondary = storedWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
-        ItemStack animating = tag == null || !tag.contains(WeaponSheathItem.ANIMATING_WEAPON_TAG)
-            ? ItemStack.EMPTY
-            : ItemStack.of(tag.getCompound(WeaponSheathItem.ANIMATING_WEAPON_TAG).copy());
-        int ticks = tag == null ? 0 : tag.getInt(WeaponSheathItem.ANIMATION_TICKS_TAG);
+        // Back visibility is intentionally disabled. The Curios slot and all sheath
+        // storage, draw, durability and upgrade mechanics remain fully functional.
 
-        poseStack.pushPose();
-        if (renderLayerParent.getModel() instanceof HumanoidModel<?> humanoid) {
-            humanoid.body.translateAndRotate(poseStack);
-        }
-        ICurioRenderer.translateIfSneaking(poseStack, wearer);
-        ICurioRenderer.rotateIfSneaking(poseStack, wearer);
-
-        if (!animating.isEmpty() && ticks > 0) {
-            SheathVisual visual = visualFor(animating, stack);
-            drawSheath(poseStack, buffers, light, visual);
-            renderTransitionWeapon(animating,
-                tag.getString(WeaponSheathItem.ANIMATION_TYPE_TAG), ticks,
-                wearer, poseStack, buffers, light, visual);
-        } else if (!stored.isEmpty() && !secondary.isEmpty()) {
-            // Paired compact blades occupy two visible loops on the back harness.
-            renderStoredWeapon(stored, wearer, poseStack, buffers, light, visualFor(stored, stack), -2.0F);
-            renderStoredWeapon(secondary, wearer, poseStack, buffers, light,
-                visualFor(secondary, stack), 2.0F);
-        } else if (!stored.isEmpty()) {
-            renderStoredWeapon(stored, wearer, poseStack, buffers, light,
-                visualFor(stored, stack), 0.0F);
-        } else if (!secondary.isEmpty()) {
-            // The first loop may be empty after one blade is drawn; keep the remaining blade visible.
-            renderStoredWeapon(secondary, wearer, poseStack, buffers, light,
-                visualFor(secondary, stack), 0.0F);
-        } else {
-            drawSheath(poseStack, buffers, light, visualForEmptySheath(stack));
-        }
-        poseStack.popPose();
     }
 
     private static ItemStack storedWeapon(CompoundTag tag, String key) {
