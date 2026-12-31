@@ -4,7 +4,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraftforge.network.NetworkHooks;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
@@ -57,7 +56,8 @@ public final class PotionBeltService {
         }
 
         // Delegate effects, instant effects, advancements and item-specific rules to the vanilla item.
-        ItemStack potionForUse = potion.copyWithCount(1);
+        ItemStack potionForUse = potion.copy();
+        potionForUse.setCount(1);
         ItemStack containerResult = potionForUse.getItem().finishUsingItem(
             potionForUse, player.level(), player);
 

@@ -75,6 +75,12 @@ public final class PotionBeltItem extends Item implements ICurioItem {
         writePockets(belt, pockets);
     }
 
+    private static ItemStack copyOne(ItemStack stack) {
+        ItemStack copy = stack.copy();
+        copy.setCount(1);
+        return copy;
+    }
+
     private static void writePockets(ItemStack belt, List<ItemStack> pockets) {
         CompoundTag root = belt.getOrCreateTag();
         ListTag list = new ListTag();

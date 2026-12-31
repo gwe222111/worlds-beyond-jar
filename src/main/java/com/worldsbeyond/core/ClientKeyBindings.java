@@ -45,6 +45,20 @@ public final class ClientKeyBindings {
         "key.categories.worldsbeyond"
     );
 
+    public static final KeyMapping OPEN_POTION_BELT = new KeyMapping(
+        "key.worldsbeyond.open_potion_belt",
+        InputConstants.Type.KEYSYM,
+        GLFW.GLFW_KEY_P,
+        "key.categories.worldsbeyond"
+    );
+
+    public static final KeyMapping[] USE_POTION_POCKETS = {
+        new KeyMapping("key.worldsbeyond.use_potion_pocket.1", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F6, "key.categories.worldsbeyond"),
+        new KeyMapping("key.worldsbeyond.use_potion_pocket.2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F7, "key.categories.worldsbeyond"),
+        new KeyMapping("key.worldsbeyond.use_potion_pocket.3", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, "key.categories.worldsbeyond"),
+        new KeyMapping("key.worldsbeyond.use_potion_pocket.4", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F9, "key.categories.worldsbeyond")
+    };
+
     private ClientKeyBindings() {}
 
     @SubscribeEvent
@@ -54,5 +68,7 @@ public final class ClientKeyBindings {
         event.register(TOGGLE_CLOAK_HOOD);
         event.register(OPEN_WEAPON_SHEATH_MENU);
         event.register(OPEN_CLOAK_WARDROBE);
+        event.register(OPEN_POTION_BELT);
+        for (KeyMapping mapping : USE_POTION_POCKETS) event.register(mapping);
     }
 }
