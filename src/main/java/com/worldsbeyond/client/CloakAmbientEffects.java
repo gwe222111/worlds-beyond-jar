@@ -61,7 +61,9 @@ public final class CloakAmbientEffects {
                 0.0D, -0.02D, 0.0D);
         }
         if (condition.conditionPercent() <= 30 && player.tickCount % 30 == 0) {
-            minecraft.level.addParticle(ParticleTypes.SMOKE,
+            DustParticleOptions frayedFibers = new DustParticleOptions(
+                new Vector3f(0.48F, 0.42F, 0.34F), 0.42F);
+            minecraft.level.addParticle(frayedFibers,
                 x + (player.getRandom().nextDouble() - 0.5D) * 0.30D,
                 y + player.getRandom().nextDouble() * 0.18D,
                 z + (player.getRandom().nextDouble() - 0.5D) * 0.20D,
