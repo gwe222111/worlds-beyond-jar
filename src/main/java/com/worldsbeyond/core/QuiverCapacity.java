@@ -2,6 +2,10 @@ package com.worldsbeyond.core;
 
 /** Pure arithmetic for quiver compartments; deliberately independent of Minecraft registries. */
 public final class QuiverCapacity {
+    public static final int COMPARTMENTS = 4;
+    public static final int COMPARTMENT_CAPACITY = 32;
+    public static final int TOTAL_CAPACITY = COMPARTMENTS * COMPARTMENT_CAPACITY;
+
     private QuiverCapacity() {}
 
     public static int clampCompartmentCount(int count, int capacity) {
