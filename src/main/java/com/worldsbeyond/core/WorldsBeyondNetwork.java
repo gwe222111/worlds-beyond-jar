@@ -86,12 +86,6 @@ public final class WorldsBeyondNetwork {
         CHANNEL.messageBuilder(AtlasTerrainData.class, packetId++)
             .encoder(AtlasTerrainData::encode).decoder(AtlasTerrainData::decode)
             .consumerMainThread(AtlasTerrainData::handle).add();
-        CHANNEL.messageBuilder(OpenDeitySelection.class, packetId++)
-            .encoder((msg, buf) -> {}).decoder(buf -> new OpenDeitySelection())
-            .consumerMainThread(OpenDeitySelection::handle).add();
-        CHANNEL.messageBuilder(ChooseDeity.class, packetId++)
-            .encoder(ChooseDeity::encode).decoder(ChooseDeity::decode)
-            .consumerMainThread(ChooseDeity::handle).add();
         CHANNEL.messageBuilder(StartAdditionalStory.class, packetId++)
             .encoder(StartAdditionalStory::encode).decoder(StartAdditionalStory::decode)
             .consumerMainThread(StartAdditionalStory::handle).add();
@@ -278,10 +272,22 @@ public final class WorldsBeyondNetwork {
             new AtlasTerrainData(floor, percent, terrain.biomes(), terrain.heights()));
     }
 
+    /** Legacy entry point now opens the native Origins patron layer instead of the former custom screen. */
     public static void openDeitySelection(ServerPlayer player) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new OpenDeitySelection());
+        if (!DivineProgress.hasPatron(player)) {
+            player.getServer().getCommands().performPrefixedCommand(
+                player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
+                "origin gui @s worldsbeyond:patron");
+        }
     }
-    public static void chooseDeity(String id) { CHANNEL.sendToServer(new ChooseDeity(id)); }
+
+    /** Old screen clicks can only reopen Origins; they can no longer set a deity outside Origins. */
+    public static void chooseDeity(String ignoredId) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player != null && player.connection != null) {
+            player.connection.sendCommand("origin gui @s worldsbeyond:patron");
+        }
+    }
     public static void startAdditionalStory(String id) {
         CHANNEL.sendToServer(new StartAdditionalStory(id));
     }
@@ -378,37 +384,6 @@ public final class WorldsBeyondNetwork {
                     message.unlocked(), message.available(), message.trainingXp(),
                     message.levelProgressXp(), message.levelRequiredXp(), message.skillRefunds(),
                     message.attributeValues(), message.attributeCosts())));
-            context.setPacketHandled(true);
-        }
-    }
-
-    private record OpenDeitySelection() {
-        private static void handle(OpenDeitySelection message, Supplier<NetworkEvent.Context> supplier) {
-            NetworkEvent.Context context = supplier.get();
-            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> com.worldsbeyond.client.DivineClientScreens.openSelection()));
-            context.setPacketHandled(true);
-        }
-    }
-
-    private record ChooseDeity(String id) {
-        private static void encode(ChooseDeity message, FriendlyByteBuf buf) { buf.writeUtf(message.id(), 64); }
-        private static ChooseDeity decode(FriendlyByteBuf buf) { return new ChooseDeity(buf.readUtf(64)); }
-        private static void handle(ChooseDeity message, Supplier<NetworkEvent.Context> supplier) {
-            NetworkEvent.Context context = supplier.get();
-            ServerPlayer player = context.getSender();
-            if (player != null) {
-                boolean chosen = DivineProgress.choosePatron(player, message.id());
-                if (chosen) {
-                    DivineCatalog.Deity deity = DivineCatalog.byId(message.id());
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "Твой покровитель: " + deity.name() + ". Выбор сохранён."));
-                } else {
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "Не удалось выбрать бога: выбор уже сделан или ID неверен."));
-                    if (!DivineProgress.hasPatron(player)) openDeitySelection(player);
-                }
-            }
             context.setPacketHandled(true);
         }
     }
