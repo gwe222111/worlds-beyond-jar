@@ -27,6 +27,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.7'
+      - name: Validate Origins evolution datapack
+        run: |
+          python3 tools/generate_origins_evolution.py build/ci-origins-evolution src/main/java/com/worldsbeyond/core/DivineCatalog.java
+          python3 -m json.tool build/ci-origins-evolution/origins_evolution_manifest.json > /dev/null
       - name: Build mod
         run: gradle build --no-daemon --warning-mode all
       - name: Upload JAR
