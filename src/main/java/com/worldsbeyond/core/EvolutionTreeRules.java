@@ -51,6 +51,25 @@ public final class EvolutionTreeRules {
         return alreadyChosen && !Objects.equals(selectedPath, attemptedPath);
     }
 
+    private static int boundedPhaseChoices(int choices) {
+        return Math.max(0,Math.min(PHASE_COUNT,choices));
+    }
+
+    /** Dominion choices amplify the signature ability's direct damage by 2.5% per phase. */
+    public static float divineDamageMultiplier(int dominionChoices) {
+        return 1.0F + boundedPhaseChoices(dominionChoices) * 0.025F;
+    }
+
+    /** Ward choices add 18 ticks to the signature ability duration per phase. */
+    public static int divineDurationBonusTicks(int wardChoices) {
+        return boundedPhaseChoices(wardChoices) * 18;
+    }
+
+    /** Grace choices expand the signature ability radius by 0.15 blocks per phase. */
+    public static double divineRadiusBonusBlocks(int graceChoices) {
+        return boundedPhaseChoices(graceChoices) * 0.15D;
+    }
+
     public static int branchAt(String path, int phase) {
         return isValidPath(path, phase) ? path.charAt(phase - 1) - '0' : 0;
     }

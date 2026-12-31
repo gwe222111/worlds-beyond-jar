@@ -70,6 +70,20 @@ class EvolutionTreeRulesTest {
     }
 
     @Test
+    void divineEvolutionBranchesScaleSignatureAbilitySafely() {
+        assertEquals(1.0F,EvolutionTreeRules.divineDamageMultiplier(0),0.0001F);
+        assertEquals(1.025F,EvolutionTreeRules.divineDamageMultiplier(1),0.0001F);
+        assertEquals(1.10F,EvolutionTreeRules.divineDamageMultiplier(4),0.0001F);
+        assertEquals(1.10F,EvolutionTreeRules.divineDamageMultiplier(99),0.0001F);
+        assertEquals(0,EvolutionTreeRules.divineDurationBonusTicks(-1));
+        assertEquals(36,EvolutionTreeRules.divineDurationBonusTicks(2));
+        assertEquals(72,EvolutionTreeRules.divineDurationBonusTicks(4));
+        assertEquals(0.0D,EvolutionTreeRules.divineRadiusBonusBlocks(-1),0.0001D);
+        assertEquals(0.30D,EvolutionTreeRules.divineRadiusBonusBlocks(2),0.0001D);
+        assertEquals(0.60D,EvolutionTreeRules.divineRadiusBonusBlocks(4),0.0001D);
+    }
+
+    @Test
     void rejectsMalformedOrDisconnectedPaths() {
         assertFalse(EvolutionTreeRules.isValidPath("4",1));
         assertFalse(EvolutionTreeRules.isValidPath("11",1));

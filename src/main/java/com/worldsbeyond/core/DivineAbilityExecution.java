@@ -155,13 +155,15 @@ public final class DivineAbilityExecution {
         int wardEvolution = DivineEvolutionProgress.branchCount(player, 2);
         int graceEvolution = DivineEvolutionProgress.branchCount(player, 3);
         double radius = Math.min(13.5D, 4.8D + rank * 0.52D
-            + DivineProgress.patronAbilityRadiusBonus(focus, pathLevel) + graceEvolution * 0.15D);
+            + DivineProgress.patronAbilityRadiusBonus(focus, pathLevel)
+            + EvolutionTreeRules.divineRadiusBonusBlocks(graceEvolution));
         int strength = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH);
         float hit = (2.5F + rank * 0.82F)
             * DivineProgress.patronAbilityPowerMultiplier(focus, pathLevel)
             * DivineProgress.strengthDamageMultiplier(strength)
-            * (1.0F + dominionEvolution * 0.025F);
-        int duration = 80 + Math.min(420, durationBonus) + rank * 8 + wardEvolution * 18;
+            * EvolutionTreeRules.divineDamageMultiplier(dominionEvolution);
+        int duration = 80 + Math.min(420, durationBonus) + rank * 8
+            + EvolutionTreeRules.divineDurationBonusTicks(wardEvolution);
 
         switch (deityId) {
             case "zeus" -> { lightning(player, 3, radius + 2, hit); pulse(player, radius, 0, net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, duration, 1, 0, 0); }
