@@ -114,10 +114,18 @@ public final class WeaponSheathService {
         boolean disposable = sheath.isDisposable();
         CompoundTag tag = replacement.getOrCreateTag();
         ItemStack held = player.getMainHandItem();
+        // Clear only malformed/empty markers; a valid serialized stack remains protected.
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.STORED_WEAPON_TAG)) {
+            tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
+        }
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG)) {
+            tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        }
         ItemStack primary = readStoredWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
         ItemStack secondary = readStoredWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
-        boolean hasStoredWeapon = tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)
-            || tag.contains(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        boolean hasStoredWeapon = WeaponSheathItem.hasStoredWeaponData(
+                tag, WeaponSheathItem.STORED_WEAPON_TAG)
+            || WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
 
         if (hasStoredWeapon) {
             // A paired mount is a second loop for compact blades, not a second general-purpose storage slot.
@@ -232,7 +240,7 @@ public final class WeaponSheathService {
     }
 
     private static ItemStack readStoredWeapon(CompoundTag tag, String key) {
-        if (tag == null || !tag.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, key)) {
             return ItemStack.EMPTY;
         }
         return ItemStack.of(tag.getCompound(key).copy());
