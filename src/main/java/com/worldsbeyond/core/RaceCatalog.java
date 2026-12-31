@@ -60,8 +60,8 @@ public final class RaceCatalog {
     }
     public static List<Race> all(){return List.copyOf(RACES.values());}
     public static Race byId(String id){return id==null?null:RACES.get(id.trim().toLowerCase(Locale.ROOT));}
-    public static int stageForFloor(int floor){return Math.max(0,Math.min(6,Math.max(0,floor)/15));}
-    public static int floorForStage(int stage){return stage<=0?0:Math.min(100,stage*15);}
+    public static int stageForFloor(int floor){return Math.max(0,Math.min(4,Math.max(0,floor)/15));}
+    public static int floorForStage(int stage){return stage<=0?0:Math.min(60,stage*15);}
     public static String evolutionOriginPath(String race,int stage,String branch){return race+"_t"+floorForStage(stage)+"_"+branch;}
     public static String listText(){return RACES.values().stream().map(r->r.id()+" — "+r.name()).reduce((a,b)->a+"; "+b).orElse("");}
 }
