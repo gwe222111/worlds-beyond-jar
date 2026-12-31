@@ -373,28 +373,23 @@ public final class WorldsBeyond {
                         })
                     )
                     .then(Commands.literal("choose")
-                        .then(Commands.argument("id", StringArgumentType.word())
-                            .executes(ctx -> {
-                                ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                String id = StringArgumentType.getString(ctx, "id");
-                                DivineCatalog.Deity deity = DivineCatalog.byId(id);
-                                if (deity == null) {
-                                    ctx.getSource().sendFailure(Component.literal(
-                                        "Неизвестный бог. Посмотри список: /worldsbeyond deity list"));
-                                    return 0;
-                                }
-                                if (!DivineProgress.choosePatron(player, id)) {
-                                    ctx.getSource().sendFailure(Component.literal(
-                                        "Покровитель уже выбран. Повторный выбор пока недоступен."));
-                                    return 0;
-                                }
-                                ctx.getSource().sendSuccess(
-                                    () -> Component.literal("Ты выбрал покровителя: " + deity.name()
-                                        + ". Его путь развития будет доступен в Атласе искателя."),
-                                    false);
-                                return 1;
-                            })
-                        )
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            if (DivineProgress.hasPatron(player)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Покровитель уже выбран через Origins."));
+                                return 0;
+                            }
+                            int result = ctx.getSource().getServer().getCommands().performPrefixedCommand(
+                                ctx.getSource().withPermission(4).withSuppressedOutput(),
+                                "origin gui @s worldsbeyond:patron");
+                            if (result <= 0) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Сначала выбери расу Worlds Beyond в Origins."));
+                                return 0;
+                            }
+                            return 1;
+                        })
                     )
                     .then(Commands.literal("prompt_patron")
                         .executes(ctx -> {
@@ -403,6 +398,7 @@ public final class WorldsBeyond {
                         })
                     )
                     .then(Commands.literal("origins_sync")
+                        .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("id", StringArgumentType.word())
                             .executes(ctx -> {
                                 ServerPlayer player = ctx.getSource().getPlayerOrException();
