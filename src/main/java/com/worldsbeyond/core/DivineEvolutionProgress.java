@@ -38,6 +38,8 @@ public final class DivineEvolutionProgress {
         if(phase<1 || phase>PHASE_COUNT || !EvolutionTreeRules.isValidBranch(branch)
             || !DivineProgress.hasPatron(player) || !DivineProgress.getPatron(player).equals(deityId)) return false;
         if(FloorProgress.get(player)<floorForPhase(phase)) return false;
+        // A deity form is only valid after the matching phase of the selected race tree.
+        if(!RaceEvolutionProgress.isChosen(player,phase)) return false;
         if(phase>1 && !isChosen(player,phase-1)) return false;
         CompoundTag tag=data(player);
         String key="Phase"+phase+"Branch";
