@@ -30,6 +30,21 @@ versionRange="[5.14.1,)"
 ordering="AFTER"
 side="BOTH"
 
+# Origins Forge supplies the race choice screen and persists the origins:origin layer.
+[[dependencies.${mod_id}]]
+modId="origins"
+mandatory=true
+versionRange="[1.10.0.9,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="caelus"
+mandatory=true
+versionRange="[3.2.0,)"
+ordering="AFTER"
+side="BOTH"
+
 [[dependencies.worldsbeyond]]
 modId="blue_skies"
 mandatory=false

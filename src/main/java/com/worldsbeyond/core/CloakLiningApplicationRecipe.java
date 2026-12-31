@@ -18,22 +18,20 @@ import net.minecraftforge.registries.ForgeRegistries;
  * returning the same garment with all original NBT plus the selected lining.
  */
 public final class CloakLiningApplicationRecipe extends CustomRecipe {
-    public CloakLiningApplicationRecipe(CraftingBookCategory category) {
-        super(category);
+    public CloakLiningApplicationRecipe(ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
         Inputs inputs = findInputs(inventory);
-        return inventory.getMenu() instanceof CloakSewingMenu
-            && inputs != null && canApply(inputs.cloak(), inputs.lining());
+        return inputs != null && canApply(inputs.cloak(), inputs.lining());
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu)
-            || inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
+        if (inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
         CloakLiningItem liningItem = (CloakLiningItem) inputs.lining().getItem();

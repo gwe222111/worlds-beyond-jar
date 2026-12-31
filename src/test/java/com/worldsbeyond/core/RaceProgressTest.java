@@ -1,0 +1,26 @@
+package com.worldsbeyond.core;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+class RaceProgressTest {
+ @Test void stageUnlocksAtFifteenFloorBoundaries(){
+  assertEquals(0,RaceCatalog.stageForFloor(14));assertEquals(1,RaceCatalog.stageForFloor(15));
+  assertEquals(1,RaceCatalog.stageForFloor(29));assertEquals(2,RaceCatalog.stageForFloor(30));
+  assertEquals(6,RaceCatalog.stageForFloor(90));assertEquals(6,RaceCatalog.stageForFloor(100));
+ }
+ @Test void catalogueHasFourteenRacesAndFourBranchesEach(){
+  assertEquals(14,RaceCatalog.all().size());
+  for(var race:RaceCatalog.all()){
+   assertEquals(4,race.branches().size());
+   assertEquals(3,race.branches().stream().filter(b->b.patrons().isEmpty()).count());
+   assertEquals(1,race.branches().stream().filter(b->!b.patrons().isEmpty()).count());
+  }
+ }
+ @Test void originIdsIncludeRaceFloorAndBranch(){
+  assertEquals("beastfolk_t15_kitsune_blood",RaceCatalog.evolutionOriginPath("beastfolk",1,"kitsune_blood"));
+  assertEquals("dwarf_t90_forgechosen",RaceCatalog.evolutionOriginPath("dwarf",6,"forgechosen"));
+ }
+ @Test void fourthBranchRequiresCompatiblePatron(){
+  var kitsune=RaceCatalog.byId("beastfolk").branch("kitsune_blood");
+  assertTrue(kitsune.isPatronCompatible("inari"));assertFalse(kitsune.isPatronCompatible("thor"));
+ }
+}

@@ -217,6 +217,11 @@ public final class BlacksmithingCompatibility {
             CompoundTag sourceTag = ingredient.getTag();
             if (sourceTag == null || sourceTag.isEmpty()) continue;
 
+            // Preserve the complete upstream metallurgy payload separately from Overgeared quality.
+            CompoundTag metallurgyArchive = outputTag.getCompound("WorldsBeyondMetallurgy");
+            metallurgyArchive.put(ingredientId.toString(), sourceTag.copy());
+            outputTag.put("WorldsBeyondMetallurgy", metallurgyArchive);
+
             for (String key : sourceTag.getAllKeys()) {
                 // These are controlled by Overgeared's own craft/quality pipeline.
                 if (key.equals("ForgingQuality") || key.equals("Creator")
@@ -288,8 +293,9 @@ public final class BlacksmithingCompatibility {
 
                             String mode;
                             if (realForging && overgeared) {
-                                mode = "Оба мода загружены. Выполни /worldsbeyond forge inspect, "
-                                    + "чтобы получить реальные ID предметов и блоков Real Forging.";
+                                mode = "Цикл: Real Forging (нагрев/металлургия) → связующая заготовка с NBT → "
+                                    + "Overgeared (мини-игра качества/полировка) → сборка. "
+                                    + "Проверка ID: /worldsbeyond forge inspect.";
                             } else if (realForging || overgeared) {
                                 mode = "Для объединённого профиля нужны оба мода. "
                                     + "Сейчас загружен только один из них.";

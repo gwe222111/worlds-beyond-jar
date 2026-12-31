@@ -52,6 +52,9 @@ dependencies {
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
     implementation fg.deobf('curse.maven:curios-309927:6418456')
+    // Origins Forge is the initial race-choice UI; Caelus is its required Forge API dependency.
+    runtimeOnly fg.deobf('curse.maven:origins-forge-474438:5314209')
+    runtimeOnly fg.deobf('curse.maven:caelus-308989:5281700')
     // GeckoLib 4.8.6: animated 3D atlas/book models and GUI item rendering (Forge 1.20.1).
     implementation fg.deobf('curse.maven:geckolib-388172:9842853')
     // Optional Epic Fight 1.20.1 Divine Path damage adapter; no custom weapon registrations or animation packs.
@@ -81,6 +84,20 @@ if ((findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
     runtimeOnly fg.deobf('curse.maven:overgeared-1277786:10755844') // Overgeared 1.7.7, Forge 1.20.1
 }
 
+}
+
+// Generate the playable Origins layer and hidden evolutionary forms from the race catalogue.
+def generatedRaceOrigins = layout.buildDirectory.dir('generated/race-origins')
+sourceSets.main.resources.srcDir(generatedRaceOrigins)
+tasks.register('generateRaceOrigins', Exec) {
+    inputs.file('src/main/resources/data/worldsbeyond/races/catalog.json')
+    inputs.file('tools/generate_race_origins.py')
+    outputs.dir(generatedRaceOrigins)
+    commandLine 'python3', 'tools/generate_race_origins.py',
+        generatedRaceOrigins.get().asFile.absolutePath
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateRaceOrigins')
 }
 
 // Resolve the exact optional Curse Maven files when validating the combined blacksmithing profile.

@@ -1,0 +1,767 @@
+{
+  "format_version": 1,
+  "max_evolution_stage": 6,
+  "evolution_floors": [
+    15,
+    30,
+    45,
+    60,
+    75,
+    90
+  ],
+  "stage_names": [
+    "Пробуждение",
+    "Закалка",
+    "Возвышение",
+    "Превосходство",
+    "Легендарная форма",
+    "Истинное наследие"
+  ],
+  "races": [
+    {
+      "id": "human",
+      "name": "Люди",
+      "description": "Универсальное происхождение: люди быстрее приспосабливаются к новым условиям.",
+      "icon": "minecraft:compass",
+      "effect": "human",
+      "stats": {
+        "health": 0,
+        "attack": 0,
+        "armor": 0,
+        "speed": 0,
+        "luck": 0.15
+      },
+      "branches": [
+        {
+          "id": "vanguard",
+          "name": "Авангард",
+          "description": "Прямой бой и мастерство оружия.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:iron_sword"
+        },
+        {
+          "id": "scholar",
+          "name": "Хранитель знаний",
+          "description": "Устойчивость и точность магических практик.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:book"
+        },
+        {
+          "id": "wayfarer",
+          "name": "Путник",
+          "description": "Скорость и исследование этажей.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:leather_boots"
+        },
+        {
+          "id": "pantheon_blessed",
+          "name": "Избранник пантеона",
+          "description": "Божественное наследие усиливает все стороны человеческой натуры.",
+          "style": "divine",
+          "patrons": [
+            "zeus",
+            "odin",
+            "ra",
+            "amaterasu",
+            "perun",
+            "dagda",
+            "jade_emperor",
+            "shiva",
+            "quetzalcoatl",
+            "marduk",
+            "maui"
+          ],
+          "icon": "minecraft:nether_star"
+        }
+      ]
+    },
+    {
+      "id": "elf",
+      "name": "Эльфы",
+      "description": "Обострённые чувства, лёгкий шаг и врождённая связь с природой.",
+      "icon": "minecraft:bow",
+      "effect": "night",
+      "stats": {
+        "health": 0,
+        "attack": 0,
+        "armor": 0,
+        "speed": 0.012,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "dawnwarden",
+          "name": "Страж рассвета",
+          "description": "Защита союзников и стойкость.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:shield"
+        },
+        {
+          "id": "moonseer",
+          "name": "Лунный провидец",
+          "description": "Мистическая сосредоточенность.",
+          "style": "divine",
+          "patrons": [],
+          "icon": "minecraft:amethyst_shard"
+        },
+        {
+          "id": "wildheart",
+          "name": "Дикое сердце",
+          "description": "Скорость и связь с живой природой.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:oak_sapling"
+        },
+        {
+          "id": "sylvan_court",
+          "name": "Наследник священной рощи",
+          "description": "Особая форма покровителей природы и духов.",
+          "style": "divine",
+          "patrons": [
+            "cernunnos",
+            "dagda",
+            "inari",
+            "tane"
+          ],
+          "icon": "minecraft:flowering_azalea"
+        }
+      ]
+    },
+    {
+      "id": "dwarf",
+      "name": "Дварфы",
+      "description": "Крепкое телосложение, устойчивость и кузнечное чутьё.",
+      "icon": "minecraft:iron_pickaxe",
+      "effect": "fire_guard",
+      "stats": {
+        "health": 0.5,
+        "attack": 0,
+        "armor": 0.75,
+        "speed": -0.003,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "runeforged",
+          "name": "Рунный кузнец",
+          "description": "Ремесленная стойкость и точность обработки металла.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:anvil"
+        },
+        {
+          "id": "mountain_guard",
+          "name": "Страж гор",
+          "description": "Защитная специализация для долгих сражений.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:shield"
+        },
+        {
+          "id": "deepdelver",
+          "name": "Глубинный искатель",
+          "description": "Выносливость и уверенность под землёй.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:lantern"
+        },
+        {
+          "id": "forgechosen",
+          "name": "Избранник кузни",
+          "description": "Божественное мастерство Гефеста или Сварога.",
+          "style": "divine",
+          "patrons": [
+            "hephaestus",
+            "svarog"
+          ],
+          "icon": "minecraft:blast_furnace"
+        }
+      ]
+    },
+    {
+      "id": "orc",
+      "name": "Орки",
+      "description": "Мощная мускулатура и природная склонность к открытому столкновению.",
+      "icon": "minecraft:iron_axe",
+      "effect": "berserker",
+      "stats": {
+        "health": 0.5,
+        "attack": 0.25,
+        "armor": 0,
+        "speed": 0,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "berserker",
+          "name": "Берсерк",
+          "description": "Урон возрастает вместе с натиском.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:iron_axe"
+        },
+        {
+          "id": "ironhide",
+          "name": "Железная шкура",
+          "description": "Закалённое тело выдерживает тяжёлые удары.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:iron_chestplate"
+        },
+        {
+          "id": "stormbreaker",
+          "name": "Сокрушитель бури",
+          "description": "Быстрые атаки и стремительное сближение.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:lightning_rod"
+        },
+        {
+          "id": "thunderclan",
+          "name": "Кровь громового клана",
+          "description": "Ветвь громовых божеств.",
+          "style": "divine",
+          "patrons": [
+            "thor",
+            "perun",
+            "raijin"
+          ],
+          "icon": "minecraft:trident"
+        }
+      ]
+    },
+    {
+      "id": "beastfolk",
+      "name": "Зверолюди",
+      "description": "Обострённые чувства, пружинистые движения и связь с животным миром.",
+      "icon": "minecraft:rabbit_foot",
+      "effect": "beast",
+      "stats": {
+        "health": 0,
+        "attack": 0,
+        "armor": 0,
+        "speed": 0.015,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "huntmaster",
+          "name": "Мастер охоты",
+          "description": "Скорость преследования и точные выпады.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:bow"
+        },
+        {
+          "id": "spiritwalker",
+          "name": "Проводник духов",
+          "description": "Духовная устойчивость и осторожное исследование.",
+          "style": "divine",
+          "patrons": [],
+          "icon": "minecraft:echo_shard"
+        },
+        {
+          "id": "guardian",
+          "name": "Страж стаи",
+          "description": "Защита в затяжных боях.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:shield"
+        },
+        {
+          "id": "kitsune_blood",
+          "name": "Кровь кицунэ",
+          "description": "Звериное наследие японского пантеона.",
+          "style": "scout",
+          "patrons": [
+            "inari",
+            "tsukuyomi",
+            "amaterasu",
+            "susanoo"
+          ],
+          "icon": "minecraft:glow_berries"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn",
+      "name": "Драконорождённые",
+      "description": "Драконья кровь укрепляет тело и защищает от жара.",
+      "icon": "minecraft:dragon_head",
+      "effect": "fire_guard",
+      "stats": {
+        "health": 0.25,
+        "attack": 0.2,
+        "armor": 0.25,
+        "speed": 0,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "flameheart",
+          "name": "Пламенное сердце",
+          "description": "Сила и стойкость огненной стихии.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:blaze_powder"
+        },
+        {
+          "id": "stormscale",
+          "name": "Грозовая чешуя",
+          "description": "Быстрые атаки под натиском стихии.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:lightning_rod"
+        },
+        {
+          "id": "wyrmguard",
+          "name": "Страж драконьего рода",
+          "description": "Укреплённая защита и жизненная сила.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:shield"
+        },
+        {
+          "id": "celestial_drake",
+          "name": "Небесный дракон",
+          "description": "Древняя форма драконьих и небесных покровителей.",
+          "style": "divine",
+          "patrons": [
+            "dragon_king",
+            "quetzalcoatl",
+            "jade_emperor",
+            "raijin"
+          ],
+          "icon": "minecraft:dragon_breath"
+        }
+      ]
+    },
+    {
+      "id": "fairy",
+      "name": "Феи",
+      "description": "Лёгкое тело, тонкая магическая чувствительность и мягкое падение.",
+      "icon": "minecraft:allay_spawn_egg",
+      "effect": "slow_fall",
+      "stats": {
+        "health": -0.5,
+        "attack": 0,
+        "armor": 0,
+        "speed": 0.01,
+        "luck": 0.05
+      },
+      "branches": [
+        {
+          "id": "bloomkeeper",
+          "name": "Хранитель цветения",
+          "description": "Восстановление и природная энергия.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:flowering_azalea"
+        },
+        {
+          "id": "starlight",
+          "name": "Звёздный свет",
+          "description": "Точность и магическая устойчивость.",
+          "style": "divine",
+          "patrons": [],
+          "icon": "minecraft:amethyst_shard"
+        },
+        {
+          "id": "windwhisper",
+          "name": "Шёпот ветра",
+          "description": "Скорость и свобода передвижения.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:feather"
+        },
+        {
+          "id": "kami_spark",
+          "name": "Искра ками",
+          "description": "Четвёртая ветвь духовных покровителей.",
+          "style": "divine",
+          "patrons": [
+            "amaterasu",
+            "fuujin",
+            "inari",
+            "dagda"
+          ],
+          "icon": "minecraft:glow_berries"
+        }
+      ]
+    },
+    {
+      "id": "undead",
+      "name": "Нежить",
+      "description": "Существование за гранью обычной жизни; нежить чувствует тьму.",
+      "icon": "minecraft:wither_skeleton_skull",
+      "effect": "night",
+      "stats": {
+        "health": 0.75,
+        "attack": 0,
+        "armor": 0,
+        "speed": 0,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "revenant",
+          "name": "Ревенант",
+          "description": "Упрямое возвращение в бой и живучесть.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:bone"
+        },
+        {
+          "id": "lich",
+          "name": "Лич",
+          "description": "Мистическое наследие и осторожный подход к бою.",
+          "style": "divine",
+          "patrons": [],
+          "icon": "minecraft:enchanted_book"
+        },
+        {
+          "id": "gravewarden",
+          "name": "Страж могил",
+          "description": "Защита и устойчивость.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:shield"
+        },
+        {
+          "id": "deathbound",
+          "name": "Связанный со смертью",
+          "description": "Покровители загробного мира открывают эту форму.",
+          "style": "divine",
+          "patrons": [
+            "hades",
+            "hel",
+            "anubis",
+            "izanami"
+          ],
+          "icon": "minecraft:soul_lantern"
+        }
+      ]
+    },
+    {
+      "id": "construct",
+      "name": "Конструкты",
+      "description": "Созданное тело с высокой прочностью и точными движениями.",
+      "icon": "minecraft:iron_block",
+      "effect": "haste",
+      "stats": {
+        "health": 0.5,
+        "attack": 0,
+        "armor": 1,
+        "speed": -0.004,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "aegis",
+          "name": "Эгида",
+          "description": "Защитная оболочка и стойкость.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:shield"
+        },
+        {
+          "id": "artificer",
+          "name": "Артефактор",
+          "description": "Точное управление инструментами и ремеслом.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:smithing_table"
+        },
+        {
+          "id": "colossus",
+          "name": "Колосс",
+          "description": "Мощные удары и прочность.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:anvil"
+        },
+        {
+          "id": "forge_soul",
+          "name": "Душа кузни",
+          "description": "Божественный отпечаток кузнецов и создателей.",
+          "style": "divine",
+          "patrons": [
+            "hephaestus",
+            "svarog",
+            "enki"
+          ],
+          "icon": "minecraft:blast_furnace"
+        }
+      ]
+    },
+    {
+      "id": "sea_folk",
+      "name": "Морской народ",
+      "description": "Жители глубин, уверенно чувствующие себя под водой.",
+      "icon": "minecraft:prismarine_shard",
+      "effect": "water",
+      "stats": {
+        "health": 0.25,
+        "attack": 0,
+        "armor": 0.25,
+        "speed": 0.005,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "tidecaller",
+          "name": "Призыватель прилива",
+          "description": "Подвижность водной стихии.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:heart_of_the_sea"
+        },
+        {
+          "id": "abysswarden",
+          "name": "Страж бездны",
+          "description": "Защита и стойкость на глубине.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:prismarine_bricks"
+        },
+        {
+          "id": "stormtide",
+          "name": "Штормовой прилив",
+          "description": "Натиск и скорость в ближнем бою.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:trident"
+        },
+        {
+          "id": "ocean_blessed",
+          "name": "Благословлённый океаном",
+          "description": "Особая форма покровителей морей и вод.",
+          "style": "divine",
+          "patrons": [
+            "poseidon",
+            "dragon_king",
+            "tangaroa",
+            "sobek"
+          ],
+          "icon": "minecraft:heart_of_the_sea"
+        }
+      ]
+    },
+    {
+      "id": "winged",
+      "name": "Крылатые",
+      "description": "Лёгкое телосложение и врождённое чувство высоты.",
+      "icon": "minecraft:feather",
+      "effect": "slow_fall",
+      "stats": {
+        "health": 0,
+        "attack": 0,
+        "armor": 0,
+        "speed": 0.012,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "skyhunter",
+          "name": "Небесный охотник",
+          "description": "Быстрое сближение и точные атаки.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:bow"
+        },
+        {
+          "id": "stormwing",
+          "name": "Крыло бури",
+          "description": "Скорость и натиск.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:lightning_rod"
+        },
+        {
+          "id": "dawnseraph",
+          "name": "Серафим рассвета",
+          "description": "Защита и восстановление.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:glowstone_dust"
+        },
+        {
+          "id": "highwind",
+          "name": "Небесный избранник",
+          "description": "Божественная ветвь грома и ветра.",
+          "style": "divine",
+          "patrons": [
+            "odin",
+            "zeus",
+            "fuujin",
+            "quetzalcoatl"
+          ],
+          "icon": "minecraft:elytra"
+        }
+      ]
+    },
+    {
+      "id": "giant_descendant",
+      "name": "Потомки великанов",
+      "description": "Крупное и выносливое наследие древних великанов.",
+      "icon": "minecraft:anvil",
+      "effect": "giant",
+      "stats": {
+        "health": 3,
+        "attack": 0.25,
+        "armor": 0.5,
+        "speed": -0.01,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "titanborn",
+          "name": "Титанорождённый",
+          "description": "Сила и запас жизненной энергии.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:iron_block"
+        },
+        {
+          "id": "earthshaker",
+          "name": "Сотрясатель земли",
+          "description": "Тяжёлая защита и устойчивость.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:obsidian"
+        },
+        {
+          "id": "rune_giant",
+          "name": "Рунный великан",
+          "description": "Древнее наследие и уравновешенная сила.",
+          "style": "divine",
+          "patrons": [],
+          "icon": "minecraft:amethyst_shard"
+        },
+        {
+          "id": "thunderblood",
+          "name": "Громовая кровь",
+          "description": "Особая ветвь божеств грома и бури.",
+          "style": "assault",
+          "patrons": [
+            "thor",
+            "perun",
+            "zeus",
+            "raijin"
+          ],
+          "icon": "minecraft:lightning_rod"
+        }
+      ]
+    },
+    {
+      "id": "shadowborn",
+      "name": "Рождённые тенью",
+      "description": "Тихие шаги, зрение в темноте и скрытный путь.",
+      "icon": "minecraft:ink_sac",
+      "effect": "night",
+      "stats": {
+        "health": 0,
+        "attack": 0,
+        "armor": 0,
+        "speed": 0.01,
+        "luck": 0.04
+      },
+      "branches": [
+        {
+          "id": "nightstalker",
+          "name": "Ночной охотник",
+          "description": "Скорость и точные удары из темноты.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:spyglass"
+        },
+        {
+          "id": "umbral_mage",
+          "name": "Сумрачный маг",
+          "description": "Сосредоточенность мистических практик.",
+          "style": "divine",
+          "patrons": [],
+          "icon": "minecraft:ender_pearl"
+        },
+        {
+          "id": "veilwalker",
+          "name": "Идущий за завесой",
+          "description": "Уклонение и исследование опасных мест.",
+          "style": "scout",
+          "patrons": [],
+          "icon": "minecraft:phantom_membrane"
+        },
+        {
+          "id": "moonshade",
+          "name": "Лунная тень",
+          "description": "Форма покровителей ночи и тайных знаний.",
+          "style": "divine",
+          "patrons": [
+            "hecate",
+            "tsukuyomi",
+            "loki",
+            "tezcatlipoca"
+          ],
+          "icon": "minecraft:echo_shard"
+        }
+      ]
+    },
+    {
+      "id": "demonborn",
+      "name": "Демонорождённые",
+      "description": "Наследие инфернальных сил: жар и ярость становятся частью тела.",
+      "icon": "minecraft:blaze_powder",
+      "effect": "demon",
+      "stats": {
+        "health": 0.75,
+        "attack": 0.25,
+        "armor": 0,
+        "speed": 0,
+        "luck": 0
+      },
+      "branches": [
+        {
+          "id": "hellfire",
+          "name": "Адское пламя",
+          "description": "Усиление атаки и связь с огнём.",
+          "style": "assault",
+          "patrons": [],
+          "icon": "minecraft:blaze_powder"
+        },
+        {
+          "id": "pactkeeper",
+          "name": "Хранитель договора",
+          "description": "Выдержка и стабильность тёмной силы.",
+          "style": "warden",
+          "patrons": [],
+          "icon": "minecraft:book"
+        },
+        {
+          "id": "abyssal",
+          "name": "Порождение бездны",
+          "description": "Сила и стойкость в опасных измерениях.",
+          "style": "divine",
+          "patrons": [],
+          "icon": "minecraft:obsidian"
+        },
+        {
+          "id": "infernal_pact",
+          "name": "Инфернальный избранник",
+          "description": "Ветвь покровителей разрушения и подземного мира.",
+          "style": "assault",
+          "patrons": [
+            "hades",
+            "set",
+            "pele",
+            "shiva"
+          ],
+          "icon": "minecraft:nether_star"
+        }
+      ]
+    }
+  ]
+}
