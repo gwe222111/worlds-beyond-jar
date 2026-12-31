@@ -204,7 +204,7 @@ def main(out, catalog):
         lang_ru[f"origin.worldsbeyond.races/{race}.description"] = desc + " Четыре независимые фазы собственной эволюции."
         lang_en[f"origin.worldsbeyond.races/{race}.name"] = race.replace("_"," ").title()
         lang_en[f"origin.worldsbeyond.races/{race}.description"] = desc + " Four independent racial evolution phases."
-    put(data,"origins/origin_layers/origin.json",{"replace":True,"order":0,"name":"layer.origins.origin.name","origins":race_ids})
+    put(data,"origins/origin_layers/origin.json",{"replace":True,"order":0,"name":"layer.origins.origin.name","origins":race_ids,"allow_random":False})
     lang_ru["layer.origins.origin.name"]="расы Worlds Beyond"
     lang_en["layer.origins.origin.name"]="Worlds Beyond races"
     eligible = defaultdict(list)
