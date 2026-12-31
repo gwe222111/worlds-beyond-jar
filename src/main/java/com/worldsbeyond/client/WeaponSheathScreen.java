@@ -76,7 +76,7 @@ public final class WeaponSheathScreen extends AbstractContainerScreen<WeaponShea
         int capacity = Math.max(1, menu.status(9));
         graphics.drawString(font, "Петли: " + occupied + "/" + capacity,
             8, 105, 0xFF332719, false);
-        graphics.drawString(font, "Грязь оруж./ткани: " + menu.status(5) + "/" + menu.status(6),
+        graphics.drawString(font, "Оруж./ткань: " + menu.status(5) + "/" + menu.status(6),
             116, 105, 0xFF332719, false);
         graphics.drawString(font, "Инвентарь", 8, 118, 0xFF332719, false);
     }
