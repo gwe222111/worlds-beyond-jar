@@ -92,20 +92,25 @@ RACES = {
 "demonborn": ("Демонорождённые", "Сила хаоса и сопротивление адскому пламени", ["mesopotamian","hindu","aztec","egyptian"], "minecraft:blaze_powder", "minecraft:generic.attack_damage", 0.25),
 }
 RACE_BRANCHES = {
-"human": ("Воин", "Мудрец", "Следопыт"),
-"elf": ("Хранитель леса", "Лунный стрелок", "Арканист"),
-"dwarf": ("Страж горы", "Мастер кузни", "Рунописец"),
-"orc": ("Берсерк", "Кровавый воин", "Шаман"),
+"human": ("Высший человек", "Боевой человек", "Мистический человек"),
+"elf": ("Высший эльф", "Лесной эльф", "Арканный эльф"),
+"dwarf": ("Горный дварф", "Кузнечный дварф", "Рунный дварф"),
+"orc": ("Воин орков", "Берсерк орков", "Шаман орков"),
 "beastfolk": ("Кицунэ", "Тэнгу", "Тануки"),
-"dragonborn": ("Пламенный", "Ледяной", "Штормовой"),
-"fairy": ("Цветочная", "Звёздная", "Сумеречная"),
-"undead": ("Восставший", "Костяной рыцарь", "Призрак"),
+"dragonborn": ("Пламенный драконорождённый", "Ледяной драконорождённый", "Штормовой драконорождённый"),
+"fairy": ("Цветочная фея", "Звёздная фея", "Сумеречная фея"),
+"undead": ("Восставшая нежить", "Костяной рыцарь", "Призрак"),
 "construct": ("Каменный голем", "Железный страж", "Рунный автоматон"),
 "sea_folk": ("Тритон", "Страж кораллов", "Житель бездны"),
 "winged": ("Гарпия", "Крыло ворона", "Небесный странник"),
 "giant_descendant": ("Каменная кровь", "Ледяная кровь", "Грозовая кровь"),
 "shadowborn": ("Ночной охотник", "Пустотный странник", "Фантом"),
 "demonborn": ("Пепельный демон", "Огненный демон", "Кровавый демон"),
+}
+RACE_STAGE_ASPECTS = {
+2: ("Возвышение", "Закалка", "Пробуждение"),
+3: ("Совершенство", "Трансценденция", "Первозданность"),
+4: ("Бессмертие", "Астральное воплощение", "Божественное воплощение"),
 }
 BEASTFOLK_PATRONS = {"inari", "amaterasu", "susanoo", "tsukuyomi"}
 # Subtle built-in Origins model-color tints: race identity plus the chosen pantheon.
@@ -193,6 +198,61 @@ def attr_power(attr, value, label):
     return {"type":"origins:attribute","modifier":{"attribute":attr,"operation":"addition","value":value,"name":label}}
 def model_color_power(rgb):
     return {"type":"origins:model_color","red":rgb[0],"green":rgb[1],"blue":rgb[2],"alpha":1.0}
+def validate_evolution_layer_groups(data, label, layers, expected_groups, expected_forms):
+    """Fail the build if a parent has anything other than three unique direct children."""
+    for phase in range(1, 5):
+        groups = layers[phase]
+        if len(groups) != expected_groups[phase]:
+            raise SystemExit(f"{label} phase {phase}: {len(groups)} parent groups != {expected_groups[phase]}")
+        seen = set()
+        for group_index, group in enumerate(groups):
+            children = group.get("origins", [])
+            if len(children) != 3 or len(set(children)) != 3:
+                raise SystemExit(f"{label} phase {phase}, group {group_index}: expected exactly 3 unique children")
+            parent_code = None
+            for origin_id in children:
+                namespace, path = origin_id.split(":", 1)
+                match = re.search(rf"/p{phase}_([123]+)$", path)
+                if namespace != NS or match is None:
+                    raise SystemExit(f"{label} phase {phase}: malformed child origin {origin_id}")
+                code = match.group(1)
+                if len(code) != phase:
+                    raise SystemExit(f"{label} phase {phase}: wrong path length in {origin_id}")
+                current_parent = code[:-1]
+                if parent_code is None:
+                    parent_code = current_parent
+                elif parent_code != current_parent:
+                    raise SystemExit(f"{label} phase {phase}: one group mixes different parent paths")
+                if origin_id in seen:
+                    raise SystemExit(f"{label} phase {phase}: duplicate child origin {origin_id}")
+                seen.add(origin_id)
+                origin_file = data / namespace / "origins" / f"{path}.json"
+                if not origin_file.is_file():
+                    raise SystemExit(f"{label} phase {phase}: missing generated origin {origin_file}")
+                origin = json.loads(origin_file.read_text(encoding="utf-8"))
+                for power_id in origin.get("powers", []):
+                    power_namespace, power_path = power_id.split(":", 1)
+                    power_file = data / power_namespace / "powers" / f"{power_path}.json"
+                    if not power_file.is_file():
+                        raise SystemExit(f"{label} phase {phase}: {origin_id} references missing power {power_id}")
+                    power = json.loads(power_file.read_text(encoding="utf-8"))
+                    if power.get("type") == "origins:action_on_callback" and "chosen" in power_path:
+                        if not isinstance(power.get("entity_action_chosen"), dict):
+                            raise SystemExit(f"{label} phase {phase}: callback {power_id} has no chosen action")
+        if len(seen) != expected_forms[phase]:
+            raise SystemExit(f"{label} phase {phase}: {len(seen)} unique forms != {expected_forms[phase]}")
+
+
+def validate_json_resources(data):
+    """Parse every generated JSON resource before Gradle packages it into the mod JAR."""
+    for resource in data.rglob("*.json"):
+        try:
+            json.loads(resource.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            raise SystemExit(f"Invalid generated JSON {resource}: {error}") from error
+
+
+
 def main(out, catalog):
     source = catalog.read_text(encoding="utf-8")
     entries = re.findall(r'deity\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*Pantheon\.([A-Z_]+)\s*,\s*Focus\.([A-Z_]+)', source)
@@ -279,8 +339,10 @@ def main(out, catalog):
                     code=f"{parent}{branch}"
                     path=f"race_evolution/{race}/p{phase}_{code}"
                     children.append(oid(path))
-                    route=[aspects[int(ch)-1] for ch in code]
-                    title=f"{PHASES[phase]}: {route[-1]} [{' / '.join(route)}]"
+                    route=[RACE_BRANCHES[race][int(code[0])-1]] + [
+                        RACE_STAGE_ASPECTS[stage][int(ch)-1]
+                        for stage,ch in enumerate(code[1:],start=2)]
+                    title=f"{PHASES[phase]}: {' → '.join(route)}"
                     callback_name=f"race_evolution/{race}/phase_{phase}_{code}_chosen"
                     callback_action={"type":"origins:execute_command",
                         "command":f"worldsbeyond race evolution_chosen {race} {phase} {code}","permission_level":4}
@@ -294,7 +356,7 @@ def main(out, catalog):
                     lang_ru[f"origin.worldsbeyond.{path}.name"]=title
                     lang_ru[f"origin.worldsbeyond.{path}.description"]=(
                         f"Этаж {threshold}. Эволюция расы «{race_name}»: {' → '.join(route)}. "
-                        "Следующий выбор зависит от предыдущей формы.")
+                        "Это продолжение именно выбранной формы; соседние ветви закрыты.")
                     lang_en[f"origin.worldsbeyond.{path}.name"]=title
                     lang_en[f"origin.worldsbeyond.{path}.description"]=(
                         f"Floor {threshold}. Racial evolution of {race_name}: {' -> '.join(route)}. "
@@ -379,6 +441,11 @@ def main(out, catalog):
         if race_phase_counts[phase]!=count: raise SystemExit(f"Race phase {phase}: {race_phase_counts[phase]} != {count}")
     race_parent_counts={p:len(race_phase_layers[p]) for p in range(1,5)}
     if race_parent_counts!={1:14,2:42,3:126,4:378}: raise SystemExit(f"Race parent groups wrong: {race_parent_counts}")
+    validate_evolution_layer_groups(data, "Racial evolution", race_phase_layers,
+        race_parent_counts, expected_race)
+    validate_evolution_layer_groups(data, "Divine evolution", phase_layers,
+        parent_counts, expected)
+    validate_json_resources(data)
     beastfolk_ids={x.split(":",1)[1].split("/",1)[1] for x in eligible["beastfolk"]}
     if len(beastfolk_ids)!=4 or beastfolk_ids!=BEASTFOLK_PATRONS:
         raise SystemExit("Beastfolk must have exactly Inari, Amaterasu, Susanoo and Tsukuyomi")
@@ -391,7 +458,10 @@ def main(out, catalog):
         "race_phase_forms":expected_race,"deity_phase_forms":expected,
         "race_layer_parent_groups":race_parent_counts,"deity_layer_parent_groups":parent_counts,
         "generated_race_stat_powers":168,"generated_race_callback_powers":1680,
-        "generated_deity_stat_powers":780,"generated_deity_callback_powers":7800}
+        "generated_deity_stat_powers":780,"generated_deity_callback_powers":7800,
+        "validated_race_parent_groups":race_parent_counts,
+        "validated_deity_parent_groups":parent_counts,
+        "validated_json_resources":sum(1 for _ in data.rglob("*.json"))}
     (out/"origins_evolution_manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(manifest,ensure_ascii=False))
 if __name__=="__main__":
