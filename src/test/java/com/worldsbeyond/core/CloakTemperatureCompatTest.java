@@ -25,4 +25,17 @@ class CloakTemperatureCompatTest {
         assertFalse(CloakTemperatureCompat.shouldApplyModifier(Double.POSITIVE_INFINITY));
         assertFalse(CloakTemperatureCompat.shouldApplyModifier(Double.NEGATIVE_INFINITY));
     }
+    @Test
+    void cloakSelectionScoreUsesBothThermalAndCombatProfiles() {
+        double base = CloakTemperatureCompat.combinedProfileScore(
+            new CloakThermalProfile.Resistance(0.10D, 0.10D),
+            new CloakCombatProfile.Stats(0.20D, 0.40D, 0.00D));
+        double strongerLining = CloakTemperatureCompat.combinedProfileScore(
+            new CloakThermalProfile.Resistance(0.20D, 0.20D),
+            new CloakCombatProfile.Stats(0.30D, 0.60D, 0.10D));
+        assertTrue(strongerLining > base);
+        assertEquals(Double.NEGATIVE_INFINITY,
+            CloakTemperatureCompat.combinedProfileScore(null, new CloakCombatProfile.Stats(0, 0, 0)));
+    }
+
 }
