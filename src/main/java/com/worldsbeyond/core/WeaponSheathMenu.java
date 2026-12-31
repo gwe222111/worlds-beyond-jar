@@ -132,13 +132,17 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
         }
         ItemStack sheath = found.stack();
         WeaponSheathItem sheathItem = (WeaponSheathItem) sheath.getItem();
-        ItemStack storedWeapon = readStoredWeapon(sheath);
+        ItemStack primaryWeapon = readStoredWeapon(sheath, WeaponSheathItem.STORED_WEAPON_TAG);
+        ItemStack secondaryWeapon = readStoredWeapon(sheath, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        ItemStack statusWeapon = !primaryWeapon.isEmpty() ? primaryWeapon : secondaryWeapon;
+        int primaryDirt = primaryWeapon.isEmpty() ? 0 : WeaponDurabilitySystem.getWeaponDirt(primaryWeapon);
+        int secondaryDirt = secondaryWeapon.isEmpty() ? 0 : WeaponDurabilitySystem.getWeaponDirt(secondaryWeapon);
         data.set(0, sheathItem.potionStackCapacityPerSlot(sheath));
         data.set(1, WeaponSheathService.countArrows(player));
-        data.set(2, loadedProjectileCount(storedWeapon));
-        data.set(3, WeaponSheathService.reloadRemainingSeconds(storedWeapon));
+        data.set(2, loadedProjectileCount(statusWeapon));
+        data.set(3, WeaponSheathService.reloadRemainingSeconds(statusWeapon));
         data.set(4, DivineSkillIntegrations.remainingPatronAbilityCooldownSeconds(player));
-        data.set(5, WeaponDurabilitySystem.getWeaponDirt(storedWeapon));
+        data.set(5, combinedWeaponDirt(primaryDirt, secondaryDirt));
         data.set(6, WeaponSheathItem.fabricDirt(sheath));
         data.set(7, 100 - WeaponSheathItem.sheathWear(sheath));
         data.set(8, WeaponSheathItem.upgradeLevel(sheath));
@@ -157,11 +161,15 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
         return WeaponSheathItem.hasStoredWeapon(sheath, key);
     }
 
-    private static ItemStack readStoredWeapon(ItemStack sheath) {
-        if (!WeaponSheathItem.hasStoredWeapon(sheath, WeaponSheathItem.STORED_WEAPON_TAG)) {
-            return ItemStack.EMPTY;
-        }
-        return ItemStack.of(sheath.getTag().getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
+    static int combinedWeaponDirt(int primaryDirt, int secondaryDirt) {
+        int primary = Math.max(0, Math.min(100, primaryDirt));
+        int secondary = Math.max(0, Math.min(100, secondaryDirt));
+        return Math.max(primary, secondary);
+    }
+
+    private static ItemStack readStoredWeapon(ItemStack sheath, String key) {
+        if (!WeaponSheathItem.hasStoredWeapon(sheath, key)) return ItemStack.EMPTY;
+        return ItemStack.of(sheath.getTag().getCompound(key).copy());
     }
 
     private void loadPotionSlots(ServerPlayer player) {
