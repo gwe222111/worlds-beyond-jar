@@ -192,6 +192,11 @@ public final class CloakTemperatureCompat {
         CloakThermalProfile.Resistance resistance,
         CloakCombatProfile.Stats combat) {}
 
+    /** Negative values are valid (Cold Sweat lowers freezing_point for cold resistance). */
+    static boolean shouldApplyModifier(double amount) {
+        return Double.isFinite(amount) && Math.abs(amount) > 1.0E-9D;
+    }
+
     private static void applyModifier(Player player, ResourceLocation attributeId,
                                       UUID modifierId, String name, double amount) {
         Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
@@ -204,7 +209,7 @@ public final class CloakTemperatureCompat {
         if (instance == null) return;
 
         AttributeModifier existing = instance.getModifier(modifierId);
-        if (amount <= 0.0D) {
+        if (!shouldApplyModifier(amount)) {
             if (existing != null) instance.removeModifier(modifierId);
             return;
         }
