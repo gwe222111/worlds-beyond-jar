@@ -22,6 +22,15 @@ class CurrencyWalletRulesTest {
     }
 
     @Test
+    void rewardRangesUseAStableInclusiveMidpoint() {
+        assertEquals(12L, CurrencyWalletRules.midpointInclusive(8, 16));
+        assertEquals(2L, CurrencyWalletRules.midpointInclusive(1, 3));
+        assertEquals(6L, CurrencyWalletRules.midpointInclusive(3, 8));
+        assertEquals(0L, CurrencyWalletRules.midpointInclusive(0, 0));
+        assertEquals(0L, CurrencyWalletRules.midpointInclusive(-5, -1));
+    }
+
+    @Test
     void depositsRespectAvailableWalletCapacityAndRequestedAmount() {
         assertEquals(5, CurrencyWalletRules.maximumDeposit(10L, 5));
         assertEquals(0, CurrencyWalletRules.maximumDeposit(10L, 0));

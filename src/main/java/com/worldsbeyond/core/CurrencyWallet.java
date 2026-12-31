@@ -87,6 +87,30 @@ public final class CurrencyWallet {
         return requested;
     }
 
+    /** Pays the midpoint of the coin ranges attached to a quest rank. */
+    public static CoinPayout rewardForQuestRank(ServerPlayer player, QuestCatalog.Rank rank) {
+        if (player == null || rank == null) return CoinPayout.EMPTY;
+        long bronze = CurrencyWalletRules.midpointInclusive(rank.bronzeMin, rank.bronzeMax);
+        long silver = CurrencyWalletRules.midpointInclusive(rank.silverMin, rank.silverMax);
+        long gold = CurrencyWalletRules.midpointInclusive(rank.goldMin, rank.goldMax);
+        add(player, Coin.BRONZE, bronze);
+        add(player, Coin.SILVER, silver);
+        add(player, Coin.GOLD, gold);
+        return new CoinPayout(bronze, silver, gold);
+    }
+
+    public record CoinPayout(long bronze, long silver, long gold) {
+        public static final CoinPayout EMPTY = new CoinPayout(0L, 0L, 0L);
+
+        public String describe() {
+            java.util.List<String> values = new java.util.ArrayList<>();
+            if (bronze > 0) values.add(bronze + " бронзовых");
+            if (silver > 0) values.add(silver + " серебряных");
+            if (gold > 0) values.add(gold + " золотых");
+            return values.isEmpty() ? "нет" : String.join(", ", values);
+        }
+    }
+
     public static String describe(ServerPlayer player) {
         return "Кошелёк: бронза " + get(player, Coin.BRONZE)
             + " | серебро " + get(player, Coin.SILVER)

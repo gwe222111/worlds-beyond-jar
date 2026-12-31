@@ -18,6 +18,13 @@ public final class CurrencyWalletRules {
         return requested > 0L && safeBalance(balance) >= requested;
     }
 
+    /** Deterministic midpoint of an inclusive reward range. */
+    public static long midpointInclusive(int minimum, int maximum) {
+        long low = Math.max(0, minimum);
+        long high = Math.max(low, maximum);
+        return (low + high + 1L) / 2L;
+    }
+
     /** Maximum whole coins that can be credited without overflowing the wallet. */
     public static int maximumDeposit(long balance, int requested) {
         if (requested <= 0) return 0;
