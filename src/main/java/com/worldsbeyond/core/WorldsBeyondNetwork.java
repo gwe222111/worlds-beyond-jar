@@ -2,6 +2,7 @@ package com.worldsbeyond.core;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import software.bernie.geckolib.animatable.GeoItem;
 import net.minecraft.resources.ResourceLocation;
@@ -22,7 +23,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "10";
+    private static final String VERSION = "11";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -33,6 +34,7 @@ public final class WorldsBeyondNetwork {
     private static final Map<UUID, Long> LAST_STORY_START = new HashMap<>();
     private static final Map<UUID, Long> LAST_DIVINE_TREE_REQUEST = new HashMap<>();
     private static final Map<UUID, Long> LAST_CLOAK_WARDROBE_REQUEST = new HashMap<>();
+    private static final Map<UUID, Long> LAST_CLOAK_HOOD_TOGGLE = new HashMap<>();
 
     private WorldsBeyondNetwork() {}
 
@@ -57,6 +59,7 @@ public final class WorldsBeyondNetwork {
         LAST_STORY_START.remove(playerId);
         LAST_DIVINE_TREE_REQUEST.remove(playerId);
         LAST_CLOAK_WARDROBE_REQUEST.remove(playerId);
+        LAST_CLOAK_HOOD_TOGGLE.remove(playerId);
     }
 
     public static void clearRateLimits() {
@@ -65,6 +68,7 @@ public final class WorldsBeyondNetwork {
         LAST_STORY_START.clear();
         LAST_DIVINE_TREE_REQUEST.clear();
         LAST_CLOAK_WARDROBE_REQUEST.clear();
+        LAST_CLOAK_HOOD_TOGGLE.clear();
     }
 
     public static void register() {
@@ -121,6 +125,10 @@ public final class WorldsBeyondNetwork {
             .encoder((msg, buf) -> {})
             .decoder(buf -> new RequestCloakWardrobe())
             .consumerMainThread(RequestCloakWardrobe::handle).add();
+        CHANNEL.messageBuilder(RequestCloakHoodToggle.class, packetId++)
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestCloakHoodToggle())
+            .consumerMainThread(RequestCloakHoodToggle::handle).add();
         CHANNEL.messageBuilder(SetCloakAppearance.class, packetId++)
             .encoder(SetCloakAppearance::encode)
             .decoder(SetCloakAppearance::decode)
@@ -136,6 +144,11 @@ public final class WorldsBeyondNetwork {
     /** Open the server-authoritative cloak wardrobe. */
     public static void requestCloakWardrobe() {
         CHANNEL.sendToServer(new RequestCloakWardrobe());
+    }
+
+    /** Synchronize Worlds Beyond's cloak state with Capes & Cloaks' native H-key action. */
+    public static void requestCloakHoodToggle() {
+        CHANNEL.sendToServer(new RequestCloakHoodToggle());
     }
 
     /** Ask the server to equip a cloak already owned by the player; empty clears the look. */
@@ -645,6 +658,26 @@ public final class WorldsBeyondNetwork {
         }
     }
 
+
+    private record RequestCloakHoodToggle() {
+        private static void handle(RequestCloakHoodToggle message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_CLOAK_HOOD_TOGGLE, player, 250L)) {
+                switch (CloakConditionSystem.toggleHood(player)) {
+                    case NO_CLOAK -> player.displayClientMessage(
+                        Component.translatable("message.worldsbeyond.cloak_hood.no_cloak"), true);
+                    case RAISED -> player.displayClientMessage(
+                        Component.translatable("message.worldsbeyond.cloak_hood.raised"), true);
+                    case LOWERED -> player.displayClientMessage(
+                        Component.translatable("message.worldsbeyond.cloak_hood.lowered"), true);
+                    case NO_HOOD -> { /* Capes & Cloaks may use H for another cloak ability. */ }
+                }
+            }
+            context.setPacketHandled(true);
+        }
+    }
 
     private record RequestCloakWardrobe() {
         private static void handle(RequestCloakWardrobe message,

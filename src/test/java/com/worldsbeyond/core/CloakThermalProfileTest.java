@@ -90,6 +90,25 @@ class CloakThermalProfileTest {
     }
 
     @Test
+    void hoodKeyRecognizesOnlyDesignsWithPhysicalHoods() {
+        for (String path : List.of("cloak", "shadow_cloak", "dark_cloak",
+            "mirage_cloak", "dread_cloak", "inkblot_cloak", "eclipse_cloak",
+            "raven_cloak", "ronin_cloak", "spider_cloak", "viper_cloak",
+            "runic_cloak", "desert_wanderer_cloak", "horizon_cloak",
+            "elven_cloak", "travelers_cloak")) {
+            assertTrue(CapesAndCloaksCuriosCompat.supportsHoodPath(path), path);
+        }
+
+        for (String path : List.of("wayward_cloak", "kings_cloak",
+            "commanders_cloak", "knights_mantle", "cowboy_cloak",
+            "wizard_cloak", "ascetic_cloak", "shellguard_cloak",
+            "zenith_cloak", "mentor_cloak", "umbral_coat")) {
+            assertFalse(CapesAndCloaksCuriosCompat.supportsHoodPath(path), path);
+        }
+        assertFalse(CapesAndCloaksCuriosCompat.supportsHoodPath(null));
+    }
+
+    @Test
     void accessoriesThatAreNotCloaksStayExcluded() {
         assertNull(CloakThermalProfile.forRegistryPath("kings_crown"));
         assertNull(CloakThermalProfile.forRegistryPath("dread_crown"));

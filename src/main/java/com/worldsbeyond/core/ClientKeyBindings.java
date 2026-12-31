@@ -18,7 +18,14 @@ public final class ClientKeyBindings {
     );
 
     public static final KeyMapping TOGGLE_WEAPON_SHEATH = new KeyMapping(
-        "key.worldsbeyond.toggle_weapon_sheath",
+        "key.worldsbeyond.toggle_weapon_sheath_v2",
+        InputConstants.Type.KEYSYM,
+        GLFW.GLFW_KEY_B,
+        "key.categories.worldsbeyond"
+    );
+
+    public static final KeyMapping TOGGLE_CLOAK_HOOD = new KeyMapping(
+        "key.worldsbeyond.toggle_cloak_hood",
         InputConstants.Type.KEYSYM,
         GLFW.GLFW_KEY_H,
         "key.categories.worldsbeyond"
@@ -44,6 +51,7 @@ public final class ClientKeyBindings {
     public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
         event.register(SHOW_FLOOR);
         event.register(TOGGLE_WEAPON_SHEATH);
+        event.register(TOGGLE_CLOAK_HOOD);
         event.register(OPEN_WEAPON_SHEATH_MENU);
         event.register(OPEN_CLOAK_WARDROBE);
     }

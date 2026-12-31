@@ -23,6 +23,23 @@ import java.util.Map;
 public final class CloakConditionSystem {
     private CloakConditionSystem() {}
 
+    /** Toggles the persisted state to match Capes & Cloaks' native H-key hood action. */
+    public static HoodToggleResult toggleHood(Player player) {
+        if (player == null) return HoodToggleResult.NO_CLOAK;
+        ItemStack cloak = findFunctionalCloak(player);
+        if (cloak.isEmpty()) return HoodToggleResult.NO_CLOAK;
+        if (!CapesAndCloaksCuriosCompat.supportsHood(cloak)) return HoodToggleResult.NO_HOOD;
+
+        CloakConditionData.State state = CloakConditionData.read(cloak);
+        boolean raised = !state.hoodRaised();
+        CloakConditionData.write(cloak, state.withHoodRaised(raised));
+        return raised ? HoodToggleResult.RAISED : HoodToggleResult.LOWERED;
+    }
+
+    public enum HoodToggleResult {
+        NO_CLOAK, NO_HOOD, RAISED, LOWERED
+    }
+
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         Player player = event.player;
