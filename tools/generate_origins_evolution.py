@@ -334,14 +334,14 @@ def validate_deity_ability_coverage(repo_root, catalog_ids):
     execution_source = execution_path.read_text(encoding="utf-8")
     rules_source = rules_path.read_text(encoding="utf-8")
 
-    ability_ids = re.findall(r'\\ba\\("([^"]+)"\\s*,', ability_source)
-    cooldown_blocks = re.findall(r'add\\(profiles,\\s*\\d+,([\\s\\S]*?)\\);', cooldown_source)
+    ability_ids = re.findall(r'\ba\("([^"]+)"\s*,', ability_source)
+    cooldown_blocks = re.findall(r'add\(profiles,\s*\d+,([\s\S]*?)\);', cooldown_source)
     cooldown_ids = [identifier for block in cooldown_blocks
                     for identifier in re.findall(r'"([a-z][a-z0-9_]*)"', block)]
     switch_start = execution_source.find("switch (deityId)")
     if switch_start < 0:
         raise SystemExit("DivineAbilityExecution has no deityId execution switch")
-    execution_ids = re.findall(r'case\\s+"([a-z][a-z0-9_]*)"\\s*->',
+    execution_ids = re.findall(r'case\s+"([a-z][a-z0-9_]*)"\s*->',
                                execution_source[switch_start:])
 
     expected = set(catalog_ids)
