@@ -302,17 +302,23 @@ class WeaponDurabilitySystemTest {
             WeaponDurabilitySystem.extraWearForMaterial(0.12F), 0.0001F);
     }
     @Test
-    void sheathBackDisplayStaysDisabledWithoutGeneratingUnusedAssets() throws Exception {
+    void sheathBackDisplayHasRendererAndMaterialSpecificTextures() throws Exception {
         String generator = java.nio.file.Files.readString(
             java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
-        assertFalse(generator.contains("textures/entity"));
-        assertFalse(generator.contains("entity_textures"));
-        assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of(
+        assertTrue(generator.contains("textures/entity"));
+        assertTrue(generator.contains("entity_textures"));
+        assertTrue(generator.contains("entity_styles"));
+
+        assertTrue(java.nio.file.Files.exists(java.nio.file.Path.of(
             "src/main/java/com/worldsbeyond/client/WeaponSheathRenderer.java")));
-        assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of(
+        assertTrue(java.nio.file.Files.exists(java.nio.file.Path.of(
             "src/main/java/com/worldsbeyond/client/WeaponSheathClientEvents.java")));
-        assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of(
-            "src/main/java/com/worldsbeyond/client/SheathAmbientEffects.java")));
+
+        String renderer = java.nio.file.Files.readString(java.nio.file.Path.of(
+            "src/main/java/com/worldsbeyond/client/WeaponSheathRenderer.java"));
+        assertTrue(renderer.contains("renderStoredWeapon"));
+        assertTrue(renderer.contains("visualForEmptySheath"));
+        assertTrue(renderer.contains("SECONDARY_STORED_WEAPON_TAG"));
 
         String backSlotTag = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/data/curios/tags/items/back.json"));
