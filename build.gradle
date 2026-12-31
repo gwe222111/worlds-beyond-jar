@@ -170,6 +170,23 @@ tasks.register('verifyForgingRuntime') {
                 }
             }
 
+            def detailTargets = label == 'real-forging'
+                ? ['Forged.class', 'PartItem.class', 'Work.class', 'Smithing.class',
+                   'AssemblyRecipe.class', 'Events.class', 'HotItem.class', 'BilletItem.class']
+                : ['ForgingRecipe.class', 'AbstractSmithingAnvilBlockEntity.class',
+                   'ForgingQualityHelper.class', 'OvergearedShapelessRecipe.class']
+            def detailedClassConstants = []
+            classFiles.findAll { detailTargets.contains(it.name) }.each { classFile ->
+                def constants = readClassStrings(classFile).findAll { literal ->
+                    literal.length() > 2
+                        && !literal.startsWith('(')
+                        && !literal.startsWith('L')
+                        && !literal.contains('/')
+                }.unique()
+                detailedClassConstants.add(classFile.name + ":")
+                constants.each { detailedClassConstants.add("  " + it) }
+            }
+
             def report = new StringBuilder()
             report.append("Artifact: ").append(artifact.file.name).append("\n")
             report.append("Mod ID: ").append(modId).append("\n")
@@ -182,6 +199,8 @@ tasks.register('verifyForgingRuntime') {
             report.append("Mod classes inspected: ").append(classFiles.size()).append("\n")
             report.append("=== Mod class files ===\n")
             classFiles.each { report.append(it.name).append("\n") }
+            report.append("=== Selected class constants ===\n")
+            detailedClassConstants.each { report.append(it).append("\n") }
             report.append("=== Class constant-pool markers (quality/heat/etc.) ===\\n")
             classMarkers.each { report.append(it).append("\n") }
             report.append("=== Recipe files ===\n")
