@@ -297,9 +297,9 @@ def main(out, catalog):
             "origins":phase_layers[phase],"allow_random":False})
         lang_ru[f"layer.{NS}.{layer}.name"]=f"божественной эволюции — фаза {phase}"
         lang_en[f"layer.{NS}.{layer}.name"]=f"divine evolution — phase {phase}"
-    assets=out/"assets"/NS/"lang"; assets.mkdir(parents=True,exist_ok=True)
-    (assets/"ru_ru.json").write_text(json.dumps(lang_ru,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
-    (assets/"en_us.json").write_text(json.dumps(lang_en,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    overlays=out/"origins_lang_overlay"; overlays.mkdir(parents=True,exist_ok=True)
+    (overlays/"ru_ru.json").write_text(json.dumps(lang_ru,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    (overlays/"en_us.json").write_text(json.dumps(lang_en,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     expected={1:195,2:585,3:1755,4:5265}
     for phase,count in expected.items():
         if phase_counts[phase]!=count: raise SystemExit(f"Deity phase {phase}: {phase_counts[phase]} != {count}")
