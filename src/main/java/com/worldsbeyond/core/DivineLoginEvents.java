@@ -16,6 +16,14 @@ public final class DivineLoginEvents {
                 // A legacy deity is restored by the selected race's Origins callback.
                 DivineArtifactSystem.updateForProgress(player);
             }
+            String raceId=player.getPersistentData().getCompound("WorldsBeyondRaceEvolution")
+                .getString("RaceId");
+            if(RaceEvolutionProgress.isKnownRace(raceId)
+                && (!DivineProgress.hasPatron(player)
+                    || OriginsProgressSync.isPatronMigrationRequired(player))) {
+                // Resume the initial/legacy patron-selection step after a relog.
+                OriginsProgressSync.openPatronSelection(player);
+            }
         }
     }
 }
