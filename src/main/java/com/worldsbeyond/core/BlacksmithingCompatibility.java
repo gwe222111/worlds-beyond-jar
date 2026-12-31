@@ -180,10 +180,13 @@ public final class BlacksmithingCompatibility {
         ItemStack crafted = event.getCrafting();
         if (crafted.isEmpty()) return;
         ResourceLocation outputId = ForgeRegistries.ITEMS.getKey(crafted.getItem());
-        if (outputId == null || !OVERGEARED_MOD_ID.equals(outputId.getNamespace())
-            || !outputId.getPath().endsWith("_sword")) {
-            return;
-        }
+        if (outputId == null) return;
+        boolean overgearedSword = OVERGEARED_MOD_ID.equals(outputId.getNamespace())
+            && outputId.getPath().endsWith("_sword");
+        boolean vanillaSword = "minecraft".equals(outputId.getNamespace())
+            && (outputId.getPath().equals("iron_sword")
+                || outputId.getPath().equals("golden_sword"));
+        if (!overgearedSword && !vanillaSword) return;
 
         CompoundTag outputTag = crafted.getOrCreateTag();
         boolean changed = false;
