@@ -67,7 +67,7 @@ public final class RaceEvolutionProgress {
     public static boolean markChosen(ServerPlayer player,String raceId,int phase,String path) {
         CompoundTag tag=data(player);
         if(!isKnownRace(raceId) || !raceId.equals(tag.getString("RaceId"))
-            || !EvolutionTreeRules.isValidPath(path,phase) || !DivineProgress.hasPatron(player)) return false;
+            || !EvolutionTreeRules.isValidPath(path,phase)) return false;
         migrateLegacyPaths(tag);
         String key="Phase"+phase+"Path";
         if(tag.getBoolean("Phase"+phase+"Chosen")) {
@@ -92,12 +92,33 @@ public final class RaceEvolutionProgress {
         return true;
     }
 
+    /** Localized race label for player-facing status output. */
+    private static String displayRaceName(String raceId) {
+        return switch(raceId) {
+            case "human" -> "Человек";
+            case "elf" -> "Эльф";
+            case "dwarf" -> "Дварф";
+            case "orc" -> "Орк";
+            case "beastfolk" -> "Зверолюд";
+            case "dragonborn" -> "Драконорождённый";
+            case "fairy" -> "Фея";
+            case "undead" -> "Нежить";
+            case "construct" -> "Конструкт";
+            case "sea_folk" -> "Морской народ";
+            case "winged" -> "Крылатый";
+            case "giant_descendant" -> "Потомок великанов";
+            case "shadowborn" -> "Рождённый тенью";
+            case "demonborn" -> "Демонорождённый";
+            default -> "не выбрана";
+        };
+    }
+
     /** Player-facing summary of the saved race and its four selected path codes. */
     public static String describe(ServerPlayer player) {
         CompoundTag tag=data(player);
         migrateLegacyPaths(tag);
         String raceId=tag.getString("RaceId");
-        String raceName=raceId.isEmpty()?"не выбрана":raceId.replace('_',' ');
+        String raceName=displayRaceName(raceId);
         StringBuilder text=new StringBuilder("Расовая эволюция — ").append(raceName).append(": ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(phase>1) text.append(" | ");
@@ -125,7 +146,7 @@ public final class RaceEvolutionProgress {
     /** Race phase opens first; the corresponding deity phase is opened after it is saved. */
     public static void promptIfReady(ServerPlayer player,int currentFloor) {
         CompoundTag tag=data(player);
-        if(!isKnownRace(tag.getString("RaceId")) || !DivineProgress.hasPatron(player)) return;
+        if(!isKnownRace(tag.getString("RaceId"))) return;
         int phaseToOpen=0;
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(isChosen(player,phase)) continue;

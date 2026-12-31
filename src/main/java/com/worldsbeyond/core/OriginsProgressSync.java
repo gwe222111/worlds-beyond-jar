@@ -10,6 +10,7 @@ public final class OriginsProgressSync {
     private static final String LEGACY_PATRON_RESTORED_KEY = "WorldsBeyondOriginsPatronRestored";
     private static final String LEGACY_PATRON_MIGRATION_KEY = "WorldsBeyondOriginsPatronMigrationRequired";
     private static final String RACE_LOCK_NOTICE_KEY = "WorldsBeyondRaceLockNoticeTick";
+    private static final String PATRON_PROMPTED_KEY = "WorldsBeyondPatronSelectionPrompted";
 
     private OriginsProgressSync() {}
 
@@ -40,9 +41,14 @@ public final class OriginsProgressSync {
         if (result > 0) tag.putInt(LAST_FLOOR_KEY, safeFloor);
     }
 
-    /** Race selection opens the patron layer only if a deity has not already been selected. */
+    /** Open the patron layer once after race selection; retry if Origins could not open it. */
     public static void promptPatronIfMissing(ServerPlayer player) {
-        if (!DivineProgress.hasPatron(player)) run(player, "origin gui @s worldsbeyond:patron");
+        if (DivineProgress.hasPatron(player)) return;
+        CompoundTag tag=player.getPersistentData();
+        if(tag.getBoolean(PATRON_PROMPTED_KEY)) return;
+        if(run(player,"origin gui @s worldsbeyond:patron")>0) {
+            tag.putBoolean(PATRON_PROMPTED_KEY,true);
+        }
     }
 
     /** Origins is authoritative; existing patron IDs can change only during an incompatible legacy migration. */
@@ -108,7 +114,11 @@ public final class OriginsProgressSync {
         if(selected<=0) return false;
         evolution.putString("RaceId",raceId);
         root.put("WorldsBeyondRaceEvolution",evolution);
-        if(DivineProgress.hasPatron(player)) restoreLegacyPatronOrigin(player,raceId);
+        if(DivineProgress.hasPatron(player)) {
+            restoreLegacyPatronOrigin(player,raceId);
+        } else {
+            promptPatronIfMissing(player);
+        }
         return true;
     }
 
