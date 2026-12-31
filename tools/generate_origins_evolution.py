@@ -72,7 +72,74 @@ THEMES = {
 "maui": ("Герой-полубог", "Крюк созидания", "Сила океана"),
 "pele": ("Вулканический огонь", "Лава", "Пепельное возрождение"),
 "tangaroa": ("Океан", "Морская жизнь", "Первозданный прилив"),
-"tane": ("Лесной свет", "Древо мира", "Рост жизни"),
+"tane": ("Forest Light", "World Tree", "Growth of Life"),
+}
+THEMES_EN = {
+"zeus": ("Thunder Lord", "Sky Sovereign", "Storm Judgment"),
+"athena": ("Wisdom", "Aegis", "Tactics"),
+"ares": ("Fury", "Blood Assault", "Victory"),
+"poseidon": ("Tide", "Ocean Abyss", "Tempest"),
+"apollo": ("Radiance", "Healing", "Prophecy"),
+"hephaestus": ("Forge", "Tempering", "Flame"),
+"hermes": ("Speed", "Messenger's Path", "Trickery"),
+"hades": ("Underworld", "Shadows", "Judgment of the Dead"),
+"hecate": ("Triple Moon", "Witchcraft", "Crossroads"),
+"odin": ("Runes", "All-Seeing Eye", "Wisdom of the All-Father"),
+"thor": ("Thunder", "Mjolnir", "Storm"),
+"freya": ("Seidr", "Love and Life", "Falcon Flight"),
+"tyr": ("Oath", "Justice", "Valor"),
+"heimdall": ("Bifrost", "Vigilance", "Guardianship"),
+"loki": ("Deception", "Shapeshifting", "Chaos"),
+"baldr": ("Light", "Invulnerability", "Rebirth"),
+"hel": ("Death's Chill", "Afterlife", "Inevitability"),
+"ra": ("Sun", "Noon", "Desert Heat"),
+"anubis": ("Grave Warden", "Scales of Judgment", "Path of Souls"),
+"isis": ("Healing", "Binding Magic", "Wings of Protection"),
+"set": ("Desert Storm", "Chaos", "Destruction"),
+"horus": ("Falcon's Gaze", "Heavenly Rule", "King's Protection"),
+"thoth": ("Knowledge", "Script", "Lunar Mind"),
+"hathor": ("Song of Life", "Joy", "Mother's Strength"),
+"sobek": ("Crocodile Might", "River Armor", "Deep Predator"),
+"amaterasu": ("Sunlight", "Purification", "Golden Radiance"),
+"susanoo": ("Storm", "Storm Sword", "Thunder Assault"),
+"tsukuyomi": ("Lunar Shadow", "Night Mystery", "Lunar Eclipse"),
+"izanagi": ("Creation", "Flow of Life", "Primordial Order"),
+"izanami": ("Yomi", "Spirit World", "Quiet Death"),
+"inari": ("Kitsune", "Fox's Fortune", "Spirit Flame"),
+"raijin": ("Thunder Drums", "Lightning", "Storm Dance"),
+"fuujin": ("Wind", "Airflow", "Heavenly Whirlwind"),
+"perun": ("Thunder Lord", "Oak Strength", "Lightning Judgment"),
+"veles": ("Underworld Wisdom", "Beast Magic", "Golden Path"),
+"mokosh": ("Thread of Fate", "Earth's Protection", "Web of Life"),
+"svarog": ("Heavenly Forge", "Tempering", "First Flame"),
+"dazhbog": ("Solar Gift", "Abundance", "Golden Dawn"),
+"stribog": ("Wind", "Free Flight", "Storm's Call"),
+"mara": ("Glamour", "Winter Sleep", "Mist of Death"),
+"yarilo": ("Spring Heat", "Growth", "Solar Assault"),
+"dagda": ("Abundance", "Oak Might", "Cauldron of Life"),
+"morrigan": ("Raven Shadow", "War Fate", "Battle Queen"),
+"lugh": ("Mastery", "Solar Spear", "Art of Victory"),
+"cernunnos": ("Wild Forest", "Horns of Life", "Beast Lord"),
+"jade_emperor": ("Mandate of Heaven", "Golden Decree", "Imperial Aegis"),
+"nezha": ("Wind Wheels", "Divine Spear", "Red Lotus"),
+"dragon_king": ("Tide Lord", "Dragon Scales", "Sea Storm"),
+"sun_wukong": ("Cloud Leap", "Golden Staff", "Seventy-Two Transformations"),
+"shiva": ("Third Eye", "Dance of Destruction", "Cosmic Renewal"),
+"vishnu": ("World Keeper", "Avatar", "Heavenly Protection"),
+"durga": ("Lion's Might", "Divine Weapon", "Victory over Darkness"),
+"ganesha": ("Wisdom", "Remover of Obstacles", "Blessing of the Path"),
+"quetzalcoatl": ("Feathered Serpent", "Sky Wind", "Dawn Knowledge"),
+"huitzilopochtli": ("Solar Warrior", "Flame Shield", "Warrior's Dawn"),
+"tezcatlipoca": ("Smoking Mirror", "Night Rule", "Fate and Chaos"),
+"tlaloc": ("Thunder Rain", "Living Water", "Mountain Spring"),
+"marduk": ("Chaos Slayer", "Royal Power", "Dragon Storm"),
+"ishtar": ("Star of War", "Love and Passion", "Heavenly Rule"),
+"enki": ("Wisdom of the Abyss", "Creative Waters", "Hidden Knowledge"),
+"shamash": ("Solar Judgment", "Open Sight", "Light of Truth"),
+"maui": ("Demigod Hero", "Hook of Creation", "Ocean Strength"),
+"pele": ("Volcanic Fire", "Lava", "Ashen Rebirth"),
+"tangaroa": ("Ocean", "Marine Life", "Primordial Tide"),
+"tane": ("Forest Light", "World Tree", "Growth of Life"),
 }
 # Race -> compatible pantheons. Beastfolk are deliberately Japanese-only.
 RACES = {
@@ -107,10 +174,53 @@ RACE_BRANCHES = {
 "shadowborn": ("Ночной охотник", "Пустотный странник", "Фантом"),
 "demonborn": ("Пепельный демон", "Огненный демон", "Кровавый демон"),
 }
+RACE_NAMES_EN = {
+"human":"Human","elf":"Elf","dwarf":"Dwarf","orc":"Orc","beastfolk":"Beastfolk",
+"dragonborn":"Dragonborn","fairy":"Fairy","undead":"Undead","construct":"Construct",
+"sea_folk":"Sea Folk","winged":"Winged","giant_descendant":"Giant Descendant",
+"shadowborn":"Shadowborn","demonborn":"Demonborn",
+}
+RACE_DESCRIPTIONS_EN = {
+"human":"Adaptability and quick learning.",
+"elf":"Sensitivity to nature and magic.",
+"dwarf":"A sturdy body and mastery of the forge.",
+"orc":"Strength and resilience in battle.",
+"beastfolk":"Instinct, agility and a bond with Japanese kami.",
+"dragonborn":"Dragon blood and innate resilience.",
+"fairy":"Lightness, nature magic and swift flight.",
+"undead":"Resistance to death and a bond with the afterlife.",
+"construct":"Runic durability and mechanical precision.",
+"sea_folk":"Adaptation to water and the ocean depths.",
+"winged":"Control of altitude and aerial manoeuvrability.",
+"giant_descendant":"Ancient blood, power and endurance.",
+"shadowborn":"Stealth and a bond with nocturnal forces.",
+"demonborn":"Chaos power and resistance to infernal fire.",
+}
+RACE_BRANCHES_EN = {
+"human": ("Higher Human", "Combat Human", "Mystic Human"),
+"elf": ("High Elf", "Woodland Elf", "Arcane Elf"),
+"dwarf": ("Mountain Dwarf", "Smith Dwarf", "Runic Dwarf"),
+"orc": ("Orc Warrior", "Orc Berserker", "Orc Shaman"),
+"beastfolk": ("Kitsune", "Tengu", "Tanuki"),
+"dragonborn": ("Flame Dragonborn", "Frost Dragonborn", "Storm Dragonborn"),
+"fairy": ("Flower Fairy", "Star Fairy", "Twilight Fairy"),
+"undead": ("Risen Undead", "Bone Knight", "Wraith"),
+"construct": ("Stone Golem", "Iron Guardian", "Runic Automaton"),
+"sea_folk": ("Triton", "Coral Guardian", "Abyss Dweller"),
+"winged": ("Harpy", "Ravenwing", "Sky Wanderer"),
+"giant_descendant": ("Stoneblood", "Frostblood", "Stormblood"),
+"shadowborn": ("Night Hunter", "Void Wanderer", "Phantom"),
+"demonborn": ("Ash Demon", "Fire Demon", "Blood Demon"),
+}
 RACE_STAGE_ASPECTS = {
 2: ("Воинская закалка", "Стойкость стража", "Пробуждение инстинктов"),
 3: ("Владычество", "Нерушимая эгида", "Сверхъестественная грация"),
 4: ("Воплощение силы", "Вечный бастион", "Астральный странник"),
+}
+RACE_STAGE_ASPECTS_EN = {
+2: ("Warrior's Tempering", "Guardian's Resilience", "Awakened Instincts"),
+3: ("Dominion", "Unbroken Aegis", "Supernatural Grace"),
+4: ("Incarnation of Power", "Eternal Bastion", "Astral Wanderer"),
 }
 BEASTFOLK_PATRONS = {"inari", "amaterasu", "susanoo", "tsukuyomi"}
 # Subtle built-in Origins model-color tints: race identity plus the chosen pantheon.
@@ -189,6 +299,7 @@ FOCUS = {
 "BALANCED": ("minecraft:generic.armor", 0.15),
 }
 PHASES = {1:"Пробуждение",2:"Возвышение",3:"Трансценденция",4:"Воплощение"}
+PHASES_EN = {1:"Awakening",2:"Ascension",3:"Transcendence",4:"Incarnation"}
 ROLE = {
 "dominion": ("Власть","minecraft:generic.attack_damage",(0.20,0.25,0.30,0.35),"minecraft:lightning_rod"),
 "ward": ("Эгида","minecraft:generic.armor",(0.25,0.35,0.45,0.55),"minecraft:shield"),
@@ -380,8 +491,13 @@ def main(out, catalog):
         if slug is None or deity_id not in THEMES:
             raise SystemExit(f"Missing theme/pantheon mapping for {deity_id}/{pantheon}")
         deities.append((deity_id, name, slug, focus))
-    if set(THEMES) != {d[0] for d in deities}:
+    catalog_ids={d[0] for d in deities}
+    if set(THEMES) != catalog_ids:
         raise SystemExit("THEMES and DivineCatalog IDs are not identical")
+    if set(THEMES_EN) != catalog_ids:
+        raise SystemExit("THEMES_EN and DivineCatalog IDs are not identical")
+    if set(RACE_BRANCHES_EN) != set(RACES):
+        raise SystemExit("RACE_BRANCHES_EN and RACES are not identical")
     if out.exists(): shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
     data, lang_ru, lang_en = out/"data", {}, {}
@@ -403,9 +519,10 @@ def main(out, catalog):
         lang_ru[f"origin.worldsbeyond.races/{race}.description"] = (
             desc + f" Наследие: +{val:g} к характеристике «{attribute_ru}». "
             "Четыре независимые фазы собственной эволюции.")
-        lang_en[f"origin.worldsbeyond.races/{race}.name"] = race.replace("_"," ").title()
+        lang_en[f"origin.worldsbeyond.races/{race}.name"] = RACE_NAMES_EN[race]
         lang_en[f"origin.worldsbeyond.races/{race}.description"] = (
-            desc + f" Heritage: +{val:g} {attribute_en}. Four independent racial evolution phases.")
+            RACE_DESCRIPTIONS_EN[race] + f" Heritage: +{val:g} to {attribute_en}. "
+            "Four independent racial evolution phases.")
     put(data,"origins/origin_layers/origin.json",{"replace":True,"order":0,"name":"layer.origins.origin.name","origins":race_ids,"allow_random":False})
     lang_ru["layer.origins.origin.name"]="расы Worlds Beyond"
     lang_en["layer.origins.origin.name"]="Worlds Beyond races"
@@ -437,13 +554,15 @@ def main(out, catalog):
         put(data,f"{NS}/origins/{path}.json",{"powers":[pid(dp),pid(f"patrons/{deity_id}_appearance"),pid(sp)],"icon":"minecraft:amethyst_shard","order":index,"impact":1})
         lang_ru[f"origin.worldsbeyond.{path}.name"]=name
         attribute_ru, attribute_en = ATTRIBUTE_LABELS[attr]
+        deity_name_en=deity_id.replace("_"," ").title()
+        aspects_en=THEMES_EN[deity_id]
         lang_ru[f"origin.worldsbeyond.{path}.description"]=(
             f"Покровительство {name}. Дар: +{val:g} к характеристике «{attribute_ru}». "
             f"Четыре фазы и 81 завершённый путь. Аспекты: {', '.join(aspects)}.")
-        lang_en[f"origin.worldsbeyond.{path}.name"]=name
+        lang_en[f"origin.worldsbeyond.{path}.name"]=deity_name_en
         lang_en[f"origin.worldsbeyond.{path}.description"]=(
-            f"Patronage of {name}. Boon: +{val:g} {attribute_en}. "
-            f"Four phases and 81 completed paths. Aspects: {', '.join(aspects)}.")
+            f"Patronage of {deity_name_en}. Boon: +{val:g} to {attribute_en}. "
+            f"Four phases and 81 completed paths. Aspects: {', '.join(aspects_en)}.")
     # Independent racial trees: 14 races × (3 + 9 + 27 + 81).
     race_phase_layers={p:[] for p in range(1,5)}
     race_phase_counts=defaultdict(int)
@@ -485,11 +604,14 @@ def main(out, catalog):
                         f"Этаж {threshold}. Путь: {' → '.join(route)}. "
                         f"Пассивный бонус: +{race_value:g} к характеристике «{attribute_ru}». "
                         "Это продолжение именно выбранной формы; соседние ветви закрыты.")
+                    route_en=[RACE_BRANCHES_EN[race][int(code[0])-1]] + [
+                        RACE_STAGE_ASPECTS_EN[stage][int(ch)-1]
+                        for stage,ch in enumerate(code[1:],start=2)]
                     lang_en[f"origin.worldsbeyond.{path}.name"]=(
-                        f"{PHASES[phase]}: {' -> '.join(route)} — {attribute_en}")
+                        f"{PHASES_EN[phase]}: {' -> '.join(route_en)} — {attribute_en}")
                     lang_en[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Floor {threshold}. Path: {' -> '.join(route)}. "
-                        f"Passive bonus: +{race_value:g} {attribute_en}. "
+                        f"Floor {threshold}. Path: {' -> '.join(route_en)}. "
+                        f"Passive bonus: +{race_value:g} to {attribute_en}. "
                         "This is a continuation of the selected form; sibling branches are locked.")
                     race_phase_counts[phase]+=1
                 conditions=[origin_cond(oid(f"races/{race}"),"origins:origin"),floor_cond(threshold)]
@@ -545,10 +667,12 @@ def main(out, catalog):
                         f"Этаж {threshold}. Аспект {name}: {' → '.join(route)}. "
                         f"Пассивный бонус: +{deity_value:g} к характеристике «{attribute_ru}». "
                         "Выбор продолжает именно эту божественную ветвь.")
-                    lang_en[f"origin.worldsbeyond.{path}.name"]=title
+                    route_en=[THEMES_EN[deity_id][int(ch)-1] for ch in code]
+                    lang_en[f"origin.worldsbeyond.{path}.name"]=(
+                        f"{PHASES_EN[phase]}: {' -> '.join(route_en)} — {attribute_en}")
                     lang_en[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Floor {threshold}. {name}'s aspect: {' -> '.join(route)}. "
-                        f"Passive bonus: +{deity_value:g} {attribute_en}. "
+                        f"Floor {threshold}. {deity_name_en}'s aspect path: {' -> '.join(route_en)}. "
+                        f"Passive bonus: +{deity_value:g} to {attribute_en}. "
                         "This choice continues this exact divine branch.")
                     phase_counts[phase]+=1
                 conditions=[origin_cond(oid(f"patrons/{deity_id}"),f"{NS}:patron"),floor_cond(threshold)]
