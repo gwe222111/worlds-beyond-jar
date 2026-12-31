@@ -45,6 +45,12 @@ public final class RaceHeritageRules {
         };
     }
 
+    /** One selection grants tier I; each additional matching phase strengthens the same gift. */
+    public static int branchGiftAmplifier(int selections) {
+        if (selections <= 0) return -1;
+        return Math.min(3, selections - 1);
+    }
+
     public static int amplifierForPhases(int selectedPhases) {
         int phases = Math.max(0, Math.min(4, selectedPhases));
         return phases >= 4 ? 2 : phases >= 2 ? 1 : 0;

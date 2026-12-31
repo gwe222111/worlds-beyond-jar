@@ -99,15 +99,19 @@ public final class RaceHeritageEvents {
         applyBranchGifts(player, raceData, phases);
     }
 
-    /** Every committed node contributes its own assault, ward or grace talent. */
+    /** Matching choices accumulate their own talent tier; sibling gifts remain independent. */
     private static void applyBranchGifts(ServerPlayer player, net.minecraft.nbt.CompoundTag raceData, int phases) {
+        int[] selections = new int[4];
         for (int phase = 1; phase <= phases; phase++) {
             String path = raceData.getString("Phase" + phase + "Path");
             if (path.length() != phase) continue;
             int branch = path.charAt(phase - 1) - '0';
-            int amplifier = phase >= 3 ? 1 : 0;
+            if (branch >= 1 && branch <= 3) selections[branch]++;
+        }
+        for (int branch = 1; branch <= 3; branch++) {
+            int amplifier = RaceHeritageRules.branchGiftAmplifier(selections[branch]);
+            if (amplifier < 0) continue;
             RaceHeritageRules.BranchGift gift = RaceHeritageRules.branchGiftFor(branch);
-            if (gift == null) continue;
             switch (gift) {
                 case MIGHT -> apply(player, MobEffects.DAMAGE_BOOST, amplifier);
                 case BULWARK -> apply(player, MobEffects.DAMAGE_RESISTANCE, amplifier);

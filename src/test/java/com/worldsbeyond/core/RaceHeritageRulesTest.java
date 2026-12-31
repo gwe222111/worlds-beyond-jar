@@ -27,6 +27,16 @@ class RaceHeritageRulesTest {
     }
 
     @Test
+    void repeatedBranchSelectionsIncreaseOnlyThatGiftUpToFourTiers() {
+        assertEquals(-1, RaceHeritageRules.branchGiftAmplifier(0));
+        assertEquals(0, RaceHeritageRules.branchGiftAmplifier(1));
+        assertEquals(1, RaceHeritageRules.branchGiftAmplifier(2));
+        assertEquals(2, RaceHeritageRules.branchGiftAmplifier(3));
+        assertEquals(3, RaceHeritageRules.branchGiftAmplifier(4));
+        assertEquals(3, RaceHeritageRules.branchGiftAmplifier(99));
+    }
+
+    @Test
     void racialAbilityPowerUsesOnlyTheFourApprovedEvolutionMilestones() {
         assertEquals(0, RaceHeritageRules.amplifierForPhases(0));
         assertEquals(0, RaceHeritageRules.amplifierForPhases(1));
