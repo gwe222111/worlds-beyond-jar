@@ -81,7 +81,10 @@ public final class DivineEvolutionProgress {
     private static void migrateLegacyPaths(CompoundTag tag) {
         String previous="";
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
-            if(!tag.getBoolean("Phase"+phase+"Chosen")) break;
+            if(!tag.getBoolean("Phase"+phase+"Chosen")) {
+                clearEvolutionFrom(tag,phase+1);
+                break;
+            }
             String key="Phase"+phase+"Path";
             String path=EvolutionTreeRules.migrateLegacyPath(previous,tag.getString(key),
                 tag.getInt("Phase"+phase+"Branch"),phase);
