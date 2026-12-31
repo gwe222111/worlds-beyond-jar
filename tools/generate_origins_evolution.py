@@ -108,6 +108,24 @@ RACE_BRANCHES = {
 "demonborn": ("Пепельный демон", "Огненный демон", "Кровавый демон"),
 }
 BEASTFOLK_PATRONS = {"inari", "amaterasu", "susanoo", "tsukuyomi"}
+# Subtle built-in Origins model-color tints: race identity plus the chosen pantheon.
+RACE_MODEL_COLORS = {
+"human": (1.00,1.00,1.00), "elf": (0.90,1.00,0.88),
+"dwarf": (1.00,0.90,0.78), "orc": (0.80,0.94,0.78),
+"beastfolk": (1.00,0.88,0.76), "dragonborn": (1.00,0.84,0.78),
+"fairy": (0.98,0.90,1.00), "undead": (0.82,0.88,1.00),
+"construct": (0.88,0.92,1.00), "sea_folk": (0.78,0.95,1.00),
+"winged": (0.92,0.97,1.00), "giant_descendant": (0.96,0.88,0.78),
+"shadowborn": (0.82,0.78,1.00), "demonborn": (1.00,0.78,0.78),
+}
+PANTHEON_MODEL_COLORS = {
+"greek": (0.86,0.92,1.00), "norse": (0.82,0.92,0.98),
+"egyptian": (1.00,0.94,0.78), "japanese": (1.00,0.88,0.92),
+"slavic": (0.88,1.00,0.86), "celtic": (0.86,1.00,0.90),
+"chinese": (1.00,0.86,0.78), "hindu": (0.92,0.86,1.00),
+"aztec": (0.82,1.00,0.96), "mesopotamian": (0.98,0.90,0.82),
+"polynesian": (0.82,0.96,1.00),
+}
 # The three racial branches have their own physical identity.
 RACE_STAT_ATTRIBUTES = {
 "human": ("minecraft:generic.attack_damage","minecraft:generic.armor","minecraft:generic.movement_speed"),
@@ -173,6 +191,8 @@ def floor_cond(level): return {"type":"origins:resource","resource":pid("floor_p
 def and_cond(items): return items[0] if len(items)==1 else {"type":"origins:and","conditions":items}
 def attr_power(attr, value, label):
     return {"type":"origins:attribute","modifier":{"attribute":attr,"operation":"addition","value":value,"name":label}}
+def model_color_power(rgb):
+    return {"type":"origins:model_color","red":rgb[0],"green":rgb[1],"blue":rgb[2],"alpha":1.0}
 def main(out, catalog):
     source = catalog.read_text(encoding="utf-8")
     entries = re.findall(r'deity\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*,\s*Pantheon\.([A-Z_]+)\s*,\s*Focus\.([A-Z_]+)', source)
@@ -193,13 +213,14 @@ def main(out, catalog):
     for i, (race, (name, desc, _pantheons, icon, attr, val)) in enumerate(RACES.items()):
         rid = oid(f"races/{race}"); race_ids.append(rid)
         put(data, f"{NS}/powers/races/{race}_heritage.json", attr_power(attr,val,f"Наследие: {name}"))
+        put(data, f"{NS}/powers/races/{race}_appearance.json", model_color_power(RACE_MODEL_COLORS[race]))
         race_sync_action={"type":"origins:execute_command","command":f"worldsbeyond origins_race_selected {race}","permission_level":4}
         put(data, f"{NS}/powers/races/{race}_sync.json", {
             "type":"origins:action_on_callback",
             "entity_action_gained":race_sync_action,
             "entity_action_added":race_sync_action,
             "entity_action_chosen":race_sync_action})
-        put(data, f"{NS}/origins/races/{race}.json", {"powers":[pid("floor_progress"),pid(f"races/{race}_heritage"),pid(f"races/{race}_sync")],"icon":icon,"order":i,"impact":1})
+        put(data, f"{NS}/origins/races/{race}.json", {"powers":[pid("floor_progress"),pid(f"races/{race}_heritage"),pid(f"races/{race}_appearance"),pid(f"races/{race}_sync")],"icon":icon,"order":i,"impact":1})
         lang_ru[f"origin.worldsbeyond.races/{race}.name"] = name
         lang_ru[f"origin.worldsbeyond.races/{race}.description"] = desc + " Четыре независимые фазы собственной эволюции."
         lang_en[f"origin.worldsbeyond.races/{race}.name"] = race.replace("_"," ").title()
@@ -227,10 +248,12 @@ def main(out, catalog):
         dp=f"patrons/{deity_id}_boon"
         sp=f"patrons/{deity_id}_sync"
         put(data,f"{NS}/powers/{dp}.json",attr_power(attr,val,f"Дар {name}"))
+        put(data,f"{NS}/powers/patrons/{deity_id}_appearance.json",
+            model_color_power(PANTHEON_MODEL_COLORS[pantheon]))
         action={"type":"origins:execute_command","command":f"worldsbeyond deity origins_sync {deity_id}","permission_level":4}
         put(data,f"{NS}/powers/{sp}.json",{"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action,"entity_action_chosen":action})
         path=f"patrons/{deity_id}"
-        put(data,f"{NS}/origins/{path}.json",{"powers":[pid(dp),pid(sp)],"icon":"minecraft:amethyst_shard","order":index,"impact":1})
+        put(data,f"{NS}/origins/{path}.json",{"powers":[pid(dp),pid(f"patrons/{deity_id}_appearance"),pid(sp)],"icon":"minecraft:amethyst_shard","order":index,"impact":1})
         lang_ru[f"origin.worldsbeyond.{path}.name"]=name
         lang_ru[f"origin.worldsbeyond.{path}.description"]=f"Покровительство {name}. Четыре фазы, 81 завершённый путь. Направления: {', '.join(aspects)}."
         lang_en[f"origin.worldsbeyond.{path}.name"]=name
