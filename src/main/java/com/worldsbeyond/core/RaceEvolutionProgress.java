@@ -136,13 +136,18 @@ public final class RaceEvolutionProgress {
         migrateLegacyPaths(tag);
         String raceId=tag.getString("RaceId");
         String raceName=displayRaceName(raceId);
-        StringBuilder text=new StringBuilder("Расовая эволюция — ").append(raceName).append(": ");
+        int currentFloor=FloorProgress.get(player);
+        int completed=chosenPhaseCount(player);
+        StringBuilder text=new StringBuilder("Расовая эволюция — ").append(raceName)
+            .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(phase>1) text.append(" | ");
             String path=tag.getString("Phase"+phase+"Path");
+            int requiredFloor=phase*15;
             text.append("Ф").append(phase).append(": ");
             if(tag.getBoolean("Phase"+phase+"Chosen")) text.append(path);
-            else text.append("ожидает этаж ").append(phase*15);
+            else if(currentFloor>=requiredFloor) text.append("доступна");
+            else text.append("откроется на этаже ").append(requiredFloor);
         }
         return text.toString();
     }

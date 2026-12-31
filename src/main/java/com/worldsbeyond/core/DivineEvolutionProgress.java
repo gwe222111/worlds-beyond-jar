@@ -150,13 +150,18 @@ public final class DivineEvolutionProgress {
         String deityId=DivineProgress.hasPatron(player)?DivineProgress.getPatron(player):"";
         DivineCatalog.Deity deity=DivineCatalog.byId(deityId);
         String deityName=deity==null?"не выбран":deity.name();
-        StringBuilder text=new StringBuilder("Божественная эволюция — ").append(deityName).append(": ");
+        int currentFloor=FloorProgress.get(player);
+        int completed=chosenPhaseCount(player);
+        StringBuilder text=new StringBuilder("Божественная эволюция — ").append(deityName)
+            .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(phase>1) text.append(" | ");
             String path=tag.getString("Phase"+phase+"Path");
+            int requiredFloor=floorForPhase(phase);
             text.append("Ф").append(phase).append(": ");
             if(tag.getBoolean("Phase"+phase+"Chosen")) text.append(path);
-            else text.append("ожидает этаж ").append(floorForPhase(phase));
+            else if(currentFloor>=requiredFloor) text.append("доступна после расовой фазы");
+            else text.append("откроется на этаже ").append(requiredFloor);
         }
         return text.toString();
     }
