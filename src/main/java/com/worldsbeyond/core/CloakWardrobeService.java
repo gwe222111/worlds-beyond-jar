@@ -44,6 +44,7 @@ public final class CloakWardrobeService {
 
         TreeSet<String> available = new TreeSet<>();
         for (ItemStack stack : player.getInventory().items) addIfWearableCloak(available, stack);
+        addIfWearableCloak(available, player.getOffhandItem());
 
         // Only inventory-owned cloaks are offered as cosmetic copies. Functional cloaks
         // in Curios/chest slots remain equipped and keep supplying their stats.
@@ -152,6 +153,13 @@ public final class CloakWardrobeService {
             if (!matches(stack, wantedId)) continue;
             ItemStack result = stack.copyWithCount(1);
             stack.shrink(1);
+            return result;
+        }
+        // The offhand is part of the player's carried inventory and may hold a spare cloak.
+        ItemStack offhand = player.getOffhandItem();
+        if (matches(offhand, wantedId)) {
+            ItemStack result = offhand.copyWithCount(1);
+            offhand.shrink(1);
             return result;
         }
         return ItemStack.EMPTY;
