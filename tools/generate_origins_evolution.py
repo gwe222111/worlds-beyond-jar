@@ -321,7 +321,8 @@ def main(out, catalog):
         "race_evolution_forms":1680,"deity_evolution_forms":7800,"total_evolution_forms":9480,
         "race_phase_forms":expected_race,"deity_phase_forms":expected,
         "race_layer_parent_groups":race_parent_counts,"deity_layer_parent_groups":parent_counts,
-        "generated_race_phase_powers":168,"generated_deity_phase_powers":390}
+        "generated_race_stat_powers":168,"generated_race_callback_powers":168,
+        "generated_deity_stat_powers":780,"generated_deity_callback_powers":780}
     (out/"origins_evolution_manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(manifest,ensure_ascii=False))
 if __name__=="__main__":
