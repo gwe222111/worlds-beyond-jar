@@ -417,5 +417,6 @@ public final class WorldsBeyond {
                     )
                 )
         );
+        BlacksmithingCompatibility.registerCommands(event.getDispatcher());
     }
 }
