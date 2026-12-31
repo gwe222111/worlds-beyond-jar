@@ -75,6 +75,19 @@ class CloakLiningDataTest {
     }
 
     @Test
+    void emptyOrUnknownTierDataDoesNotBecomeCottonByDefault() {
+        assertNull(CloakLiningData.tierFromData(new CompoundTag()));
+
+        CompoundTag unknown = new CompoundTag();
+        unknown.putString("TierId", "missing_lining_id");
+        assertNull(CloakLiningData.tierFromData(unknown));
+
+        CompoundTag validLegacy = new CompoundTag();
+        validLegacy.putInt("Tier", 0);
+        assertEquals(CloakLiningItem.Tier.COTTON, CloakLiningData.tierFromData(validLegacy));
+    }
+
+    @Test
     void stableTierIdsTakePriorityAndLegacyOrdinalsStillLoad() {
         CompoundTag current = new CompoundTag();
         current.putInt("Tier", 2);
