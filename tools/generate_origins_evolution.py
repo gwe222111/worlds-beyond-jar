@@ -157,6 +157,15 @@ STAT_VALUES = {
 "minecraft:generic.knockback_resistance": (0.05,0.075,0.10,0.125),
 "minecraft:generic.attack_speed": (0.01,0.015,0.02,0.025),
 }
+ATTRIBUTE_LABELS = {
+"minecraft:generic.attack_damage": ("Урон атаки", "Attack Damage"),
+"minecraft:generic.max_health": ("Максимальное здоровье", "Maximum Health"),
+"minecraft:generic.movement_speed": ("Скорость передвижения", "Movement Speed"),
+"minecraft:generic.armor": ("Броня", "Armor"),
+"minecraft:generic.armor_toughness": ("Твёрдость брони", "Armor Toughness"),
+"minecraft:generic.knockback_resistance": ("Сопротивление отбрасыванию", "Knockback Resistance"),
+"minecraft:generic.attack_speed": ("Скорость атаки", "Attack Speed"),
+}
 # Deity focus assigns a different trio of physical/defensive manifestations to its powers.
 DEITY_ROLE_ATTRIBUTES = {
 "COMBAT": ("minecraft:generic.attack_damage","minecraft:generic.armor","minecraft:generic.attack_speed"),
@@ -390,9 +399,13 @@ def main(out, catalog):
             "entity_action_chosen":race_sync_action})
         put(data, f"{NS}/origins/races/{race}.json", {"powers":[pid("floor_progress"),pid(f"races/{race}_heritage"),pid(f"races/{race}_appearance"),pid(f"races/{race}_sync")],"icon":icon,"order":i,"impact":1})
         lang_ru[f"origin.worldsbeyond.races/{race}.name"] = name
-        lang_ru[f"origin.worldsbeyond.races/{race}.description"] = desc + " Четыре независимые фазы собственной эволюции."
+        attribute_ru, attribute_en = ATTRIBUTE_LABELS[attr]
+        lang_ru[f"origin.worldsbeyond.races/{race}.description"] = (
+            desc + f" Наследие: +{val:g} к характеристике «{attribute_ru}». "
+            "Четыре независимые фазы собственной эволюции.")
         lang_en[f"origin.worldsbeyond.races/{race}.name"] = race.replace("_"," ").title()
-        lang_en[f"origin.worldsbeyond.races/{race}.description"] = desc + " Four independent racial evolution phases."
+        lang_en[f"origin.worldsbeyond.races/{race}.description"] = (
+            desc + f" Heritage: +{val:g} {attribute_en}. Four independent racial evolution phases.")
     put(data,"origins/origin_layers/origin.json",{"replace":True,"order":0,"name":"layer.origins.origin.name","origins":race_ids,"allow_random":False})
     lang_ru["layer.origins.origin.name"]="расы Worlds Beyond"
     lang_en["layer.origins.origin.name"]="Worlds Beyond races"
@@ -423,9 +436,14 @@ def main(out, catalog):
         path=f"patrons/{deity_id}"
         put(data,f"{NS}/origins/{path}.json",{"powers":[pid(dp),pid(f"patrons/{deity_id}_appearance"),pid(sp)],"icon":"minecraft:amethyst_shard","order":index,"impact":1})
         lang_ru[f"origin.worldsbeyond.{path}.name"]=name
-        lang_ru[f"origin.worldsbeyond.{path}.description"]=f"Покровительство {name}. Четыре фазы, 81 завершённый путь. Направления: {', '.join(aspects)}."
+        attribute_ru, attribute_en = ATTRIBUTE_LABELS[attr]
+        lang_ru[f"origin.worldsbeyond.{path}.description"]=(
+            f"Покровительство {name}. Дар: +{val:g} к характеристике «{attribute_ru}». "
+            f"Четыре фазы и 81 завершённый путь. Аспекты: {', '.join(aspects)}.")
         lang_en[f"origin.worldsbeyond.{path}.name"]=name
-        lang_en[f"origin.worldsbeyond.{path}.description"]=f"Patronage of {name}. Four phases and 81 completed paths. Aspects: {', '.join(aspects)}."
+        lang_en[f"origin.worldsbeyond.{path}.description"]=(
+            f"Patronage of {name}. Boon: +{val:g} {attribute_en}. "
+            f"Four phases and 81 completed paths. Aspects: {', '.join(aspects)}.")
     # Independent racial trees: 14 races × (3 + 9 + 27 + 81).
     race_phase_layers={p:[] for p in range(1,5)}
     race_phase_counts=defaultdict(int)
@@ -448,7 +466,10 @@ def main(out, catalog):
                     route=[RACE_BRANCHES[race][int(code[0])-1]] + [
                         RACE_STAGE_ASPECTS[stage][int(ch)-1]
                         for stage,ch in enumerate(code[1:],start=2)]
-                    title=f"{PHASES[phase]}: {' → '.join(route)}"
+                    race_attribute=RACE_STAT_ATTRIBUTES[race][branch-1]
+                    race_value=STAT_VALUES[race_attribute][phase-1]
+                    attribute_ru,attribute_en=ATTRIBUTE_LABELS[race_attribute]
+                    title=f"{PHASES[phase]}: {' → '.join(route)} — {attribute_ru}"
                     callback_name=f"race_evolution/{race}/phase_{phase}_{code}_chosen"
                     callback_action={"type":"origins:execute_command",
                         "command":f"worldsbeyond race evolution_chosen {race} {phase} {code}","permission_level":4}
@@ -461,12 +482,15 @@ def main(out, catalog):
                          "icon":icon,"order":branch-1,"impact":1})
                     lang_ru[f"origin.worldsbeyond.{path}.name"]=title
                     lang_ru[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Этаж {threshold}. Эволюция расы «{race_name}»: {' → '.join(route)}. "
+                        f"Этаж {threshold}. Путь: {' → '.join(route)}. "
+                        f"Пассивный бонус: +{race_value:g} к характеристике «{attribute_ru}». "
                         "Это продолжение именно выбранной формы; соседние ветви закрыты.")
-                    lang_en[f"origin.worldsbeyond.{path}.name"]=title
+                    lang_en[f"origin.worldsbeyond.{path}.name"]=(
+                        f"{PHASES[phase]}: {' -> '.join(route)} — {attribute_en}")
                     lang_en[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Floor {threshold}. Racial evolution of {race_name}: {' -> '.join(route)}. "
-                        "Each next choice depends on the previous form.")
+                        f"Floor {threshold}. Path: {' -> '.join(route)}. "
+                        f"Passive bonus: +{race_value:g} {attribute_en}. "
+                        "This is a continuation of the selected form; sibling branches are locked.")
                     race_phase_counts[phase]+=1
                 conditions=[origin_cond(oid(f"races/{race}"),"origins:origin"),floor_cond(threshold)]
                 if phase>1:
@@ -502,7 +526,10 @@ def main(out, catalog):
                     path=f"divine/{deity_id}/p{phase}_{code}"
                     children.append(oid(path))
                     route=[aspects[int(ch)-1] for ch in code]
-                    title=f"{PHASES[phase]}: {route[-1]} [{' / '.join(route)}]"
+                    deity_attribute=DEITY_ROLE_ATTRIBUTES[focus][branch-1]
+                    deity_value=STAT_VALUES[deity_attribute][phase-1]
+                    attribute_ru,attribute_en=ATTRIBUTE_LABELS[deity_attribute]
+                    title=f"{PHASES[phase]}: {' → '.join(route)} — {attribute_ru}"
                     callback_name=f"evolution/{deity_id}/phase_{phase}_{code}_chosen"
                     callback_action={"type":"origins:execute_command",
                         "command":f"worldsbeyond deity evolution_chosen {phase} {code} {deity_id}","permission_level":4}
@@ -515,11 +542,13 @@ def main(out, catalog):
                          "icon":icon,"order":branch-1,"impact":1})
                     lang_ru[f"origin.worldsbeyond.{path}.name"]=title
                     lang_ru[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Этаж {threshold}. {name}: {' → '.join(route)}. "
+                        f"Этаж {threshold}. Аспект {name}: {' → '.join(route)}. "
+                        f"Пассивный бонус: +{deity_value:g} к характеристике «{attribute_ru}». "
                         "Выбор продолжает именно эту божественную ветвь.")
                     lang_en[f"origin.worldsbeyond.{path}.name"]=title
                     lang_en[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Floor {threshold}. {name}: {' -> '.join(route)}. "
+                        f"Floor {threshold}. {name}'s aspect: {' -> '.join(route)}. "
+                        f"Passive bonus: +{deity_value:g} {attribute_en}. "
                         "This choice continues this exact divine branch.")
                     phase_counts[phase]+=1
                 conditions=[origin_cond(oid(f"patrons/{deity_id}"),f"{NS}:patron"),floor_cond(threshold)]
