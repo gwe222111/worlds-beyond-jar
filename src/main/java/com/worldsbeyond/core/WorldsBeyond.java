@@ -387,17 +387,15 @@ public final class WorldsBeyond {
                     .then(Commands.literal("choose")
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            if (DivineProgress.hasPatron(player)) {
+                            if (DivineProgress.hasPatron(player)
+                                && !OriginsProgressSync.isPatronMigrationRequired(player)) {
                                 ctx.getSource().sendFailure(Component.literal(
                                     "Покровитель уже выбран через Origins."));
                                 return 0;
                             }
-                            int result = ctx.getSource().getServer().getCommands().performPrefixedCommand(
-                                ctx.getSource().withPermission(4).withSuppressedOutput(),
-                                "origin gui @s worldsbeyond:patron");
-                            if (result <= 0) {
+                            if (!OriginsProgressSync.openPatronSelection(player)) {
                                 ctx.getSource().sendFailure(Component.literal(
-                                    "Сначала выбери расу Worlds Beyond в Origins."));
+                                    "Сначала выбери расу Worlds Beyond в Origins или проверь, что Origins загрузился."));
                                 return 0;
                             }
                             return 1;

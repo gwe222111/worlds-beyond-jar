@@ -41,14 +41,25 @@ public final class OriginsProgressSync {
         if (result > 0) tag.putInt(LAST_FLOOR_KEY, safeFloor);
     }
 
-    /** Open the patron layer once after race selection; retry if Origins could not open it. */
+    public static boolean isPatronMigrationRequired(ServerPlayer player) {
+        return player.getPersistentData().getBoolean(LEGACY_PATRON_MIGRATION_KEY);
+    }
+
+    /** Explicitly open the Origins patron layer for first selection or an approved legacy migration. */
+    public static boolean openPatronSelection(ServerPlayer player) {
+        if(DivineProgress.hasPatron(player) && !isPatronMigrationRequired(player)) return false;
+        int result=run(player,"origin gui @s worldsbeyond:patron");
+        if(result>0) player.getPersistentData().putBoolean(PATRON_PROMPTED_KEY,true);
+        return result>0;
+    }
+
+    /** Open once automatically after race selection; migration prompts override an old prompt flag. */
     public static void promptPatronIfMissing(ServerPlayer player) {
-        if (DivineProgress.hasPatron(player)) return;
+        boolean migration=isPatronMigrationRequired(player);
+        if(DivineProgress.hasPatron(player) && !migration) return;
         CompoundTag tag=player.getPersistentData();
-        if(tag.getBoolean(PATRON_PROMPTED_KEY)) return;
-        if(run(player,"origin gui @s worldsbeyond:patron")>0) {
-            tag.putBoolean(PATRON_PROMPTED_KEY,true);
-        }
+        if(tag.getBoolean(PATRON_PROMPTED_KEY) && !migration) return;
+        openPatronSelection(player);
     }
 
     /** Origins is authoritative; existing patron IDs can change only during an incompatible legacy migration. */
@@ -87,6 +98,7 @@ public final class OriginsProgressSync {
             DivineEvolutionProgress.resetForPatronMigration(player,deityId);
             root.putBoolean(LEGACY_PATRON_MIGRATION_KEY, false);
             root.putBoolean(LEGACY_PATRON_RESTORED_KEY, true);
+            root.putBoolean(PATRON_PROMPTED_KEY,true);
             player.sendSystemMessage(Component.literal("Старый покровитель «" + previous
                 + "» не подходил выбранной расе. Прогресс Divine Path сохранён; божественное дерево нового покровителя начинается отдельно: "
                 + deity.name() + "."));
@@ -132,16 +144,20 @@ public final class OriginsProgressSync {
         DivineCatalog.Deity legacyDeity=DivineCatalog.byId(deityId);
         if (!RacePatronCompatibility.isCompatible(raceId, legacyDeity)) {
             tag.putBoolean(LEGACY_PATRON_MIGRATION_KEY,true);
+            tag.putBoolean(PATRON_PROMPTED_KEY,false);
             player.sendSystemMessage(Component.literal(
                 "Старый покровитель несовместим с выбранной расой. Выбери совместимого бога в Origins; уровень, XP и навыки сохранятся."));
+            promptPatronIfMissing(player);
             return;
         }
         int result=run(player,"origin set @s worldsbeyond:patron worldsbeyond:patrons/"+deityId);
         if(result>0) tag.putBoolean(LEGACY_PATRON_RESTORED_KEY,true);
         else {
             tag.putBoolean(LEGACY_PATRON_MIGRATION_KEY,true);
+            tag.putBoolean(PATRON_PROMPTED_KEY,false);
             player.sendSystemMessage(Component.literal(
                 "Старого покровителя не удалось восстановить в Origins. Выбери совместимого бога; уровень, XP и навыки сохранятся."));
+            promptPatronIfMissing(player);
         }
     }
 }
