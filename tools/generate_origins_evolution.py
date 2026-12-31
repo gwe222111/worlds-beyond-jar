@@ -268,6 +268,97 @@ def validate_json_resources(data):
             raise SystemExit(f"Invalid generated JSON {resource}: {error}") from error
 
 
+def _local_resource_path(data, identifier, resource_kind):
+    namespace, path = identifier.split(":", 1)
+    if namespace != NS:
+        return None
+    return data / namespace / resource_kind / f"{path}.json"
+
+
+def _iter_origin_ids(entries):
+    for entry in entries or []:
+        if isinstance(entry, str):
+            yield entry
+        elif isinstance(entry, dict):
+            yield from _iter_origin_ids(entry.get("origins", []))
+
+
+def _validate_local_condition_refs(data, condition, owner):
+    if not isinstance(condition, dict):
+        return
+    if condition.get("type") == "origins:origin":
+        value = condition.get("origin")
+        for identifier in value if isinstance(value, list) else [value]:
+            if isinstance(identifier, str):
+                target = _local_resource_path(data, identifier, "origins")
+                if target is not None and not target.is_file():
+                    raise SystemExit(f"{owner} references missing origin condition {identifier}")
+    resource = condition.get("resource")
+    if isinstance(resource, str):
+        target = _local_resource_path(data, resource, "powers")
+        if target is not None and not target.is_file():
+            raise SystemExit(f"{owner} references missing resource power {resource}")
+    for value in condition.values():
+        if isinstance(value, dict):
+            _validate_local_condition_refs(data, value, owner)
+        elif isinstance(value, list):
+            for item in value:
+                if isinstance(item, dict):
+                    _validate_local_condition_refs(data, item, owner)
+
+
+def validate_all_origin_resources(data, lang_ru, lang_en):
+    """Validate all Origins, powers, layer entries, local conditions and language keys."""
+    origin_count = 0
+    power_reference_count = 0
+    layer_count = 0
+    for namespace_dir in data.iterdir():
+        if not namespace_dir.is_dir():
+            continue
+        namespace = namespace_dir.name
+        origin_root = namespace_dir / "origins"
+        if origin_root.is_dir():
+            for origin_file in origin_root.rglob("*.json"):
+                origin_count += 1
+                relative = origin_file.relative_to(origin_root).with_suffix("")
+                origin_id = f"{namespace}:{relative.as_posix()}"
+                origin = json.loads(origin_file.read_text(encoding="utf-8"))
+                for power_id in origin.get("powers", []):
+                    power_namespace, power_path = power_id.split(":", 1)
+                    if power_namespace == NS:
+                        power_file = data / power_namespace / "powers" / f"{power_path}.json"
+                        if not power_file.is_file():
+                            raise SystemExit(f"{origin_id} references missing power {power_id}")
+                        power_reference_count += 1
+                if namespace == NS:
+                    translation_key = f"origin.{NS}.{relative.as_posix()}"
+                    for locale, language in (("ru_ru", lang_ru), ("en_us", lang_en)):
+                        if translation_key + ".name" not in language:
+                            raise SystemExit(f"{origin_id} is missing {locale} name")
+                        if translation_key + ".description" not in language:
+                            raise SystemExit(f"{origin_id} is missing {locale} description")
+        layer_root = namespace_dir / "origin_layers"
+        if layer_root.is_dir():
+            for layer_file in layer_root.rglob("*.json"):
+                layer_count += 1
+                relative = layer_file.relative_to(layer_root).with_suffix("")
+                layer_id = f"{namespace}:{relative.as_posix()}"
+                layer = json.loads(layer_file.read_text(encoding="utf-8"))
+                for origin_id in _iter_origin_ids(layer.get("origins", [])):
+                    target = _local_resource_path(data, origin_id, "origins")
+                    if target is not None and not target.is_file():
+                        raise SystemExit(f"{layer_id} references missing origin {origin_id}")
+                for group in layer.get("origins", []):
+                    if isinstance(group, dict):
+                        _validate_local_condition_refs(data, group.get("condition"), layer_id)
+                layer_name = layer.get("name")
+                if namespace == NS or layer_name in ("layer.origins.origin.name",):
+                    for locale, language in (("ru_ru", lang_ru), ("en_us", lang_en)):
+                        if isinstance(layer_name, str) and layer_name.startswith("layer.") and layer_name not in language:
+                            raise SystemExit(f"{layer_id} is missing {locale} layer name {layer_name}")
+    return origin_count, power_reference_count, layer_count
+
+
 
 def main(out, catalog):
     source = catalog.read_text(encoding="utf-8")
@@ -461,6 +552,8 @@ def main(out, catalog):
     validate_evolution_layer_groups(data, "Divine evolution", phase_layers,
         parent_counts, expected, lang_ru, lang_en)
     validate_json_resources(data)
+    validated_origins, validated_power_refs, validated_layers = validate_all_origin_resources(
+        data, lang_ru, lang_en)
     beastfolk_ids={x.split(":",1)[1].split("/",1)[1] for x in eligible["beastfolk"]}
     if len(beastfolk_ids)!=4 or beastfolk_ids!=BEASTFOLK_PATRONS:
         raise SystemExit("Beastfolk must have exactly Inari, Amaterasu, Susanoo and Tsukuyomi")
@@ -476,7 +569,10 @@ def main(out, catalog):
         "generated_deity_stat_powers":780,"generated_deity_callback_powers":7800,
         "validated_race_parent_groups":race_parent_counts,
         "validated_deity_parent_groups":parent_counts,
-        "validated_json_resources":sum(1 for _ in data.rglob("*.json"))}
+        "validated_json_resources":sum(1 for _ in data.rglob("*.json")),
+        "validated_origin_resources":validated_origins,
+        "validated_power_references":validated_power_refs,
+        "validated_origin_layers":validated_layers}
     (out/"origins_evolution_manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(manifest,ensure_ascii=False))
 if __name__=="__main__":
