@@ -74,20 +74,72 @@ if ((findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
 
 // Resolve the exact optional Curse Maven files when validating the combined blacksmithing profile.
 tasks.register('verifyForgingRuntime') {
+    outputs.dir(layout.buildDirectory.dir('reports/forging-integration'))
     doLast {
         if (!(findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
             throw new GradleException("Run with -PwithForgingMods=true to verify the blacksmithing runtime.")
         }
         def artifacts = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
-        def required = ['real-forging-1892668', 'overgeared-1277786']
-        def missing = required.findAll { moduleName ->
+        def required = [
+            'real-forging-1892668': 'real-forging',
+            'overgeared-1277786': 'overgeared'
+        ]
+        def missing = required.keySet().findAll { moduleName ->
             !artifacts.any { artifact -> artifact.moduleVersion.id.name == moduleName }
         }
         if (!missing.isEmpty()) {
             throw new GradleException("Missing blacksmithing runtime artifacts: " + missing.join(', '))
         }
-        println "Resolved optional blacksmithing artifacts: " +
-            required.join(', ')
+
+        def reportDir = layout.buildDirectory.dir('reports/forging-integration').get().asFile
+        reportDir.mkdirs()
+        required.each { moduleName, label ->
+            def artifact = artifacts.find { it.moduleVersion.id.name == moduleName }
+            def archive = zipTree(artifact.file)
+            def descriptor = archive.matching { include 'META-INF/mods.toml' }.files.find()
+            if (descriptor == null) {
+                throw new GradleException("No META-INF/mods.toml found in " + artifact.file.name)
+            }
+            def descriptorText = descriptor.getText('UTF-8')
+            def idMatcher = descriptorText =~ /(?m)^\\s*modId\\s*=\\s*"([^"]+)"/
+            if (!idMatcher.find()) {
+                throw new GradleException("Could not read modId from " + artifact.file.name)
+            }
+            def modId = idMatcher.group(1)
+
+            def itemModels = archive.matching {
+                include "assets/" + modId + "/models/item/**/*.json"
+            }.files.sort { it.name }
+            def blockStates = archive.matching {
+                include "assets/" + modId + "/blockstates/**/*.json"
+            }.files.sort { it.name }
+            def recipes = archive.matching {
+                include "data/" + modId + "/recipes/**/*.json"
+            }.files.sort { it.name }
+
+            def report = new StringBuilder()
+            report.append("Artifact: ").append(artifact.file.name).append("\\n")
+            report.append("Mod ID: ").append(modId).append("\\n")
+            report.append("Version: ").append(artifact.moduleVersion.id.version).append("\\n\\n")
+            report.append("=== META-INF/mods.toml ===\\n").append(descriptorText).append("\\n")
+            report.append("=== Item model files (candidate item IDs) ===\\n")
+            itemModels.each { report.append(it.name).append("\\n") }
+            report.append("=== Blockstate files (candidate block IDs) ===\\n")
+            blockStates.each { report.append(it.name).append("\\n") }
+            report.append("=== Recipe files ===\\n")
+            recipes.each { recipe ->
+                report.append("--- ").append(recipe.name).append(" ---\\n")
+                report.append(recipe.getText('UTF-8')).append("\\n")
+            }
+
+            def reportFile = new File(reportDir, label + ".txt")
+            reportFile.setText(report.toString(), 'UTF-8')
+            println "Inspected " + label + ": modId=" + modId
+                + ", item models=" + itemModels.size()
+                + ", blockstates=" + blockStates.size()
+                + ", recipes=" + recipes.size()
+        }
+        println "Resolved and inspected both optional blacksmithing artifacts."
     }
 }
 
