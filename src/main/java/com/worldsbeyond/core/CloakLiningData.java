@@ -68,15 +68,23 @@ public final class CloakLiningData {
 
     public static CloakLiningItem.Tier tier(ItemStack cloak) {
         if (cloak == null || cloak.isEmpty() || !cloak.hasTag()) return null;
-        CompoundTag data = cloak.getTag().getCompound(CloakLiningItem.NBT_KEY);
-        return tierFromData(data);
+        return tierFromRoot(cloak.getTag());
+    }
+
+    /** Pure root-NBT resolver: unrelated cloak data must never imply a default lining. */
+    public static CloakLiningItem.Tier tierFromRoot(CompoundTag root) {
+        if (root == null || !root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return null;
+        return tierFromData(root.getCompound(CloakLiningItem.NBT_KEY));
     }
 
     /** Stable-id-first NBT reader with ordinal fallback for older released/test builds. */
     public static CloakLiningItem.Tier tierFromData(CompoundTag data) {
         if (data == null) return null;
         CloakLiningItem.Tier byId = CloakLiningItem.Tier.byId(data.getString("TierId"));
-        return byId != null ? byId : CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
+        if (byId != null) return byId;
+        // Older saved cloaks use the numeric ordinal. Missing data must not silently become tier 0.
+        return data.contains("Tier", Tag.TAG_ANY_NUMERIC)
+            ? CloakLiningItem.Tier.byOrdinal(data.getInt("Tier")) : null;
     }
 
     public static float quality(ItemStack cloak) {

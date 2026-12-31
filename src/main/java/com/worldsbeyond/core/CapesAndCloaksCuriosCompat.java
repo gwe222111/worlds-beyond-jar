@@ -47,6 +47,35 @@ public final class CapesAndCloaksCuriosCompat {
             && CloakThermalProfile.isThermalCloakPath(id.getPath());
     }
 
+    /** Returns true only for designs with a physical hood controlled by Capes & Cloaks. */
+    public static boolean supportsHood(ItemStack stack) {
+        ResourceLocation id = getItemId(stack);
+        return id != null && MOD_ID.equals(id.getNamespace()) && supportsHoodPath(id.getPath());
+    }
+
+    /** Pure registry-path check so supported hooded designs can be unit tested. */
+    public static boolean supportsHoodPath(String path) {
+        if (path == null) return false;
+        String id = path.toLowerCase(java.util.Locale.ROOT);
+        if ("cloak".equals(id)) return true;
+        return containsAnyToken(id, "shadow", "dark", "mirage", "dread", "inkblot",
+            "eclipse", "raven", "ronin", "spider", "viper", "runic", "horizon",
+            "elven", "traveler", "travelers", "traveller", "travellers")
+            || (containsToken(id, "desert") && containsToken(id, "wanderer"));
+    }
+
+    private static boolean containsAnyToken(String value, String... tokens) {
+        for (String token : tokens) if (containsToken(value, token)) return true;
+        return false;
+    }
+
+    private static boolean containsToken(String value, String expected) {
+        for (String token : value.split("[^a-z0-9]+")) {
+            if (expected.equals(token)) return true;
+        }
+        return false;
+    }
+
     /** Recognizes glider-specific registry paths when a version uses them. */
     public static boolean isGlidingCloak(ItemStack stack) {
         ResourceLocation id = getItemId(stack);

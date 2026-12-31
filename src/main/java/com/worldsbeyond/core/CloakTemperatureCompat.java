@@ -136,15 +136,16 @@ public final class CloakTemperatureCompat {
         if (curios != null) {
             for (SlotResult result : curios.findCurios(CapesAndCloaksCuriosCompat::isCloak)) {
                 String slotId = result.slotContext().identifier();
-                // Wardrobe-selected body garments are visual-only and provide no combat or temperature stats.
-                if ("body".equals(slotId) && CloakWardrobeService.isAppearanceOnly(result.stack())) continue;
+                // Wardrobe appearance copies never provide stats, regardless of which Curios slot holds them.
+                if (CloakWardrobeService.isAppearanceOnly(result.stack())) continue;
                 addProfile(profiles, result.stack(), slotPriority(slotId));
             }
         }
 
         // Chest-slot cloaks include native gliding transformations and keep priority over cosmetic looks.
         ItemStack chestItem = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(chestItem)) {
+        if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(chestItem)
+            && !CloakWardrobeService.isAppearanceOnly(chestItem)) {
             addProfile(profiles, chestItem, 3);
         }
 
@@ -169,13 +170,32 @@ public final class CloakTemperatureCompat {
         if (thermal == null || combat == null) return;
 
         target.add(new EquippedCloakProfile(priority, stack,
-            CloakLiningData.withLining(thermal, stack),
-            CloakLiningData.withLining(combat, stack)));
+            CloakConditionData.applyThermal(CloakLiningData.withLining(thermal, stack),
+                stack, itemId.getPath()),
+            CloakConditionData.applyCombat(CloakLiningData.withLining(combat, stack), stack)));
     }
 
     private static double combinedProfileScore(EquippedCloakProfile profile) {
-        CloakCombatProfile.Stats stats = profile.combat();
-        CloakThermalProfile.Resistance thermal = profile.resistance();
+        return combinedProfileScore(profile.resistance(), profile.combat());
+    }
+
+    /** Shared deterministic score so cloak visuals choose the same strongest item as its bonuses. */
+    public static double combinedProfileScore(ItemStack cloak) {
+        if (cloak == null || cloak.isEmpty()) return Double.NEGATIVE_INFINITY;
+        ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(cloak.getItem());
+        if (itemId == null) return Double.NEGATIVE_INFINITY;
+        CloakThermalProfile.Resistance thermal = CloakThermalProfile.forRegistryPath(itemId.getPath());
+        CloakCombatProfile.Stats combat = CloakCombatProfile.forRegistryPath(itemId.getPath());
+        if (thermal == null || combat == null) return Double.NEGATIVE_INFINITY;
+        return combinedProfileScore(
+            CloakConditionData.applyThermal(CloakLiningData.withLining(thermal, cloak),
+                cloak, itemId.getPath()),
+            CloakConditionData.applyCombat(CloakLiningData.withLining(combat, cloak), cloak));
+    }
+
+    static double combinedProfileScore(CloakThermalProfile.Resistance thermal,
+                                       CloakCombatProfile.Stats stats) {
+        if (thermal == null || stats == null) return Double.NEGATIVE_INFINITY;
         return stats.attackDamage() + stats.armor() * 0.25D
             + stats.armorToughness() * 0.75D + thermal.cold() + thermal.heat();
     }
@@ -192,6 +212,11 @@ public final class CloakTemperatureCompat {
         CloakThermalProfile.Resistance resistance,
         CloakCombatProfile.Stats combat) {}
 
+    /** Negative values are valid (Cold Sweat lowers freezing_point for cold resistance). */
+    static boolean shouldApplyModifier(double amount) {
+        return Double.isFinite(amount) && Math.abs(amount) > 1.0E-9D;
+    }
+
     private static void applyModifier(Player player, ResourceLocation attributeId,
                                       UUID modifierId, String name, double amount) {
         Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeId);
@@ -204,7 +229,7 @@ public final class CloakTemperatureCompat {
         if (instance == null) return;
 
         AttributeModifier existing = instance.getModifier(modifierId);
-        if (amount <= 0.0D) {
+        if (!shouldApplyModifier(amount)) {
             if (existing != null) instance.removeModifier(modifierId);
             return;
         }

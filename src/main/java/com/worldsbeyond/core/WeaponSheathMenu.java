@@ -24,7 +24,7 @@ import java.util.Optional;
 /** Server-authoritative four-cell potion inventory and live equipment status. */
 public final class WeaponSheathMenu extends AbstractContainerMenu {
     private static final int POTION_CELLS = 4;
-    private static final int DATA_COUNT = 7;
+    private static final int DATA_COUNT = 12;
 
     private final Inventory playerInventory;
     private final SimpleContainer potionStorage = new SimpleContainer(POTION_CELLS);
@@ -124,17 +124,31 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
 
     private void refreshStatus(ServerPlayer player) {
         SlotResult found = findSheath(player).orElse(null);
-        if (found == null) return;
+        if (found == null) {
+            for (int i = 0; i < DATA_COUNT; i++) data.set(i, 0);
+            data.set(2, -1);
+            data.set(3, -1);
+            return;
+        }
         ItemStack sheath = found.stack();
         WeaponSheathItem sheathItem = (WeaponSheathItem) sheath.getItem();
-        ItemStack storedWeapon = readStoredWeapon(sheath);
+        ItemStack primaryWeapon = readStoredWeapon(sheath, WeaponSheathItem.STORED_WEAPON_TAG);
+        ItemStack secondaryWeapon = readStoredWeapon(sheath, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        ItemStack statusWeapon = !primaryWeapon.isEmpty() ? primaryWeapon : secondaryWeapon;
+        int primaryDirt = primaryWeapon.isEmpty() ? 0 : WeaponDurabilitySystem.getWeaponDirt(primaryWeapon);
+        int secondaryDirt = secondaryWeapon.isEmpty() ? 0 : WeaponDurabilitySystem.getWeaponDirt(secondaryWeapon);
         data.set(0, sheathItem.potionStackCapacityPerSlot(sheath));
         data.set(1, WeaponSheathService.countArrows(player));
-        data.set(2, loadedProjectileCount(storedWeapon));
-        data.set(3, WeaponSheathService.reloadRemainingSeconds(storedWeapon));
+        data.set(2, loadedProjectileCount(statusWeapon));
+        data.set(3, WeaponSheathService.reloadRemainingSeconds(statusWeapon));
         data.set(4, DivineSkillIntegrations.remainingPatronAbilityCooldownSeconds(player));
-        data.set(5, WeaponDurabilitySystem.getWeaponDirt(storedWeapon));
+        data.set(5, combinedWeaponDirt(primaryDirt, secondaryDirt));
         data.set(6, WeaponSheathItem.fabricDirt(sheath));
+        data.set(7, 100 - WeaponSheathItem.sheathWear(sheath));
+        data.set(8, WeaponSheathItem.upgradeLevel(sheath));
+        data.set(9, WeaponSheathItem.hasPairedWeaponMount(sheath) ? 2 : 1);
+        data.set(10, hasStoredWeapon(sheath, WeaponSheathItem.STORED_WEAPON_TAG) ? 1 : 0);
+        data.set(11, hasStoredWeapon(sheath, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG) ? 1 : 0);
     }
 
     private static int loadedProjectileCount(ItemStack weapon) {
@@ -143,12 +157,19 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
         return weapon.getTag().getList("ChargedProjectiles", Tag.TAG_COMPOUND).size();
     }
 
-    private static ItemStack readStoredWeapon(ItemStack sheath) {
-        if (sheath.isEmpty() || !sheath.hasTag()
-            || !sheath.getTag().contains(WeaponSheathItem.STORED_WEAPON_TAG, Tag.TAG_COMPOUND)) {
-            return ItemStack.EMPTY;
-        }
-        return ItemStack.of(sheath.getTag().getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
+    private static boolean hasStoredWeapon(ItemStack sheath, String key) {
+        return WeaponSheathItem.hasStoredWeapon(sheath, key);
+    }
+
+    static int combinedWeaponDirt(int primaryDirt, int secondaryDirt) {
+        int primary = Math.max(0, Math.min(100, primaryDirt));
+        int secondary = Math.max(0, Math.min(100, secondaryDirt));
+        return Math.max(primary, secondary);
+    }
+
+    private static ItemStack readStoredWeapon(ItemStack sheath, String key) {
+        if (!WeaponSheathItem.hasStoredWeapon(sheath, key)) return ItemStack.EMPTY;
+        return ItemStack.of(sheath.getTag().getCompound(key).copy());
     }
 
     private void loadPotionSlots(ServerPlayer player) {

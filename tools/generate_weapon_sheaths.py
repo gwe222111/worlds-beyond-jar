@@ -748,7 +748,7 @@ def main():
     recipes = OUT / "data/worldsbeyond/recipes"
     total = 0
 
-    # Every weapon/material pair gets a distinct model and category silhouette.
+    # Every weapon/material pair gets a distinct inventory model and silhouette.
     for weapon_id, _ in WEAPON_TYPES:
         for material_id, ingredient in MATERIALS:
             item_id = f"weapon_sheath_{weapon_id}_{material_id}"
@@ -758,6 +758,26 @@ def main():
             })
             write_png(textures / f"{item_id}.png", sheath_pixels(weapon_id, material_id))
             total += 1
+
+    # Back renders use compact weapon archetypes and preserve all 44 material finishes.
+    entity_textures = OUT / "assets/worldsbeyond/textures/entity"
+    entity_styles = {
+        "sword": "sword",
+        "greatsword": "greatsword",
+        "katana": "katana",
+        "dagger": "dagger",
+        "polearm": "spear",
+        "trident": "trident",
+        "axe": "axe",
+        "bow": "bow",
+    }
+    for style, weapon_id in entity_styles.items():
+        for material_id, _ in MATERIALS:
+            write_png(
+                entity_textures / f"weapon_sheath_{style}_{material_id}.png",
+                sheath_pixels(weapon_id, material_id),
+            )
+    write_png(entity_textures / "paper_weapon_sheath.png", paper_wrap_pixels())
 
     # Unique material tokens prevent duplicate recipe matches. The actual weapon is
     # supplied as a reusable pattern and returned intact by WeaponSheathCraftingRecipe.
@@ -800,7 +820,7 @@ def main():
         "ingredients": [{"item": "minecraft:paper"}],
         "result": {"item": "worldsbeyond:paper_weapon_sheath", "count": 1},
     })
-    print(f"Generated {total} permanent sheath variants, 44 material recipes and one disposable paper sheath.")
+    print(f"Generated {total} permanent sheath variants, {len(entity_styles) * len(MATERIALS)} material-aware back textures, 44 material recipes and one disposable paper sheath.")
     if total != 1452:
         raise SystemExit(f"Expected 1452 variants, generated {total}.")
 

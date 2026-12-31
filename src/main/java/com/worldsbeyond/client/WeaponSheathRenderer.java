@@ -29,16 +29,15 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.client.ICurioRenderer;
+
 import java.util.Locale;
 
 /**
- * Draws a weapon-specific back rig instead of forcing every carried weapon into
- * the same narrow scabbard. The 2D item sprite is scaled to its archetype's
- * actual silhouette before the matching leather rig is layered over it.
+ * Material-aware back display for Worlds Beyond's sheaths.
+ * The visible case matches the equipped sheath material and the carried weapon archetype.
  */
 public final class WeaponSheathRenderer implements ICurioRenderer {
-    private static final ResourceLocation DEFAULT_SHEATH_TEXTURE =
-        ResourceLocation.fromNamespaceAndPath("worldsbeyond", "textures/entity/weapon_sheath.png");
+    private static final String MOD_ID = "worldsbeyond";
 
     private record SheathVisual(
         ResourceLocation texture,
@@ -49,10 +48,6 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         float backRotation,
         float backOffsetY
     ) {}
-
-    private static final SheathVisual DEFAULT_VISUAL = new SheathVisual(
-        DEFAULT_SHEATH_TEXTURE, 3.2F, 13.8F, 4.4F, 14.4F, -24.0F, -0.5F
-    );
 
     @Override
     public <T extends LivingEntity, M extends EntityModel<T>> void render(
@@ -69,84 +64,112 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         float netHeadYaw,
         float headPitch
     ) {
+        if (stack.isEmpty()) return;
         LivingEntity wearer = slotContext.entity();
         CompoundTag tag = stack.getTag();
-        ItemStack stored = storedWeapon(tag);
-        ItemStack animating = tag == null || !tag.contains(WeaponSheathItem.ANIMATING_WEAPON_TAG)
-            ? ItemStack.EMPTY
-            : ItemStack.of(tag.getCompound(WeaponSheathItem.ANIMATING_WEAPON_TAG).copy());
-        int ticks = tag == null ? 0 : tag.getInt(WeaponSheathItem.ANIMATION_TICKS_TAG);
+        ItemStack primary = storedWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
+        ItemStack secondary = storedWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
 
         poseStack.pushPose();
-        if (renderLayerParent.getModel() instanceof HumanoidModel<?> humanoid) {
-            humanoid.body.translateAndRotate(poseStack);
-        }
-        ICurioRenderer.translateIfSneaking(poseStack, wearer);
-        ICurioRenderer.rotateIfSneaking(poseStack, wearer);
+        // Curios supplies the body-relative pose. Convert the 64px texture layout to model units.
+        poseStack.translate(0.0F, 0.0F, 0.19F);
+        poseStack.scale(1.0F / 16.0F, 1.0F / 16.0F, 1.0F / 16.0F);
 
-        if (!animating.isEmpty() && ticks > 0) {
-            SheathVisual visual = visualFor(animating);
-            drawSheath(poseStack, buffers, light, visual);
-            renderTransitionWeapon(animating,
-                tag.getString(WeaponSheathItem.ANIMATION_TYPE_TAG), ticks,
-                wearer, poseStack, buffers, light, visual);
-        } else if (!stored.isEmpty()) {
-            renderStoredWeapon(stored, wearer, poseStack, buffers, light, visualFor(stored));
+        if (!primary.isEmpty() && !secondary.isEmpty()) {
+            renderStoredWeapon(primary, wearer, poseStack, buffers, light, visualFor(primary, stack), -2.8F);
+            renderStoredWeapon(secondary, wearer, poseStack, buffers, light, visualFor(secondary, stack), 2.8F);
+        } else if (!primary.isEmpty()) {
+            renderStoredWeapon(primary, wearer, poseStack, buffers, light, visualFor(primary, stack), 0.0F);
+        } else if (!secondary.isEmpty()) {
+            renderStoredWeapon(secondary, wearer, poseStack, buffers, light, visualFor(secondary, stack), 0.0F);
         } else {
-            drawSheath(poseStack, buffers, light, DEFAULT_VISUAL);
+            drawSheath(poseStack, buffers, light, visualForEmptySheath(stack));
         }
         poseStack.popPose();
     }
 
-    private static ItemStack storedWeapon(CompoundTag tag) {
-        if (tag == null || !tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)) {
+    private static ItemStack storedWeapon(CompoundTag tag, String key) {
+        if (tag == null || !tag.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             return ItemStack.EMPTY;
         }
-        return ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
+        return ItemStack.of(tag.getCompound(key).copy());
+    }
+
+    private static SheathVisual visualForEmptySheath(ItemStack sheath) {
+        String style = "sword";
+        if (!sheath.isEmpty() && sheath.getItem() instanceof WeaponSheathItem sheathItem
+            && sheathItem.weaponType() != null) {
+            style = styleForPath(sheathItem.weaponType().id(), null);
+        }
+        return visualForStyle(style, materialId(sheath), isPaperSheath(sheath));
     }
 
     /**
-     * Select a back rig from vanilla item classes and common registry-name patterns.
-     * This deliberately has no dependency on Worlds Beyond's removed divine weapons,
-     * so weapons from other mods can still be carried in the same sheath.
+     * Resolve the shape from the carried weapon, but take the texture material
+     * from the actual sheath item (not from the weapon or a generic default).
      */
-    private static SheathVisual visualFor(ItemStack weapon) {
-        String path = ForgeRegistries.ITEMS.getKey(weapon.getItem())
-            .getPath().toLowerCase(Locale.ROOT);
-        String style;
+    private static SheathVisual visualFor(ItemStack weapon, ItemStack sheath) {
+        String path = ForgeRegistries.ITEMS.getKey(weapon.getItem()) == null
+            ? "" : ForgeRegistries.ITEMS.getKey(weapon.getItem()).getPath().toLowerCase(Locale.ROOT);
+        String style = styleForPath(path, weapon);
+        return visualForStyle(style, materialId(sheath), isPaperSheath(sheath));
+    }
 
-        if (weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem
+    private static String styleForPath(String path, ItemStack weapon) {
+        if ((weapon != null && (weapon.getItem() instanceof BowItem
+                || weapon.getItem() instanceof CrossbowItem))
             || containsAny(path, "bow", "crossbow")) {
-            style = "bow";
-        } else if (weapon.getItem() instanceof TridentItem || containsAny(path, "trident")) {
-            style = "trident";
-        } else if (containsAny(path, "greatsword", "great_sword", "claymore", "zweihander", "two_handed_sword")) {
-            style = "greatsword";
-        } else if (containsAny(path, "katana", "uchigatana", "tachi", "odachi")) {
-            style = "katana";
-        } else if (containsAny(path, "dagger", "knife", "kunai")) {
-            style = "dagger";
-        } else if (containsAny(path, "spear", "staff", "polearm", "halberd", "glaive", "lance", "pike", "scythe")) {
-            style = "polearm";
-        } else if (weapon.getItem() instanceof AxeItem || containsAny(path, "axe", "hatchet", "warhammer")) {
-            style = "axe";
-        } else if (weapon.getItem() instanceof SwordItem || containsAny(path, "sword", "blade")) {
-            style = "sword";
-        } else {
-            // Generic modded weapons with attack damage but an unfamiliar ID still fit a standard sheath.
-            style = "sword";
+            return "bow";
         }
+        if ((weapon != null && weapon.getItem() instanceof TridentItem)
+            || containsAny(path, "trident")) {
+            return "trident";
+        }
+        if (containsAny(path, "greatsword", "great_sword", "claymore", "zweihander", "two_handed_sword")) {
+            return "greatsword";
+        }
+        if (containsAny(path, "katana", "uchigatana", "tachi", "odachi")) return "katana";
+        if (containsAny(path, "dagger", "knife", "kunai", "sai")) return "dagger";
+        if (containsAny(path, "spear", "staff", "polearm", "halberd",
+            "glaive", "lance", "pike", "scythe", "warglaive")) return "polearm";
+        if ((weapon != null && weapon.getItem() instanceof AxeItem)
+            || containsAny(path, "axe", "hatchet", "warhammer", "greathammer", "hammer", "mace")) {
+            return "axe";
+        }
+        if ((weapon != null && weapon.getItem() instanceof SwordItem)
+            || containsAny(path, "sword", "blade")) return "sword";
+        return "sword";
+    }
+
+    private static SheathVisual visualForStyle(String style, String material, boolean paper) {
+        ResourceLocation texture = paper
+            ? ResourceLocation.fromNamespaceAndPath(MOD_ID, "textures/entity/paper_weapon_sheath.png")
+            : ResourceLocation.fromNamespaceAndPath(MOD_ID,
+                "textures/entity/weapon_sheath_" + style + "_" + material + ".png");
 
         return switch (style) {
-            case "greatsword" -> visual("greatsword", 4.4F, 15.0F, 5.5F, 15.7F, -19.0F, -0.6F);
-            case "katana" -> visual("katana", 3.0F, 14.8F, 4.0F, 15.4F, -30.0F, -0.4F);
-            case "dagger" -> visual("dagger", 2.5F, 8.0F, 3.4F, 9.0F, -20.0F, 1.2F);
-            case "polearm" -> visual("polearm", 2.7F, 16.0F, 4.0F, 16.5F, -12.0F, -0.3F);
-            case "trident" -> visual("trident", 4.0F, 15.0F, 4.9F, 15.6F, -17.0F, -0.5F);
-            case "axe" -> visual("axe", 5.8F, 12.0F, 6.2F, 12.4F, -25.0F, 0.0F);
-            case "bow" -> visual("bow", 7.5F, 13.0F, 8.0F, 13.5F, -22.0F, -0.1F);
-            default -> visual("sword", 3.2F, 13.8F, 4.4F, 14.4F, -24.0F, -0.5F);
+            case "greatsword" -> new SheathVisual(texture, 4.4F, 15.0F, 5.5F, 15.7F, -19.0F, -0.6F);
+            case "katana" -> new SheathVisual(texture, 3.0F, 14.8F, 4.0F, 15.4F, -30.0F, -0.4F);
+            case "dagger" -> new SheathVisual(texture, 2.5F, 8.0F, 3.4F, 9.0F, -20.0F, 1.2F);
+            case "polearm" -> new SheathVisual(texture, 2.7F, 16.0F, 4.0F, 16.5F, -12.0F, -0.3F);
+            case "trident" -> new SheathVisual(texture, 4.0F, 15.0F, 4.9F, 15.6F, -17.0F, -0.5F);
+            case "axe" -> new SheathVisual(texture, 5.8F, 12.0F, 6.2F, 12.4F, -25.0F, 0.0F);
+            case "bow" -> new SheathVisual(texture, 7.5F, 13.0F, 8.0F, 13.5F, -22.0F, -0.1F);
+            default -> new SheathVisual(texture, 3.2F, 13.8F, 4.4F, 14.4F, -24.0F, -0.5F);
         };
+    }
+
+    private static String materialId(ItemStack sheath) {
+        if (!sheath.isEmpty() && sheath.getItem() instanceof WeaponSheathItem item
+            && !item.isDisposable()) {
+            return item.material().id();
+        }
+        return "raw_hide";
+    }
+
+    private static boolean isPaperSheath(ItemStack sheath) {
+        return !sheath.isEmpty() && sheath.getItem() instanceof WeaponSheathItem item
+            && item.isDisposable();
     }
 
     private static boolean containsAny(String value, String... fragments) {
@@ -156,22 +179,12 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         return false;
     }
 
-    private static SheathVisual visual(
-        String style, float weaponWidth, float weaponHeight,
-        float sheathWidth, float sheathHeight, float rotation, float offsetY
-    ) {
-        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(
-            "worldsbeyond", "textures/entity/weapon_sheath_" + style + ".png");
-        return new SheathVisual(texture, weaponWidth, weaponHeight,
-            sheathWidth, sheathHeight, rotation, offsetY);
-    }
-
     private static void renderStoredWeapon(
         ItemStack weapon, LivingEntity wearer, PoseStack poseStack,
-        MultiBufferSource buffers, int light, SheathVisual visual
+        MultiBufferSource buffers, int light, SheathVisual visual, float offsetX
     ) {
         poseStack.pushPose();
-        poseStack.translate(0.0F, visual.backOffsetY(), 2.35F);
+        poseStack.translate(offsetX, visual.backOffsetY(), 2.35F);
         poseStack.mulPose(Axis.ZP.rotationDegrees(visual.backRotation()));
         drawWeaponSprite(weapon, wearer, poseStack, buffers, light,
             visual.weaponWidth(), visual.weaponHeight(), true);
@@ -272,7 +285,7 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         float right,
         float bottom
     ) {
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture));
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityTranslucent(texture));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
         Matrix3f normal = pose.normal();

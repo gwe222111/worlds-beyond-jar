@@ -21,12 +21,23 @@ public final class WeaponSheathUpgradeSystem {
             || sheath.isDisposable() || right.isEmpty()) return;
 
         int wear = WeaponSheathItem.sheathWear(left);
-        if (isRepairMaterial(right) && wear > 0) {
+        int repairPoints = repairPoints(right);
+        if (repairPoints > 0 && wear > 0) {
             ItemStack output = left.copy();
-            WeaponSheathItem.setSheathWear(output, Math.max(0, wear - 35));
+            WeaponSheathItem.setSheathWear(output, Math.max(0, wear - repairPoints));
             output.getOrCreateTag().putFloat(WeaponSheathItem.SHEATH_WEAR_REMAINDER_TAG, 0.0F);
             event.setOutput(output);
             event.setCost(2);
+            event.setMaterialCost(1);
+            return;
+        }
+
+        if (!WeaponSheathItem.hasPairedWeaponMount(left)
+            && right.is(WorldsBeyondItems.SHEATH_PAIRING_MOUNT.get())) {
+            ItemStack output = left.copy();
+            WeaponSheathItem.setPairedWeaponMount(output, true);
+            event.setOutput(output);
+            event.setCost(4);
             event.setMaterialCost(1);
             return;
         }
@@ -54,11 +65,19 @@ public final class WeaponSheathUpgradeSystem {
         }
     }
 
-    private static boolean isRepairMaterial(ItemStack stack) {
-        if (stack.is(Items.LEATHER) || stack.is(Items.STRING)) return true;
+    /** Better repair inputs restore more condition; cloth quality contributes a small bonus. */
+    private static int repairPoints(ItemStack stack) {
+        if (stack.is(Items.LEATHER)) return 35;
+        if (stack.is(Items.STRING)) return 20;
         ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
-        if (id == null || !"weaversparadise".equals(id.getNamespace())) return false;
-        return WeaponDurabilitySystem.validFabricType(id.getPath());
+        if (id == null || !"weaversparadise".equals(id.getNamespace())
+            || !WeaponDurabilitySystem.validFabricType(id.getPath())) return 0;
+        int quality = stack.hasTag() ? stack.getTag().getInt("quality") : 0;
+        return repairPointsForClothQuality(quality);
+    }
+
+    static int repairPointsForClothQuality(int quality) {
+        return 35 + Math.max(0, Math.min(10, quality));
     }
 
     private static boolean isReinforcementMaterial(ItemStack stack, int nextLevel) {

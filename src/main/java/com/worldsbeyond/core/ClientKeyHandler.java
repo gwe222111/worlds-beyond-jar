@@ -1,6 +1,7 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -27,6 +28,16 @@ public final class ClientKeyHandler {
             && minecraft.player != null
             && minecraft.getConnection() != null) {
             minecraft.getConnection().sendCommand("worldsbeyond weapon menu");
+        }
+
+        // Capes & Cloaks handles the actual 3D hood on H. Mirror that input to the
+        // server-side condition NBT; Shift+H is reserved for its face-reveal action.
+        if (ClientKeyBindings.TOGGLE_CLOAK_HOOD.consumeClick()
+            && !Screen.hasShiftDown()
+            && minecraft.screen == null
+            && minecraft.player != null
+            && minecraft.getConnection() != null) {
+            WorldsBeyondNetwork.requestCloakHoodToggle();
         }
 
         if (ClientKeyBindings.OPEN_CLOAK_WARDROBE.consumeClick()

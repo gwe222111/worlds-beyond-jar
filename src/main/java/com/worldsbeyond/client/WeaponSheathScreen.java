@@ -11,7 +11,7 @@ import net.minecraft.world.entity.player.Inventory;
 public final class WeaponSheathScreen extends AbstractContainerScreen<WeaponSheathMenu> {
     public WeaponSheathScreen(WeaponSheathMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        this.imageWidth = 210;
+        this.imageWidth = 224;
         this.imageHeight = 222;
         this.inventoryLabelY = 116;
         this.titleLabelY = 7;
@@ -51,25 +51,34 @@ public final class WeaponSheathScreen extends AbstractContainerScreen<WeaponShea
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 8, 8, 0xFFFFE6B3, false);
-        graphics.drawString(font, "4 potion cells • " + menu.status(0) + " each", 8, 18, 0xFF332719, false);
-        graphics.drawString(font, "Arrows: " + menu.status(1), 8, 67, 0xFF332719, false);
+        graphics.drawString(font, "Ножны • снаряжение", 8, 8, 0xFFFFE6B3, false);
+        graphics.drawString(font, "4 ячейки зелий • " + menu.status(0) + " в каждой",
+            8, 18, 0xFF332719, false);
+
+        graphics.drawString(font, "Стрелы: " + menu.status(1), 8, 67, 0xFF332719, false);
+        graphics.drawString(font, "Состояние: " + menu.status(7) + "%", 116, 67, 0xFF332719, false);
 
         int loaded = menu.status(2);
-        String loadedText = loaded < 0 ? "—" : loaded + " loaded";
+        String loadedText = loaded < 0 ? "—" : loaded + " заряж.";
         int reload = menu.status(3);
-        String reloadText = reload >= 0 ? reload == 0 ? "ready" : reload + " s"
-            : loaded >= 0 ? loaded > 0 ? "charged" : "reload needed" : "—";
-        graphics.drawString(font, "Crossbow: " + loadedText + "  Reload: " + reloadText,
-            8, 80, 0xFF332719, false);
+        String reloadText = reload >= 0 ? reload == 0 ? "готов" : reload + " с"
+            : loaded >= 0 ? loaded > 0 ? "заряжен" : "нужна перезарядка" : "—";
+        graphics.drawString(font, "Арбалет: " + loadedText, 8, 80, 0xFF332719, false);
+        graphics.drawString(font, "Перезарядка: " + reloadText, 116, 80, 0xFF332719, false);
+        graphics.drawString(font, "Укрепление: " + menu.status(8) + "/3",
+            8, 93, 0xFF332719, false);
 
         int artifactCooldown = menu.status(4);
-        graphics.drawString(font, "God artifact cooldown: "
-            + (artifactCooldown <= 0 ? "ready" : artifactCooldown + " s"),
-            8, 93, 0xFF332719, false);
-        graphics.drawString(font, "Weapon dirt: " + menu.status(5) + "/100", 8, 105, 0xFF332719, false);
-        graphics.drawString(font, "Fabric dirt: " + menu.status(6) + "/100", 110, 105, 0xFF332719, false);
-        graphics.drawString(font, "Inventory", 8, 118, 0xFF332719, false);
+        graphics.drawString(font, "Артефакт: "
+            + (artifactCooldown <= 0 ? "готов" : artifactCooldown + " с"),
+            116, 93, 0xFF332719, false);
+        int occupied = menu.status(10) + menu.status(11);
+        int capacity = Math.max(1, menu.status(9));
+        graphics.drawString(font, "Петли: " + occupied + "/" + capacity,
+            8, 105, 0xFF332719, false);
+        graphics.drawString(font, "Оруж./ткань: " + menu.status(5) + "/" + menu.status(6),
+            116, 105, 0xFF332719, false);
+        graphics.drawString(font, "Инвентарь", 8, 118, 0xFF332719, false);
     }
 
     @Override

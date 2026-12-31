@@ -22,14 +22,20 @@ public final class CloakTooltipCompat {
         ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
         if (itemId == null || !"capesandcloaks".equals(itemId.getNamespace())) return;
 
+        if (CloakWardrobeService.isAppearanceOnly(event.getItemStack())) {
+            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_appearance_only")
+                .withStyle(ChatFormatting.GRAY));
+            return;
+        }
+
         CloakThermalProfile.Resistance baseThermal =
             CloakThermalProfile.forRegistryPath(itemId.getPath());
         CloakCombatProfile.Stats baseCombat =
             CloakCombatProfile.forRegistryPath(itemId.getPath());
         if (baseThermal == null || baseCombat == null) return;
 
-        CloakCombatProfile.Stats combat =
-            CloakLiningData.withLining(baseCombat, event.getItemStack());
+        CloakCombatProfile.Stats combat = CloakConditionData.applyCombat(
+            CloakLiningData.withLining(baseCombat, event.getItemStack()), event.getItemStack());
         event.getToolTip().add(Component.translatable(
             "tooltip.worldsbeyond.cloak_attack_damage", decimal(combat.attackDamage()))
             .withStyle(ChatFormatting.RED));
@@ -43,8 +49,9 @@ public final class CloakTooltipCompat {
         }
 
         if (ModList.get().isLoaded("cold_sweat")) {
-            CloakThermalProfile.Resistance thermal =
-                CloakLiningData.withLining(baseThermal, event.getItemStack());
+            CloakThermalProfile.Resistance thermal = CloakConditionData.applyThermal(
+                CloakLiningData.withLining(baseThermal, event.getItemStack()),
+                event.getItemStack(), itemId.getPath());
             event.getToolTip().add(Component.translatable(
                 "tooltip.worldsbeyond.cloak_cold_resistance",
                 Math.round(thermal.cold() * 100.0D)).withStyle(ChatFormatting.AQUA));
@@ -76,10 +83,35 @@ public final class CloakTooltipCompat {
                 .withStyle(ChatFormatting.AQUA));
         }
 
-        if (CloakWardrobeService.isAppearanceOnly(event.getItemStack())) {
-            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_appearance_only")
-                .withStyle(ChatFormatting.GRAY));
-        }
+        CloakConditionData.State condition = CloakConditionData.read(event.getItemStack());
+        CloakConditionData.WeatherStats weather =
+            CloakConditionData.weatherStats(itemId.getPath(), condition);
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_condition",
+            condition.conditionPercent()).withStyle(condition.conditionPercent() <= 25
+                ? ChatFormatting.RED : ChatFormatting.GREEN));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_wetness",
+            condition.wetness()).withStyle(condition.wetness() >= 70
+                ? ChatFormatting.BLUE : ChatFormatting.GRAY));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_dirt",
+            condition.dirt()).withStyle(condition.dirt() >= 70
+                ? ChatFormatting.YELLOW : ChatFormatting.GRAY));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_wind",
+            weather.windProtection()).withStyle(ChatFormatting.AQUA));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_moisture",
+            weather.moistureResistance()).withStyle(ChatFormatting.BLUE));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_breathability",
+            weather.breathability()).withStyle(ChatFormatting.GRAY));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_dirt_resistance",
+            weather.dirtResistance()).withStyle(ChatFormatting.GRAY));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_silence",
+            weather.silence()).withStyle(ChatFormatting.DARK_AQUA));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_reinforcement",
+            condition.reinforcement(), 3).withStyle(ChatFormatting.GOLD));
+        event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_waterproofing",
+            condition.waterproofing(), 3).withStyle(ChatFormatting.GOLD));
+        event.getToolTip().add(Component.translatable(condition.hoodRaised()
+            ? "tooltip.worldsbeyond.cloak_hood_raised" : "tooltip.worldsbeyond.cloak_hood_lowered")
+            .withStyle(ChatFormatting.GRAY));
     }
 
     private static String decimal(double value) {

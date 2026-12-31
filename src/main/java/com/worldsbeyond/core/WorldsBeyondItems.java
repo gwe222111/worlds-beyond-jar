@@ -29,6 +29,9 @@ public final class WorldsBeyondItems {
     public static final Map<String, RegistryObject<Item>> WEAPON_SHEATHS = registerWeaponSheaths();
     public static final RegistryObject<Item> PAPER_WEAPON_SHEATH = ITEMS.register(
         "paper_weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
+    /** Dedicated anvil material for installing the second compact-weapon retention loop. */
+    public static final RegistryObject<Item> SHEATH_PAIRING_MOUNT = ITEMS.register(
+        "sheath_pairing_mount", () -> new LoreItem("sheath_pairing_mount"));
     // Reversible Simply Swords weapon disassembly; each part stores the complete original stack.
     public static final RegistryObject<Item> SWORD_BLADE = ITEMS.register(
         "sword_blade", () -> new SwordPartItem(new Item.Properties().stacksTo(1), SwordPartItem.Part.BLADE));
@@ -68,6 +71,18 @@ public final class WorldsBeyondItems {
         "cooling_cloak_lining", () -> new CloakThermalLiningItem(new Item.Properties(), CloakThermalLiningItem.Mode.COOLING));
     public static final RegistryObject<Item> COMBINED_CLOAK_LINING = ITEMS.register(
         "combined_cloak_lining", () -> new CloakThermalLiningItem(new Item.Properties(), CloakThermalLiningItem.Mode.COMBINED));
+
+    // Maintenance tools for weathered Capes & Cloaks garments.
+    public static final RegistryObject<Item> CLOAK_REPAIR_PATCH =
+        careItem("cloak_repair_patch", CloakCareItem.Mode.REPAIR, new Item.Properties().stacksTo(16));
+    public static final RegistryObject<Item> CLOAK_WATERPROOFING_WAX =
+        careItem("cloak_waterproofing_wax", CloakCareItem.Mode.WATERPROOF, new Item.Properties().stacksTo(16));
+    public static final RegistryObject<Item> CLOAK_REINFORCEMENT_THREAD =
+        careItem("cloak_reinforcement_thread", CloakCareItem.Mode.REINFORCE, new Item.Properties().stacksTo(16));
+    public static final RegistryObject<Item> CLOAK_CLEANING_SOAP =
+        careItem("cloak_cleaning_soap", CloakCareItem.Mode.WASH, new Item.Properties().stacksTo(16));
+    public static final RegistryObject<Item> CLOAK_HOOD_CLASP =
+        careItem("cloak_hood_clasp", CloakCareItem.Mode.HOOD_TOGGLE, new Item.Properties().durability(64));
 
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
@@ -166,6 +181,7 @@ public final class WorldsBeyondItems {
                 output.accept(EXPLORER_ATLAS.get());
                 WEAPON_SHEATHS.values().forEach(sheath -> output.accept(sheath.get()));
                 output.accept(PAPER_WEAPON_SHEATH.get());
+                output.accept(SHEATH_PAIRING_MOUNT.get());
                 output.accept(SWORD_BLADE.get());
                 output.accept(SWORD_HILT.get());
                 output.accept(COTTON_CLOAK_LINING.get());
@@ -192,6 +208,11 @@ public final class WorldsBeyondItems {
                 output.accept(WARMING_CLOAK_LINING.get());
                 output.accept(COOLING_CLOAK_LINING.get());
                 output.accept(COMBINED_CLOAK_LINING.get());
+                output.accept(CLOAK_REPAIR_PATCH.get());
+                output.accept(CLOAK_WATERPROOFING_WAX.get());
+                output.accept(CLOAK_REINFORCEMENT_THREAD.get());
+                output.accept(CLOAK_CLEANING_SOAP.get());
+                output.accept(CLOAK_HOOD_CLASP.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());
@@ -370,6 +391,10 @@ public final class WorldsBeyondItems {
             }
         }
         return Collections.unmodifiableMap(sheaths);
+    }
+
+    private static RegistryObject<Item> careItem(String id, CloakCareItem.Mode mode, Item.Properties properties) {
+        return ITEMS.register(id, () -> new CloakCareItem(properties, mode));
     }
 
     private static RegistryObject<Item> lining(String id, CloakLiningItem.Tier tier) {

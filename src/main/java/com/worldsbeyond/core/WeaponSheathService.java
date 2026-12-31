@@ -7,6 +7,7 @@ import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.Items;
@@ -114,33 +115,84 @@ public final class WeaponSheathService {
         boolean disposable = sheath.isDisposable();
         CompoundTag tag = replacement.getOrCreateTag();
         ItemStack held = player.getMainHandItem();
+        // Clear only malformed/empty markers; a valid serialized stack remains protected.
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.STORED_WEAPON_TAG)) {
+            tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
+        }
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG)) {
+            tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        }
+        ItemStack primary = readStoredWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
+        ItemStack secondary = readStoredWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        boolean hasStoredWeapon = WeaponSheathItem.hasStoredWeaponData(
+                tag, WeaponSheathItem.STORED_WEAPON_TAG)
+            || WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
 
-        if (tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)) {
-            ItemStack stored = ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
-            if (stored.isEmpty()) {
+        if (hasStoredWeapon) {
+            // A paired mount is a second loop for compact blades, not a second general-purpose storage slot.
+            if (!held.isEmpty()) {
+                if (!disposable && WeaponSheathItem.hasPairedWeaponMount(replacement)
+                    && !primary.isEmpty() && secondary.isEmpty()
+                    && sheath.acceptsWeapon(held)
+                    && WeaponSheathPairing.canStoreTogether(primary, held)) {
+                    ItemStack storedSecondary = held.copy();
+                    boolean cleaned = WeaponDurabilitySystem.cleanWeaponWithFabric(storedSecondary, replacement);
+                    tag.put(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG,
+                        storedSecondary.save(new CompoundTag()));
+                    player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    handler.setEquippedCurio(context.identifier(), context.index(), replacement);
+                    player.sendSystemMessage(Component.literal(
+                        "Второй компактный клинок закреплён в парных ножнах: "
+                            + held.getHoverName().getString() + "."));
+                    if (cleaned) player.sendSystemMessage(Component.literal(
+                        "Ткань ножен очистила второй клинок. Загрязнение ткани: "
+                            + WeaponSheathItem.fabricDirt(replacement) + "/100."));
+                    return 1;
+                }
+
+                player.sendSystemMessage(Component.literal(
+                    "Освободи основную руку перед извлечением оружия. Для второго клинка нужны парное крепление и два компактных клинка."));
+                return 0;
+            }
+
+            if (primary.isEmpty() && secondary.isEmpty()) {
                 tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
+                tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
                 handler.setEquippedCurio(context.identifier(), context.index(),
                     disposable ? ItemStack.EMPTY : replacement);
                 player.sendSystemMessage(Component.literal("Повреждённая запись оружия удалена из ножен."));
                 return 0;
             }
-            if (!held.isEmpty()) {
-                player.sendSystemMessage(Component.literal(
-                    "Освободи основную руку перед тем, как доставать оружие из ножен."));
-                return 0;
+
+            ItemStack toMainHand = !primary.isEmpty() ? primary : secondary;
+            if (!primary.isEmpty()) tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
+            else tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, toMainHand);
+
+            boolean drewOffhand = false;
+            if (!primary.isEmpty() && !secondary.isEmpty() && player.getOffhandItem().isEmpty()) {
+                player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, secondary);
+                tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+                drewOffhand = true;
             }
-            tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
-            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stored);
+
             if (disposable) {
                 // Mark the live Curios stack so canUnequip permits this intentional one-time consumption.
                 ItemStack equippedPaper = result.stack();
                 equippedPaper.getOrCreateTag().remove(WeaponSheathItem.STORED_WEAPON_TAG);
+                equippedPaper.getOrCreateTag().remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
                 equippedPaper.getOrCreateTag().putBoolean(WeaponSheathItem.FORCE_REMOVE_TAG, true);
             }
             handler.setEquippedCurio(context.identifier(), context.index(),
                 disposable ? ItemStack.EMPTY : replacement);
             player.sendSystemMessage(Component.literal(
-                "Ты достал из ножен: " + stored.getHoverName().getString() + "."));
+                "Ты достал из ножен: " + toMainHand.getHoverName().getString() + "."));
+            if (drewOffhand) player.sendSystemMessage(Component.literal(
+                "Второй клинок оказался во второй руке: " + secondary.getHoverName().getString() + "."));
+            else if (!primary.isEmpty() && !secondary.isEmpty()
+                && tag.contains(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG)) {
+                player.sendSystemMessage(Component.literal("Второй клинок остался в ножнах: вторая рука занята."));
+            }
             if (disposable) {
                 player.sendSystemMessage(Component.literal("Бумажные ножны порвались и исчезли.")
                     .withStyle(net.minecraft.ChatFormatting.GRAY));
@@ -186,6 +238,79 @@ public final class WeaponSheathService {
                 "Оружие осталось грязным: ткань ножен полностью загрязнена. Замени её тканью Weavers Paradise."));
         }
         return 1;
+    }
+
+    /**
+     * Automatically stores held weapons in an equipped durable sheath after Epic Fight is disabled.
+     * This is intentionally one-way: an existing weapon is never drawn as a side effect.
+     * The paired loop is used only when its normal compact-weapon compatibility rules pass.
+     */
+    public static int autoStowHeldWeapons(ServerPlayer player) {
+        if (player == null) return 0;
+        ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
+        if (handler == null) return 0;
+
+        Optional<SlotResult> found = handler.findFirstCurio(
+            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
+        if (found.isEmpty()) return 0;
+
+        SlotResult result = found.get();
+        SlotContext context = result.slotContext();
+        ItemStack replacement = result.stack().copy();
+        WeaponSheathItem sheath = (WeaponSheathItem) replacement.getItem();
+        CompoundTag tag = replacement.getOrCreateTag();
+
+        // Ignore malformed/empty markers but preserve every valid serialized weapon stack.
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.STORED_WEAPON_TAG)) {
+            tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
+        }
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG)) {
+            tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        }
+
+        int stored = 0;
+        if (autoStoreHeldWeapon(player, replacement, sheath, InteractionHand.MAIN_HAND)) stored++;
+        if (autoStoreHeldWeapon(player, replacement, sheath, InteractionHand.OFF_HAND)) stored++;
+
+        if (stored > 0) {
+            handler.setEquippedCurio(context.identifier(), context.index(), replacement);
+            player.sendSystemMessage(Component.translatable(
+                "message.worldsbeyond.sheath.auto_stowed", stored));
+        }
+        return stored;
+    }
+
+    private static boolean autoStoreHeldWeapon(ServerPlayer player, ItemStack replacement,
+                                                WeaponSheathItem sheath, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!isWeapon(held) || !sheath.acceptsWeapon(held)) return false;
+
+        CompoundTag tag = replacement.getOrCreateTag();
+        ItemStack primary = readStoredWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
+        ItemStack secondary = readStoredWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        String targetSlot;
+        if (primary.isEmpty()) {
+            targetSlot = WeaponSheathItem.STORED_WEAPON_TAG;
+        } else if (secondary.isEmpty()
+            && WeaponSheathItem.hasPairedWeaponMount(replacement)
+            && WeaponSheathPairing.canStoreTogether(primary, held)) {
+            targetSlot = WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG;
+        } else {
+            return false;
+        }
+
+        ItemStack storedWeapon = held.copy();
+        WeaponDurabilitySystem.cleanWeaponWithFabric(storedWeapon, replacement);
+        tag.put(targetSlot, storedWeapon.save(new CompoundTag()));
+        player.setItemInHand(hand, ItemStack.EMPTY);
+        return true;
+    }
+
+    private static ItemStack readStoredWeapon(CompoundTag tag, String key) {
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, key)) {
+            return ItemStack.EMPTY;
+        }
+        return ItemStack.of(tag.getCompound(key).copy());
     }
 
     /** Accept vanilla and modded weapons using their item class or actual main-hand attack attributes. */

@@ -2,6 +2,8 @@ package com.worldsbeyond.core;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -28,6 +30,8 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String UPGRADE_LEVEL_TAG = "SheathUpgradeLevel";
     public static final String SPECIAL_TYPE_TAG = "SpecialSheathType";
     public static final String POTION_SLOTS_TAG = "PotionCompartments";
+    public static final String SECONDARY_STORED_WEAPON_TAG = "SecondaryStoredWeapon";
+    public static final String PAIRED_MOUNT_TAG = "PairedWeaponMount";
     // Kept for binary compatibility with the dormant renderer; no transition data is written.
     public static final String ANIMATING_WEAPON_TAG = "AnimatingWeapon";
     public static final String ANIMATION_TYPE_TAG = "AnimationType";
@@ -88,6 +92,36 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
         stack.getOrCreateTag().putInt(SHEATH_WEAR_TAG, Math.max(0, Math.min(100, wear)));
     }
 
+    /** True only for a structurally valid saved ItemStack, not an empty or malformed NBT marker. */
+    public static boolean hasStoredWeaponData(CompoundTag root, String key) {
+        if (root == null || key == null || !root.contains(key, Tag.TAG_COMPOUND)) return false;
+        CompoundTag stored = root.getCompound(key);
+        return stored.contains("id", Tag.TAG_STRING)
+            && stored.contains("Count", Tag.TAG_ANY_NUMERIC)
+            && stored.getInt("Count") > 0;
+    }
+
+    public static boolean hasStoredWeapon(ItemStack sheath, String key) {
+        return sheath != null && !sheath.isEmpty() && sheath.hasTag()
+            && hasStoredWeaponData(sheath.getTag(), key);
+    }
+
+    /** Shows a condition bar in the inventory once the sheath has started wearing out. */
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return !disposable && sheathWear(stack) > 0;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.max(1, Mth.floor(13.0F * (100 - sheathWear(stack)) / 100.0F));
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return Mth.hsvToRgb((100 - sheathWear(stack)) / 300.0F, 1.0F, 1.0F);
+    }
+
     public static int upgradeLevel(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return 0;
         return Math.max(0, Math.min(3, stack.getTag().getInt(UPGRADE_LEVEL_TAG)));
@@ -96,6 +130,17 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     public static void setUpgradeLevel(ItemStack stack, int level) {
         if (stack == null || stack.isEmpty()) return;
         stack.getOrCreateTag().putInt(UPGRADE_LEVEL_TAG, Math.max(0, Math.min(3, level)));
+    }
+
+    public static boolean hasPairedWeaponMount(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.hasTag()
+            && stack.getTag().getBoolean(PAIRED_MOUNT_TAG);
+    }
+
+    public static void setPairedWeaponMount(ItemStack stack, boolean enabled) {
+        if (stack == null || stack.isEmpty()) return;
+        if (enabled) stack.getOrCreateTag().putBoolean(PAIRED_MOUNT_TAG, true);
+        else if (stack.hasTag()) stack.getTag().remove(PAIRED_MOUNT_TAG);
     }
 
     public static String specialType(ItemStack stack) {
@@ -134,15 +179,18 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
 
     public static String fabricType(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return "cotton_cloth";
-        String value = stack.getTag().getString(FABRIC_TYPE_TAG);
-        return value.isBlank() ? "cotton_cloth" : value;
+        return normalizeFabricType(stack.getTag().getString(FABRIC_TYPE_TAG));
     }
 
     public static void setFabricData(ItemStack sheath, String fabricType, int quality) {
         if (sheath == null || sheath.isEmpty()) return;
         CompoundTag tag = sheath.getOrCreateTag();
-        tag.putString(FABRIC_TYPE_TAG, validFabricType(fabricType) ? fabricType : "cotton_cloth");
+        tag.putString(FABRIC_TYPE_TAG, normalizeFabricType(fabricType));
         tag.putInt(FABRIC_QUALITY_TAG, Math.max(0, Math.min(10, quality)));
+    }
+
+    static String normalizeFabricType(String fabricType) {
+        return SheathFabricTypes.normalize(fabricType);
     }
 
     public static boolean validFabricType(String fabricType) {
@@ -163,7 +211,8 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     @Override
     public boolean canUnequip(SlotContext slotContext, ItemStack stack) {
         return stack == null || !stack.hasTag()
-            || !stack.getTag().contains(STORED_WEAPON_TAG)
+            || (!hasStoredWeaponData(stack.getTag(), STORED_WEAPON_TAG)
+                && !hasStoredWeaponData(stack.getTag(), SECONDARY_STORED_WEAPON_TAG))
             || stack.getTag().getBoolean(FORCE_REMOVE_TAG);
     }
 
@@ -185,6 +234,15 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     @Override
     public void readSyncData(SlotContext slotContext, CompoundTag compound, ItemStack stack) {
         stack.setTag(compound.copy());
+    }
+
+    private static String nextUpgradeHint(int level) {
+        return switch (Math.max(0, Math.min(3, level))) {
+            case 0 -> "Следующее укрепление: железный слиток • I/III.";
+            case 1 -> "Следующее укрепление: алмаз • II/III.";
+            case 2 -> "Следующее укрепление: незеритовый слиток • III/III.";
+            default -> "Максимальное укрепление достигнуто • III/III.";
+        };
     }
 
     @Override
@@ -218,6 +276,19 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                     : wear >= 70 ? ChatFormatting.YELLOW : ChatFormatting.GREEN));
             tooltip.add(Component.literal("Укрепление: " + upgrade + "/3")
                 .withStyle(upgrade >= 3 ? ChatFormatting.GOLD : ChatFormatting.AQUA));
+            if (hasPairedWeaponMount(stack)) {
+                tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.paired_mount")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+                CompoundTag storage = stack.getTag();
+                boolean primaryOccupied = hasStoredWeaponData(storage, STORED_WEAPON_TAG);
+                boolean secondaryOccupied = hasStoredWeaponData(storage, SECONDARY_STORED_WEAPON_TAG);
+                String pairStatus = primaryOccupied
+                    ? (secondaryOccupied ? "Обе петли заняты." : "Первая петля занята • вторая свободна.")
+                    : (secondaryOccupied ? "Первая петля свободна • во второй хранится клинок."
+                        : "Обе петли свободны.");
+                tooltip.add(Component.literal(pairStatus)
+                    .withStyle(secondaryOccupied ? ChatFormatting.GOLD : ChatFormatting.GRAY));
+            }
             WeaponDurabilitySystem.SpecialSheath special =
                 WeaponDurabilitySystem.SpecialSheath.byId(specialType(stack));
             if (special != WeaponDurabilitySystem.SpecialSheath.NONE) {
@@ -230,8 +301,10 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 tooltip.add(Component.literal("Ножны сильно повреждены: защита от износа отключена.")
                     .withStyle(ChatFormatting.RED));
             }
-            tooltip.add(Component.literal("Наковальня: кожа/нить/ткань — ремонт; железо, алмаз, незерит — укрепление.")
+            tooltip.add(Component.literal("Ремонт на наковальне: нить +20, кожа +35, ткань +35–45 по качеству.")
                 .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal(nextUpgradeHint(upgrade))
+                .withStyle(upgrade >= 3 ? ChatFormatting.GOLD : ChatFormatting.AQUA));
             tooltip.add(Component.literal("Особая специализация: осколок эха, роза иссушения, золотой блок или стихия.")
                 .withStyle(ChatFormatting.GRAY));
             if (material.hasMagicBonus()) {
@@ -257,7 +330,16 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 .withStyle(ChatFormatting.GRAY));
         }
         CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains(STORED_WEAPON_TAG)) {
+        if (hasStoredWeaponData(tag, SECONDARY_STORED_WEAPON_TAG)) {
+            ItemStack secondary = ItemStack.of(tag.getCompound(SECONDARY_STORED_WEAPON_TAG).copy());
+            if (!secondary.isEmpty()) {
+                tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.secondary_weapon",
+                    secondary.getHoverName()).withStyle(ChatFormatting.GOLD));
+                tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.draw_pair_hint")
+                    .withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (hasStoredWeaponData(tag, STORED_WEAPON_TAG)) {
             ItemStack stored = ItemStack.of(tag.getCompound(STORED_WEAPON_TAG).copy());
             if (!stored.isEmpty()) {
                 tooltip.add(Component.literal("Внутри: " + stored.getHoverName().getString())

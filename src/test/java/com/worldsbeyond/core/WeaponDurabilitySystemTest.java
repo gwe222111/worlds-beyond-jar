@@ -301,4 +301,57 @@ class WeaponDurabilitySystemTest {
         assertEquals(0.12F * ((1.0F / 0.15F) - 1.0F),
             WeaponDurabilitySystem.extraWearForMaterial(0.12F), 0.0001F);
     }
+    @Test
+    void experimentalSheathBackDisplayIsDisabledByDefaultButRemainsTestable() throws Exception {
+        String generator = java.nio.file.Files.readString(
+            java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
+        assertTrue(generator.contains("textures/entity"));
+        assertTrue(generator.contains("entity_textures"));
+        assertTrue(generator.contains("entity_styles"));
+
+        assertTrue(java.nio.file.Files.exists(java.nio.file.Path.of(
+            "src/main/java/com/worldsbeyond/client/WeaponSheathRenderer.java")));
+        assertTrue(java.nio.file.Files.exists(java.nio.file.Path.of(
+            "src/main/java/com/worldsbeyond/client/WeaponSheathClientEvents.java")));
+        String clientEvents = java.nio.file.Files.readString(java.nio.file.Path.of(
+            "src/main/java/com/worldsbeyond/client/WeaponSheathClientEvents.java"));
+        assertTrue(clientEvents.contains("ENABLE_BACK_DISPLAY_FOR_TESTING = false"));
+        assertTrue(clientEvents.contains("if (!ENABLE_BACK_DISPLAY_FOR_TESTING) return;"));
+
+        String renderer = java.nio.file.Files.readString(java.nio.file.Path.of(
+            "src/main/java/com/worldsbeyond/client/WeaponSheathRenderer.java"));
+        assertTrue(renderer.contains("renderStoredWeapon"));
+        assertTrue(renderer.contains("visualForEmptySheath"));
+        assertTrue(renderer.contains("SECONDARY_STORED_WEAPON_TAG"));
+
+        String backSlotTag = java.nio.file.Files.readString(
+            java.nio.file.Path.of("src/main/resources/data/curios/tags/items/back.json"));
+        assertTrue(backSlotTag.contains("worldsbeyond:weapon_sheath_dagger_leather"));
+        assertTrue(backSlotTag.contains("worldsbeyond:paper_weapon_sheath"));
+        assertEquals(1453, backSlotTag.split("worldsbeyond:").length - 1);
+    }
+
+    @Test
+    void pairedSheathStatusUsesTheWorstWeaponDirtAndClampsInvalidValues() {
+        assertEquals(76, WeaponSheathMenu.combinedWeaponDirt(18, 76));
+        assertEquals(100, WeaponSheathMenu.combinedWeaponDirt(130, 42));
+        assertEquals(0, WeaponSheathMenu.combinedWeaponDirt(-4, -1));
+    }
+
+    @Test
+    void invalidSheathFabricIdentifiersFallBackToCotton() {
+        assertEquals("cotton_cloth", SheathFabricTypes.normalize(""));
+        assertEquals("cotton_cloth", SheathFabricTypes.normalize("unknown_fabric"));
+        assertEquals("silk_cloth", SheathFabricTypes.normalize("silk_cloth"));
+    }
+
+    @Test
+    void highQualityClothRepairsMoreSheathWearThanBasicCloth() {
+        assertEquals(35, WeaponSheathUpgradeSystem.repairPointsForClothQuality(0));
+        assertEquals(40, WeaponSheathUpgradeSystem.repairPointsForClothQuality(5));
+        assertEquals(45, WeaponSheathUpgradeSystem.repairPointsForClothQuality(10));
+        assertEquals(45, WeaponSheathUpgradeSystem.repairPointsForClothQuality(99));
+        assertEquals(35, WeaponSheathUpgradeSystem.repairPointsForClothQuality(-3));
+    }
+
 }

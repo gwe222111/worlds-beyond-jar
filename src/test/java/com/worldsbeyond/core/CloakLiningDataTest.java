@@ -4,8 +4,21 @@ import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class CloakLiningDataTest {
+    @Test
+    void emptyNbtDoesNotCreateFabricLining() {
+        CompoundTag root = new CompoundTag();
+        root.putBoolean("WorldsBeyondUnrelatedData", true);
+        assertNull(CloakLiningData.tierFromRoot(root));
+
+        CompoundTag lining = new CompoundTag();
+        lining.putString("TierId", "frostbound_cloak_lining");
+        root.put(CloakLiningItem.NBT_KEY, lining);
+        assertEquals(CloakLiningItem.Tier.FROSTBOUND, CloakLiningData.tierFromRoot(root));
+    }
+
     @Test
     void fabricQualityScalesTheLiningBonus() {
         CloakThermalProfile.Resistance result = CloakLiningData.withLining(
@@ -59,6 +72,19 @@ class CloakLiningDataTest {
         assertEquals(1.19D, botanical.armor(), 0.0001D);
         assertEquals(1.33D, extraBotany.armor(), 0.0001D);
         assertEquals(0.42D, extraBotany.armorToughness(), 0.0001D);
+    }
+
+    @Test
+    void emptyOrUnknownTierDataDoesNotBecomeCottonByDefault() {
+        assertNull(CloakLiningData.tierFromData(new CompoundTag()));
+
+        CompoundTag unknown = new CompoundTag();
+        unknown.putString("TierId", "missing_lining_id");
+        assertNull(CloakLiningData.tierFromData(unknown));
+
+        CompoundTag validLegacy = new CompoundTag();
+        validLegacy.putInt("Tier", 0);
+        assertEquals(CloakLiningItem.Tier.COTTON, CloakLiningData.tierFromData(validLegacy));
     }
 
     @Test
