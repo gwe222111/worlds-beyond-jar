@@ -43,13 +43,28 @@ public final class OriginsProgressSync {
         return chosen;
     }
 
-    /** Restore a pre-Origins save's established patron without replacing its DivineProgress ID. */
-    public static void restoreLegacyPatronOrigin(ServerPlayer player) {
-        if (!DivineProgress.hasPatron(player)) return;
-        CompoundTag tag = player.getPersistentData();
-        if (tag.getBoolean(LEGACY_PATRON_RESTORED_KEY)) return;
-        String deityId = DivineProgress.getPatron(player);
-        int result = run(player, "origin set @s worldsbeyond:patron worldsbeyond:patrons/" + deityId);
-        if (result > 0) tag.putBoolean(LEGACY_PATRON_RESTORED_KEY, true);
+    /** Called from the selected race's Origins callback; restores a legacy patron only after its race is known. */
+    public static boolean onRaceSelected(ServerPlayer player,String raceId) {
+        if(!RaceEvolutionProgress.isKnownRace(raceId)) return false;
+        int selected=run(player,"origin has origin @s origins:origin worldsbeyond:races/"+raceId);
+        if(selected<=0) return false;
+        CompoundTag root=player.getPersistentData();
+        CompoundTag evolution=root.getCompound("WorldsBeyondRaceEvolution");
+        evolution.putString("RaceId",raceId);
+        root.put("WorldsBeyondRaceEvolution",evolution);
+        if(DivineProgress.hasPatron(player)) restoreLegacyPatronOrigin(player,raceId);
+        return true;
+    }
+
+    /** Restore a pre-Origins save's existing patron without changing its Worlds Beyond patron ID. */
+    public static void restoreLegacyPatronOrigin(ServerPlayer player,String raceId) {
+        if(!DivineProgress.hasPatron(player) || !RaceEvolutionProgress.isKnownRace(raceId)) return;
+        CompoundTag tag=player.getPersistentData();
+        if(tag.getBoolean(LEGACY_PATRON_RESTORED_KEY)) return;
+        String deityId=DivineProgress.getPatron(player);
+        int result=run(player,"origin set @s worldsbeyond:patron worldsbeyond:patrons/"+deityId);
+        if(result>0) tag.putBoolean(LEGACY_PATRON_RESTORED_KEY,true);
+        else player.sendSystemMessage(Component.literal(
+            "Старый покровитель не совместим с выбранной расой. Запись старого покровителя сохранена."));
     }
 }
