@@ -93,6 +93,12 @@ public final class CloakConditionData {
         return Math.min(Math.max(0, maximum), Math.max(0, current) + 1);
     }
 
+    /** Higher textile ratings accumulate less grime during the same travel interval. */
+    public static int dirtGainForResistance(int resistance) {
+        int bounded = clamp(resistance, 0, 100);
+        return bounded >= 75 ? 1 : bounded >= 45 ? 2 : 3;
+    }
+
     /**
      * Advances moisture, dirt and travel wear once per second while a functional cloak is worn.
      * Cosmetic wardrobe copies are filtered by the caller and never enter this method.
@@ -122,7 +128,7 @@ public final class CloakConditionData {
             dirtTicks += 20;
             wearTicks += 20;
             if (dirtTicks >= 2400) {
-                dirt = Math.min(100, dirt + (100 - stats.dirtResistance() >= 65 ? 2 : 1));
+                dirt = Math.min(100, dirt + dirtGainForResistance(stats.dirtResistance()));
                 dirtTicks %= 2400;
             }
             if (wearTicks >= 12000) {
