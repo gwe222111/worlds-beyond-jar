@@ -2,6 +2,8 @@ package com.worldsbeyond.core;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.util.Mth;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -90,6 +92,36 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
         stack.getOrCreateTag().putInt(SHEATH_WEAR_TAG, Math.max(0, Math.min(100, wear)));
     }
 
+    /** True only for a structurally valid saved ItemStack, not an empty or malformed NBT marker. */
+    public static boolean hasStoredWeaponData(CompoundTag root, String key) {
+        if (root == null || key == null || !root.contains(key, Tag.TAG_COMPOUND)) return false;
+        CompoundTag stored = root.getCompound(key);
+        return stored.contains("id", Tag.TAG_STRING)
+            && stored.contains("Count", Tag.TAG_ANY_NUMERIC)
+            && stored.getInt("Count") > 0;
+    }
+
+    public static boolean hasStoredWeapon(ItemStack sheath, String key) {
+        return sheath != null && !sheath.isEmpty() && sheath.hasTag()
+            && hasStoredWeaponData(sheath.getTag(), key);
+    }
+
+    /** Shows a condition bar in the inventory once the sheath has started wearing out. */
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return !disposable && sheathWear(stack) > 0;
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.max(1, Mth.floor(13.0F * (100 - sheathWear(stack)) / 100.0F));
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return Mth.hsvToRgb((100 - sheathWear(stack)) / 300.0F, 1.0F, 1.0F);
+    }
+
     public static int upgradeLevel(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return 0;
         return Math.max(0, Math.min(3, stack.getTag().getInt(UPGRADE_LEVEL_TAG)));
@@ -176,8 +208,8 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     @Override
     public boolean canUnequip(SlotContext slotContext, ItemStack stack) {
         return stack == null || !stack.hasTag()
-            || (!stack.getTag().contains(STORED_WEAPON_TAG)
-                && !stack.getTag().contains(SECONDARY_STORED_WEAPON_TAG))
+            || (!hasStoredWeaponData(stack.getTag(), STORED_WEAPON_TAG)
+                && !hasStoredWeaponData(stack.getTag(), SECONDARY_STORED_WEAPON_TAG))
             || stack.getTag().getBoolean(FORCE_REMOVE_TAG);
     }
 
@@ -245,8 +277,8 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.paired_mount")
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
                 CompoundTag storage = stack.getTag();
-                boolean primaryOccupied = storage != null && storage.contains(STORED_WEAPON_TAG);
-                boolean secondaryOccupied = storage != null && storage.contains(SECONDARY_STORED_WEAPON_TAG);
+                boolean primaryOccupied = hasStoredWeaponData(storage, STORED_WEAPON_TAG);
+                boolean secondaryOccupied = hasStoredWeaponData(storage, SECONDARY_STORED_WEAPON_TAG);
                 String pairStatus = primaryOccupied
                     ? (secondaryOccupied ? "Обе петли заняты." : "Первая петля занята • вторая свободна.")
                     : (secondaryOccupied ? "Первая петля свободна • во второй хранится клинок."
@@ -295,7 +327,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 .withStyle(ChatFormatting.GRAY));
         }
         CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains(SECONDARY_STORED_WEAPON_TAG)) {
+        if (hasStoredWeaponData(tag, SECONDARY_STORED_WEAPON_TAG)) {
             ItemStack secondary = ItemStack.of(tag.getCompound(SECONDARY_STORED_WEAPON_TAG).copy());
             if (!secondary.isEmpty()) {
                 tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.secondary_weapon",
@@ -304,7 +336,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                     .withStyle(ChatFormatting.GRAY));
             }
         }
-        if (tag != null && tag.contains(STORED_WEAPON_TAG)) {
+        if (hasStoredWeaponData(tag, STORED_WEAPON_TAG)) {
             ItemStack stored = ItemStack.of(tag.getCompound(STORED_WEAPON_TAG).copy());
             if (!stored.isEmpty()) {
                 tooltip.add(Component.literal("Внутри: " + stored.getHoverName().getString())
