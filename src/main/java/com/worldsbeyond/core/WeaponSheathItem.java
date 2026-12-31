@@ -301,7 +301,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 tooltip.add(Component.literal("Ножны сильно повреждены: защита от износа отключена.")
                     .withStyle(ChatFormatting.RED));
             }
-            tooltip.add(Component.literal("Наковальня: кожа/нить/ткань — ремонт.")
+            tooltip.add(Component.literal("Ремонт на наковальне: нить +20, кожа +35, ткань +35–45 по качеству.")
                 .withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.literal(nextUpgradeHint(upgrade))
                 .withStyle(upgrade >= 3 ? ChatFormatting.GOLD : ChatFormatting.AQUA));
