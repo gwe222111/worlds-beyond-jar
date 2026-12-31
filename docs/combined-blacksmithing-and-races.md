@@ -8,7 +8,7 @@ The compatibility handler archives the exact source metallurgy tag under \`World
 ## Fourteen playable races
 Origins Forge owns the initial selection UI. Worlds Beyond replaces the standard \`origins:origin\` choices with Humans, Elves, Dwarves, Orcs, Beastfolk, Dragonborn, Fairies, Undead, Constructs, Sea Folk, Winged, Giant Descendants, Shadowborn and Demonborn.
 
-Every player begins in the base form. Evolution is offered on floors 15, 30, 45, 60, 75 and 90. At each milestone, the player picks one of three standard branches. A fourth branch is available only for compatible Divine Path patrons. Choices from previous milestones are retained and their passive bonuses stack. Race progression does not replace the Divine Path, skill books or equipment.
+Every player begins in the base form. Exactly four evolutions are offered, on floors 15, 30, 45 and 60. No further race evolutions occur after floor 60, even when progressing to floor 100. At each milestone, the player picks one of three standard branches. A fourth branch is available only for compatible Divine Path patrons. Choices from previous milestones are retained and their passive bonuses stack. Race progression does not replace the Divine Path, skill books or equipment.
 
 Commands: \`/worldsbeyond race list\`, \`/worldsbeyond race status\`, \`/worldsbeyond race choices\`, \`/worldsbeyond race evolve <branch_id>\`, \`/worldsbeyond race choose <race_id>\`.
 
