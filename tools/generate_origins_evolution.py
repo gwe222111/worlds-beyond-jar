@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build native Origins race/patron choices and 7,800 deity-evolution forms."""
+"""Build Origins race/patron choices, 1,680 racial and 7,800 divine evolution forms."""
 import json, re, sys
 from collections import defaultdict
 from itertools import product
@@ -91,6 +91,23 @@ RACES = {
 "shadowborn": ("Рождённые тенью", "Скрытность и связь с ночными силами", ["greek","egyptian","japanese","mesopotamian"], "minecraft:ender_eye", "minecraft:generic.movement_speed", 0.006),
 "demonborn": ("Демонорождённые", "Сила хаоса и сопротивление адскому пламени", ["mesopotamian","hindu","aztec","egyptian"], "minecraft:blaze_powder", "minecraft:generic.attack_damage", 0.25),
 }
+RACE_BRANCHES = {
+"human": ("Воин", "Мудрец", "Следопыт"),
+"elf": ("Хранитель леса", "Лунный стрелок", "Арканист"),
+"dwarf": ("Страж горы", "Мастер кузни", "Рунописец"),
+"orc": ("Берсерк", "Кровавый воин", "Шаман"),
+"beastfolk": ("Кицунэ", "Тэнгу", "Тануки"),
+"dragonborn": ("Пламенный", "Ледяной", "Штормовой"),
+"fairy": ("Цветочная", "Звёздная", "Сумеречная"),
+"undead": ("Восставший", "Костяной рыцарь", "Призрак"),
+"construct": ("Каменный голем", "Железный страж", "Рунный автоматон"),
+"sea_folk": ("Тритон", "Страж кораллов", "Житель бездны"),
+"winged": ("Гарпия", "Крыло ворона", "Небесный странник"),
+"giant_descendant": ("Каменная кровь", "Ледяная кровь", "Грозовая кровь"),
+"shadowborn": ("Ночной охотник", "Пустотный странник", "Фантом"),
+"demonborn": ("Пепельный демон", "Огненный демон", "Кровавый демон"),
+}
+BEASTFOLK_PATRONS = {"inari", "amaterasu", "susanoo", "tsukuyomi"}
 PANTHEONS = {"GREEK":"greek","NORSE":"norse","EGYPTIAN":"egyptian","JAPANESE":"japanese",
 "SLAVIC":"slavic","CELTIC":"celtic","CHINESE":"chinese","HINDU":"hindu","AZTEC":"aztec",
 "MESOPOTAMIAN":"mesopotamian","POLYNESIAN":"polynesian"}
@@ -140,21 +157,27 @@ def main(out, catalog):
     for i, (race, (name, desc, _pantheons, icon, attr, val)) in enumerate(RACES.items()):
         rid = oid(f"races/{race}"); race_ids.append(rid)
         put(data, f"{NS}/powers/races/{race}_heritage.json", attr_power(attr,val,f"Наследие: {name}"))
-        put(data, f"{NS}/powers/races/{race}_open_patron.json", {
+        race_sync_action={"type":"origins:execute_command","command":f"worldsbeyond origins_race_selected {race}","permission_level":4}
+        put(data, f"{NS}/powers/races/{race}_sync.json", {
             "type":"origins:action_on_callback",
-            "entity_action_chosen":{"type":"origins:execute_command","command":"worldsbeyond deity prompt_patron","permission_level":4}})
-        put(data, f"{NS}/origins/races/{race}.json", {"powers":[pid("floor_progress"),pid(f"races/{race}_heritage"),pid(f"races/{race}_open_patron")],"icon":icon,"order":i,"impact":1})
+            "entity_action_gained":race_sync_action,
+            "entity_action_added":race_sync_action})
+        put(data, f"{NS}/origins/races/{race}.json", {"powers":[pid("floor_progress"),pid(f"races/{race}_heritage"),pid(f"races/{race}_sync")],"icon":icon,"order":i,"impact":1})
         lang_ru[f"origin.worldsbeyond.races/{race}.name"] = name
-        lang_ru[f"origin.worldsbeyond.races/{race}.description"] = desc
+        lang_ru[f"origin.worldsbeyond.races/{race}.description"] = desc + " Четыре независимые фазы собственной эволюции."
         lang_en[f"origin.worldsbeyond.races/{race}.name"] = race.replace("_"," ").title()
-        lang_en[f"origin.worldsbeyond.races/{race}.description"] = desc
+        lang_en[f"origin.worldsbeyond.races/{race}.description"] = desc + " Four independent racial evolution phases."
     put(data,"origins/origin_layers/origin.json",{"replace":True,"order":0,"name":"layer.origins.origin.name","origins":race_ids})
     lang_ru["layer.origins.origin.name"]="расы Worlds Beyond"
     lang_en["layer.origins.origin.name"]="Worlds Beyond races"
     eligible = defaultdict(list)
     for race, (_n,_d,pantheons,*_rest) in RACES.items():
         for deity_id, name, pantheon, focus in deities:
-            if pantheon in pantheons: eligible[race].append(oid(f"patrons/{deity_id}"))
+            compatible = pantheon in pantheons
+            if race == "beastfolk":
+                compatible = deity_id in BEASTFOLK_PATRONS
+            if compatible:
+                eligible[race].append(oid(f"patrons/{deity_id}"))
     patron_groups=[]
     for race, origins in eligible.items():
         patron_groups.append({"condition":origin_cond(oid(f"races/{race}"),"origins:origin"),"origins":origins})
@@ -175,17 +198,69 @@ def main(out, catalog):
         lang_ru[f"origin.worldsbeyond.{path}.description"]=f"Покровительство {name}. Четыре фазы, 81 завершённый путь. Направления: {', '.join(aspects)}."
         lang_en[f"origin.worldsbeyond.{path}.name"]=name
         lang_en[f"origin.worldsbeyond.{path}.description"]=f"Patronage of {name}. Four phases and 81 completed paths. Aspects: {', '.join(aspects)}."
+    # Independent racial trees: 14 races × (3 + 9 + 27 + 81).
+    race_phase_layers={p:[] for p in range(1,5)}
+    race_phase_counts=defaultdict(int)
+    for race,(race_name,_desc,_pantheons,_icon,_attr,_val) in RACES.items():
+        aspects=RACE_BRANCHES[race]
+        for phase in range(1,5):
+            for branch,(role,(label,attribute,values,icon)) in enumerate(ROLE.items(),start=1):
+                put(data,f"{NS}/powers/race_evolution/{race}/phase_{phase}_{role}.json",
+                    attr_power(attribute,values[phase-1],f"{race_name}: {label} — фаза {phase}"))
+                action={"type":"origins:execute_command",
+                    "command":f"worldsbeyond race evolution_chosen {race} {phase} {branch}","permission_level":4}
+                put(data,f"{NS}/powers/race_evolution/{race}/phase_{phase}_{role}_chosen.json",
+                    {"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action})
+        for phase in range(1,5):
+            threshold=phase*15
+            parents=[""] if phase==1 else ["".join(map(str,p)) for p in product((1,2,3),repeat=phase-1)]
+            for parent in parents:
+                children=[]
+                for branch,(role,(label,attribute,values,icon)) in enumerate(ROLE.items(),start=1):
+                    code=f"{parent}{branch}"
+                    path=f"race_evolution/{race}/p{phase}_{code}"
+                    children.append(oid(path))
+                    route=[aspects[int(ch)-1] for ch in code]
+                    title=f"{PHASES[phase]}: {route[-1]} [{' / '.join(route)}]"
+                    callback=pid(f"race_evolution/{race}/phase_{phase}_{role}_chosen")
+                    put(data,f"{NS}/origins/{path}.json",
+                        {"powers":[pid(f"race_evolution/{race}/phase_{phase}_{role}"),callback],
+                         "icon":icon,"order":branch-1,"impact":1})
+                    lang_ru[f"origin.worldsbeyond.{path}.name"]=title
+                    lang_ru[f"origin.worldsbeyond.{path}.description"]=(
+                        f"Этаж {threshold}. Эволюция расы «{race_name}»: {' → '.join(route)}. "
+                        "Следующий выбор зависит от предыдущей формы.")
+                    lang_en[f"origin.worldsbeyond.{path}.name"]=title
+                    lang_en[f"origin.worldsbeyond.{path}.description"]=(
+                        f"Floor {threshold}. Racial evolution of {race_name}: {' -> '.join(route)}. "
+                        "Each next choice depends on the previous form.")
+                    race_phase_counts[phase]+=1
+                conditions=[origin_cond(oid(f"races/{race}"),"origins:origin"),floor_cond(threshold)]
+                if phase>1:
+                    conditions.append(origin_cond(oid(f"race_evolution/{race}/p{phase-1}_{parent}"),
+                        f"{NS}:race_evolution_{phase-1}"))
+                race_phase_layers[phase].append({"condition":and_cond(conditions),"origins":children})
     for phase in range(1,5):
-        action={"type":"origins:execute_command","command":f"worldsbeyond deity evolution_chosen {phase}","permission_level":4}
-        put(data,f"{NS}/powers/evolution/phase_{phase}_chosen.json",{"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action,"entity_action_chosen":action})
+        layer=f"race_evolution_{phase}"
+        put(data,f"{NS}/origin_layers/{layer}.json",{
+            "order":phase+1,"name":f"layer.{NS}.{layer}.name",
+            "origins":race_phase_layers[phase],"allow_random":False})
+        lang_ru[f"layer.{NS}.{layer}.name"]=f"расовой эволюции — фаза {phase}"
+        lang_en[f"layer.{NS}.{layer}.name"]=f"racial evolution — phase {phase}"
+
+    # Each deity has its own dependent 3^4 tree.
     phase_layers={p:[] for p in range(1,5)}
     phase_counts=defaultdict(int)
     for deity_id,name,pantheon,focus in deities:
         aspects=THEMES[deity_id]
         for phase in range(1,5):
-            for role,(label,attribute,values,icon) in ROLE.items():
+            for branch,(role,(label,attribute,values,icon)) in enumerate(ROLE.items(),start=1):
                 put(data,f"{NS}/powers/evolution/{deity_id}/phase_{phase}_{role}.json",
                     attr_power(attribute,values[phase-1],f"{name}: {label} — фаза {phase}"))
+                action={"type":"origins:execute_command",
+                    "command":f"worldsbeyond deity evolution_chosen {phase} {branch} {deity_id}","permission_level":4}
+                put(data,f"{NS}/powers/evolution/{deity_id}/phase_{phase}_{role}_chosen.json",
+                    {"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action})
         for phase in range(1,5):
             threshold=phase*15
             parents=[""] if phase==1 else ["".join(map(str,p)) for p in product((1,2,3),repeat=phase-1)]
@@ -196,21 +271,30 @@ def main(out, catalog):
                     path=f"divine/{deity_id}/p{phase}_{code}"
                     children.append(oid(path))
                     route=[aspects[int(ch)-1] for ch in code]
-                    name_key=" → ".join(route)
                     title=f"{PHASES[phase]}: {route[-1]} [{' / '.join(route)}]"
-                    put(data,f"{NS}/origins/{path}.json",{"powers":[pid(f"evolution/{deity_id}/phase_{phase}_{role}"),pid(f"evolution/phase_{phase}_chosen")],"icon":icon,"order":branch-1,"impact":1})
+                    callback=pid(f"evolution/{deity_id}/phase_{phase}_{role}_chosen")
+                    put(data,f"{NS}/origins/{path}.json",
+                        {"powers":[pid(f"evolution/{deity_id}/phase_{phase}_{role}"),callback],
+                         "icon":icon,"order":branch-1,"impact":1})
                     lang_ru[f"origin.worldsbeyond.{path}.name"]=title
-                    lang_ru[f"origin.worldsbeyond.{path}.description"]=f"Этаж {threshold}. {name}: {name_key}. Выбор продолжает именно эту ветвь."
-                    lang_en[f"origin.worldsbeyond.{path}.name"]=f"{PHASES[phase]}: {route[-1]} [{' / '.join(route)}]"
-                    lang_en[f"origin.worldsbeyond.{path}.description"]=f"Floor {threshold}. {name}: {name_key}. This form continues this exact branch."
+                    lang_ru[f"origin.worldsbeyond.{path}.description"]=(
+                        f"Этаж {threshold}. {name}: {' → '.join(route)}. "
+                        "Выбор продолжает именно эту божественную ветвь.")
+                    lang_en[f"origin.worldsbeyond.{path}.name"]=title
+                    lang_en[f"origin.worldsbeyond.{path}.description"]=(
+                        f"Floor {threshold}. {name}: {' -> '.join(route)}. "
+                        "This choice continues this exact divine branch.")
                     phase_counts[phase]+=1
                 conditions=[origin_cond(oid(f"patrons/{deity_id}"),f"{NS}:patron"),floor_cond(threshold)]
                 if phase>1:
-                    conditions.append(origin_cond(oid(f"divine/{deity_id}/p{phase-1}_{parent}"),f"{NS}:divine_evolution_{phase-1}"))
+                    conditions.append(origin_cond(oid(f"divine/{deity_id}/p{phase-1}_{parent}"),
+                        f"{NS}:divine_evolution_{phase-1}"))
                 phase_layers[phase].append({"condition":and_cond(conditions),"origins":children})
     for phase in range(1,5):
         layer=f"divine_evolution_{phase}"
-        put(data,f"{NS}/origin_layers/{layer}.json",{"order":phase+1,"name":f"layer.{NS}.{layer}.name","origins":phase_layers[phase],"allow_random":False})
+        put(data,f"{NS}/origin_layers/{layer}.json",{
+            "order":phase+5,"name":f"layer.{NS}.{layer}.name",
+            "origins":phase_layers[phase],"allow_random":False})
         lang_ru[f"layer.{NS}.{layer}.name"]=f"божественной эволюции — фаза {phase}"
         lang_en[f"layer.{NS}.{layer}.name"]=f"divine evolution — phase {phase}"
     assets=out/"assets"/NS/"lang"; assets.mkdir(parents=True,exist_ok=True)
@@ -218,13 +302,26 @@ def main(out, catalog):
     (assets/"en_us.json").write_text(json.dumps(lang_en,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     expected={1:195,2:585,3:1755,4:5265}
     for phase,count in expected.items():
-        if phase_counts[phase]!=count: raise SystemExit(f"Phase {phase}: {phase_counts[phase]} != {count}")
+        if phase_counts[phase]!=count: raise SystemExit(f"Deity phase {phase}: {phase_counts[phase]} != {count}")
     parent_counts={p:len(phase_layers[p]) for p in range(1,5)}
-    if parent_counts!={1:65,2:195,3:585,4:1755}: raise SystemExit(f"Parent group counts wrong: {parent_counts}")
-    if len(eligible["beastfolk"])!=8: raise SystemExit("Beastfolk must be Japanese-only (8 gods in current catalogue)")
-    manifest={"races":14,"deities":65,"forms_per_deity":120,"completed_paths_per_deity":81,
-        "completed_deity_paths":5265,"evolution_forms":7800,"phase_forms":expected,
-        "layer_parent_groups":parent_counts,"generated_evolution_powers":780}
+    if parent_counts!={1:65,2:195,3:585,4:1755}: raise SystemExit(f"Deity parent groups wrong: {parent_counts}")
+    expected_race={1:42,2:126,3:378,4:1134}
+    for phase,count in expected_race.items():
+        if race_phase_counts[phase]!=count: raise SystemExit(f"Race phase {phase}: {race_phase_counts[phase]} != {count}")
+    race_parent_counts={p:len(race_phase_layers[p]) for p in range(1,5)}
+    if race_parent_counts!={1:14,2:42,3:126,4:378}: raise SystemExit(f"Race parent groups wrong: {race_parent_counts}")
+    beastfolk_ids={x.split(":",1)[1].split("/",1)[1] for x in eligible["beastfolk"]}
+    if len(beastfolk_ids)!=4 or beastfolk_ids!=BEASTFOLK_PATRONS:
+        raise SystemExit("Beastfolk must have exactly Inari, Amaterasu, Susanoo and Tsukuyomi")
+    covered={d[0] for d in deities if any(oid(f"patrons/{d[0]}") in origins for origins in eligible.values())}
+    if covered != {d[0] for d in deities}: raise SystemExit("Every deity must be compatible with at least one race")
+    manifest={"races":14,"deities":65,"forms_per_race":120,"forms_per_deity":120,
+        "completed_paths_per_race":81,"completed_paths_per_deity":81,
+        "completed_race_paths":1134,"completed_deity_paths":5265,"all_completed_paths":6399,
+        "race_evolution_forms":1680,"deity_evolution_forms":7800,"total_evolution_forms":9480,
+        "race_phase_forms":expected_race,"deity_phase_forms":expected,
+        "race_layer_parent_groups":race_parent_counts,"deity_layer_parent_groups":parent_counts,
+        "generated_race_phase_powers":168,"generated_deity_phase_powers":390}
     (out/"origins_evolution_manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(manifest,ensure_ascii=False))
 if __name__=="__main__":
