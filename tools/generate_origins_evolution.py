@@ -318,6 +318,56 @@ def attr_power(attr, value, label):
     return {"type":"origins:attribute","modifier":{"attribute":attr,"operation":"addition","value":value,"name":label}}
 def model_color_power(rgb):
     return {"type":"origins:model_color","red":rgb[0],"green":rgb[1],"blue":rgb[2],"alpha":1.0}
+def validate_deity_ability_coverage(repo_root, catalog_ids):
+    """Ensure every deity has one active ability, cooldown profile and execution branch."""
+    core = repo_root / "src" / "main" / "java" / "com" / "worldsbeyond" / "core"
+    ability_path = core / "DivineAbilityCatalog.java"
+    cooldown_path = core / "DivineAbilityCooldowns.java"
+    execution_path = core / "DivineAbilityExecution.java"
+    rules_path = core / "EvolutionTreeRules.java"
+    for path in (ability_path, cooldown_path, execution_path, rules_path):
+        if not path.is_file():
+            raise SystemExit(f"Missing deity ability source file: {path}")
+
+    ability_source = ability_path.read_text(encoding="utf-8")
+    cooldown_source = cooldown_path.read_text(encoding="utf-8")
+    execution_source = execution_path.read_text(encoding="utf-8")
+    rules_source = rules_path.read_text(encoding="utf-8")
+
+    ability_ids = re.findall(r'\\ba\\("([^"]+)"\\s*,', ability_source)
+    cooldown_blocks = re.findall(r'add\\(profiles,\\s*\\d+,([\\s\\S]*?)\\);', cooldown_source)
+    cooldown_ids = [identifier for block in cooldown_blocks
+                    for identifier in re.findall(r'"([a-z][a-z0-9_]*)"', block)]
+    switch_start = execution_source.find("switch (deityId)")
+    if switch_start < 0:
+        raise SystemExit("DivineAbilityExecution has no deityId execution switch")
+    execution_ids = re.findall(r'case\\s+"([a-z][a-z0-9_]*)"\\s*->',
+                               execution_source[switch_start:])
+
+    expected = set(catalog_ids)
+    groups = {
+        "active ability": ability_ids,
+        "cooldown profile": cooldown_ids,
+        "signature execution": execution_ids,
+    }
+    for label, identifiers in groups.items():
+        found = set(identifiers)
+        missing = sorted(expected - found)
+        extra = sorted(found - expected)
+        duplicates = sorted({value for value in identifiers if identifiers.count(value) > 1})
+        if missing or extra or duplicates or len(identifiers) != len(expected):
+            raise SystemExit(
+                f"Deity {label} coverage mismatch: missing={missing}, extra={extra}, duplicates={duplicates}")
+    for method in ("divineDamageMultiplier", "divineDurationBonusTicks", "divineRadiusBonusBlocks"):
+        if method not in rules_source or method not in execution_source:
+            raise SystemExit(f"Deity evolution branch scaling is not connected: {method}")
+    return {
+        "deity_abilities": len(ability_ids),
+        "deity_cooldown_profiles": len(cooldown_ids),
+        "deity_signature_executions": len(execution_ids),
+    }
+
+
 def validate_evolution_layer_groups(data, label, layers, expected_groups, expected_forms, lang_ru, lang_en):
     """Fail the build if a parent has anything other than three unique direct children."""
     for phase in range(1, 5):
@@ -500,6 +550,8 @@ def main(out, catalog):
         raise SystemExit("RACE_BRANCHES_EN and RACES are not identical")
     if set(RACE_NAMES_EN) != set(RACES) or set(RACE_DESCRIPTIONS_EN) != set(RACES):
         raise SystemExit("English race names/descriptions and RACES are not identical")
+    repo_root=Path(__file__).resolve().parents[1]
+    ability_coverage=validate_deity_ability_coverage(repo_root,{d[0] for d in deities})
     if out.exists(): shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
     data, lang_ru, lang_en = out/"data", {}, {}
@@ -728,7 +780,8 @@ def main(out, catalog):
         "validated_json_resources":sum(1 for _ in data.rglob("*.json")),
         "validated_origin_resources":validated_origins,
         "validated_power_references":validated_power_refs,
-        "validated_origin_layers":validated_layers}
+        "validated_origin_layers":validated_layers,
+        **ability_coverage}
     (out/"origins_evolution_manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(manifest,ensure_ascii=False))
 if __name__=="__main__":
