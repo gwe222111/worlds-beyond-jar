@@ -201,7 +201,7 @@ tasks.register('verifyForgingRuntime') {
             classFiles.each { report.append(it.name).append("\n") }
             report.append("=== Selected class constants ===\n")
             detailedClassConstants.each { report.append(it).append("\n") }
-            report.append("=== Class constant-pool markers (quality/heat/etc.) ===\\n")
+            report.append("=== Class constant-pool markers (quality/heat/etc.) ===\n")
             classMarkers.each { report.append(it).append("\n") }
             report.append("=== Recipe files ===\n")
             recipes.each { recipe ->
