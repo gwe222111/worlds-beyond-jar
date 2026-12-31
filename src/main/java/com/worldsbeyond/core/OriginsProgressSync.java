@@ -9,12 +9,22 @@ public final class OriginsProgressSync {
     private static final String LAST_FLOOR_KEY = "WorldsBeyondOriginsSyncedFloor";
     private static final String LEGACY_PATRON_RESTORED_KEY = "WorldsBeyondOriginsPatronRestored";
     private static final String LEGACY_PATRON_MIGRATION_KEY = "WorldsBeyondOriginsPatronMigrationRequired";
+    private static final String RACE_LOCK_NOTICE_KEY = "WorldsBeyondRaceLockNoticeTick";
 
     private OriginsProgressSync() {}
 
     private static int run(ServerPlayer player, String command) {
         return player.getServer().getCommands().performPrefixedCommand(
             player.createCommandSourceStack().withPermission(4).withSuppressedOutput(), command);
+    }
+
+    private static void notifyRaceLocked(ServerPlayer player,CompoundTag tag) {
+        long now=player.level().getGameTime(), last=tag.getLong(RACE_LOCK_NOTICE_KEY);
+        if(last==0L || now<last || now-last>=40L) {
+            player.sendSystemMessage(Component.literal(
+                "Раса уже выбрана и закреплена. Возвращена исходная раса Worlds Beyond."));
+            tag.putLong(RACE_LOCK_NOTICE_KEY,now);
+        }
     }
 
     /** Keep Origins' shared resource aligned with the authoritative Worlds Beyond floor. */
@@ -40,15 +50,24 @@ public final class OriginsProgressSync {
         String raceId = player.getPersistentData().getCompound("WorldsBeyondRaceEvolution").getString("RaceId");
         if (!RacePatronCompatibility.isCompatible(raceId, deity)) return false;
         if (DivineProgress.hasPatron(player)) {
-            if (DivineProgress.getPatron(player).equals(deityId)) return true;
-            CompoundTag root = player.getPersistentData();
-            if (!root.getBoolean(LEGACY_PATRON_MIGRATION_KEY)) return false;
-            String previous = DivineProgress.getPatron(player);
+            String currentPatron=DivineProgress.getPatron(player);
+            if(currentPatron.equals(deityId)) return true;
+            CompoundTag root=player.getPersistentData();
+            if (!root.getBoolean(LEGACY_PATRON_MIGRATION_KEY)) {
+                int restored=run(player,"origin set @s worldsbeyond:patron worldsbeyond:patrons/"+currentPatron);
+                if(restored>0) player.sendSystemMessage(Component.literal(
+                    "Покровитель уже выбран. Возвращён прежний покровитель; смена требует отдельного игрового механизма."));
+                else player.sendSystemMessage(Component.literal(
+                    "Не удалось сменить покровителя: сохранённый выбор Worlds Beyond остаётся главным."));
+                return false;
+            }
+            String previous = currentPatron;
             if (!DivineProgress.replacePatronForOriginsMigration(player, deityId)) return false;
             root.putBoolean(LEGACY_PATRON_MIGRATION_KEY, false);
             root.putBoolean(LEGACY_PATRON_RESTORED_KEY, true);
             player.sendSystemMessage(Component.literal("Старый покровитель «" + previous
-                + "» не подходил выбранной расе. Прогресс сохранён, новый покровитель: " + deity.name() + "."));
+                + "» не подходил выбранной расе. Прогресс Divine Path сохранён; божественное дерево нового покровителя начинается отдельно: "
+                + deity.name() + "."));
             return true;
         }
         boolean chosen = DivineProgress.choosePatron(player, deityId);
@@ -59,10 +78,18 @@ public final class OriginsProgressSync {
     /** Called from the selected race's Origins callback; restores a legacy patron only after its race is known. */
     public static boolean onRaceSelected(ServerPlayer player,String raceId) {
         if(!RaceEvolutionProgress.isKnownRace(raceId)) return false;
-        int selected=run(player,"origin has origin @s origins:origin worldsbeyond:races/"+raceId);
-        if(selected<=0) return false;
         CompoundTag root=player.getPersistentData();
         CompoundTag evolution=root.getCompound("WorldsBeyondRaceEvolution");
+        String existingRace=evolution.getString("RaceId");
+        if(!existingRace.isEmpty() && !existingRace.equals(raceId)) {
+            if(RaceEvolutionProgress.isKnownRace(existingRace)) {
+                run(player,"origin set @s origins:origin worldsbeyond:races/"+existingRace);
+            }
+            notifyRaceLocked(player,root);
+            return false;
+        }
+        int selected=run(player,"origin has origin @s origins:origin worldsbeyond:races/"+raceId);
+        if(selected<=0) return false;
         evolution.putString("RaceId",raceId);
         root.put("WorldsBeyondRaceEvolution",evolution);
         if(DivineProgress.hasPatron(player)) restoreLegacyPatronOrigin(player,raceId);

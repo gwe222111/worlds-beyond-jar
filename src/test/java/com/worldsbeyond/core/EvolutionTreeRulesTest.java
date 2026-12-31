@@ -70,6 +70,10 @@ class EvolutionTreeRulesTest {
         assertEquals(3,EvolutionTreeRules.branchAt("132",2));
         assertEquals(1,EvolutionTreeRules.branchAt("132",1));
         assertEquals(0,EvolutionTreeRules.branchAt("132",4));
+        assertFalse(EvolutionTreeRules.mustRestoreLockedSelection(false,"1","2"));
+        assertFalse(EvolutionTreeRules.mustRestoreLockedSelection(true,"132","132"));
+        assertTrue(EvolutionTreeRules.mustRestoreLockedSelection(true,"132","133"));
+        assertTrue(EvolutionTreeRules.mustRestoreLockedSelection(true,"132",""));
         assertEquals(0,EvolutionTreeRules.formsInPhase(5));
     }
 }

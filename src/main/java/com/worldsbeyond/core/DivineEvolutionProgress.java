@@ -7,15 +7,37 @@ import net.minecraft.server.level.ServerPlayer;
 /** Server-owned progression for the four native Origins divine evolution layers. */
 public final class DivineEvolutionProgress {
     private static final String DATA_KEY = "WorldsBeyondDivineEvolution";
+    private static final String DEITY_KEY = "DeityId";
     private static final int PHASE_COUNT = EvolutionTreeRules.PHASE_COUNT;
     private static final int PROMPT_COOLDOWN_TICKS = 200;
+    private static final int LOCK_NOTICE_COOLDOWN_TICKS = 40;
 
     private DivineEvolutionProgress() {}
+
+    private static void clearEvolutionChoices(CompoundTag tag) {
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            tag.remove("Phase"+phase+"Chosen");
+            tag.remove("Phase"+phase+"Branch");
+            tag.remove("Phase"+phase+"Path");
+            tag.remove("Phase"+phase+"LastPromptTick");
+            tag.remove("Phase"+phase+"LastLockNoticeTick");
+        }
+    }
 
     private static CompoundTag data(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
         if (!root.contains(DATA_KEY, CompoundTag.TAG_COMPOUND)) root.put(DATA_KEY, new CompoundTag());
-        return root.getCompound(DATA_KEY);
+        CompoundTag tag=root.getCompound(DATA_KEY);
+        String currentPatron=DivineProgress.hasPatron(player)?DivineProgress.getPatron(player):"";
+        if(!tag.contains(DEITY_KEY)) {
+            // Older saves did not record the patron beside this tree; associate their data once.
+            tag.putString(DEITY_KEY,currentPatron);
+        } else if(!currentPatron.isEmpty() && !currentPatron.equals(tag.getString(DEITY_KEY))) {
+            // A new patron gets a new divine tree; race evolution and Divine Path are untouched.
+            clearEvolutionChoices(tag);
+            tag.putString(DEITY_KEY,currentPatron);
+        }
+        return tag;
     }
 
     public static int floorForPhase(int phase) {
@@ -51,20 +73,44 @@ public final class DivineEvolutionProgress {
         }
     }
 
+    private static void restoreLockedSelection(ServerPlayer player,String deityId,int phase,
+                                               String selectedPath,CompoundTag tag) {
+        if(DivineCatalog.byId(deityId)==null || !EvolutionTreeRules.isValidPath(selectedPath,phase)) return;
+        String layer="worldsbeyond:divine_evolution_"+phase;
+        String origin="worldsbeyond:divine/"+deityId+"/p"+phase+"_"+selectedPath;
+        player.getServer().getCommands().performPrefixedCommand(
+            player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
+            "origin set @s "+layer+" "+origin);
+        String noticeKey="Phase"+phase+"LastLockNoticeTick";
+        long now=player.level().getGameTime(), last=tag.getLong(noticeKey);
+        if(last==0L || now<last || now-last>=LOCK_NOTICE_COOLDOWN_TICKS) {
+            player.sendSystemMessage(Component.literal(
+                "Эта божественная эволюция уже закреплена. Возвращена выбранная форма: "+selectedPath+"."));
+            tag.putLong(noticeKey,now);
+        }
+    }
+
     /** The submitted code must descend from the exact previous form of this patron. */
     public static boolean markChosen(ServerPlayer player,int phase,String path,String deityId) {
         if(!DivineProgress.hasPatron(player) || !DivineProgress.getPatron(player).equals(deityId)
             || !EvolutionTreeRules.isValidPath(path,phase)) return false;
+        CompoundTag tag=data(player);
+        String key="Phase"+phase+"Path";
+        if(tag.getBoolean("Phase"+phase+"Chosen")) {
+            String selectedPath=tag.getString(key);
+            if(EvolutionTreeRules.mustRestoreLockedSelection(true,selectedPath,path)) {
+                restoreLockedSelection(player,deityId,phase,selectedPath,tag);
+                return false;
+            }
+            return true;
+        }
         if(FloorProgress.get(player)<floorForPhase(phase)
             || !RaceEvolutionProgress.isChosen(player,phase)) return false;
-        CompoundTag tag=data(player);
         migrateLegacyPaths(tag);
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
         if(phase>1 && !isChosen(player,phase-1)) return false;
         if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
 
-        String key="Phase"+phase+"Path";
-        if(tag.getBoolean("Phase"+phase+"Chosen")) return tag.getString(key).equals(path);
         int branch=EvolutionTreeRules.branchAt(path,phase);
         tag.putString(key,path);
         tag.putInt("Phase"+phase+"Branch",branch);

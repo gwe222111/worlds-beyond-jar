@@ -1,5 +1,7 @@
 package com.worldsbeyond.core;
 
+import java.util.Objects;
+
 /** Pure validation and counting rules for four ternary evolution phases. */
 public final class EvolutionTreeRules {
     public static final int PHASE_COUNT = 4;
@@ -11,6 +13,7 @@ public final class EvolutionTreeRules {
         return branch >= 1 && branch <= CHOICES_PER_NODE;
     }
 
+    /** A phase-N path contains exactly N choices, each in the range 1..3. */
     public static boolean isValidPath(String path, int phase) {
         if (path == null || phase < 1 || phase > PHASE_COUNT || path.length() != phase) return false;
         for (int i = 0; i < path.length(); i++) {
@@ -20,10 +23,17 @@ public final class EvolutionTreeRules {
         return true;
     }
 
+    /** Phase one starts at the race/deity root; later paths must retain the exact parent prefix. */
     public static boolean extendsPrevious(String previousPath, String path, int phase) {
         if (!isValidPath(path, phase)) return false;
         if (phase == 1) return previousPath == null || previousPath.isEmpty();
         return isValidPath(previousPath, phase - 1) && path.startsWith(previousPath);
+    }
+
+    /** An already committed evolution cannot be replaced with a sibling form. */
+    public static boolean mustRestoreLockedSelection(boolean alreadyChosen, String selectedPath,
+                                                      String attemptedPath) {
+        return alreadyChosen && !Objects.equals(selectedPath, attemptedPath);
     }
 
     public static int branchAt(String path, int phase) {
