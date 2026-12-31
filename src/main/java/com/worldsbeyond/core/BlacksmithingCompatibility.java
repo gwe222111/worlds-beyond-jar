@@ -4,6 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -163,6 +166,78 @@ public final class BlacksmithingCompatibility {
             source.sendSuccess(() -> Component.literal("  " + key + " = " + value), false);
         }
         return 1;
+    }
+
+    /**
+     * Overgeared's shapeless blade-to-weapon recipe intentionally rebuilds its own quality
+     * fields, but does not copy unrelated third-party NBT. Restore the Real Forging payload
+     * from the Overgeared blade after that recipe crafts the final sword.
+     */
+    public static void preserveRealForgingData(PlayerEvent.ItemCraftedEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (!isRealForgingLoaded() || !isOvergearedLoaded()) return;
+
+        ItemStack crafted = event.getCrafting();
+        if (crafted.isEmpty()) return;
+        ResourceLocation outputId = ForgeRegistries.ITEMS.getKey(crafted.getItem());
+        if (outputId == null || !OVERGEARED_MOD_ID.equals(outputId.getNamespace())
+            || !outputId.getPath().endsWith("_sword")) {
+            return;
+        }
+
+        CompoundTag outputTag = crafted.getOrCreateTag();
+        boolean changed = false;
+        var inventory = event.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack ingredient = inventory.getItem(slot);
+            if (ingredient.isEmpty()) continue;
+            ResourceLocation ingredientId = ForgeRegistries.ITEMS.getKey(ingredient.getItem());
+            if (ingredientId == null || !OVERGEARED_MOD_ID.equals(ingredientId.getNamespace())
+                || !ingredientId.getPath().endsWith("_sword_blade")) {
+                continue;
+            }
+
+            CompoundTag sourceTag = ingredient.getTag();
+            if (sourceTag == null || sourceTag.isEmpty()) continue;
+
+            for (String key : sourceTag.getAllKeys()) {
+                // These are controlled by Overgeared's own craft/quality pipeline.
+                if (key.equals("ForgingQuality") || key.equals("Creator")
+                    || key.equals("Heated") || key.equals("Polished")
+                    || key.equals("Damage")) {
+                    continue;
+                }
+
+                Tag sourceValue = sourceTag.get(key);
+                Tag existingValue = outputTag.get(key);
+                if (sourceValue == null) continue;
+                if (existingValue instanceof CompoundTag existingCompound
+                    && sourceValue instanceof CompoundTag sourceCompound) {
+                    mergeCompound(existingCompound, sourceCompound);
+                } else {
+                    outputTag.put(key, sourceValue.copy());
+                }
+                changed = true;
+            }
+        }
+
+        if (changed) {
+            crafted.setTag(outputTag);
+        }
+    }
+
+    private static void mergeCompound(CompoundTag target, CompoundTag source) {
+        for (String key : source.getAllKeys()) {
+            Tag sourceValue = source.get(key);
+            Tag existingValue = target.get(key);
+            if (sourceValue == null) continue;
+            if (existingValue instanceof CompoundTag existingCompound
+                && sourceValue instanceof CompoundTag sourceCompound) {
+                mergeCompound(existingCompound, sourceCompound);
+            } else {
+                target.put(key, sourceValue.copy());
+            }
+        }
     }
 
     /**
