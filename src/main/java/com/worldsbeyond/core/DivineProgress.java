@@ -447,6 +447,21 @@ public final class DivineProgress {
         return true;
     }
 
+    /**
+     * Safely replaces a legacy patron only when its Origins race/pantheon pairing
+     * is no longer available. All earned XP, levels, attributes, favor and skills stay intact.
+     */
+    public static boolean replacePatronForOriginsMigration(ServerPlayer player, String deityId) {
+        if (!hasPatron(player) || DivineCatalog.byId(deityId) == null) return false;
+        CompoundTag tag = data(player);
+        String previous = getPatron(player);
+        if (previous.equals(deityId)) return true;
+        tag.putString("PreviousOriginsPatron", previous);
+        tag.putString(PATRON_KEY, deityId);
+        DivineArtifactSystem.updateForProgress(player);
+        return true;
+    }
+
     public static int getFavor(ServerPlayer player) {
         return Math.max(0, data(player).getInt(FAVOR_KEY));
     }
