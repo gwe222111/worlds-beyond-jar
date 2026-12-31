@@ -37,7 +37,8 @@ public final class OriginsProgressSync {
     /** Origins is authoritative; existing patron IDs can change only during an incompatible legacy migration. */
     public static boolean syncChosenPatron(ServerPlayer player, String deityId) {
         DivineCatalog.Deity deity = DivineCatalog.byId(deityId);
-        if (deity == null) return false;
+        String raceId = player.getPersistentData().getCompound("WorldsBeyondRaceEvolution").getString("RaceId");
+        if (!RacePatronCompatibility.isCompatible(raceId, deity)) return false;
         if (DivineProgress.hasPatron(player)) {
             if (DivineProgress.getPatron(player).equals(deityId)) return true;
             CompoundTag root = player.getPersistentData();
@@ -74,14 +75,19 @@ public final class OriginsProgressSync {
         CompoundTag tag=player.getPersistentData();
         if(tag.getBoolean(LEGACY_PATRON_RESTORED_KEY)) return;
         String deityId=DivineProgress.getPatron(player);
-        int result=run(player,"origin set @s worldsbeyond:patron worldsbeyond:patrons/"+deityId);
-        if(result>0) tag.putBoolean(LEGACY_PATRON_RESTORED_KEY,true);
-        else {
-            // The patron layer is filtered by the selected race. If the legacy deity
-            // is unavailable there, the next native Origins choice performs a safe migration.
+        DivineCatalog.Deity legacyDeity=DivineCatalog.byId(deityId);
+        if (!RacePatronCompatibility.isCompatible(raceId, legacyDeity)) {
             tag.putBoolean(LEGACY_PATRON_MIGRATION_KEY,true);
             player.sendSystemMessage(Component.literal(
                 "Старый покровитель несовместим с выбранной расой. Выбери совместимого бога в Origins; уровень, XP и навыки сохранятся."));
+            return;
+        }
+        int result=run(player,"origin set @s worldsbeyond:patron worldsbeyond:patrons/"+deityId);
+        if(result>0) tag.putBoolean(LEGACY_PATRON_RESTORED_KEY,true);
+        else {
+            tag.putBoolean(LEGACY_PATRON_MIGRATION_KEY,true);
+            player.sendSystemMessage(Component.literal(
+                "Старого покровителя не удалось восстановить в Origins. Выбери совместимого бога; уровень, XP и навыки сохранятся."));
         }
     }
 }
