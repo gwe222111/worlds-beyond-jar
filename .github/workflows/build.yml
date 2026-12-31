@@ -35,6 +35,14 @@ jobs:
           python3 -m json.tool build/ci-origins-evolution/origins_evolution_manifest.json > /dev/null
       - name: Build mod
         run: gradle build --no-daemon --warning-mode all
+      - name: Verify optional blacksmithing dependencies
+        run: gradle -PwithForgingMods=true verifyForgingRuntime --no-daemon
+      - name: Upload blacksmithing metadata report
+        uses: actions/upload-artifact@v7
+        with:
+          name: blacksmithing-mod-metadata
+          path: build/reports/forging-integration/*.txt
+          if-no-files-found: error
       - name: Upload JAR
         uses: actions/upload-artifact@v7
         with:

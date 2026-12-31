@@ -180,3 +180,19 @@ mandatory=true
 versionRange="[1.10.2,)"
 ordering="AFTER"
 side="BOTH"
+
+
+# Optional integrated blacksmithing stages.
+[[dependencies.worldsbeyond]]
+modId="realforging"
+mandatory=false
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.worldsbeyond]]
+modId="overgeared"
+mandatory=false
+versionRange="[1.7.7,)"
+ordering="AFTER"
+side="BOTH"
