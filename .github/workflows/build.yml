@@ -4,7 +4,7 @@ on:
   push:
     branches: [ "main", "atlas-antique-book-ui" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "feature/epicfight-ars-nouveau-divine-compat" ]
   workflow_dispatch:
 
 concurrency:
