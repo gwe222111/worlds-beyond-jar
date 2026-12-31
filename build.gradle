@@ -446,6 +446,28 @@ tasks.register('validateBlacksmithingBridgeRecipes') {
         }
 
         def parser = new groovy.json.JsonSlurper()
+        def goldenAssemblyFile = file('src/main/resources/data/worldsbeyond/recipes/assembly/overgeared_golden_sword.json')
+        if (!goldenAssemblyFile.isFile()) {
+            throw new GradleException("Missing conditional Overgeared golden sword assembly recipe.")
+        }
+        def goldenAssembly = parser.parse(goldenAssemblyFile)
+        if (goldenAssembly.type != 'forge:conditional' || goldenAssembly.recipes?.size() != 1) {
+            throw new GradleException("The Overgeared golden sword assembly must be a single-entry forge:conditional recipe.")
+        }
+        def assemblyEntry = goldenAssembly.recipes[0]
+        def assemblyConditions = (assemblyEntry.conditions ?: []).findAll { it.type == 'forge:mod_loaded' }
+            .collect { it.modid } as Set
+        if (assemblyConditions != (['realforging', 'overgeared'] as Set)) {
+            throw new GradleException("The Overgeared golden sword assembly must require both forging mods.")
+        }
+        def assemblyRecipe = assemblyEntry.recipe
+        def assemblyInputs = (assemblyRecipe.ingredients ?: []).collect { it.item } as Set
+        if (assemblyRecipe.type != 'overgeared:crafting_shapeless'
+            || assemblyInputs != (['overgeared:golden_sword_blade', 'minecraft:stick'] as Set)
+            || assemblyRecipe.result?.item != 'minecraft:golden_sword') {
+            throw new GradleException("The conditional Overgeared golden sword assembly has an invalid recipe contract.")
+        }
+
         files.each { recipeFile ->
             def outer = parser.parse(recipeFile)
             if (outer.type != 'forge:conditional' || !(outer.recipes instanceof List) || outer.recipes.size() != 1) {
@@ -483,7 +505,7 @@ tasks.register('validateBlacksmithingBridgeRecipes') {
             }
             println("Validated bridge " + inputId + " -> " + outputId)
         }
-        println("Validated " + files.size() + " conditional Real Forging -> Overgeared blade bridge recipes.")
+        println("Validated " + files.size() + " conditional Real Forging -> Overgeared blade bridge recipes and the golden sword assembly.")
     }
 }
 
