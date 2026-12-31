@@ -171,7 +171,7 @@ def worldsBeyondItemIds = [
     'frostbound_cloak_lining', 'pyrebound_cloak_lining', 'eldritch_cloak_lining', 'elementium_cloak_lining', 'shadowium_cloak_lining',
     'warming_cloak_lining', 'cooling_cloak_lining', 'combined_cloak_lining',
     'cloak_repair_patch', 'cloak_waterproofing_wax', 'cloak_reinforcement_thread',
-    'cloak_cleaning_soap', 'cloak_hood_clasp', 'sheath_pairing_mount', 'quiver'
+    'cloak_cleaning_soap', 'cloak_hood_clasp', 'sheath_pairing_mount', 'quiver', 'potion_belt'
 ]
 
 def worldsBeyondRelicsByPantheon = [
@@ -259,7 +259,8 @@ def worldsBeyondTexturePalettes = [
     cloak_cleaning_soap: [0x3D7890, 0xBCE8EF, 0x183A55, 0xF4FCFF],
     cloak_hood_clasp: [0x6B737C, 0xDDE3EA, 0x252A33, 0xF5D17A],
     sheath_pairing_mount: [0x6B737C, 0xDDE3EA, 0x252A33, 0xF5D17A],
-    quiver: [0x765033, 0xCFA66A, 0x352319, 0xF4D68A]
+    quiver: [0x765033, 0xCFA66A, 0x352319, 0xF4D68A],
+    potion_belt: [0x68472F, 0xC99562, 0x2E211C, 0xA98DCB]
 ]
 
 def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')
@@ -346,6 +347,19 @@ tasks.register('generateItemTextures') {
                 g.setColor(dark)
                 g.fillRect(15, 14, 2, 4)
                 g.setStroke(new java.awt.BasicStroke(1))
+            } else if (itemId == 'potion_belt') {
+                // Dark leather belt with four independent potion loops and colored glass vials.
+                g.setColor(dark); g.fillRoundRect(3, 13, 26, 7, 3, 3)
+                g.setColor(base); g.fillRoundRect(4, 12, 24, 6, 3, 3)
+                g.setColor(accent); g.fillRect(14, 11, 5, 8)
+                for (int i = 0; i < 4; i++) {
+                    int x = 4 + i * 7
+                    g.setColor(dark); g.fillRoundRect(x, 4, 6, 11, 2, 2)
+                    g.setColor(light); g.fillRoundRect(x + 1, 5, 4, 8, 2, 2)
+                    g.setColor(base); g.fillRect(x + 1, 4, 4, 2)
+                    g.setColor(accent); g.fillRect(x + 2, 7, 2, 3)
+                }
+                g.setColor(dark); g.fillRect(3, 20, 26, 3)
             } else if (itemId == 'quiver') {
                 // Compact leather back-quiver with four visible arrow fletchings.
                 g.setColor(dark); g.fillRoundRect(7, 7, 18, 22, 6, 6)

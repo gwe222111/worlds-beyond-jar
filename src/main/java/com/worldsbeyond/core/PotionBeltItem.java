@@ -20,7 +20,7 @@ import java.util.List;
 public final class PotionBeltItem extends Item implements ICurioItem {
     static final String STORAGE_TAG = "WorldsBeyondPotionBelt";
     static final String POCKETS_TAG = "Pockets";
-    public static final int POCKET_COUNT = 4;
+    public static final int POCKET_COUNT = PotionBeltRules.POCKET_COUNT;
 
     public PotionBeltItem(Properties properties) {
         super(properties.stacksTo(1));
@@ -33,7 +33,7 @@ public final class PotionBeltItem extends Item implements ICurioItem {
     }
 
     public static boolean isValidPocket(int pocket) {
-        return pocket >= 0 && pocket < POCKET_COUNT;
+        return PotionBeltRules.isValidPocket(pocket);
     }
 
     /** Reads a full, independent stack for each pocket, preserving potion type and custom NBT. */
