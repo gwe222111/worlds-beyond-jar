@@ -32,7 +32,8 @@ public final class WeaponSheathUpgradeSystem {
             return;
         }
 
-        if (!WeaponSheathItem.hasPairedWeaponMount(left) && right.is(Items.CHAIN)) {
+        if (!WeaponSheathItem.hasPairedWeaponMount(left)
+            && right.is(WorldsBeyondItems.SHEATH_PAIRING_MOUNT.get())) {
             ItemStack output = left.copy();
             WeaponSheathItem.setPairedWeaponMount(output, true);
             event.setOutput(output);

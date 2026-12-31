@@ -171,7 +171,7 @@ def worldsBeyondItemIds = [
     'frostbound_cloak_lining', 'pyrebound_cloak_lining', 'eldritch_cloak_lining', 'elementium_cloak_lining', 'shadowium_cloak_lining',
     'warming_cloak_lining', 'cooling_cloak_lining', 'combined_cloak_lining',
     'cloak_repair_patch', 'cloak_waterproofing_wax', 'cloak_reinforcement_thread',
-    'cloak_cleaning_soap', 'cloak_hood_clasp'
+    'cloak_cleaning_soap', 'cloak_hood_clasp', 'sheath_pairing_mount'
 ]
 
 def worldsBeyondRelicsByPantheon = [
@@ -257,7 +257,8 @@ def worldsBeyondTexturePalettes = [
     cloak_waterproofing_wax: [0x8B6A34, 0xE9C96D, 0x3B2A17, 0xFFF1B0],
     cloak_reinforcement_thread: [0x6C4D36, 0xD4B27A, 0x30231B, 0xE8D6A9],
     cloak_cleaning_soap: [0x3D7890, 0xBCE8EF, 0x183A55, 0xF4FCFF],
-    cloak_hood_clasp: [0x6B737C, 0xDDE3EA, 0x252A33, 0xF5D17A]
+    cloak_hood_clasp: [0x6B737C, 0xDDE3EA, 0x252A33, 0xF5D17A],
+    sheath_pairing_mount: [0x6B737C, 0xDDE3EA, 0x252A33, 0xF5D17A]
 ]
 
 def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')
@@ -328,6 +329,22 @@ tasks.register('generateItemTextures') {
                 }
                 g.setColor(accent); g.fillOval(13, 13, 6, 6)
                 g.setColor(dark); g.fillRect(14, 14, 4, 4)
+            } else if (itemId == 'sheath_pairing_mount') {
+                // Two reinforced retention loops linked by a riveted center bridge.
+                g.setStroke(new java.awt.BasicStroke(3))
+                g.setColor(base)
+                g.drawOval(5, 6, 9, 18)
+                g.drawOval(18, 6, 9, 18)
+                g.setColor(light)
+                g.drawArc(6, 7, 7, 16, 55, 250)
+                g.drawArc(19, 7, 7, 16, 235, 250)
+                g.setColor(accent)
+                g.fillRect(12, 12, 8, 8)
+                g.fillOval(7, 13, 4, 4)
+                g.fillOval(21, 13, 4, 4)
+                g.setColor(dark)
+                g.fillRect(15, 14, 2, 4)
+                g.setStroke(new java.awt.BasicStroke(1))
             } else if (itemId.startsWith('cloak_')) {
                 // Compact maintenance-kit icons with distinct silhouettes.
                 if (itemId.contains('repair_patch')) {

@@ -29,6 +29,9 @@ public final class WorldsBeyondItems {
     public static final Map<String, RegistryObject<Item>> WEAPON_SHEATHS = registerWeaponSheaths();
     public static final RegistryObject<Item> PAPER_WEAPON_SHEATH = ITEMS.register(
         "paper_weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
+    /** Dedicated anvil material for installing the second compact-weapon retention loop. */
+    public static final RegistryObject<Item> SHEATH_PAIRING_MOUNT = ITEMS.register(
+        "sheath_pairing_mount", () -> new LoreItem("sheath_pairing_mount"));
     // Reversible Simply Swords weapon disassembly; each part stores the complete original stack.
     public static final RegistryObject<Item> SWORD_BLADE = ITEMS.register(
         "sword_blade", () -> new SwordPartItem(new Item.Properties().stacksTo(1), SwordPartItem.Part.BLADE));
@@ -178,6 +181,7 @@ public final class WorldsBeyondItems {
                 output.accept(EXPLORER_ATLAS.get());
                 WEAPON_SHEATHS.values().forEach(sheath -> output.accept(sheath.get()));
                 output.accept(PAPER_WEAPON_SHEATH.get());
+                output.accept(SHEATH_PAIRING_MOUNT.get());
                 output.accept(SWORD_BLADE.get());
                 output.accept(SWORD_HILT.get());
                 output.accept(COTTON_CLOAK_LINING.get());

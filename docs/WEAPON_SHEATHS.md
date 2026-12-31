@@ -61,6 +61,7 @@ Weapons are recognized by vanilla weapon classes or a main-hand attack-damage at
 - A permanent sheath gains structural wear during successful weapon hits. Material quality and reinforcement level reduce how quickly it wears.
 - Structural condition appears in the sheath tooltip as condition and wear from 0 to 100. At 100 wear, the sheath still stores weapons and potion cells, but its combat-wear protection is disabled.
 - Repair at an anvil with leather, string or one Weavers Paradise cloth. Each repair restores up to 35 condition points and preserves the stored weapon, potion compartments, textile quality and specialization.
+- Install the paired compact-weapon mount at an anvil with a dedicated **Sheath Pairing Mount** item (crafted from two iron nuggets, two leather and one string); the upgrade costs 4 experience levels and is available only on permanent sheaths. The second loop accepts compatible daggers, knives/kunai and sais.
 - Reinforce at an anvil in three stages: iron ingot (level I), diamond (level II), netherite ingot (level III). Each level slows sheath wear and improves weapon-wear mitigation.
 - A sheath can have one special specialization. Apply it at an anvil; specializations are stored on the existing item stack, so the 1,452 weapon/material variants and paper wrap remain unchanged. Specializations and upgrades show an enchantment glint.
 
