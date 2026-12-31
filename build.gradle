@@ -122,7 +122,7 @@ tasks.register('verifyForgingRuntime') {
             def readClassStrings = { File classFile ->
                 def found = []
                 new java.io.DataInputStream(new java.io.FileInputStream(classFile)).withCloseable { input ->
-                    if (input.readInt() != 0xCAFEBABE) return
+                    if (input.readInt() != -889275714) return
                     input.readUnsignedShort()
                     input.readUnsignedShort()
                     int count = input.readUnsignedShort()
