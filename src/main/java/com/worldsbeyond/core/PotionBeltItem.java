@@ -82,12 +82,6 @@ public final class PotionBeltItem extends Item implements ICurioItem {
         writePockets(belt, pockets);
     }
 
-    private static ItemStack copyOne(ItemStack stack) {
-        ItemStack copy = stack.copy();
-        copy.setCount(1);
-        return copy;
-    }
-
     private static void writePockets(ItemStack belt, List<ItemStack> pockets) {
         CompoundTag root = belt.getOrCreateTag();
         ListTag list = new ListTag();
@@ -119,7 +113,8 @@ public final class PotionBeltItem extends Item implements ICurioItem {
         List<ItemStack> pockets = readPockets(stack);
         for (int index = 0; index < POCKET_COUNT; index++) {
             ItemStack potion = pockets.get(index);
-            Component line = Component.literal((index + 1) + ". ");
+            net.minecraft.network.chat.MutableComponent line =
+                Component.literal((index + 1) + ". ");
             line = potion.isEmpty() ? line.append(Component.literal("—"))
                 : line.append(potion.getHoverName());
             tooltip.add(line.withStyle(ChatFormatting.GRAY));

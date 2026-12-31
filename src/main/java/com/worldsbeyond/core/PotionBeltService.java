@@ -55,27 +55,37 @@ public final class PotionBeltService {
             return 0;
         }
 
-        // Delegate effects, instant effects, advancements and item-specific rules to the vanilla item.
-        ItemStack potionForUse = potion.copy();
-        potionForUse.setCount(1);
-        ItemStack containerResult = potionForUse.getItem().finishUsingItem(
-            potionForUse, player.level(), player);
+        // Put the stored potion into a free hand and call the potion item's own use method.
+        // Vanilla then runs the full drink duration/animation and returns the glass bottle itself.
+        net.minecraft.world.InteractionHand hand;
+        if (player.getMainHandItem().isEmpty()) {
+            hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        } else if (player.getOffhandItem().isEmpty()) {
+            hand = net.minecraft.world.InteractionHand.OFF_HAND;
+        } else {
+            player.sendSystemMessage(Component.translatable("message.worldsbeyond.potion_belt.hands_full"));
+            return 0;
+        }
 
         boolean creative = player.getAbilities().instabuild;
+        ItemStack potionForUse = potion.copy();
+        potionForUse.setCount(1);
+        player.setItemInHand(hand, potionForUse);
+        net.minecraft.world.InteractionResultHolder<ItemStack> useResult =
+            potionForUse.getItem().use(player.level(), player, hand);
+        if (!useResult.getResult().consumesAction()) {
+            player.setItemInHand(hand, ItemStack.EMPTY);
+            player.sendSystemMessage(Component.translatable("message.worldsbeyond.potion_belt.use_failed"));
+            return 0;
+        }
+
+        // Creative keeps the pocket stocked; survival transfers its one potion into the hand.
         if (!creative) PotionBeltItem.setPocket(belt, pocket, ItemStack.EMPTY);
         CuriosApi.getCuriosInventory(player).ifPresent(handler ->
             handler.setEquippedCurio(context.identifier(), context.index(), belt));
 
-        // Vanilla drinkable potions return their empty bottle here.
-        if (!creative && !containerResult.isEmpty()) {
-            ItemStack remainder = containerResult.copy();
-            if (!player.getInventory().add(remainder) && !remainder.isEmpty()) {
-                player.drop(remainder, false);
-            }
-        }
-
         player.sendSystemMessage(Component.translatable(
-            "message.worldsbeyond.potion_belt.used", pocket + 1, potion.getHoverName()));
+            "message.worldsbeyond.potion_belt.drinking", pocket + 1, potion.getHoverName()));
         return 1;
     }
 
