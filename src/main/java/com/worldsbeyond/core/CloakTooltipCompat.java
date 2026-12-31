@@ -34,8 +34,8 @@ public final class CloakTooltipCompat {
             CloakCombatProfile.forRegistryPath(itemId.getPath());
         if (baseThermal == null || baseCombat == null) return;
 
-        CloakCombatProfile.Stats combat =
-            CloakLiningData.withLining(baseCombat, event.getItemStack());
+        CloakCombatProfile.Stats combat = CloakConditionData.applyCombat(
+            CloakLiningData.withLining(baseCombat, event.getItemStack()), event.getItemStack());
         event.getToolTip().add(Component.translatable(
             "tooltip.worldsbeyond.cloak_attack_damage", decimal(combat.attackDamage()))
             .withStyle(ChatFormatting.RED));
@@ -49,8 +49,9 @@ public final class CloakTooltipCompat {
         }
 
         if (ModList.get().isLoaded("cold_sweat")) {
-            CloakThermalProfile.Resistance thermal =
-                CloakLiningData.withLining(baseThermal, event.getItemStack());
+            CloakThermalProfile.Resistance thermal = CloakConditionData.applyThermal(
+                CloakLiningData.withLining(baseThermal, event.getItemStack()),
+                event.getItemStack(), itemId.getPath());
             event.getToolTip().add(Component.translatable(
                 "tooltip.worldsbeyond.cloak_cold_resistance",
                 Math.round(thermal.cold() * 100.0D)).withStyle(ChatFormatting.AQUA));
