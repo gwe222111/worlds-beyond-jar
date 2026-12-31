@@ -46,12 +46,8 @@ public final class CloakWardrobeService {
         TreeSet<String> available = new TreeSet<>();
         for (ItemStack stack : player.getInventory().items) addIfWearableCloak(available, stack);
 
-        for (Map.Entry<String, ICurioStacksHandler> entry : curios.getCurios().entrySet()) {
-            ICurioStacksHandler handler = entry.getValue();
-            for (int slot = 0; slot < handler.getSlots(); slot++) {
-                addIfWearableCloak(available, handler.getStacks().getStackInSlot(slot));
-            }
-        }
+        // Only inventory-owned cloaks are offered as cosmetic copies. Functional cloaks
+        // in Curios/chest slots remain equipped and keep supplying their stats.
 
         String current = currentAppearanceId(curios);
         if (!current.isEmpty()) available.add(current);
@@ -129,7 +125,7 @@ public final class CloakWardrobeService {
             return;
         }
 
-        ItemStack newAppearance = takeOwnedCloak(player, curios, id);
+        ItemStack newAppearance = takeOwnedCloak(player, id);
         if (newAppearance.isEmpty()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Этот внешний вид ещё не найден. Сначала добудь сам плащ."));
@@ -151,30 +147,13 @@ public final class CloakWardrobeService {
             && stack.getTag().getBoolean(APPEARANCE_ONLY_TAG);
     }
 
-    private static ItemStack takeOwnedCloak(ServerPlayer player, ICuriosItemHandler curios,
-                                            ResourceLocation wantedId) {
+    private static ItemStack takeOwnedCloak(ServerPlayer player, ResourceLocation wantedId) {
         for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
             ItemStack stack = player.getInventory().items.get(slot);
-            if (matches(stack, wantedId)) {
-                ItemStack result = stack.copy();
-                result.setCount(1);
-                stack.shrink(1);
-                return result;
-            }
-        }
-
-        for (Map.Entry<String, ICurioStacksHandler> entry : curios.getCurios().entrySet()) {
-            if (BODY_SLOT.equals(entry.getKey())) continue;
-            ICurioStacksHandler handler = entry.getValue();
-            for (int slot = 0; slot < handler.getSlots(); slot++) {
-                ItemStack stack = handler.getStacks().getStackInSlot(slot);
-                if (matches(stack, wantedId)) {
-                    ItemStack result = stack.copy();
-                    result.setCount(1);
-                    curios.setEquippedCurio(entry.getKey(), slot, ItemStack.EMPTY);
-                    return result;
-                }
-            }
+            if (!matches(stack, wantedId)) continue;
+            ItemStack result = stack.copyWithCount(1);
+            stack.shrink(1);
+            return result;
         }
         return ItemStack.EMPTY;
     }
@@ -203,6 +182,8 @@ public final class CloakWardrobeService {
     private static void returnToInventoryOrDrop(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return;
         ItemStack copy = stack.copy();
+        // The marker is only meaningful while the item occupies the cosmetic body slot.
+        if (copy.hasTag()) copy.getTag().remove(APPEARANCE_ONLY_TAG);
         if (!player.getInventory().add(copy) && !copy.isEmpty()) {
             player.drop(copy, false);
         }
