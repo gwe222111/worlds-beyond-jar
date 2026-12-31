@@ -175,8 +175,24 @@ public final class CloakTemperatureCompat {
     }
 
     private static double combinedProfileScore(EquippedCloakProfile profile) {
-        CloakCombatProfile.Stats stats = profile.combat();
-        CloakThermalProfile.Resistance thermal = profile.resistance();
+        return combinedProfileScore(profile.resistance(), profile.combat());
+    }
+
+    /** Shared deterministic score so cloak visuals choose the same strongest item as its bonuses. */
+    public static double combinedProfileScore(ItemStack cloak) {
+        if (cloak == null || cloak.isEmpty()) return Double.NEGATIVE_INFINITY;
+        ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(cloak.getItem());
+        if (itemId == null) return Double.NEGATIVE_INFINITY;
+        CloakThermalProfile.Resistance thermal = CloakThermalProfile.forRegistryPath(itemId.getPath());
+        CloakCombatProfile.Stats combat = CloakCombatProfile.forRegistryPath(itemId.getPath());
+        if (thermal == null || combat == null) return Double.NEGATIVE_INFINITY;
+        return combinedProfileScore(CloakLiningData.withLining(thermal, cloak),
+            CloakLiningData.withLining(combat, cloak));
+    }
+
+    static double combinedProfileScore(CloakThermalProfile.Resistance thermal,
+                                       CloakCombatProfile.Stats stats) {
+        if (thermal == null || stats == null) return Double.NEGATIVE_INFINITY;
         return stats.attackDamage() + stats.armor() * 0.25D
             + stats.armorToughness() * 0.75D + thermal.cold() + thermal.heat();
     }
