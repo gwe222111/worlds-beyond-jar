@@ -122,6 +122,17 @@ class EvolutionTreeRulesTest {
     }
 
     @Test
+    void unfinishedPhasePromptCooldownIsIndependentOfPathNormalization() {
+        // The pure path normalizer leaves the current unchosen phase null and
+        // does not mutate any server-side cooldown state or the earlier path.
+        String[] result=EvolutionTreeRules.normalizeEvolutionPaths(
+            new boolean[]{true,false,false,false},
+            new String[]{"1","","",""},
+            new int[]{1,0,0,0});
+        assertArrayEquals(new String[]{"1",null,null,null},result);
+    }
+
+    @Test
     void normalizeRejectsIncorrectPhaseArraySizes() {
         assertThrows(IllegalArgumentException.class,()->EvolutionTreeRules.normalizeEvolutionPaths(
             new boolean[]{true},new String[]{""},new int[]{1}));

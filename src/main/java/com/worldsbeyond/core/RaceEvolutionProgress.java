@@ -46,6 +46,14 @@ public final class RaceEvolutionProgress {
         }
     }
 
+    private static void clearEvolutionFromPreservingPrompt(CompoundTag tag,int firstPhase) {
+        String promptKey="Phase"+firstPhase+"LastPromptTick";
+        boolean hadPrompt=tag.contains(promptKey,CompoundTag.TAG_LONG);
+        long lastPrompt=tag.getLong(promptKey);
+        clearEvolutionFrom(tag,firstPhase);
+        if(hadPrompt) tag.putLong(promptKey,lastPrompt);
+    }
+
     private static void migrateLegacyPaths(CompoundTag tag) {
         boolean[] chosen=new boolean[PHASE_COUNT];
         String[] storedPaths=new String[PHASE_COUNT];
@@ -61,7 +69,7 @@ public final class RaceEvolutionProgress {
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             String path=normalized[phase-1];
             if(path==null) {
-                clearEvolutionFrom(tag,phase);
+                clearEvolutionFromPreservingPrompt(tag,phase);
                 break;
             }
             if(!path.equals(storedPaths[phase-1])) {
