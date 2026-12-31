@@ -301,7 +301,7 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         float right,
         float bottom
     ) {
-        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture));
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityTranslucent(texture));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f matrix = pose.pose();
         Matrix3f normal = pose.normal();
