@@ -366,6 +366,30 @@ public final class WorldsBeyond {
                             () -> Component.literal(CurrencyWallet.describe(player)), false);
                         return 1;
                     })
+                    .then(Commands.literal("deposit")
+                        .then(Commands.argument("coin", StringArgumentType.word())
+                            .executes(ctx -> transferWalletCoins(
+                                ctx.getSource().getPlayerOrException(),
+                                StringArgumentType.getString(ctx, "coin"),
+                                CurrencyWallet.MAX_COMMAND_TRANSFER, true))
+                            .then(Commands.argument("amount", IntegerArgumentType.integer(
+                                    1, CurrencyWallet.MAX_COMMAND_TRANSFER))
+                                .executes(ctx -> transferWalletCoins(
+                                    ctx.getSource().getPlayerOrException(),
+                                    StringArgumentType.getString(ctx, "coin"),
+                                    IntegerArgumentType.getInteger(ctx, "amount"), true)))
+                        )
+                    )
+                    .then(Commands.literal("withdraw")
+                        .then(Commands.argument("coin", StringArgumentType.word())
+                            .then(Commands.argument("amount", IntegerArgumentType.integer(
+                                    1, CurrencyWallet.MAX_COMMAND_TRANSFER))
+                                .executes(ctx -> transferWalletCoins(
+                                    ctx.getSource().getPlayerOrException(),
+                                    StringArgumentType.getString(ctx, "coin"),
+                                    IntegerArgumentType.getInteger(ctx, "amount"), false)))
+                        )
+                    )
                 )
                 .then(Commands.literal("quests")
                     .executes(ctx -> {
@@ -608,5 +632,30 @@ public final class WorldsBeyond {
                     )
                 )
         );
+    }
+
+    /** Transfer physical coin items without changing their denomination. */
+    private static int transferWalletCoins(ServerPlayer player, String coinId,
+                                           int amount, boolean deposit) {
+        CurrencyWallet.Coin coin = CurrencyWallet.Coin.byId(coinId);
+        if (coin == null) {
+            player.sendSystemMessage(Component.literal(
+                "Неизвестная монета. Доступны: bronze, silver, gold."));
+            return 0;
+        }
+
+        int moved = deposit
+            ? CurrencyWallet.depositItems(player, coin, amount)
+            : CurrencyWallet.withdrawItems(player, coin, amount);
+        if (moved <= 0) {
+            player.sendSystemMessage(Component.literal(deposit
+                ? "Нет подходящих монет в инвентаре или баланс уже заполнен."
+                : "Недостаточно монет в кошельке для снятия."));
+            return 0;
+        }
+
+        player.sendSystemMessage(Component.literal((deposit ? "Внесено в кошелёк: "
+            : "Получено из кошелька: ") + moved + " " + coin.displayName() + " монет."));
+        return 1;
     }
 }
