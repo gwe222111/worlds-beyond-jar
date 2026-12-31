@@ -144,7 +144,8 @@ public final class CloakTemperatureCompat {
 
         // Chest-slot cloaks include native gliding transformations and keep priority over cosmetic looks.
         ItemStack chestItem = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(chestItem)) {
+        if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(chestItem)
+            && !CloakWardrobeService.isAppearanceOnly(chestItem)) {
             addProfile(profiles, chestItem, 3);
         }
 
