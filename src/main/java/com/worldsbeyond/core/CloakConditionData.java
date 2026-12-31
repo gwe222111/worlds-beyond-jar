@@ -99,6 +99,11 @@ public final class CloakConditionData {
         return bounded >= 75 ? 1 : bounded >= 45 ? 2 : 3;
     }
 
+    /** Quiet fabric reduces hostile acquisition range only while the wearer is sneaking. */
+    public static double detectionRangeMultiplier(int silence) {
+        return 1.0D - clamp(silence, 0, 100) * 0.0025D;
+    }
+
     /**
      * Advances moisture, dirt and travel wear once per second while a functional cloak is worn.
      * Cosmetic wardrobe copies are filtered by the caller and never enter this method.
