@@ -67,7 +67,6 @@ public final class PotionBeltService {
             return 0;
         }
 
-        boolean creative = player.getAbilities().instabuild;
         ItemStack potionForUse = potion.copy();
         potionForUse.setCount(1);
         player.setItemInHand(hand, potionForUse);
@@ -79,8 +78,8 @@ public final class PotionBeltService {
             return 0;
         }
 
-        // Creative keeps the pocket stocked; survival transfers its one potion into the hand.
-        if (!creative) PotionBeltItem.setPocket(belt, pocket, ItemStack.EMPTY);
+        // The item has moved into the hand. Clear the pocket in all modes to avoid duplicating it.
+        PotionBeltItem.setPocket(belt, pocket, ItemStack.EMPTY);
         CuriosApi.getCuriosInventory(player).ifPresent(handler ->
             handler.setEquippedCurio(context.identifier(), context.index(), belt));
 
