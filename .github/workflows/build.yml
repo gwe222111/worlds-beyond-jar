@@ -27,8 +27,10 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Inspect Capes & Cloaks registered item IDs
+        if: github.event_name == 'workflow_dispatch'
         run: gradle inspectCapesAndCloaks --no-daemon
       - name: Inspect Weavers Paradise Forge 1.20.1 station and quality recipes
+        if: github.event_name == 'workflow_dispatch'
         run: gradle inspectWeaversParadise --no-daemon
       - name: Build mod
         run: gradle build --no-daemon --warning-mode all
