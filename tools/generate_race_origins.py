@@ -48,49 +48,36 @@ def main():
             "powers":[],"icon":{"item":race["icon"]},"order":order,"impact":2,
             "name":race["name"],"description":race["description"],"loading_priority":10000})
         total+=1
-        parents=[{"path":b["id"],"name":b["name"],"description":b["description"],
-                  "icon":b.get("icon",race["icon"])} for b in roots]
         divine=next(b for b in roots if b["patrons"])
+        parents=[]
         for stage,floor in enumerate(floors,1):
-            count=0
-            next_parents=[]
-            for parent in parents:
-                if stage==1:
-                    options=roots
-                    for option in options:
-                        node={"path":option["id"],"name":option["name"],
-                              "description":option["description"],"icon":option.get("icon",race["icon"])}
-                        form=f"{race['id']}_t{floor}_{node['path']}"
-                        write(root/f"worldsbeyond/origins/{form}.json",{
-                            "powers":[],"icon":{"item":node["icon"]},"unchoosable":True,"impact":2,
-                            "name":f"{node['name']} — {STAGES[stage-1]}",
-                            "description":f"{node['description']} Этап {stage}/4, рубеж {floor}-го этажа.",
-                            "loading_priority":100})
-                        next_parents.append(node);count+=1
-                else:
-                    options=[]
+            nodes=[]
+            if stage==1:
+                for option in roots:
+                    nodes.append({"path":option["id"],"name":option["name"],
+                                  "description":option["description"],"icon":option.get("icon",race["icon"])})
+            else:
+                for parent in parents:
                     for suffix,label,desc,icon in CHILDREN[stage]:
-                        options.append({"path":parent["path"]+"-"+suffix,
-                                        "name":parent["name"]+" — "+label,
-                                        "description":parent["description"]+" "+desc,
-                                        "icon":icon})
-                    options.append({"path":parent["path"]+"-divine",
-                                    "name":parent["name"]+" — "+divine["name"],
-                                    "description":parent["description"]+" "+divine["description"],
-                                    "icon":divine.get("icon",race["icon"])})
-                    for node in options:
-                        form=f"{race['id']}_t{floor}_{node['path']}"
-                        write(root/f"worldsbeyond/origins/{form}.json",{
-                            "powers":[],"icon":{"item":node["icon"]},"unchoosable":True,"impact":2,
-                            "name":f"{node['name']} — {STAGES[stage-1]}",
-                            "description":f"{node['description']} Этап {stage}/4, рубеж {floor}-го этажа. Предыдущие выборы сохранены.",
-                            "loading_priority":100})
-                        next_parents.append(node);count+=1
-            total+=count
+                        nodes.append({"path":parent["path"]+"-"+suffix,
+                                      "name":parent["name"]+" — "+label,
+                                      "description":parent["description"]+" "+desc,"icon":icon})
+                    nodes.append({"path":parent["path"]+"-divine",
+                                  "name":parent["name"]+" — "+divine["name"],
+                                  "description":parent["description"]+" "+divine["description"],
+                                  "icon":divine.get("icon",race["icon"])})
+            for node in nodes:
+                form=f"{race['id']}_t{floor}_{node['path']}"
+                write(root/f"worldsbeyond/origins/{form}.json",{
+                    "powers":[],"icon":{"item":node["icon"]},"unchoosable":True,"impact":2,
+                    "name":f"{node['name']} — {STAGES[stage-1]}",
+                    "description":f"{node['description']} Этап {stage}/4, рубеж {floor}-го этажа. Предыдущие выборы сохранены.",
+                    "loading_priority":100})
             expected=4**stage
-            if count!=expected:
-                raise SystemExit(f"{race['id']} stage {stage}: expected {expected} forms, got {count}")
-            parents=next_parents
+            if len(nodes)!=expected:
+                raise SystemExit(f"{race['id']} stage {stage}: expected {expected} forms, got {len(nodes)}.")
+            total+=len(nodes)
+            parents=nodes
     expected_total=14+14*(4+16+64+256)
     if total!=expected_total:
         raise SystemExit(f"Expected {expected_total} Origins definitions, generated {total}.")
