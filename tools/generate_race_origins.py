@@ -4,7 +4,7 @@ import json, shutil, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 CATALOG=ROOT/"src/main/resources/data/worldsbeyond/races/catalog.json"
-STAGES=["Пробуждение","Закалка","Возвышение","Превосходство","Легендарная форма","Истинное наследие"]
+STAGES=["Пробуждение","Закалка","Возвышение","Превосходство"]
 def write(path,payload):
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
@@ -37,7 +37,7 @@ def main():
                     "powers":[],"icon":{"item":branch.get("icon",race["icon"])},
                     "unchoosable":True,"impact":2,
                     "name":f"{branch['name']} — {label}",
-                    "description":f"{branch['description']} Этап {stage}/6, рубеж {floor}-го этажа. Предыдущие выборы сохраняются.",
+                    "description":f"{branch['description']} Этап {stage}/4, рубеж {floor}-го этажа. Предыдущие выборы сохраняются.",
                     "loading_priority":100})
                 count+=1
     print(f"Generated {count} Origins definitions: 14 races and {count-14} hidden evolutionary forms.")
