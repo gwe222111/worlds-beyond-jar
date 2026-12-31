@@ -74,7 +74,180 @@ dependencies {
     runtimeOnly fg.deobf('curse.maven:yungs-api-421850:5331703')
     runtimeOnly fg.deobf('curse.maven:yungs-better-dungeons-510089:5271360')
     runtimeOnly fg.deobf('curse.maven:repurposed-structures-368293:8688287')
+// Optional integration test profile: include both third-party blacksmithing mods only
+// when explicitly requested. They are never bundled into the Worlds Beyond release JAR.
+if ((findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
+    runtimeOnly fg.deobf('curse.maven:real-forging-1892668:10508894') // Real Forging 1.0.0, Forge 1.20.1
+    runtimeOnly fg.deobf('curse.maven:overgeared-1277786:10755844') // Overgeared 1.7.7, Forge 1.20.1
 }
+
+}
+
+// Resolve the exact optional Curse Maven files when validating the combined blacksmithing profile.
+tasks.register('verifyForgingRuntime') {
+    outputs.dir(layout.buildDirectory.dir('reports/forging-integration'))
+    doLast {
+        if (!(findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
+            throw new GradleException("Run with -PwithForgingMods=true to verify the blacksmithing runtime.")
+        }
+        def artifacts = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
+        def required = [
+            'real-forging-1892668': 'real-forging',
+            'overgeared-1277786': 'overgeared'
+        ]
+        def missing = required.keySet().findAll { moduleName ->
+            !artifacts.any { artifact -> artifact.moduleVersion.id.name == moduleName }
+        }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Missing blacksmithing runtime artifacts: " + missing.join(', '))
+        }
+
+        def reportDir = layout.buildDirectory.dir('reports/forging-integration').get().asFile
+        reportDir.mkdirs()
+        required.each { moduleName, label ->
+            def artifact = artifacts.find { it.moduleVersion.id.name == moduleName }
+            def archive = zipTree(artifact.file)
+            def descriptor = archive.matching { include 'META-INF/mods.toml' }.files.find()
+            if (descriptor == null) {
+                throw new GradleException("No META-INF/mods.toml found in " + artifact.file.name)
+            }
+            def descriptorText = descriptor.getText('UTF-8')
+            def idMatcher = descriptorText =~ /(?m)^\s*modId\s*=\s*"([^"]+)"/
+            if (!idMatcher.find()) {
+                throw new GradleException("Could not read modId from " + artifact.file.name)
+            }
+            def modId = idMatcher.group(1)
+
+            def itemModels = archive.matching {
+                include "assets/" + modId + "/models/item/**/*.json"
+            }.files.sort { it.name }
+            def blockStates = archive.matching {
+                include "assets/" + modId + "/blockstates/**/*.json"
+            }.files.sort { it.name }
+            def recipes = archive.matching {
+                include "data/" + modId + "/recipes/**/*.json"
+            }.files.sort { it.name }
+
+            def expectedBridgeModels = [
+                'real-forging': ['copper_sword_blade.json', 'iron_sword_blade.json',
+                                 'gold_sword_blade.json', 'steel_sword_blade.json'],
+                'overgeared': ['copper_sword_blade.json', 'iron_sword_blade.json',
+                               'golden_sword_blade.json', 'steel_sword_blade.json']
+            ]
+            if (expectedBridgeModels.containsKey(label)) {
+                def actualModelNames = itemModels.collect { it.name } as Set
+                def absentModels = expectedBridgeModels[label].findAll { !actualModelNames.contains(it) }
+                if (!absentModels.isEmpty()) {
+                    throw new GradleException("The " + label + " JAR is missing bridge item models: "
+                        + absentModels.join(', '))
+                }
+                println("Verified bridge item models in " + label + ": "
+                    + expectedBridgeModels[label].join(', '))
+            }
+
+            // Inspect constant-pool text from mod classes for exact NBT keys used by item quality/heat.
+            def classFiles = archive.matching { include '**/*.class' }.files.sort { it.name }
+            def readClassStrings = { File classFile ->
+                def found = []
+                new java.io.DataInputStream(new java.io.FileInputStream(classFile)).withCloseable { input ->
+                    if (input.readInt() != -889275714) return
+                    input.readUnsignedShort()
+                    input.readUnsignedShort()
+                    int count = input.readUnsignedShort()
+                    for (int index = 1; index < count; index++) {
+                        int tag = input.readUnsignedByte()
+                        switch (tag) {
+                            case 1:
+                                found.add(input.readUTF())
+                                break
+                            case 3: case 4:
+                                input.skipBytes(4)
+                                break
+                            case 5: case 6:
+                                input.skipBytes(8)
+                                index++
+                                break
+                            case 7: case 8: case 16: case 19: case 20:
+                                input.skipBytes(2)
+                                break
+                            case 9: case 10: case 11: case 12: case 17: case 18:
+                                input.skipBytes(4)
+                                break
+                            case 15:
+                                input.skipBytes(3)
+                                break
+                            default:
+                                throw new GradleException("Unknown class constant-pool tag " + tag + " in " + classFile.name)
+                        }
+                    }
+                }
+                found
+            }
+            def qualityTerms = ['quality', 'grade', 'heated', 'heat', 'temper', 'quench',
+                                'hardness', 'masterwork', 'workmanship', 'polished',
+                                'creator', 'durability', 'damage', 'carbon', 'grain']
+            def classMarkers = []
+            classFiles.each { classFile ->
+                def markers = readClassStrings(classFile).findAll { literal ->
+                    def lower = literal.toLowerCase(Locale.ROOT)
+                    qualityTerms.any { term -> lower.contains(term) }
+                }.unique()
+                if (!markers.isEmpty()) {
+                    classMarkers.add(classFile.name + ":")
+                    markers.each { classMarkers.add("  " + it) }
+                }
+            }
+
+            def detailTargets = label == 'real-forging'
+                ? ['Forged.class', 'PartItem.class', 'Work.class', 'Smithing.class',
+                   'AssemblyRecipe.class', 'Events.class', 'HotItem.class', 'BilletItem.class']
+                : ['ForgingRecipe.class', 'AbstractSmithingAnvilBlockEntity.class',
+                   'ForgingQualityHelper.class', 'OvergearedShapelessRecipe.class']
+            def detailedClassConstants = []
+            classFiles.findAll { detailTargets.contains(it.name) }.each { classFile ->
+                def constants = readClassStrings(classFile).findAll { literal ->
+                    literal.length() > 2
+                        && !literal.startsWith('(')
+                        && !literal.startsWith('L')
+                        && !literal.contains('/')
+                }.unique()
+                detailedClassConstants.add(classFile.name + ":")
+                constants.each { detailedClassConstants.add("  " + it) }
+            }
+
+            def report = new StringBuilder()
+            report.append("Artifact: ").append(artifact.file.name).append("\n")
+            report.append("Mod ID: ").append(modId).append("\n")
+            report.append("Version: ").append(artifact.moduleVersion.id.version).append("\n\n")
+            report.append("=== META-INF/mods.toml ===\n").append(descriptorText).append("\n")
+            report.append("=== Item model files (candidate item IDs) ===\n")
+            itemModels.each { report.append(it.name).append("\n") }
+            report.append("=== Blockstate files (candidate block IDs) ===\n")
+            blockStates.each { report.append(it.name).append("\n") }
+            report.append("Mod classes inspected: ").append(classFiles.size()).append("\n")
+            report.append("=== Mod class files ===\n")
+            classFiles.each { report.append(it.name).append("\n") }
+            report.append("=== Selected class constants ===\n")
+            detailedClassConstants.each { report.append(it).append("\n") }
+            report.append("=== Class constant-pool markers (quality/heat/etc.) ===\n")
+            classMarkers.each { report.append(it).append("\n") }
+            report.append("=== Recipe files ===\n")
+            recipes.each { recipe ->
+                report.append("--- ").append(recipe.name).append(" ---\n")
+                report.append(recipe.getText('UTF-8')).append("\n")
+            }
+
+            def reportFile = new File(reportDir, label + ".txt")
+            reportFile.setText(report.toString(), 'UTF-8')
+            println("Inspected " + label + ": modId=" + modId
+                + ", item models=" + itemModels.size()
+                + ", blockstates=" + blockStates.size()
+                + ", recipes=" + recipes.size())
+        }
+        println "Resolved and inspected both optional blacksmithing artifacts."
+    }
+}
+
 
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [mod_id: 'worldsbeyond', mod_name: '100 Floors: Worlds Beyond',
@@ -1161,4 +1334,109 @@ tasks.register('inspectWeaversParadise') {
             }
         }
     }
+}
+
+
+// Validate the optional Real Forging -> Overgeared blade hand-off recipes.
+def blacksmithingBridgeRecipeDir = file('src/main/resources/data/worldsbeyond/recipes/forging')
+tasks.register('validateBlacksmithingBridgeRecipes') {
+    inputs.dir(blacksmithingBridgeRecipeDir)
+    inputs.dir(file('src/main/resources/data/worldsbeyond/recipes/assembly'))
+    doLast {
+        def materials = [copper: 'copper', iron: 'iron', gold: 'golden', steel: 'steel']
+        def partTypes = [
+            sword_blade: 'sword',
+            axe_head: 'axe',
+            pickaxe_head: 'pickaxe',
+            shovel_head: 'shovel',
+            hoe_head: 'hoe'
+        ]
+        def expected = [] as Set
+        materials.keySet().each { material ->
+            partTypes.keySet().each { part ->
+                expected.add("realforging_" + material + "_" + part + ".json")
+            }
+        }
+
+        def files = fileTree(blacksmithingBridgeRecipeDir) {
+            include '*.json'
+        }.files.sort { it.name }
+        def actual = files.collect { it.name } as Set
+        if (actual != expected) {
+            throw new GradleException("Expected 20 sword/tool-head bridge recipes; found: " + actual)
+        }
+
+        def parser = new groovy.json.JsonSlurper()
+        def requireBothMods = { json, sourceName ->
+            if (json.type != 'forge:conditional' || !(json.recipes instanceof List) || json.recipes.size() != 1) {
+                throw new GradleException(sourceName + " must be a single-entry forge:conditional recipe.")
+            }
+            def entry = json.recipes[0]
+            def conditionIds = (entry.conditions ?: []).findAll { it.type == 'forge:mod_loaded' }
+                .collect { it.modid } as Set
+            if (conditionIds != (['realforging', 'overgeared'] as Set)) {
+                throw new GradleException(sourceName + " must require both Real Forging and Overgeared.")
+            }
+            entry.recipe
+        }
+
+        files.each { recipeFile ->
+            def outer = parser.parse(recipeFile)
+            def recipe = requireBothMods(outer, recipeFile.name)
+            def matcher = (recipeFile.name - '.json') =~ /^realforging_(copper|iron|gold|steel)_(sword_blade|axe_head|pickaxe_head|shovel_head|hoe_head)$/
+            if (!matcher.matches()) {
+                throw new GradleException("Unexpected bridge recipe filename: " + recipeFile.name)
+            }
+            def sourceMaterial = matcher.group(1)
+            def sourcePart = matcher.group(2)
+            def targetMaterial = materials[sourceMaterial]
+            def blueprintType = partTypes[sourcePart]
+            def expectedInput = "realforging:" + sourceMaterial + "_" + sourcePart
+            def expectedOutput = "overgeared:" + targetMaterial + "_" + sourcePart
+            def expectedPolishing = sourceMaterial != 'gold' || sourcePart == 'sword_blade'
+
+            if (recipe.type != 'overgeared:forging'
+                || recipe.key?.get('#')?.item != expectedInput
+                || recipe.result?.item != expectedOutput) {
+                throw new GradleException(recipeFile.name + " must bridge " + expectedInput + " -> " + expectedOutput)
+            }
+            if (recipe.key.get('#').transfer_nbt != true) {
+                throw new GradleException(recipeFile.name + " must transfer Real Forging metallurgy NBT.")
+            }
+            if (recipe.has_quality != true || recipe.needs_minigame != true
+                || recipe.has_polishing != expectedPolishing || recipe.need_quenching != false) {
+                throw new GradleException(recipeFile.name + " has invalid quality, polishing or quenching flags.")
+            }
+            if (recipe.blueprint != blueprintType || recipe.requires_blueprint != false) {
+                throw new GradleException(recipeFile.name + " must use the optional " + blueprintType + " blueprint.")
+            }
+            println("Validated bridge " + expectedInput + " -> " + expectedOutput)
+        }
+
+        ['sword', 'axe', 'pickaxe', 'shovel', 'hoe'].each { toolType ->
+            def assemblyFile = file('src/main/resources/data/worldsbeyond/recipes/assembly/overgeared_golden_' + toolType + '.json')
+            if (!assemblyFile.isFile()) {
+                throw new GradleException("Missing golden " + toolType + " assembly recipe.")
+            }
+            def assemblyRecipe = requireBothMods(parser.parse(assemblyFile), assemblyFile.name)
+            def bladeOrHead = toolType == 'sword' ? 'blade' : 'head'
+            def expectedInput = "overgeared:golden_" + toolType + "_" + bladeOrHead
+            def expectedOutput = "minecraft:golden_" + toolType
+            def assemblyInputs = (assemblyRecipe.ingredients ?: []).collect { it.item } as Set
+            if (assemblyRecipe.type != 'overgeared:crafting_shapeless'
+                || assemblyInputs != ([expectedInput, 'minecraft:stick'] as Set)
+                || assemblyRecipe.result?.item != expectedOutput) {
+                throw new GradleException("Invalid golden " + toolType + " assembly recipe: expected "
+                    + expectedInput + " + minecraft:stick -> " + expectedOutput)
+            }
+            println("Validated golden assembly " + expectedInput + " -> " + expectedOutput)
+        }
+
+        println("Validated " + files.size() + " conditional blade/head bridges and five golden tool assemblies.")
+    }
+}
+
+
+tasks.named('check') {
+    dependsOn tasks.named('validateBlacksmithingBridgeRecipes')
 }
