@@ -179,8 +179,8 @@ tasks.register('verifyForgingRuntime') {
             itemModels.each { report.append(it.name).append("\n") }
             report.append("=== Blockstate files (candidate block IDs) ===\n")
             blockStates.each { report.append(it.name).append("\n") }
-            report.append("=== Class constant-pool markers (quality/heat/etc.) ===\\n")
-            classMarkers.each { report.append(it).append("\\n") }
+            report.append("=== Class constant-pool markers (quality/heat/etc.) ===\n")
+            classMarkers.each { report.append(it).append("\n") }
             report.append("=== Recipe files ===\n")
             recipes.each { recipe ->
                 report.append("--- ").append(recipe.name).append(" ---\n")
