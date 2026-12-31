@@ -66,7 +66,8 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
     ) {
         LivingEntity wearer = slotContext.entity();
         CompoundTag tag = stack.getTag();
-        ItemStack stored = storedWeapon(tag);
+        ItemStack stored = storedWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
+        ItemStack secondary = storedWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
         ItemStack animating = tag == null || !tag.contains(WeaponSheathItem.ANIMATING_WEAPON_TAG)
             ? ItemStack.EMPTY
             : ItemStack.of(tag.getCompound(WeaponSheathItem.ANIMATING_WEAPON_TAG).copy());
@@ -85,19 +86,29 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
             renderTransitionWeapon(animating,
                 tag.getString(WeaponSheathItem.ANIMATION_TYPE_TAG), ticks,
                 wearer, poseStack, buffers, light, visual);
+        } else if (!stored.isEmpty() && !secondary.isEmpty()) {
+            // Paired compact blades occupy two visible loops on the back harness.
+            renderStoredWeapon(stored, wearer, poseStack, buffers, light, visualFor(stored, stack), -2.0F);
+            renderStoredWeapon(secondary, wearer, poseStack, buffers, light,
+                visualFor(secondary, stack), 2.0F);
         } else if (!stored.isEmpty()) {
-            renderStoredWeapon(stored, wearer, poseStack, buffers, light, visualFor(stored, stack));
+            renderStoredWeapon(stored, wearer, poseStack, buffers, light,
+                visualFor(stored, stack), 0.0F);
+        } else if (!secondary.isEmpty()) {
+            // The first loop may be empty after one blade is drawn; keep the remaining blade visible.
+            renderStoredWeapon(secondary, wearer, poseStack, buffers, light,
+                visualFor(secondary, stack), 0.0F);
         } else {
             drawSheath(poseStack, buffers, light, visualForEmptySheath(stack));
         }
         poseStack.popPose();
     }
 
-    private static ItemStack storedWeapon(CompoundTag tag) {
-        if (tag == null || !tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)) {
+    private static ItemStack storedWeapon(CompoundTag tag, String key) {
+        if (tag == null || !tag.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             return ItemStack.EMPTY;
         }
-        return ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
+        return ItemStack.of(tag.getCompound(key).copy());
     }
 
     private static SheathVisual visualForEmptySheath(ItemStack sheath) {
@@ -186,10 +197,10 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
 
     private static void renderStoredWeapon(
         ItemStack weapon, LivingEntity wearer, PoseStack poseStack,
-        MultiBufferSource buffers, int light, SheathVisual visual
+        MultiBufferSource buffers, int light, SheathVisual visual, float offsetX
     ) {
         poseStack.pushPose();
-        poseStack.translate(0.0F, visual.backOffsetY(), 2.35F);
+        poseStack.translate(offsetX, visual.backOffsetY(), 2.35F);
         poseStack.mulPose(Axis.ZP.rotationDegrees(visual.backRotation()));
         drawWeaponSprite(weapon, wearer, poseStack, buffers, light,
             visual.weaponWidth(), visual.weaponHeight(), true);
