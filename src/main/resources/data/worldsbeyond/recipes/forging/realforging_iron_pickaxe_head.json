@@ -1,0 +1,45 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "realforging"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "overgeared"
+        }
+      ],
+      "recipe": {
+        "type": "overgeared:forging",
+        "category": "misc",
+        "group": "worldsbeyond_forging_bridge",
+        "hammering": 4,
+        "has_quality": true,
+        "needs_minigame": true,
+        "has_polishing": true,
+        "need_quenching": false,
+        "minimumQuality": "poor",
+        "quality_difficulty": "none",
+        "blueprint": "pickaxe",
+        "requires_blueprint": false,
+        "pattern": [
+          "#"
+        ],
+        "key": {
+          "#": {
+            "item": "realforging:iron_pickaxe_head",
+            "transfer_nbt": true
+          }
+        },
+        "result": {
+          "item": "overgeared:iron_pickaxe_head"
+        },
+        "show_notification": true,
+        "tier": "iron"
+      }
+    }
+  ]
+}
