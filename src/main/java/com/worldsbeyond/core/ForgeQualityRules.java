@@ -30,6 +30,23 @@ public final class ForgeQualityRules {
         return clampScore(base + masteryBonus + workshopBonus);
     }
 
+    /** Race heritage, committed racial stages and forge-aligned patrons add a small capped craft bonus. */
+    public static int heritageQualityBonus(String raceId, String patronId, int selectedRacePhases) {
+        int raceBonus = switch (raceId == null ? "" : raceId) {
+            case "dwarf" -> 3;
+            case "construct" -> 2;
+            case "dragonborn", "giant_descendant", "elf", "fairy" -> 1;
+            default -> 0;
+        };
+        int patronBonus = switch (patronId == null ? "" : patronId) {
+            case "hephaestus", "svarog" -> 3;
+            case "athena" -> 1;
+            default -> 0;
+        };
+        int phaseBonus = Math.max(0, Math.min(4, selectedRacePhases));
+        return Math.min(10, raceBonus + patronBonus + phaseBonus);
+    }
+
     public static int derivedRating(int sourceValue, int quality) {
         return clampScore(sourceValue >= 0 ? sourceValue : quality);
     }

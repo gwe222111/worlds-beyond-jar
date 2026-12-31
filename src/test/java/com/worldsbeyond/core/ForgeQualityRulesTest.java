@@ -27,6 +27,15 @@ class ForgeQualityRulesTest {
         assertEquals(1.0F, ForgeQualityRules.miningMultiplier(0), 0.0001F);
     }
     @Test
+    void raceEvolutionAndForgeAlignedPatronsImproveCraftQualityWithinACap() {
+        assertEquals(0, ForgeQualityRules.heritageQualityBonus("human", "maui", 0));
+        assertEquals(7, ForgeQualityRules.heritageQualityBonus("dwarf", "hephaestus", 1));
+        assertEquals(10, ForgeQualityRules.heritageQualityBonus("dwarf", "svarog", 4));
+        assertEquals(6, ForgeQualityRules.heritageQualityBonus("construct", "athena", 3));
+        assertEquals(5, ForgeQualityRules.heritageQualityBonus("dragonborn", "", 4));
+    }
+
+    @Test
     void calculatesSixMasteryRanksWithoutUnboundedProgression() {
         assertEquals(1, ForgeQualityRules.masteryLevel(0));
         assertEquals(2, ForgeQualityRules.masteryLevel(100));

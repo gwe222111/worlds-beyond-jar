@@ -96,6 +96,12 @@ public final class ForgingQualitySystem {
         int over = score(findMetric(root, "forgingquality"));
         int quality = ForgeQualityRules.overallQuality(real, over,
             masteryLevel(player), workshopTier(player));
+        CompoundTag raceData = player.getPersistentData().getCompound("WorldsBeyondRaceEvolution");
+        String raceId = raceData.getString("RaceId");
+        String patronId = DivineProgress.hasPatron(player) ? DivineProgress.getPatron(player) : "";
+        int racePhases = RaceEvolutionProgress.chosenPhaseCount(player);
+        quality = ForgeQualityRules.clampScore(quality
+            + ForgeQualityRules.heritageQualityBonus(raceId, patronId, racePhases));
         int sharpness = ForgeQualityRules.derivedRating(
             score(findMetric(root, "sharpness")), quality);
         int durability = ForgeQualityRules.derivedRating(
