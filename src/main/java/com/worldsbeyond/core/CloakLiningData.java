@@ -68,8 +68,12 @@ public final class CloakLiningData {
 
     public static CloakLiningItem.Tier tier(ItemStack cloak) {
         if (cloak == null || cloak.isEmpty() || !cloak.hasTag()) return null;
-        CompoundTag root = cloak.getTag();
-        if (!root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return null;
+        return tierFromRoot(cloak.getTag());
+    }
+
+    /** Pure root-NBT resolver: unrelated cloak data must never imply a default lining. */
+    public static CloakLiningItem.Tier tierFromRoot(CompoundTag root) {
+        if (root == null || !root.contains(CloakLiningItem.NBT_KEY, Tag.TAG_COMPOUND)) return null;
         return tierFromData(root.getCompound(CloakLiningItem.NBT_KEY));
     }
 
