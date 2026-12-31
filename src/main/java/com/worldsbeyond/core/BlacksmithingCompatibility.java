@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Optional-mod discovery for the combined Worlds Beyond blacksmithing profile.
@@ -182,12 +183,17 @@ public final class BlacksmithingCompatibility {
         if (crafted.isEmpty()) return;
         ResourceLocation outputId = ForgeRegistries.ITEMS.getKey(crafted.getItem());
         if (outputId == null) return;
-        boolean overgearedSword = OVERGEARED_MOD_ID.equals(outputId.getNamespace())
-            && outputId.getPath().endsWith("_sword");
-        boolean vanillaSword = "minecraft".equals(outputId.getNamespace())
-            && (outputId.getPath().equals("iron_sword")
-                || outputId.getPath().equals("golden_sword"));
-        if (!overgearedSword && !vanillaSword) return;
+
+        String outputPath = outputId.getPath();
+        boolean overgearedTool = OVERGEARED_MOD_ID.equals(outputId.getNamespace())
+            && (outputPath.endsWith("_sword") || outputPath.endsWith("_axe")
+                || outputPath.endsWith("_pickaxe") || outputPath.endsWith("_shovel")
+                || outputPath.endsWith("_hoe"));
+        boolean vanillaTool = "minecraft".equals(outputId.getNamespace())
+            && Set.of("iron_sword", "golden_sword", "iron_axe", "golden_axe",
+                "iron_pickaxe", "golden_pickaxe", "iron_shovel", "golden_shovel",
+                "iron_hoe", "golden_hoe").contains(outputPath);
+        if (!overgearedTool && !vanillaTool) return;
 
         CompoundTag outputTag = crafted.getOrCreateTag();
         boolean changed = false;
@@ -196,8 +202,11 @@ public final class BlacksmithingCompatibility {
             ItemStack ingredient = inventory.getItem(slot);
             if (ingredient.isEmpty()) continue;
             ResourceLocation ingredientId = ForgeRegistries.ITEMS.getKey(ingredient.getItem());
-            if (ingredientId == null || !OVERGEARED_MOD_ID.equals(ingredientId.getNamespace())
-                || !ingredientId.getPath().endsWith("_sword_blade")) {
+            if (ingredientId == null || !OVERGEARED_MOD_ID.equals(ingredientId.getNamespace())) {
+                continue;
+            }
+            String ingredientPath = ingredientId.getPath();
+            if (!ingredientPath.endsWith("_sword_blade") && !ingredientPath.endsWith("_head")) {
                 continue;
             }
 
