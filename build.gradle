@@ -101,7 +101,7 @@ tasks.register('verifyForgingRuntime') {
                 throw new GradleException("No META-INF/mods.toml found in " + artifact.file.name)
             }
             def descriptorText = descriptor.getText('UTF-8')
-            def idMatcher = descriptorText =~ /(?m)^\\s*modId\\s*=\\s*"([^"]+)"/
+            def idMatcher = descriptorText =~ /(?m)^\s*modId\s*=\s*"([^"]+)"/
             if (!idMatcher.find()) {
                 throw new GradleException("Could not read modId from " + artifact.file.name)
             }
@@ -118,18 +118,18 @@ tasks.register('verifyForgingRuntime') {
             }.files.sort { it.name }
 
             def report = new StringBuilder()
-            report.append("Artifact: ").append(artifact.file.name).append("\\n")
-            report.append("Mod ID: ").append(modId).append("\\n")
-            report.append("Version: ").append(artifact.moduleVersion.id.version).append("\\n\\n")
-            report.append("=== META-INF/mods.toml ===\\n").append(descriptorText).append("\\n")
-            report.append("=== Item model files (candidate item IDs) ===\\n")
-            itemModels.each { report.append(it.name).append("\\n") }
-            report.append("=== Blockstate files (candidate block IDs) ===\\n")
-            blockStates.each { report.append(it.name).append("\\n") }
-            report.append("=== Recipe files ===\\n")
+            report.append("Artifact: ").append(artifact.file.name).append("\n")
+            report.append("Mod ID: ").append(modId).append("\n")
+            report.append("Version: ").append(artifact.moduleVersion.id.version).append("\n\n")
+            report.append("=== META-INF/mods.toml ===\n").append(descriptorText).append("\n")
+            report.append("=== Item model files (candidate item IDs) ===\n")
+            itemModels.each { report.append(it.name).append("\n") }
+            report.append("=== Blockstate files (candidate block IDs) ===\n")
+            blockStates.each { report.append(it.name).append("\n") }
+            report.append("=== Recipe files ===\n")
             recipes.each { recipe ->
-                report.append("--- ").append(recipe.name).append(" ---\\n")
-                report.append(recipe.getText('UTF-8')).append("\\n")
+                report.append("--- ").append(recipe.name).append(" ---\n")
+                report.append(recipe.getText('UTF-8')).append("\n")
             }
 
             def reportFile = new File(reportDir, label + ".txt")
