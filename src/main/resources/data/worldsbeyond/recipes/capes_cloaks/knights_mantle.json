@@ -1,0 +1,42 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "capesandcloaks"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "botania"
+        }
+      ],
+      "recipe": {
+        "type": "weaversparadise:quality_shapeless_crafting",
+        "ingredients": [
+          {
+            "item": "weaversparadise:wool_cape"
+          },
+          {
+            "item": "botania:manasteel_ingot"
+          },
+          {
+            "item": "minecraft:iron_nugget"
+          },
+          {
+            "item": "minecraft:shield"
+          }
+        ],
+        "result": {
+          "count": 1,
+          "id": "capesandcloaks:knight_cloak"
+        }
+      }
+    }
+  ]
+}

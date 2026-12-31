@@ -1,0 +1,43 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          [
+            {
+              "item": "weaversparadise:silk_cloth_block"
+            },
+            {
+              "item": "weaversparadise:silk_cloth"
+            }
+          ],
+          {
+            "item": "eternal_tales:ichor"
+          },
+          {
+            "item": "eternal_tales:dark_ichor"
+          },
+          {
+            "item": "eternal_tales:pyronzyte_ingot"
+          }
+        ],
+        "result": {
+          "item": "worldsbeyond:ichor_cloak_lining",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

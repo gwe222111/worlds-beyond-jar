@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ABA",
+    "BCB",
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:emerald"
+    },
+    "B": {
+      "item": "minecraft:vine"
+    },
+    "C": {
+      "item": "worldsbeyond:jungle_essence"
+    }
+  },
+  "result": {
+    "item": "worldsbeyond:life_seed",
+    "count": 1
+  }
+}

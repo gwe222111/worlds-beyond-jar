@@ -1,0 +1,43 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "eternal_tales"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          [
+            {
+              "item": "weaversparadise:cotton_cloth_block"
+            },
+            {
+              "item": "weaversparadise:cotton_cloth"
+            }
+          ],
+          {
+            "item": "eternal_tales:livetreesawdust"
+          },
+          {
+            "item": "eternal_tales:storm_emblem"
+          },
+          {
+            "item": "minecraft:string"
+          }
+        ],
+        "result": {
+          "item": "worldsbeyond:verdant_cloak_lining",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

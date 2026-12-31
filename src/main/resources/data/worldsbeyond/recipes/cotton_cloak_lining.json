@@ -1,0 +1,36 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "weaversparadise"
+        }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          [
+            {
+              "item": "weaversparadise:cotton_cloth_block"
+            },
+            {
+              "item": "weaversparadise:cotton_cloth"
+            }
+          ],
+          {
+            "item": "minecraft:string"
+          },
+          {
+            "item": "minecraft:leather"
+          }
+        ],
+        "result": {
+          "item": "worldsbeyond:cotton_cloak_lining",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

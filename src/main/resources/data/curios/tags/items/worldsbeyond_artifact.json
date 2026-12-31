@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "worldsbeyond:forest_heart",
+    "worldsbeyond:desert_seal",
+    "worldsbeyond:ice_core",
+    "worldsbeyond:life_seed",
+    "worldsbeyond:executioner_medallion",
+    "worldsbeyond:deep_heart",
+    "worldsbeyond:ash_shard",
+    "worldsbeyond:rift_shard",
+    "worldsbeyond:archon_crown",
+    "worldsbeyond:architect_heart"
+  ]
+}
