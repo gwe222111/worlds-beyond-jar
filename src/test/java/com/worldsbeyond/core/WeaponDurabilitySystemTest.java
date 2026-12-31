@@ -340,9 +340,9 @@ class WeaponDurabilitySystemTest {
 
     @Test
     void invalidSheathFabricIdentifiersFallBackToCotton() {
-        assertEquals("cotton_cloth", WeaponSheathItem.normalizeFabricType(""));
-        assertEquals("cotton_cloth", WeaponSheathItem.normalizeFabricType("unknown_fabric"));
-        assertEquals("silk_cloth", WeaponSheathItem.normalizeFabricType("silk_cloth"));
+        assertEquals("cotton_cloth", SheathFabricTypes.normalize(""));
+        assertEquals("cotton_cloth", SheathFabricTypes.normalize("unknown_fabric"));
+        assertEquals("silk_cloth", SheathFabricTypes.normalize("silk_cloth"));
     }
 
     @Test
