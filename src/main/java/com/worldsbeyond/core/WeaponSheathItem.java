@@ -190,7 +190,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
     }
 
     static String normalizeFabricType(String fabricType) {
-        return WeaponDurabilitySystem.validFabricType(fabricType) ? fabricType : "cotton_cloth";
+        return SheathFabricTypes.normalize(fabricType);
     }
 
     public static boolean validFabricType(String fabricType) {
