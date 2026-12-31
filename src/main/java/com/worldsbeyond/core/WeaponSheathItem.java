@@ -179,15 +179,18 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
 
     public static String fabricType(ItemStack stack) {
         if (stack == null || stack.isEmpty() || !stack.hasTag()) return "cotton_cloth";
-        String value = stack.getTag().getString(FABRIC_TYPE_TAG);
-        return value.isBlank() ? "cotton_cloth" : value;
+        return normalizeFabricType(stack.getTag().getString(FABRIC_TYPE_TAG));
     }
 
     public static void setFabricData(ItemStack sheath, String fabricType, int quality) {
         if (sheath == null || sheath.isEmpty()) return;
         CompoundTag tag = sheath.getOrCreateTag();
-        tag.putString(FABRIC_TYPE_TAG, validFabricType(fabricType) ? fabricType : "cotton_cloth");
+        tag.putString(FABRIC_TYPE_TAG, normalizeFabricType(fabricType));
         tag.putInt(FABRIC_QUALITY_TAG, Math.max(0, Math.min(10, quality)));
+    }
+
+    static String normalizeFabricType(String fabricType) {
+        return WeaponDurabilitySystem.validFabricType(fabricType) ? fabricType : "cotton_cloth";
     }
 
     public static boolean validFabricType(String fabricType) {
