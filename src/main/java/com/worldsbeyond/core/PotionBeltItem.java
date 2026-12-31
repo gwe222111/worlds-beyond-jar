@@ -26,6 +26,13 @@ public final class PotionBeltItem extends Item implements ICurioItem {
         super(properties.stacksTo(1));
     }
 
+    /** Keep the belt equipped while its storage menu is open. */
+    @Override
+    public boolean canUnequip(top.theillusivec4.curios.api.SlotContext slotContext, ItemStack stack) {
+        return !(slotContext.entity() instanceof net.minecraft.world.entity.player.Player player)
+            || !(player.containerMenu instanceof PotionBeltMenu);
+    }
+
     public static boolean isDrinkablePotion(ItemStack stack) {
         return stack != null && !stack.isEmpty()
             && stack.getItem() instanceof PotionItem

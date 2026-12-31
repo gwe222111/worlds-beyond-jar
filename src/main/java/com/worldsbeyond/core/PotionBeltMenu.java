@@ -75,7 +75,21 @@ public final class PotionBeltMenu extends AbstractContainerMenu {
     private void savePockets(ServerPlayer player) {
         if (loading || player.level().isClientSide()) return;
         SlotResult found = findBelt(player).orElse(null);
-        if (found == null) return;
+        if (found == null) {
+            // Recover safely if another system forcibly removes the belt while the menu is open.
+            loading = true;
+            for (int i = 0; i < POCKETS; i++) {
+                ItemStack remainder = storage.getItem(i).copy();
+                storage.setItem(i, ItemStack.EMPTY);
+                if (!remainder.isEmpty()
+                    && !player.getInventory().add(remainder)
+                    && !remainder.isEmpty()) {
+                    player.drop(remainder, false);
+                }
+            }
+            loading = false;
+            return;
+        }
         ItemStack replacement = found.stack().copy();
         for (int i = 0; i < POCKETS; i++) {
             PotionBeltItem.setPocket(replacement, i, storage.getItem(i));
