@@ -108,9 +108,9 @@ RACE_BRANCHES = {
 "demonborn": ("Пепельный демон", "Огненный демон", "Кровавый демон"),
 }
 RACE_STAGE_ASPECTS = {
-2: ("Возвышение", "Закалка", "Пробуждение"),
-3: ("Совершенство", "Трансценденция", "Первозданность"),
-4: ("Бессмертие", "Астральное воплощение", "Божественное воплощение"),
+2: ("Воинская закалка", "Стойкость стража", "Пробуждение инстинктов"),
+3: ("Владычество", "Нерушимая эгида", "Сверхъестественная грация"),
+4: ("Воплощение силы", "Вечный бастион", "Астральный странник"),
 }
 BEASTFOLK_PATRONS = {"inari", "amaterasu", "susanoo", "tsukuyomi"}
 # Subtle built-in Origins model-color tints: race identity plus the chosen pantheon.
@@ -198,7 +198,7 @@ def attr_power(attr, value, label):
     return {"type":"origins:attribute","modifier":{"attribute":attr,"operation":"addition","value":value,"name":label}}
 def model_color_power(rgb):
     return {"type":"origins:model_color","red":rgb[0],"green":rgb[1],"blue":rgb[2],"alpha":1.0}
-def validate_evolution_layer_groups(data, label, layers, expected_groups, expected_forms):
+def validate_evolution_layer_groups(data, label, layers, expected_groups, expected_forms, lang_ru, lang_en):
     """Fail the build if a parent has anything other than three unique direct children."""
     for phase in range(1, 5):
         groups = layers[phase]
@@ -229,6 +229,10 @@ def validate_evolution_layer_groups(data, label, layers, expected_groups, expect
                 origin_file = data / namespace / "origins" / f"{path}.json"
                 if not origin_file.is_file():
                     raise SystemExit(f"{label} phase {phase}: missing generated origin {origin_file}")
+                translation_key = f"origin.{NS}.{path}"
+                for locale, language in (("ru_ru", lang_ru), ("en_us", lang_en)):
+                    if translation_key + ".name" not in language or translation_key + ".description" not in language:
+                        raise SystemExit(f"{label} phase {phase}: missing {locale} translation for {origin_id}")
                 origin = json.loads(origin_file.read_text(encoding="utf-8"))
                 for power_id in origin.get("powers", []):
                     power_namespace, power_path = power_id.split(":", 1)
@@ -237,8 +241,14 @@ def validate_evolution_layer_groups(data, label, layers, expected_groups, expect
                         raise SystemExit(f"{label} phase {phase}: {origin_id} references missing power {power_id}")
                     power = json.loads(power_file.read_text(encoding="utf-8"))
                     if power.get("type") == "origins:action_on_callback" and "chosen" in power_path:
-                        if not isinstance(power.get("entity_action_chosen"), dict):
-                            raise SystemExit(f"{label} phase {phase}: callback {power_id} has no chosen action")
+                        actions = [power.get(field) for field in
+                            ("entity_action_gained", "entity_action_added", "entity_action_chosen")]
+                        if any(not isinstance(action, dict) or action.get("type") != "origins:execute_command"
+                               for action in actions):
+                            raise SystemExit(f"{label} phase {phase}: callback {power_id} is missing a lifecycle action")
+                        commands = {action.get("command", "") for action in actions}
+                        if len(commands) != 1 or not commands.pop().split().__contains__(code):
+                            raise SystemExit(f"{label} phase {phase}: callback {power_id} does not carry its exact path")
         if len(seen) != expected_forms[phase]:
             raise SystemExit(f"{label} phase {phase}: {len(seen)} unique forms != {expected_forms[phase]}")
 
@@ -323,7 +333,6 @@ def main(out, catalog):
     race_phase_layers={p:[] for p in range(1,5)}
     race_phase_counts=defaultdict(int)
     for race,(race_name,_desc,_pantheons,_icon,_attr,_val) in RACES.items():
-        aspects=RACE_BRANCHES[race]
         for phase in range(1,5):
             for branch,(role,(label,attribute,values,icon)) in enumerate(ROLE.items(),start=1):
                 race_attribute=RACE_STAT_ATTRIBUTES[race][branch-1]
@@ -442,9 +451,9 @@ def main(out, catalog):
     race_parent_counts={p:len(race_phase_layers[p]) for p in range(1,5)}
     if race_parent_counts!={1:14,2:42,3:126,4:378}: raise SystemExit(f"Race parent groups wrong: {race_parent_counts}")
     validate_evolution_layer_groups(data, "Racial evolution", race_phase_layers,
-        race_parent_counts, expected_race)
+        race_parent_counts, expected_race, lang_ru, lang_en)
     validate_evolution_layer_groups(data, "Divine evolution", phase_layers,
-        parent_counts, expected)
+        parent_counts, expected, lang_ru, lang_en)
     validate_json_resources(data)
     beastfolk_ids={x.split(":",1)[1].split("/",1)[1] for x in eligible["beastfolk"]}
     if len(beastfolk_ids)!=4 or beastfolk_ids!=BEASTFOLK_PATRONS:
