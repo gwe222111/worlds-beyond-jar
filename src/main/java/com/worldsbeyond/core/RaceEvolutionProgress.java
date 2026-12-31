@@ -25,13 +25,27 @@ public final class RaceEvolutionProgress {
 
     public static boolean isKnownRace(String id) { return id!=null && RACES.contains(id); }
     public static boolean isChosen(ServerPlayer player,int phase) {
-        return phase>=1 && phase<=PHASE_COUNT && data(player).getBoolean("Phase"+phase+"Chosen");
+        if(phase<1 || phase>PHASE_COUNT) return false;
+        CompoundTag tag=data(player);
+        migrateLegacyPaths(tag);
+        return tag.getBoolean("Phase"+phase+"Chosen");
     }
     public static int chosenPhaseCount(ServerPlayer player) {
         int n=0; for(int p=1;p<=PHASE_COUNT;p++) if(isChosen(player,p)) n++; return n;
     }
 
     /** Rebuild full paths for saves created by early previews that stored only branch digits. */
+    /** Drop a corrupted phase and all descendants; none can be valid without this parent. */
+    private static void clearEvolutionFrom(CompoundTag tag,int firstPhase) {
+        for(int phase=firstPhase;phase<=PHASE_COUNT;phase++) {
+            tag.remove("Phase"+phase+"Chosen");
+            tag.remove("Phase"+phase+"Branch");
+            tag.remove("Phase"+phase+"Path");
+            tag.remove("Phase"+phase+"LastPromptTick");
+            tag.remove("Phase"+phase+"LastLockNoticeTick");
+        }
+    }
+
     private static void migrateLegacyPaths(CompoundTag tag) {
         String previous="";
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
@@ -39,7 +53,10 @@ public final class RaceEvolutionProgress {
             String key="Phase"+phase+"Path";
             String path=EvolutionTreeRules.migrateLegacyPath(previous,tag.getString(key),
                 tag.getInt("Phase"+phase+"Branch"),phase);
-            if(path==null) break;
+            if(path==null) {
+                clearEvolutionFrom(tag,phase);
+                break;
+            }
             if(!path.equals(tag.getString(key))) tag.putString(key,path);
             previous=path;
         }

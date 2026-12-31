@@ -55,14 +55,27 @@ public final class DivineEvolutionProgress {
     }
 
     public static boolean isChosen(ServerPlayer player, int phase) {
-        return phase >= 1 && phase <= PHASE_COUNT
-            && data(player).getBoolean("Phase" + phase + "Chosen");
+        if(phase<1 || phase>PHASE_COUNT) return false;
+        CompoundTag tag=data(player);
+        migrateLegacyPaths(tag);
+        return tag.getBoolean("Phase"+phase+"Chosen");
     }
 
     public static int chosenPhaseCount(ServerPlayer player) {
         int count = 0;
         for (int phase = 1; phase <= PHASE_COUNT; phase++) if (isChosen(player, phase)) count++;
         return count;
+    }
+
+    /** Drop a corrupted phase and all descendants; none can be valid without this parent. */
+    private static void clearEvolutionFrom(CompoundTag tag,int firstPhase) {
+        for(int phase=firstPhase;phase<=PHASE_COUNT;phase++) {
+            tag.remove("Phase"+phase+"Chosen");
+            tag.remove("Phase"+phase+"Branch");
+            tag.remove("Phase"+phase+"Path");
+            tag.remove("Phase"+phase+"LastPromptTick");
+            tag.remove("Phase"+phase+"LastLockNoticeTick");
+        }
     }
 
     private static void migrateLegacyPaths(CompoundTag tag) {
@@ -72,7 +85,10 @@ public final class DivineEvolutionProgress {
             String key="Phase"+phase+"Path";
             String path=EvolutionTreeRules.migrateLegacyPath(previous,tag.getString(key),
                 tag.getInt("Phase"+phase+"Branch"),phase);
-            if(path==null) break;
+            if(path==null) {
+                clearEvolutionFrom(tag,phase);
+                break;
+            }
             if(!path.equals(tag.getString(key))) tag.putString(key,path);
             previous=path;
         }
@@ -101,6 +117,7 @@ public final class DivineEvolutionProgress {
         if(!DivineProgress.hasPatron(player) || !DivineProgress.getPatron(player).equals(deityId)
             || !EvolutionTreeRules.isValidPath(path,phase)) return false;
         CompoundTag tag=data(player);
+        migrateLegacyPaths(tag);
         String key="Phase"+phase+"Path";
         if(tag.getBoolean("Phase"+phase+"Chosen")) {
             String selectedPath=tag.getString(key);
