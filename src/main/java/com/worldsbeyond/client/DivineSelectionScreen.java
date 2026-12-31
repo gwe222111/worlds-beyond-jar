@@ -63,6 +63,14 @@ public final class DivineSelectionScreen extends Screen {
         super(Component.literal("Выбор божественного покровителя"));
     }
 
+    /** Legacy screen now forwards to Origins; it never writes the patron itself. */
+    private static void openOriginsPatronSelection() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null && minecraft.getConnection() != null) {
+            minecraft.getConnection().sendCommand("origin gui @s worldsbeyond:patron");
+        }
+    }
+
     @Override
     public void onClose() {
         AtlasSession.returnToAtlas();
@@ -108,7 +116,7 @@ public final class DivineSelectionScreen extends Screen {
         addDeityPageControls(left + 166, listY + 6 * 22 + 2, 174);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
-            WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
+            openOriginsPatronSelection();
             onClose();
         }).bounds(left + panelW - 200, top + panelH - 34, 190, 24)
             .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
@@ -171,7 +179,7 @@ public final class DivineSelectionScreen extends Screen {
         addAbilityInfoButton(rightX + rightWidth - 28, top + 101, 26, 18);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
-            WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
+            openOriginsPatronSelection();
             onClose();
         }).bounds(left + Math.max(10, panelW - 190) / 2, confirmY,
             Math.min(190, panelW - 20), 20)
@@ -1135,7 +1143,7 @@ public final class DivineSelectionScreen extends Screen {
                 return true;
             }
             if (getFocused() != null) return super.keyPressed(keyCode, scanCode, modifiers);
-            WorldsBeyondNetwork.chooseDeity(selectedDeity.id());
+            openOriginsPatronSelection();
             onClose();
             return true;
         }
