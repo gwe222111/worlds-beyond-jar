@@ -344,10 +344,10 @@ class WeaponDurabilitySystemTest {
 
         net.minecraft.nbt.CompoundTag stored = new net.minecraft.nbt.CompoundTag();
         stored.putString("id", "minecraft:iron_sword");
+        net.minecraft.nbt.CompoundTag missingCount = new net.minecraft.nbt.CompoundTag();
+        missingCount.put(WeaponSheathItem.STORED_WEAPON_TAG, stored.copy());
         assertFalse(WeaponSheathItem.hasStoredWeaponData(
-            new net.minecraft.nbt.CompoundTag() {{
-                put(WeaponSheathItem.STORED_WEAPON_TAG, stored.copy());
-            }}, WeaponSheathItem.STORED_WEAPON_TAG));
+            missingCount, WeaponSheathItem.STORED_WEAPON_TAG));
 
         stored.putByte("Count", (byte) 0);
         root.put(WeaponSheathItem.STORED_WEAPON_TAG, stored.copy());
