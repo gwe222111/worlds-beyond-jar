@@ -41,6 +41,12 @@ public final class QuiverItem extends Item implements top.theillusivec4.curios.a
         return Math.max(0, Math.min(COMPARTMENT_CAPACITY, count));
     }
 
+    /** Number of items that can safely move into one compartment. */
+    static int transferAmount(int sourceCount, int compartmentCount) {
+        int room = COMPARTMENT_CAPACITY - clampCompartmentCount(compartmentCount);
+        return Math.min(Math.max(0, sourceCount), Math.max(0, room));
+    }
+
     public static int storedCount(ItemStack quiver) {
         int total = 0;
         for (ItemStack stack : readContents(quiver)) total += stack.getCount();
@@ -111,26 +117,25 @@ public final class QuiverItem extends Item implements top.theillusivec4.curios.a
             ItemStack source = player.getInventory().getItem(slot);
             if (!isSupportedArrow(source)) continue;
 
-            for (int pass = 0; pass < 2 && !source.isEmpty(); pass++) {
+            while (!source.isEmpty()) {
                 ItemStack destination = null;
-                if (pass == 0) {
-                    for (ItemStack stored : contents) {
-                        if (ItemStack.isSameItemSameTags(stored, source)
-                            && stored.getCount() < COMPARTMENT_CAPACITY) {
-                            destination = stored;
-                            break;
-                        }
+                for (ItemStack stored : contents) {
+                    if (ItemStack.isSameItemSameTags(stored, source)
+                        && stored.getCount() < COMPARTMENT_CAPACITY) {
+                        destination = stored;
+                        break;
                     }
-                } else if (contents.size() < COMPARTMENTS) {
+                }
+
+                if (destination == null && contents.size() < COMPARTMENTS) {
                     destination = source.copy();
                     destination.setCount(0);
                     contents.add(destination);
                 }
+                if (destination == null) break;
 
-                if (destination == null) continue;
-                int room = COMPARTMENT_CAPACITY - destination.getCount();
-                int transfer = Math.min(room, source.getCount());
-                if (transfer <= 0) continue;
+                int transfer = transferAmount(source.getCount(), destination.getCount());
+                if (transfer <= 0) break;
                 destination.grow(transfer);
                 source.shrink(transfer);
                 movedTotal += transfer;
