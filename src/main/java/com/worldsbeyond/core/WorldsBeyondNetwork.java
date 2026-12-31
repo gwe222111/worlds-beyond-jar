@@ -283,9 +283,9 @@ public final class WorldsBeyondNetwork {
 
     /** Old screen clicks can only reopen Origins; they can no longer set a deity outside Origins. */
     public static void chooseDeity(String ignoredId) {
-        var player = net.minecraft.client.Minecraft.getInstance().player;
-        if (player != null && player.connection != null) {
-            player.connection.sendCommand("origin gui @s worldsbeyond:patron");
+        var minecraft = net.minecraft.client.Minecraft.getInstance();
+        if (minecraft.player != null && minecraft.getConnection() != null) {
+            minecraft.getConnection().sendCommand("origin gui @s worldsbeyond:patron");
         }
     }
     public static void startAdditionalStory(String id) {
