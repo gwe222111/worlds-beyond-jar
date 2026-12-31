@@ -86,18 +86,7 @@ public final class WeaponSheathUpgradeSystem {
     }
 
     private static String specialTypeFor(ItemStack stack) {
-        if (stack.is(Items.ECHO_SHARD)) return "runic";
-        if (stack.is(Items.WITHER_ROSE)) return "cursed";
-        if (stack.is(Items.GOLD_BLOCK)) return "royal";
-        if (stack.is(Items.BLAZE_POWDER)) return "elemental_fire";
-        if (stack.is(Items.PACKED_ICE)) return "elemental_ice";
-        if (stack.is(Items.LIGHTNING_ROD)) return "elemental_lightning";
-        if (stack.is(Items.MOSS_BLOCK)) return "elemental_nature";
-        if (stack.is(WorldsBeyondItems.RUNIC_IRON_INGOT.get())) return "runic";
-        if (stack.is(WorldsBeyondItems.VOID_METAL_INGOT.get())) return "cursed";
-        if (stack.is(WorldsBeyondItems.DIVINE_METAL_INGOT.get())) return "royal";
-        if (stack.is(WorldsBeyondItems.DRAGON_STEEL_INGOT.get())) return "elemental_fire";
-        if (stack.is(WorldsBeyondItems.SKY_STEEL_INGOT.get())) return "elemental_lightning";
-        return "";
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return id == null ? "" : SheathSpecializationRules.specialTypeFor(id.toString());
     }
 }
