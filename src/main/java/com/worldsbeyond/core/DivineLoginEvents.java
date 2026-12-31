@@ -13,8 +13,7 @@ public final class DivineLoginEvents {
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             if (DivineProgress.hasPatron(player)) {
-                // Preserve the established deity when moving an older save to native Origins.
-                OriginsProgressSync.restoreLegacyPatronOrigin(player);
+                // A legacy deity is restored by the selected race's Origins callback.
                 DivineArtifactSystem.updateForProgress(player);
             }
         }
