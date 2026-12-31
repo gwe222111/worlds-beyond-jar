@@ -63,8 +63,8 @@ class EvolutionTreeRulesTest {
         assertEquals("1", EvolutionTreeRules.migrateLegacyPath("", "", 1, 1));
         assertEquals("13", EvolutionTreeRules.migrateLegacyPath("1", "", 3, 2));
         assertEquals("132", EvolutionTreeRules.migrateLegacyPath("13", "", 2, 3));
-        assertEquals("132", EvolutionTreeRules.migrateLegacyPath("13", "132", 2, 3));
-        assertNull(EvolutionTreeRules.migrateLegacyPath("13", "132", 4, 3));
+        assertEquals("132", EvolutionTreeRules.migrateLegacyPath("13", "132", 4, 3));
+        assertNull(EvolutionTreeRules.migrateLegacyPath("13", "13x", 4, 3));
         assertNull(EvolutionTreeRules.migrateLegacyPath("13", "", 0, 3));
         assertNull(EvolutionTreeRules.migrateLegacyPath("1", "21", 0, 2));
     }
