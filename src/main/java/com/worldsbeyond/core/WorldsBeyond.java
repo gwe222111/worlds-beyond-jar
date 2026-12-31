@@ -126,6 +126,15 @@ public final class WorldsBeyond {
         }
     }
 
+    /**
+     * Preserve Real Forging metallurgy metadata when Overgeared assembles its finished weapon
+     * from an Overgeared blade that was produced by the conditional Worlds Beyond bridge recipe.
+     */
+    @SubscribeEvent
+    public void preserveForgingBridgeData(PlayerEvent.ItemCraftedEvent event) {
+        BlacksmithingCompatibility.preserveRealForgingData(event);
+    }
+
     @SubscribeEvent
     public void onStorySiteInteract(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ServerPlayer player)) return;
