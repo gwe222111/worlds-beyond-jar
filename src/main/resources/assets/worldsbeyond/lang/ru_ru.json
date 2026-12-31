@@ -164,6 +164,7 @@
   "tooltip.worldsbeyond.lining.source.weavers_paradise": "Качество перенесено из Weavers Paradise",
   "tooltip.worldsbeyond.lining.source.fallback": "Источник качества: базовые 65 процентов (оценка ткани не найдена)",
   "tooltip.worldsbeyond.lining.applied": "Подкладка: %s (качество %s%%)",
+  "message.worldsbeyond.sheath.auto_stowed": "После отключения Epic Fight оружие убрано в ножны (%s).",
   "message.worldsbeyond.lining.hold_cloak": "Возьми плащ Capes & Cloaks в другую руку.",
   "message.worldsbeyond.lining.not_better": "Эта подкладка не лучше уже пришитой.",
   "message.worldsbeyond.lining.applied": "Пришита подкладка «%s»: %s%%, ранг — %s.",

@@ -95,6 +95,7 @@
   "tooltip.worldsbeyond.lining.source.weavers_paradise": "Quality imported from Weavers Paradise",
   "tooltip.worldsbeyond.lining.source.fallback": "Quality source: default 65 percent (fabric rating not found)",
   "tooltip.worldsbeyond.lining.applied": "Lining: %s (%s%% quality)",
+  "message.worldsbeyond.sheath.auto_stowed": "Epic Fight was disabled; stowed weapon(s): %s.",
   "message.worldsbeyond.lining.hold_cloak": "Hold a Capes & Cloaks garment in your other hand.",
   "message.worldsbeyond.lining.not_better": "This lining is not better than the one already sewn in.",
   "message.worldsbeyond.lining.applied": "Applied %s: %s%% quality, rank %s.",
