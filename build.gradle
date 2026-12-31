@@ -117,6 +117,23 @@ tasks.register('verifyForgingRuntime') {
                 include "data/" + modId + "/recipes/**/*.json"
             }.files.sort { it.name }
 
+            def expectedBridgeModels = [
+                'real-forging': ['copper_sword_blade.json', 'iron_sword_blade.json',
+                                 'gold_sword_blade.json', 'steel_sword_blade.json'],
+                'overgeared': ['copper_sword_blade.json', 'iron_sword_blade.json',
+                               'golden_sword_blade.json', 'steel_sword_blade.json']
+            ]
+            if (expectedBridgeModels.containsKey(label)) {
+                def actualModelNames = itemModels.collect { it.name } as Set
+                def absentModels = expectedBridgeModels[label].findAll { !actualModelNames.contains(it) }
+                if (!absentModels.isEmpty()) {
+                    throw new GradleException("The " + label + " JAR is missing bridge item models: "
+                        + absentModels.join(', '))
+                }
+                println("Verified bridge item models in " + label + ": "
+                    + expectedBridgeModels[label].join(', '))
+            }
+
             // Inspect constant-pool text from mod classes for exact NBT keys used by item quality/heat.
             def classFiles = archive.matching { include '**/*.class' }.files.sort { it.name }
             def readClassStrings = { File classFile ->
