@@ -108,6 +108,42 @@ RACE_BRANCHES = {
 "demonborn": ("Пепельный демон", "Огненный демон", "Кровавый демон"),
 }
 BEASTFOLK_PATRONS = {"inari", "amaterasu", "susanoo", "tsukuyomi"}
+# The three racial branches have their own physical identity.
+RACE_STAT_ATTRIBUTES = {
+"human": ("minecraft:generic.attack_damage","minecraft:generic.armor","minecraft:generic.movement_speed"),
+"elf": ("minecraft:generic.movement_speed","minecraft:generic.attack_speed","minecraft:generic.max_health"),
+"dwarf": ("minecraft:generic.armor","minecraft:generic.armor_toughness","minecraft:generic.max_health"),
+"orc": ("minecraft:generic.attack_damage","minecraft:generic.knockback_resistance","minecraft:generic.max_health"),
+"beastfolk": ("minecraft:generic.movement_speed","minecraft:generic.attack_speed","minecraft:generic.knockback_resistance"),
+"dragonborn": ("minecraft:generic.attack_damage","minecraft:generic.armor_toughness","minecraft:generic.max_health"),
+"fairy": ("minecraft:generic.movement_speed","minecraft:generic.attack_speed","minecraft:generic.max_health"),
+"undead": ("minecraft:generic.armor","minecraft:generic.max_health","minecraft:generic.knockback_resistance"),
+"construct": ("minecraft:generic.armor","minecraft:generic.armor_toughness","minecraft:generic.max_health"),
+"sea_folk": ("minecraft:generic.armor","minecraft:generic.movement_speed","minecraft:generic.max_health"),
+"winged": ("minecraft:generic.movement_speed","minecraft:generic.attack_speed","minecraft:generic.knockback_resistance"),
+"giant_descendant": ("minecraft:generic.max_health","minecraft:generic.attack_damage","minecraft:generic.knockback_resistance"),
+"shadowborn": ("minecraft:generic.movement_speed","minecraft:generic.attack_damage","minecraft:generic.armor"),
+"demonborn": ("minecraft:generic.attack_damage","minecraft:generic.armor_toughness","minecraft:generic.max_health"),
+}
+STAT_VALUES = {
+"minecraft:generic.attack_damage": (0.10,0.15,0.20,0.25),
+"minecraft:generic.max_health": (0.5,1.0,1.5,2.0),
+"minecraft:generic.movement_speed": (0.0015,0.0025,0.0035,0.0045),
+"minecraft:generic.armor": (0.4,0.6,0.8,1.0),
+"minecraft:generic.armor_toughness": (0.2,0.3,0.4,0.5),
+"minecraft:generic.knockback_resistance": (0.05,0.075,0.10,0.125),
+"minecraft:generic.attack_speed": (0.01,0.015,0.02,0.025),
+}
+# Deity focus assigns a different trio of physical/defensive manifestations to its powers.
+DEITY_ROLE_ATTRIBUTES = {
+"COMBAT": ("minecraft:generic.attack_damage","minecraft:generic.armor","minecraft:generic.attack_speed"),
+"MAGIC": ("minecraft:generic.max_health","minecraft:generic.attack_damage","minecraft:generic.movement_speed"),
+"DEFENSE": ("minecraft:generic.armor","minecraft:generic.max_health","minecraft:generic.knockback_resistance"),
+"RECOVERY": ("minecraft:generic.max_health","minecraft:generic.armor","minecraft:generic.movement_speed"),
+"EXPLORATION": ("minecraft:generic.movement_speed","minecraft:generic.attack_speed","minecraft:generic.max_health"),
+"ELEMENTAL": ("minecraft:generic.attack_damage","minecraft:generic.knockback_resistance","minecraft:generic.movement_speed"),
+"BALANCED": ("minecraft:generic.armor","minecraft:generic.attack_damage","minecraft:generic.max_health"),
+}
 PANTHEONS = {"GREEK":"greek","NORSE":"norse","EGYPTIAN":"egyptian","JAPANESE":"japanese",
 "SLAVIC":"slavic","CELTIC":"celtic","CHINESE":"chinese","HINDU":"hindu","AZTEC":"aztec",
 "MESOPOTAMIAN":"mesopotamian","POLYNESIAN":"polynesian"}
@@ -205,8 +241,10 @@ def main(out, catalog):
         aspects=RACE_BRANCHES[race]
         for phase in range(1,5):
             for branch,(role,(label,attribute,values,icon)) in enumerate(ROLE.items(),start=1):
+                race_attribute=RACE_STAT_ATTRIBUTES[race][branch-1]
+                race_value=STAT_VALUES[race_attribute][phase-1]
                 put(data,f"{NS}/powers/race_evolution/{race}/phase_{phase}_{role}.json",
-                    attr_power(attribute,values[phase-1],f"{race_name}: {label} — фаза {phase}"))
+                    attr_power(race_attribute,race_value,f"{race_name}: {label} — фаза {phase}"))
                 action={"type":"origins:execute_command",
                     "command":f"worldsbeyond race evolution_chosen {race} {phase} {branch}","permission_level":4}
                 put(data,f"{NS}/powers/race_evolution/{race}/phase_{phase}_{role}_chosen.json",
@@ -255,8 +293,10 @@ def main(out, catalog):
         aspects=THEMES[deity_id]
         for phase in range(1,5):
             for branch,(role,(label,attribute,values,icon)) in enumerate(ROLE.items(),start=1):
+                deity_attribute=DEITY_ROLE_ATTRIBUTES[focus][branch-1]
+                deity_value=STAT_VALUES[deity_attribute][phase-1]
                 put(data,f"{NS}/powers/evolution/{deity_id}/phase_{phase}_{role}.json",
-                    attr_power(attribute,values[phase-1],f"{name}: {label} — фаза {phase}"))
+                    attr_power(deity_attribute,deity_value,f"{name}: {label} — фаза {phase}"))
                 action={"type":"origins:execute_command",
                     "command":f"worldsbeyond deity evolution_chosen {phase} {branch} {deity_id}","permission_level":4}
                 put(data,f"{NS}/powers/evolution/{deity_id}/phase_{phase}_{role}_chosen.json",
