@@ -7,6 +7,7 @@ import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.Items;
@@ -237,6 +238,72 @@ public final class WeaponSheathService {
                 "Оружие осталось грязным: ткань ножен полностью загрязнена. Замени её тканью Weavers Paradise."));
         }
         return 1;
+    }
+
+    /**
+     * Automatically stores held weapons in an equipped durable sheath after Epic Fight is disabled.
+     * This is intentionally one-way: an existing weapon is never drawn as a side effect.
+     * The paired loop is used only when its normal compact-weapon compatibility rules pass.
+     */
+    public static int autoStowHeldWeapons(ServerPlayer player) {
+        if (player == null) return 0;
+        ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
+        if (handler == null) return 0;
+
+        Optional<SlotResult> found = handler.findFirstCurio(
+            stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
+        if (found.isEmpty()) return 0;
+
+        SlotResult result = found.get();
+        SlotContext context = result.slotContext();
+        ItemStack replacement = result.stack().copy();
+        WeaponSheathItem sheath = (WeaponSheathItem) replacement.getItem();
+        CompoundTag tag = replacement.getOrCreateTag();
+
+        // Ignore malformed/empty markers but preserve every valid serialized weapon stack.
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.STORED_WEAPON_TAG)) {
+            tag.remove(WeaponSheathItem.STORED_WEAPON_TAG);
+        }
+        if (!WeaponSheathItem.hasStoredWeaponData(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG)) {
+            tag.remove(WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        }
+
+        int stored = 0;
+        if (autoStoreHeldWeapon(player, replacement, sheath, InteractionHand.MAIN_HAND)) stored++;
+        if (autoStoreHeldWeapon(player, replacement, sheath, InteractionHand.OFF_HAND)) stored++;
+
+        if (stored > 0) {
+            handler.setEquippedCurio(context.identifier(), context.index(), replacement);
+            player.sendSystemMessage(Component.translatable(
+                "message.worldsbeyond.sheath.auto_stowed", stored));
+        }
+        return stored;
+    }
+
+    private static boolean autoStoreHeldWeapon(ServerPlayer player, ItemStack replacement,
+                                                WeaponSheathItem sheath, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (!isWeapon(held) || !sheath.acceptsWeapon(held)) return false;
+
+        CompoundTag tag = replacement.getOrCreateTag();
+        ItemStack primary = readStoredWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
+        ItemStack secondary = readStoredWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
+        String targetSlot;
+        if (primary.isEmpty()) {
+            targetSlot = WeaponSheathItem.STORED_WEAPON_TAG;
+        } else if (secondary.isEmpty()
+            && WeaponSheathItem.hasPairedWeaponMount(replacement)
+            && WeaponSheathPairing.canStoreTogether(primary, held)) {
+            targetSlot = WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG;
+        } else {
+            return false;
+        }
+
+        ItemStack storedWeapon = held.copy();
+        WeaponDurabilitySystem.cleanWeaponWithFabric(storedWeapon, replacement);
+        tag.put(targetSlot, storedWeapon.save(new CompoundTag()));
+        player.setItemInHand(hand, ItemStack.EMPTY);
+        return true;
     }
 
     private static ItemStack readStoredWeapon(CompoundTag tag, String key) {
