@@ -210,6 +210,7 @@ def validate_evolution_layer_groups(data, label, layers, expected_groups, expect
             if len(children) != 3 or len(set(children)) != 3:
                 raise SystemExit(f"{label} phase {phase}, group {group_index}: expected exactly 3 unique children")
             parent_code = None
+            child_titles = []
             for origin_id in children:
                 namespace, path = origin_id.split(":", 1)
                 match = re.search(rf"/p{phase}_([123]+)$", path)
@@ -233,6 +234,7 @@ def validate_evolution_layer_groups(data, label, layers, expected_groups, expect
                 for locale, language in (("ru_ru", lang_ru), ("en_us", lang_en)):
                     if translation_key + ".name" not in language or translation_key + ".description" not in language:
                         raise SystemExit(f"{label} phase {phase}: missing {locale} translation for {origin_id}")
+                child_titles.append(lang_ru[translation_key + ".name"])
                 origin = json.loads(origin_file.read_text(encoding="utf-8"))
                 for power_id in origin.get("powers", []):
                     power_namespace, power_path = power_id.split(":", 1)
@@ -247,8 +249,12 @@ def validate_evolution_layer_groups(data, label, layers, expected_groups, expect
                                for action in actions):
                             raise SystemExit(f"{label} phase {phase}: callback {power_id} is missing a lifecycle action")
                         commands = {action.get("command", "") for action in actions}
-                        if len(commands) != 1 or not commands.pop().split().__contains__(code):
+                        if len(commands) != 1:
+                            raise SystemExit(f"{label} phase {phase}: callback {power_id} has inconsistent lifecycle commands")
+                        if code not in next(iter(commands)).split():
                             raise SystemExit(f"{label} phase {phase}: callback {power_id} does not carry its exact path")
+            if len(set(child_titles)) != 3:
+                raise SystemExit(f"{label} phase {phase}, group {group_index}: child names are not unique")
         if len(seen) != expected_forms[phase]:
             raise SystemExit(f"{label} phase {phase}: {len(seen)} unique forms != {expected_forms[phase]}")
 
