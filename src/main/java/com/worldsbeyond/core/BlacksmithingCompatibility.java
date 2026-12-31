@@ -4,34 +4,140 @@ import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraftforge.forgespi.language.IModInfo;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 
 /**
  * Optional-mod discovery for the combined Worlds Beyond blacksmithing profile.
  *
- * This class deliberately avoids linking against either third-party mod's Java API.
- * That keeps Worlds Beyond loadable when either optional mod is absent and avoids
- * hard crashes when their APIs change between releases.
+ * No third-party classes are linked here. This keeps Worlds Beyond loadable when either
+ * optional mod is absent and avoids hard crashes when their APIs change between releases.
  */
 public final class BlacksmithingCompatibility {
-    public static final String REAL_FORGING_MOD_ID = "realforging";
     public static final String OVERGEARED_MOD_ID = "overgeared";
 
     private BlacksmithingCompatibility() {
     }
 
+    private static Optional<IModInfo> findRealForgingMod() {
+        return ModList.get().getMods().stream()
+            .filter(info -> {
+                String id = info.getModId().toLowerCase(Locale.ROOT);
+                String name = info.getDisplayName().toLowerCase(Locale.ROOT);
+                return id.equals("realforging")
+                    || id.equals("real_forging")
+                    || (name.contains("real") && name.contains("forg"));
+            })
+            .findFirst();
+    }
+
     public static boolean isRealForgingLoaded() {
-        return ModList.get().isLoaded(REAL_FORGING_MOD_ID);
+        return findRealForgingMod().isPresent();
     }
 
     public static boolean isOvergearedLoaded() {
         return ModList.get().isLoaded(OVERGEARED_MOD_ID);
     }
 
+    private static boolean isRelevantForgingId(String path) {
+        String id = path.toLowerCase(Locale.ROOT);
+        return id.contains("heat") || id.contains("ingot") || id.contains("billet")
+            || id.contains("steel") || id.contains("iron") || id.contains("bronze")
+            || id.contains("copper") || id.contains("tin") || id.contains("blade")
+            || id.contains("sword") || id.contains("plate") || id.contains("armor")
+            || id.contains("armour") || id.contains("tongs") || id.contains("hammer")
+            || id.contains("forge") || id.contains("anvil") || id.contains("quench")
+            || id.contains("crucible") || id.contains("flux");
+    }
+
+    private static List<String> findItemIds(String namespace) {
+        List<String> ids = new ArrayList<>();
+        for (Item item : ForgeRegistries.ITEMS.getValues()) {
+            ResourceLocation key = ForgeRegistries.ITEMS.getKey(item);
+            if (key != null && namespace.equals(key.getNamespace())
+                && isRelevantForgingId(key.getPath())) {
+                ids.add(key.toString());
+            }
+        }
+        return ids;
+    }
+
+    private static List<String> findBlockIds(String namespace) {
+        List<String> ids = new ArrayList<>();
+        for (Block block : ForgeRegistries.BLOCKS.getValues()) {
+            ResourceLocation key = ForgeRegistries.BLOCKS.getKey(block);
+            if (key != null && namespace.equals(key.getNamespace())
+                && isRelevantForgingId(key.getPath())) {
+                ids.add(key.toString());
+            }
+        }
+        return ids;
+    }
+
+    private static void sendLines(CommandSourceStack source, String heading, List<String> values, int limit) {
+        source.sendSuccess(() -> Component.literal(heading + " (" + values.size() + "):"), false);
+        if (values.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("  Подходящие записи не найдены."), false);
+            return;
+        }
+
+        values.stream().limit(limit).forEach(value ->
+            source.sendSuccess(() -> Component.literal("  " + value), false)
+        );
+        if (values.size() > limit) {
+            source.sendSuccess(() -> Component.literal("  ... и ещё " + (values.size() - limit)), false);
+        }
+    }
+
+    private static int inspect(CommandSourceStack source) {
+        Optional<IModInfo> realForging = findRealForgingMod();
+        if (realForging.isEmpty()) {
+            source.sendSuccess(() -> Component.literal(
+                "Real Forging не найден. Проверь, что JAR установлен в папке mods и игра была перезапущена."
+            ), false);
+            ModList.get().getMods().stream()
+                .filter(info -> {
+                    String id = info.getModId().toLowerCase(Locale.ROOT);
+                    String name = info.getDisplayName().toLowerCase(Locale.ROOT);
+                    return id.contains("real") || name.contains("real") || id.contains("forg");
+                })
+                .limit(12)
+                .forEach(info -> source.sendSuccess(() -> Component.literal(
+                    "  Кандидат: " + info.getModId() + " | " + info.getDisplayName()
+                        + " | " + info.getVersion()
+                ), false));
+            return 0;
+        }
+
+        IModInfo info = realForging.get();
+        String modId = info.getModId();
+        source.sendSuccess(() -> Component.literal(
+            "Найден Real Forging: " + info.getDisplayName() + " (" + modId + "), версия " + info.getVersion()
+        ), false);
+
+        List<String> items = findItemIds(modId);
+        List<String> blocks = findBlockIds(modId);
+        sendLines(source, "Предметы Real Forging — кандидаты для рецептов", items, 30);
+        sendLines(source, "Блоки Real Forging — кандидаты для интеграции", blocks, 20);
+        source.sendSuccess(() -> Component.literal(
+            "Эти данные нужны для точных связующих рецептов. Нагрев/NBT не изменяется командой."
+        ), false);
+        return 1;
+    }
+
     /**
-     * Registers a diagnostics command without adding a mandatory dependency on either mod.
-     * The command intentionally reports that cross-mod item/NBT transfer is not enabled yet:
-     * that bridge must be validated against the exact Real Forging jar before recipes are added.
+     * Adds diagnostics without linking against either third-party Java API.
+     * Cross-mod item/NBT transfer remains disabled until registry IDs and heat data
+     * have been read from the exact installed Real Forging release.
      */
     public static void registerCommands(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(
@@ -59,9 +165,8 @@ public final class BlacksmithingCompatibility {
 
                             String mode;
                             if (realForging && overgeared) {
-                                mode = "Оба мода загружены. Сейчас включена безопасная диагностика; "
-                                    + "автоматическая передача нагретых заготовок и качества между "
-                                    + "модами пока не активирована.";
+                                mode = "Оба мода загружены. Выполни /worldsbeyond forge inspect, "
+                                    + "чтобы получить реальные ID предметов и блоков Real Forging.";
                             } else if (realForging || overgeared) {
                                 mode = "Для объединённого профиля нужны оба мода. "
                                     + "Сейчас загружен только один из них.";
@@ -75,6 +180,9 @@ public final class BlacksmithingCompatibility {
                             );
                             return 1;
                         })
+                    )
+                    .then(Commands.literal("inspect")
+                        .executes(context -> inspect(context.getSource()))
                     )
                 )
         );
