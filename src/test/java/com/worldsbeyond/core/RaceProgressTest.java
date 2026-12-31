@@ -13,6 +13,8 @@ class RaceProgressTest {
    assertEquals(4,race.branches().size());
    assertEquals(3,race.branches().stream().filter(b->b.patrons().isEmpty()).count());
    assertEquals(1,race.branches().stream().filter(b->!b.patrons().isEmpty()).count());
+   for(var branch:race.branches()) for(String patron:branch.patrons())
+    assertNotNull(DivineCatalog.byId(patron),race.id()+"/"+branch.id()+" references unknown patron "+patron);
   }
  }
  @Test void originIdsIncludeRaceFloorAndBranch(){
