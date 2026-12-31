@@ -348,7 +348,7 @@ public final class WorldsBeyond {
                             String patronId = DivineProgress.getPatron(player);
                             if (!DivineProgress.hasPatron(player)) {
                                 ctx.getSource().sendSuccess(
-                                    () -> Component.literal("Покровитель ещё не выбран. Выбери бога командой /worldsbeyond deity choose <id>. Каталог: /worldsbeyond deity list"),
+                                    () -> Component.literal("Покровитель ещё не выбран. Выбери его через Origins: /worldsbeyond deity choose. Каталог: /worldsbeyond deity list"),
                                     false);
                             } else {
                                 DivineCatalog.Deity deity = DivineCatalog.byId(patronId);
