@@ -35,6 +35,7 @@ public final class CloakAmbientEffects {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null || minecraft.level == null || !player.isAlive()
+            || player.isInvisible() || player.isSpectator()
             || player.tickCount % 6 != 0) return;
 
         ItemStack cloak = findVisibleCloak(player);
