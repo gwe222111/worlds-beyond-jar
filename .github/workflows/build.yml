@@ -27,6 +27,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.7'
+          # Cache writes are allowed for this repository's own branches, but never for fork PRs.
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
       - name: Validate Origins evolution datapack
         run: |
           python3 tools/generate_origins_evolution.py build/ci-origins-evolution src/main/java/com/worldsbeyond/core/DivineCatalog.java
