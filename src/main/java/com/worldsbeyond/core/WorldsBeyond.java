@@ -303,6 +303,44 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("origins_race_selected")
+                    .requires(source -> source.hasPermission(2))
+                    .then(Commands.argument("race", StringArgumentType.word())
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            String race = StringArgumentType.getString(ctx, "race");
+                            if (!OriginsProgressSync.onRaceSelected(player, race)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Не удалось синхронизировать выбранную расу Origins."));
+                                return 0;
+                            }
+                            return 1;
+                        })
+                    )
+                )
+                .then(Commands.literal("race")
+                    .then(Commands.literal("evolution_chosen")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("race", StringArgumentType.word())
+                            .then(Commands.argument("phase", IntegerArgumentType.integer(1, 4))
+                                .then(Commands.argument("branch", IntegerArgumentType.integer(1, 3))
+                                    .executes(ctx -> {
+                                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                        String race = StringArgumentType.getString(ctx, "race");
+                                        int phase = IntegerArgumentType.getInteger(ctx, "phase");
+                                        int branch = IntegerArgumentType.getInteger(ctx, "branch");
+                                        if (!RaceEvolutionProgress.markChosen(player, race, phase, branch)) {
+                                            ctx.getSource().sendFailure(Component.literal(
+                                                "Расовая фаза ещё не разблокирована, предыдущая фаза не выбрана или раса не совпадает."));
+                                            return 0;
+                                        }
+                                        return 1;
+                                    })
+                                )
+                            )
+                        )
+                    )
+                )
                 .then(Commands.literal("deity")
                     .then(Commands.literal("status")
                         .executes(ctx -> {
@@ -379,17 +417,24 @@ public final class WorldsBeyond {
                         )
                     )
                     .then(Commands.literal("evolution_chosen")
+                        .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("phase", IntegerArgumentType.integer(1, 4))
-                            .executes(ctx -> {
-                                ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                int phase = IntegerArgumentType.getInteger(ctx, "phase");
-                                if (!DivineEvolutionProgress.markChosen(player, phase)) {
-                                    ctx.getSource().sendFailure(Component.literal(
-                                        "Эта фаза ещё не разблокирована либо предыдущая фаза не выбрана."));
-                                    return 0;
-                                }
-                                return 1;
-                            })
+                            .then(Commands.argument("branch", IntegerArgumentType.integer(1, 3))
+                                .then(Commands.argument("deity", StringArgumentType.word())
+                                    .executes(ctx -> {
+                                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                        int phase = IntegerArgumentType.getInteger(ctx, "phase");
+                                        int branch = IntegerArgumentType.getInteger(ctx, "branch");
+                                        String deity = StringArgumentType.getString(ctx, "deity");
+                                        if (!DivineEvolutionProgress.markChosen(player, phase, branch, deity)) {
+                                            ctx.getSource().sendFailure(Component.literal(
+                                                "Божественная фаза ещё не разблокирована либо покровитель не совпадает."));
+                                            return 0;
+                                        }
+                                        return 1;
+                                    })
+                                )
+                            )
                         )
                     )
                 )
