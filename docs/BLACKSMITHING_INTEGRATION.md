@@ -24,22 +24,24 @@
 
 Таким образом, два мода не пытаются одновременно изготовить один и тот же готовый меч. Real Forging создаёт клинок, Overgeared принимает его как заготовку и доводит до готового оружия.
 
-## Первый реализованный мост: клинки мечей
+## Реализованный мост: оружие и инструменты
 
-В Worlds Beyond добавлены четыре условных рецепта:
+В Worlds Beyond добавлены **20 условных рецептов передачи**: по одному клинку меча и четырём головкам инструментов (топор, кирка, лопата, мотыга) для каждого поддерживаемого материала.
 
-| Вход Real Forging | Выход Overgeared |
-|---|---|
-| `realforging:copper_sword_blade` | `overgeared:copper_sword_blade` |
-| `realforging:iron_sword_blade` | `overgeared:iron_sword_blade` |
-| `realforging:gold_sword_blade` | `overgeared:golden_sword_blade` |
-| `realforging:steel_sword_blade` | `overgeared:steel_sword_blade` |
+| Материал | Вход Real Forging | Выход Overgeared |
+|---|---|---|
+| Медь | `realforging:copper_sword_blade`, `copper_axe_head`, `copper_pickaxe_head`, `copper_shovel_head`, `copper_hoe_head` | `overgeared:copper_sword_blade`, `copper_axe_head`, `copper_pickaxe_head`, `copper_shovel_head`, `copper_hoe_head` |
+| Железо | `realforging:iron_sword_blade`, `iron_axe_head`, `iron_pickaxe_head`, `iron_shovel_head`, `iron_hoe_head` | `overgeared:iron_sword_blade`, `iron_axe_head`, `iron_pickaxe_head`, `iron_shovel_head`, `iron_hoe_head` |
+| Золото | `realforging:gold_sword_blade`, `gold_axe_head`, `gold_pickaxe_head`, `gold_shovel_head`, `gold_hoe_head` | `overgeared:golden_sword_blade`, `golden_axe_head`, `golden_pickaxe_head`, `golden_shovel_head`, `golden_hoe_head` |
+| Сталь | `realforging:steel_sword_blade`, `steel_axe_head`, `steel_pickaxe_head`, `steel_shovel_head`, `steel_hoe_head` | `overgeared:steel_sword_blade`, `steel_axe_head`, `steel_pickaxe_head`, `steel_shovel_head`, `steel_hoe_head` |
 
-Каждый рецепт использует `forge:conditional` и загружается только при наличии обоих модов. Он работает на кузнечной наковальне Overgeared, сохраняет дополнительные данные входного предмета через `transfer_nbt: true`, включает мини-игру качества и следующий этап полировки. Повторная закалка отключена, потому что металлургический этап уже выполнен в Real Forging.
+Каждый рецепт использует `forge:conditional` и загружается только при наличии обоих модов. Он работает на кузнечной наковальне Overgeared, сохраняет дополнительные данные входного предмета через `transfer_nbt: true`, включает мини-игру качества и использует соответствующий тип необязательного чертежа. Повторная закалка отключена, потому что металлургический этап уже выполнен в Real Forging. Для золотых головок инструментов полировка отключена в соответствии с их базовой схемой Overgeared; золотой клинок меча, напротив, проходит полировку.
 
-Для меди, железа и стали после полировки применяются штатные рецепты Overgeared «клинок + палка». Для золота добавлен отдельный условный рецепт Overgeared `crafting_shapeless` «золотой клинок + палка → золотой меч», поскольку в базовом наборе Overgeared нет соответствующего рецепта золотого меча.
+После обработки меди, железа и стали используются штатные рецепты Overgeared «головка/клинок + палка». Для золота добавлены пять условных рецептов Overgeared `crafting_shapeless`: золотой клинок/головка + палка → золотой меч, топор, кирка, лопата или мотыга. В базовом наборе Overgeared этих золотых сборок не было.
 
-После обработки Overgeared использует собственные рецепты сборки клинка с рукоятью. Его `OvergearedShapelessRecipe` сохраняет `ForgingQuality`, `Creator`, `Polished` и проверяет, что незавершённый нагрев/полировка не пропускаются. Поскольку штатный сборщик не копирует неизвестные сторонние NBT-поля, Worlds Beyond дополнительно обрабатывает `PlayerEvent.ItemCraftedEvent`: для мечей, собранных из `overgeared:*_sword_blade`, он сливает в готовый предмет все нестандартные NBT-данные клинка, не перезаписывая `ForgingQuality`, `Creator`, `Heated`, `Polished` и `Damage`. Это сохраняет металлургический payload Real Forging и на готовом мече. Обработчик учитывает как мечи Overgeared (`overgeared:copper_sword`, `overgeared:steel_sword`), так и ванильные результаты железного и золотого мечей.
+Штатный `OvergearedShapelessRecipe` переносит свои поля `ForgingQuality`, `Creator`, `Polished` и проверяет, что незавершённый нагрев/полировка не пропускаются. Но он не копирует неизвестные сторонние NBT-поля. Поэтому Worlds Beyond дополнительно обрабатывает `PlayerEvent.ItemCraftedEvent`: при сборке меча или инструмента из `overgeared:*_sword_blade` / `overgeared:*_head` переносит нестандартные NBT-данные компонента на готовый предмет, не перезаписывая `ForgingQuality`, `Creator`, `Heated`, `Polished` и `Damage`. Это сохраняет металлургический payload Real Forging на готовом оружии и инструментах.
+
+Бронза остаётся в собственной ветке Real Forging: у Overgeared нет эквивалентного бронзового набора деталей, поэтому она не подменяется медью.
 
 ## Две отдельные шкалы качества
 
@@ -48,12 +50,12 @@ Real Forging и Overgeared используют разные модели кач
 - Real Forging хранит металлургические характеристики и grade предмета. В JAR обнаружены данные класса `Forged` (включая металл, quality, hardness, toughness, sharpness и flags), рабочие параметры `Work` и grade у `PartItem`.
 - Overgeared использует собственный NBT-ключ `ForgingQuality`, а также `Creator`, `Heated` и `Polished`.
 
-Шкалы намеренно **не приравниваются друг к другу**. Связующий рецепт передаёт неизвестные для Overgeared данные Real Forging через `transfer_nbt`, а Overgeared добавляет своё качество по результату мини-игры. Это позволяет сохранить сведения о металлургии и отдельно оценить точность финальной кузнечной обработки.
+Шкалы намеренно **не приравниваются друг к другу**. Связующие рецепты передают неизвестные для Overgeared данные Real Forging через `transfer_nbt`, а Overgeared добавляет своё качество по результату мини-игры. Это позволяет сохранить сведения о металлургии и отдельно оценить точность финальной кузнечной обработки.
 
 ## Против конфликтов рецептов
 
 - Рецепты моста условные и не загружаются, если отсутствует хотя бы один из двух модов.
-- На первом этапе мост принимает только клинки Real Forging и выдаёт соответствующие клинки Overgeared; он не заменяет ванильные мечи и не создаёт дублирующий рецепт готового меча.
+- Мост принимает только реальные детали Real Forging и выдаёт соответствующие детали Overgeared; он не переопределяет обычные ванильные рецепты обработки металла.
 - Для Real Forging в общем профиле нужно оставить `replaceVanillaRecipes = false`, если требуется сохранить ванильные альтернативы.
 - Оба сторонних мода остаются внешними зависимостями и не встраиваются в JAR Worlds Beyond.
 
@@ -62,9 +64,10 @@ Real Forging и Overgeared используют разные модели кач
 - Необязательные зависимости Forge и тестовый профиль `-PwithForgingMods=true`.
 - Команды `/worldsbeyond forge status`, `/worldsbeyond forge inspect` и `/worldsbeyond forge inspect held`.
 - Gradle-задача `verifyForgingRuntime`: разрешает точные JAR, извлекает mod IDs, модели предметов/блоков, рецепты и строки классов, связанные с качеством/нагревом.
-- Четыре условных рецепта передачи клинков.
-- Серверный обработчик финальной сборки, сохраняющий нестандартный NBT Real Forging на готовом мече.
-- Gradle-задача `validateBlacksmithingBridgeRecipes`, которая проверяет состав, условия и ключевые флаги всех четырёх рецептов во время `check`.
+- Двадцать условных рецептов передачи клинков и головок инструментов.
+- Пять условных рецептов сборки золотых инструментов, отсутствовавших в базовых рецептах Overgeared.
+- Серверный обработчик финальной сборки, сохраняющий нестандартный NBT Real Forging на готовом оружии и инструментах.
+- Gradle-задача `validateBlacksmithingBridgeRecipes`, которая проверяет состав, условия и ключевые флаги всех 20 мостов и пяти золотых сборок во время `check`.
 
 ## Проверка в игре
 
@@ -72,7 +75,7 @@ Real Forging и Overgeared используют разные модели кач
 2. Запустить `gradle -PwithForgingMods=true runClient`.
 3. Выполнить `/worldsbeyond forge status` и убедиться, что найдены оба мода.
 4. Выполнить `/worldsbeyond forge inspect` для списка реальных ID, затем `/worldsbeyond forge inspect held`, держа клинок Real Forging, чтобы проверить его NBT.
-5. Сформировать медный, железный, золотой или стальной клинок в Real Forging.
-6. Перенести клинок на кузнечную наковальню Overgeared, пройти обработку, полировку и собрать меч его штатным рецептом.
+5. Сформировать клинок меча или головку инструмента в Real Forging.
+6. Перенести деталь на кузнечную наковальню Overgeared, пройти мини-игру качества и требуемую полировку, затем собрать готовый инструмент штатным или добавленным золотым рецептом.
 
 **Статус:** исходники Worlds Beyond компилируются и тестовый профиль уже разрешает оба JAR. Новые рецепты проходят локальную структурную проверку Gradle; совместный игровой цикл ещё нужно подтвердить в клиенте с обоими модами. Real Forging 1.0.0 — первый опубликованный релиз, поэтому его совместимость с Overgeared считается экспериментальной до проверки в игре.
