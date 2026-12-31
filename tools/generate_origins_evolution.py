@@ -196,6 +196,38 @@ RACE_DESCRIPTIONS_EN = {
 "shadowborn":"Stealth and a bond with nocturnal forces.",
 "demonborn":"Chaos power and resistance to infernal fire.",
 }
+RACE_ABILITIES_RU = {
+"human":"Адаптивность — удача",
+"elf":"Лесная связь — скорость в лесных биомах",
+"dwarf":"Глубинная кузня — ускоренная добыча в темноте под землёй",
+"orc":"Боевая ярость — сила при низком здоровье",
+"beastfolk":"Звериные инстинкты — скорость и прыжок",
+"dragonborn":"Драконья кровь — сопротивление огню",
+"fairy":"Крылья феи — замедленное падение и скорость",
+"undead":"Смертестойкость — сопротивление и восстановление в темноте",
+"construct":"Живой механизм — сопротивление и ускоренная добыча",
+"sea_folk":"Приливное дыхание — дыхание под водой и скорость плавания",
+"winged":"Небесное рождение — замедленное падение и прыжок",
+"giant_descendant":"Великанья кровь — сопротивление и прыжок",
+"shadowborn":"Теневой шаг — ночное зрение и скорость во тьме",
+"demonborn":"Адское сердце — сопротивление огню и сила в Незере",
+}
+RACE_ABILITIES_EN = {
+"human":"Adaptability — luck",
+"elf":"Forest affinity — movement speed in forest biomes",
+"dwarf":"Deep forge — faster mining underground in darkness",
+"orc":"Battle fury — strength at low health",
+"beastfolk":"Beast instincts — movement speed and jump",
+"dragonborn":"Dragon blood — fire resistance",
+"fairy":"Fairy wings — slow falling and movement speed",
+"undead":"Deathless — resistance and recovery in darkness",
+"construct":"Living construct — resistance and faster mining",
+"sea_folk":"Tidal breath — underwater breathing and swimming speed",
+"winged":"Sky-born — slow falling and jump",
+"giant_descendant":"Giant blood — resistance and jump",
+"shadowborn":"Shadow step — night vision and speed in darkness",
+"demonborn":"Infernal heart — fire resistance and strength in the Nether",
+}
 RACE_BRANCHES_EN = {
 "human": ("Higher Human", "Combat Human", "Mystic Human"),
 "elf": ("High Elf", "Woodland Elf", "Arcane Elf"),
@@ -754,10 +786,12 @@ def main(out, catalog):
         attribute_ru, attribute_en = ATTRIBUTE_LABELS[attr]
         lang_ru[f"origin.worldsbeyond.races/{race}.description"] = (
             desc + f" Наследие: +{val:g} к характеристике «{attribute_ru}». "
+            f" Расовая особенность: {RACE_ABILITIES_RU[race]}. "
             "Четыре независимые фазы собственной эволюции.")
         lang_en[f"origin.worldsbeyond.races/{race}.name"] = RACE_NAMES_EN[race]
         lang_en[f"origin.worldsbeyond.races/{race}.description"] = (
             RACE_DESCRIPTIONS_EN[race] + f" Heritage: +{val:g} to {attribute_en}. "
+            f" Racial trait: {RACE_ABILITIES_EN[race]}. "
             "Four independent racial evolution phases.")
     put(data,"origins/origin_layers/origin.json",{"replace":True,"order":0,"name":"layer.origins.origin.name","origins":race_ids,"allow_random":False})
     lang_ru["layer.origins.origin.name"]="расы Worlds Beyond"

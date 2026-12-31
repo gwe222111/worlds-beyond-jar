@@ -97,6 +97,11 @@ public final class WeaponSheathUpgradeSystem {
         if (stack.is(Items.PACKED_ICE)) return "elemental_ice";
         if (stack.is(Items.LIGHTNING_ROD)) return "elemental_lightning";
         if (stack.is(Items.MOSS_BLOCK)) return "elemental_nature";
+        if (stack.is(WorldsBeyondItems.RUNIC_IRON_INGOT.get())) return "runic";
+        if (stack.is(WorldsBeyondItems.VOID_METAL_INGOT.get())) return "cursed";
+        if (stack.is(WorldsBeyondItems.DIVINE_METAL_INGOT.get())) return "royal";
+        if (stack.is(WorldsBeyondItems.DRAGON_STEEL_INGOT.get())) return "elemental_fire";
+        if (stack.is(WorldsBeyondItems.SKY_STEEL_INGOT.get())) return "elemental_lightning";
         return "";
     }
 }

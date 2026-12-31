@@ -3,6 +3,7 @@ package com.worldsbeyond.core;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.particles.ParticleTypes;
 
 /** Server-owned progression for the four native Origins divine evolution layers. */
 public final class DivineEvolutionProgress {
@@ -154,6 +155,9 @@ public final class DivineEvolutionProgress {
         tag.putString(key,path);
         tag.putInt("Phase"+phase+"Branch",branch);
         tag.putBoolean("Phase"+phase+"Chosen",true);
+        player.serverLevel().sendParticles(ParticleTypes.END_ROD,
+            player.getX(), player.getY()+player.getBbHeight()*0.5D, player.getZ(),
+            20, 0.35D, 0.55D, 0.35D, 0.025D);
         String next=phase==PHASE_COUNT?"финальная фаза пройдена":"следующая фаза откроется на этаже "+floorForPhase(phase+1);
         player.sendSystemMessage(Component.literal("Божественная эволюция закреплена: "+path+" ("+phase+"/4); "+next+"."));
         return true;

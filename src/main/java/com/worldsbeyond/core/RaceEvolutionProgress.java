@@ -3,6 +3,7 @@ package com.worldsbeyond.core;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.particles.ParticleTypes;
 import java.util.Set;
 
 /** Server-owned progression for four independent racial evolution layers. */
@@ -120,6 +121,9 @@ public final class RaceEvolutionProgress {
         tag.putString(key,path);
         tag.putInt("Phase"+phase+"Branch",branch);
         tag.putBoolean("Phase"+phase+"Chosen",true);
+        player.serverLevel().sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+            player.getX(), player.getY()+player.getBbHeight()*0.5D, player.getZ(),
+            24, 0.45D, 0.65D, 0.45D, 0.08D);
         String next=phase==PHASE_COUNT?"расовая ветвь завершена":"следующая фаза откроется на этаже "+((phase+1)*15);
         player.sendSystemMessage(Component.literal("Расовая эволюция закреплена: "+path+" ("+phase+"/4); "+next+"."));
         return true;

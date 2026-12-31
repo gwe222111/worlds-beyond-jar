@@ -321,5 +321,6 @@ public final class BlacksmithingCompatibility {
     @SubscribeEvent
     public static void onPlayerCrafted(PlayerEvent.ItemCraftedEvent event) {
         preserveRealForgingData(event);
+        ForgingQualitySystem.onCrafted(event);
     }
 }

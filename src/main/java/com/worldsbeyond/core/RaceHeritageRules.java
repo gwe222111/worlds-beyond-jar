@@ -1,0 +1,60 @@
+package com.worldsbeyond.core;
+
+import java.util.Map;
+
+/** Stable identity and scaling rules for the fourteen playable race heritages. */
+public final class RaceHeritageRules {
+    public enum Ability {
+        ADAPTABILITY, FOREST_AFFINITY, DEEP_FORGE, BATTLE_FURY, BEAST_INSTINCTS,
+        DRAGON_BLOOD, FAIRY_WINGS, DEATHLESS, LIVING_CONSTRUCT, TIDAL_BREATH,
+        SKY_BORN, GIANT_BLOOD, SHADOW_STEP, INFERNAL_HEART
+    }
+
+    /** The last digit selected at each phase grants a cumulative branch talent. */
+    public enum BranchGift { MIGHT, BULWARK, SWIFTNESS }
+
+    private static final Map<String, Ability> ABILITIES = Map.ofEntries(
+        Map.entry("human", Ability.ADAPTABILITY),
+        Map.entry("elf", Ability.FOREST_AFFINITY),
+        Map.entry("dwarf", Ability.DEEP_FORGE),
+        Map.entry("orc", Ability.BATTLE_FURY),
+        Map.entry("beastfolk", Ability.BEAST_INSTINCTS),
+        Map.entry("dragonborn", Ability.DRAGON_BLOOD),
+        Map.entry("fairy", Ability.FAIRY_WINGS),
+        Map.entry("undead", Ability.DEATHLESS),
+        Map.entry("construct", Ability.LIVING_CONSTRUCT),
+        Map.entry("sea_folk", Ability.TIDAL_BREATH),
+        Map.entry("winged", Ability.SKY_BORN),
+        Map.entry("giant_descendant", Ability.GIANT_BLOOD),
+        Map.entry("shadowborn", Ability.SHADOW_STEP),
+        Map.entry("demonborn", Ability.INFERNAL_HEART)
+    );
+
+    private RaceHeritageRules() {}
+
+    public static Ability abilityFor(String raceId) {
+        return raceId == null ? null : ABILITIES.get(raceId);
+    }
+
+    public static BranchGift branchGiftFor(int branch) {
+        return switch (branch) {
+            case 1 -> BranchGift.MIGHT;
+            case 2 -> BranchGift.BULWARK;
+            case 3 -> BranchGift.SWIFTNESS;
+            default -> null;
+        };
+    }
+
+    public static int amplifierForPhases(int selectedPhases) {
+        int phases = Math.max(0, Math.min(4, selectedPhases));
+        return phases >= 4 ? 2 : phases >= 2 ? 1 : 0;
+    }
+
+    public static int unlockedPhases(int selectedPhases) {
+        return Math.max(0, Math.min(4, selectedPhases));
+    }
+
+    public static Map<String, Ability> allAbilities() {
+        return ABILITIES;
+    }
+}

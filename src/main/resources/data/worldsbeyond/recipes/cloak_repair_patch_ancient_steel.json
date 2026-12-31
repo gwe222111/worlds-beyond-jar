@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "worldsbeyond:ancient_steel_ingot"
+    },
+    {
+      "item": "minecraft:leather"
+    },
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "minecraft:wool"
+    }
+  ],
+  "result": {
+    "item": "worldsbeyond:cloak_repair_patch",
+    "count": 1
+  }
+}

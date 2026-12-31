@@ -1,0 +1,63 @@
+package com.worldsbeyond.core;
+
+/** Pure quality, combat and mastery math for the optional combined forging workflow. */
+public final class ForgeQualityRules {
+    private static final int[] MASTERY_THRESHOLDS = {0, 100, 250, 450, 700, 1000};
+
+    private ForgeQualityRules() {}
+
+    public static int clampScore(int value) {
+        return Math.max(0, Math.min(100, value));
+    }
+
+    /** Normalize common 0..1, 0..10 and 0..100 third-party scales to 0..100. */
+    public static int normalizeScore(double value) {
+        if (!Double.isFinite(value) || value < 0.0D) return -1;
+        double normalized = value <= 1.0D ? value * 100.0D
+            : value <= 10.0D ? value * 10.0D : value;
+        return clampScore((int) Math.round(normalized));
+    }
+
+    /** Missing source scales are ignored; mastery and workshop add bounded craft experience. */
+    public static int overallQuality(int realForging, int overgeared, int masteryLevel, int workshopTier) {
+        int count = 0;
+        int total = 0;
+        if (realForging >= 0) { total += clampScore(realForging); count++; }
+        if (overgeared >= 0) { total += clampScore(overgeared); count++; }
+        int base = count == 0 ? 45 : Math.round((float) total / count);
+        int masteryBonus = Math.max(0, Math.min(5, masteryLevel - 1)) * 2;
+        int workshopBonus = Math.max(0, Math.min(4, workshopTier - 1)) * 2;
+        return clampScore(base + masteryBonus + workshopBonus);
+    }
+
+    public static int derivedRating(int sourceValue, int quality) {
+        return clampScore(sourceValue >= 0 ? sourceValue : quality);
+    }
+
+    /** Maximum +5% weapon damage at a sharpness rating of 100. */
+    public static float damageMultiplier(int sharpness) {
+        return 1.0F + clampScore(sharpness) * 0.0005F;
+    }
+
+    /** Maximum +4% block breaking speed at a balance rating of 100. */
+    public static float miningMultiplier(int balance) {
+        return 1.0F + clampScore(balance) * 0.0004F;
+    }
+
+    public static int masteryLevel(int experience) {
+        int safe = Math.max(0, experience);
+        int level = 1;
+        for (int i = 1; i < MASTERY_THRESHOLDS.length; i++) {
+            if (safe >= MASTERY_THRESHOLDS[i]) level = i + 1;
+        }
+        return level;
+    }
+
+    public static int nextMasteryThreshold(int experience) {
+        int safe = Math.max(0, experience);
+        for (int threshold : MASTERY_THRESHOLDS) {
+            if (safe < threshold) return threshold;
+        }
+        return MASTERY_THRESHOLDS[MASTERY_THRESHOLDS.length - 1];
+    }
+}
