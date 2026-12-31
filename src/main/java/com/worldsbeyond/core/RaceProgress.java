@@ -66,17 +66,20 @@ public final class RaceProgress {
         if(race==null)return new Result(false,"Сначала выбери расу на экране Origins или /worldsbeyond race choose <id>.");
         int old=stage(p), reached=RaceCatalog.stageForFloor(FloorProgress.getHighestUnlocked(p));
         if(old>=4||old>=reached)return new Result(false,"Эволюция ещё не открыта. Следующий рубеж: этаж "+RaceCatalog.floorForStage(old+1)+".");
-        RaceCatalog.Branch branch=race.branch(branchId);
-        if(branch==null)return new Result(false,"Такой ветви у расы нет. Список: /worldsbeyond race choices.");
+        String parentPath=old==0?"":data(p).getString("Choice"+old);
+        RaceCatalog.Branch branch=RaceCatalog.options(race,parentPath).stream()
+            .filter(b->b.id().equalsIgnoreCase(branchId)).findFirst().orElse(null);
+        if(branch==null)return new Result(false,"Эта ветвь не открыта из текущего пути. Доступные варианты: /worldsbeyond race choices.");
         String patron=DivineProgress.getPatron(p);
         if(!branch.patrons().isEmpty()&&!branch.isPatronCompatible(patron))
-            return new Result(false,"Эта четвёртая ветвь требует совместимого покровителя. Текущий: "+(DivineProgress.hasPatron(p)?patron:"не выбран")+".");
+            return new Result(false,"Эта особая ветвь требует совместимого покровителя. Текущий: "+(DivineProgress.hasPatron(p)?patron:"не выбран")+".");
         int next=old+1; String form=RaceCatalog.evolutionOriginPath(race.id(),next,branch.id());
         if(originsCommand(p,"origin set @s origins:origin worldsbeyond:"+form)<=0)
             return new Result(false,"Origins не смог обновить форму. Проверь сгенерированные данные после /reload.");
         data(p).putInt(STAGE,next);data(p).putString("Choice"+next,branch.id());data(p).putInt(NOTIFIED,next);
         invalidateModifiers(p);applyAttributes(p,race,next);data(p).putString(APPLIED,signature(p,race,next));
-        return new Result(true,"Эволюция "+next+"/4: «"+branch.name()+"». Следующий рубеж — этаж "+RaceCatalog.floorForStage(next+1)+".");
+        String completion=next>=4?" Ты достиг предельной расовой формы.":" Следующий рубеж — этаж "+RaceCatalog.floorForStage(next+1)+".";
+        return new Result(true,"Эволюция "+next+"/4: «"+branch.name()+"»."+completion);
     }
     private static String signature(ServerPlayer p,RaceCatalog.Race r,int stage){
         StringBuilder s=new StringBuilder(r.id()).append(':').append(stage);
@@ -86,7 +89,7 @@ public final class RaceProgress {
     private static void applyAttributes(ServerPlayer p,RaceCatalog.Race r,int stage){
         double hp=r.stats().health(),attack=r.stats().attack(),armor=r.stats().armor(),speed=r.stats().speed(),luck=r.stats().luck();
         for(int i=1;i<=stage;i++){
-            RaceCatalog.Branch b=r.branch(data(p).getString("Choice"+i));if(b==null)continue;
+            RaceCatalog.Branch b=RaceCatalog.branchForPath(r,data(p).getString("Choice"+i));if(b==null)continue;
             double growth=.80D+i*.05D;
             hp+=b.stats().health()*growth;attack+=b.stats().attack()*growth;armor+=b.stats().armor()*growth;
             speed+=b.stats().speed()*growth;luck+=b.stats().luck()*growth;
@@ -127,12 +130,16 @@ public final class RaceProgress {
     }
     public static String choices(ServerPlayer p){
         RaceCatalog.Race r=RaceCatalog.byId(raceId(p));if(r==null)return "Сначала выбери расу через Origins.";
-        int next=stage(p)+1;if(next>RaceCatalog.stageForFloor(FloorProgress.getHighestUnlocked(p))||next>4)
-            return "Пока нет доступной эволюции. Следующий рубеж: этаж "+RaceCatalog.floorForStage(next)+".";
+        int next=stage(p)+1;
+        if(next>RaceCatalog.stageForFloor(FloorProgress.getHighestUnlocked(p))||next>4)
+            return "Пока нет доступной эволюции. "+(next>4?"Максимальная форма уже достигнута.":"Следующий рубеж: этаж "+RaceCatalog.floorForStage(next)+".");
+        String parentPath=next==1?"":data(p).getString("Choice"+(next-1));
         String patron=DivineProgress.getPatron(p);java.util.List<String> values=new java.util.ArrayList<>();
-        for(RaceCatalog.Branch b:r.branches())if(b.patrons().isEmpty()||b.isPatronCompatible(patron))
-            values.add(b.id()+" — "+b.name()+(b.patrons().isEmpty()?"":" [божественная ветвь]"));
+        for(RaceCatalog.Branch b:RaceCatalog.options(r,parentPath)){
+            if(b.patrons().isEmpty()||b.isPatronCompatible(patron))
+                values.add(b.id()+" — "+b.name()+(b.patrons().isEmpty()?"":" [божественная ветвь]"));
+        }
         return "Выбор на рубеже "+RaceCatalog.floorForStage(next)+": "+String.join("; ",values)+
-            ". Принять: /worldsbeyond race evolve <id ветви>.";
+            ". Эти варианты открывают собственные ветви на следующем рубеже. Принять: /worldsbeyond race evolve <id ветви>.";
     }
 }

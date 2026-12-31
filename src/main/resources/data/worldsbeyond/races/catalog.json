@@ -759,5 +759,8 @@
         }
       ]
     }
-  ]
+  ],
+  "branching_factor": 3,
+  "patron_branch_per_node": true,
+  "ordinary_final_paths_per_race": 81
 }
