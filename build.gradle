@@ -117,6 +117,59 @@ tasks.register('verifyForgingRuntime') {
                 include "data/" + modId + "/recipes/**/*.json"
             }.files.sort { it.name }
 
+            // Inspect constant-pool text from mod classes for exact NBT keys used by item quality/heat.
+            def classFiles = archive.matching { include '**/*.class' }.files.sort { it.name }
+            def readClassStrings = { File classFile ->
+                def found = []
+                new java.io.DataInputStream(new java.io.FileInputStream(classFile)).withCloseable { input ->
+                    if (input.readInt() != 0xCAFEBABE) return
+                    input.readUnsignedShort()
+                    input.readUnsignedShort()
+                    int count = input.readUnsignedShort()
+                    for (int index = 1; index < count; index++) {
+                        int tag = input.readUnsignedByte()
+                        switch (tag) {
+                            case 1:
+                                found.add(input.readUTF())
+                                break
+                            case 3: case 4:
+                                input.skipBytes(4)
+                                break
+                            case 5: case 6:
+                                input.skipBytes(8)
+                                index++
+                                break
+                            case 7: case 8: case 16: case 19: case 20:
+                                input.skipBytes(2)
+                                break
+                            case 9: case 10: case 11: case 12: case 17: case 18:
+                                input.skipBytes(4)
+                                break
+                            case 15:
+                                input.skipBytes(3)
+                                break
+                            default:
+                                throw new GradleException("Unknown class constant-pool tag " + tag + " in " + classFile.name)
+                        }
+                    }
+                }
+                found
+            }
+            def qualityTerms = ['quality', 'grade', 'heated', 'heat', 'temper', 'quench',
+                                'hardness', 'masterwork', 'workmanship', 'polished',
+                                'creator', 'durability', 'damage', 'carbon', 'grain']
+            def classMarkers = []
+            classFiles.each { classFile ->
+                def markers = readClassStrings(classFile).findAll { literal ->
+                    def lower = literal.toLowerCase(Locale.ROOT)
+                    qualityTerms.any { term -> lower.contains(term) }
+                }.unique()
+                if (!markers.isEmpty()) {
+                    classMarkers.add(classFile.name + ":")
+                    markers.each { classMarkers.add("  " + it) }
+                }
+            }
+
             def report = new StringBuilder()
             report.append("Artifact: ").append(artifact.file.name).append("\n")
             report.append("Mod ID: ").append(modId).append("\n")
@@ -126,6 +179,8 @@ tasks.register('verifyForgingRuntime') {
             itemModels.each { report.append(it.name).append("\n") }
             report.append("=== Blockstate files (candidate block IDs) ===\n")
             blockStates.each { report.append(it.name).append("\n") }
+            report.append("=== Class constant-pool markers (quality/heat/etc.) ===\\n")
+            classMarkers.each { report.append(it).append("\\n") }
             report.append("=== Recipe files ===\n")
             recipes.each { recipe ->
                 report.append("--- ").append(recipe.name).append(" ---\n")
