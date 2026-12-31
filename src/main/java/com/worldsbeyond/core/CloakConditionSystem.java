@@ -2,10 +2,13 @@ package com.worldsbeyond.core;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -35,10 +38,36 @@ public final class CloakConditionSystem {
             player.getY() + player.getBbHeight(), player.getZ());
         boolean raining = player.level().isRainingAt(head);
         boolean submerged = player.isInWater();
-        boolean nearFire = isNearFire(player);
+        boolean needsDrying = CloakConditionData.read(cloak).wetness() > 0;
+        boolean nearFire = needsDrying && isNearFire(player);
         boolean moving = player.onGround()
             && player.getDeltaMovement().horizontalDistanceSqr() > 0.0025D;
         CloakConditionData.tick(cloak, id.getPath(), raining, submerged, nearFire, moving);
+    }
+
+    /**
+     * Quiet fabrics reduce hostile mob acquisition range while the wearer is sneaking.
+     * This is a soft detection reduction, not invisibility or a guaranteed disengage.
+     */
+    @SubscribeEvent
+    public static void reduceMobDetectionThroughQuietCloaks(LivingChangeTargetEvent event) {
+        if (!(event.getEntity() instanceof Mob mob)
+            || !(event.getNewTarget() instanceof Player player)
+            || !player.isCrouching() || player.isInvisible() || player.isSpectator()) return;
+
+        ItemStack cloak = findFunctionalCloak(player);
+        if (cloak.isEmpty()) return;
+        var id = ForgeRegistries.ITEMS.getKey(cloak.getItem());
+        if (id == null) return;
+
+        int quietness = CloakConditionData.weatherStats(
+            id.getPath(), CloakConditionData.read(cloak)).silence();
+        if (quietness <= 0) return;
+        double followRange = mob.getAttributeValue(Attributes.FOLLOW_RANGE);
+        double reducedRange = Math.max(2.0D, followRange * (1.0D - quietness * 0.0025D));
+        if (mob.distanceToSqr(player) > reducedRange * reducedRange) {
+            event.setNewTarget(null);
+        }
     }
 
     @SubscribeEvent
