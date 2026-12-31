@@ -14,17 +14,17 @@ class QuiverItemTest {
 
     @Test
     void eachCompartmentCountIsClampedToItsCapacity() {
-        assertEquals(0, QuiverItem.clampCompartmentCount(-5));
+        assertEquals(0, QuiverCapacity.clampCompartmentCount(-5));
         assertEquals(1, QuiverItem.clampCompartmentCount(1));
         assertEquals(32, QuiverItem.clampCompartmentCount(32));
         assertEquals(32, QuiverItem.clampCompartmentCount(64));
     } 
     @Test
     void transferFillsOneCompartmentWithoutExceedingItsLimit() {
-        assertEquals(32, QuiverItem.transferAmount(64, 0));
-        assertEquals(2, QuiverItem.transferAmount(64, 30));
-        assertEquals(0, QuiverItem.transferAmount(64, 32));
-        assertEquals(0, QuiverItem.transferAmount(-5, 0));
+        assertEquals(32, QuiverCapacity.transferAmount(64, 0, 32));
+        assertEquals(2, QuiverCapacity.transferAmount(64, 30, 32));
+        assertEquals(0, QuiverCapacity.transferAmount(64, 32, 32));
+        assertEquals(0, QuiverCapacity.transferAmount(-5, 0, 32));
     }
 
 }

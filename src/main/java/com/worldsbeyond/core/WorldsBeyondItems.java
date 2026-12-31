@@ -32,6 +32,9 @@ public final class WorldsBeyondItems {
     /** Separate four-compartment arrow container; it never shares sheath storage. */
     public static final RegistryObject<Item> QUIVER = ITEMS.register(
         "quiver", () -> new QuiverItem(new Item.Properties().stacksTo(1)));
+    /** Independent belt with four quick-use pockets for drinkable potions. */
+    public static final RegistryObject<Item> POTION_BELT = ITEMS.register(
+        "potion_belt", () -> new PotionBeltItem(new Item.Properties().stacksTo(1)));
     /** Dedicated anvil material for installing the second compact-weapon retention loop. */
     public static final RegistryObject<Item> SHEATH_PAIRING_MOUNT = ITEMS.register(
         "sheath_pairing_mount", () -> new LoreItem("sheath_pairing_mount"));
@@ -186,6 +189,7 @@ public final class WorldsBeyondItems {
                 output.accept(PAPER_WEAPON_SHEATH.get());
                 output.accept(SHEATH_PAIRING_MOUNT.get());
                 output.accept(QUIVER.get());
+                output.accept(POTION_BELT.get());
                 output.accept(SWORD_BLADE.get());
                 output.accept(SWORD_HILT.get());
                 output.accept(COTTON_CLOAK_LINING.get());

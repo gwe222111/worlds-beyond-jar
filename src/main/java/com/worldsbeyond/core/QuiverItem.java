@@ -38,13 +38,12 @@ public final class QuiverItem extends Item implements top.theillusivec4.curios.a
     }
 
     public static int clampCompartmentCount(int count) {
-        return Math.max(0, Math.min(COMPARTMENT_CAPACITY, count));
+        return QuiverCapacity.clampCompartmentCount(count, COMPARTMENT_CAPACITY);
     }
 
     /** Number of items that can safely move into one compartment. */
     static int transferAmount(int sourceCount, int compartmentCount) {
-        int room = COMPARTMENT_CAPACITY - clampCompartmentCount(compartmentCount);
-        return Math.min(Math.max(0, sourceCount), Math.max(0, room));
+        return QuiverCapacity.transferAmount(sourceCount, compartmentCount, COMPARTMENT_CAPACITY);
     }
 
     public static int storedCount(ItemStack quiver) {

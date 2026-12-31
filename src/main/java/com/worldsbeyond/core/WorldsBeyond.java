@@ -37,6 +37,7 @@ public final class WorldsBeyond {
         WorldsBeyondMenus.register(context.getModEventBus());
         CapesAndCloaksCuriosCompat.registerValidator();
         QuiverCuriosCompat.registerValidator();
+        PotionBeltCuriosCompat.registerValidator();
         WorldsBeyondParticles.register(context.getModEventBus());
         WorldsBeyondNetwork.register();
         DivineSkillIntegrations.bootstrap();
@@ -262,6 +263,16 @@ public final class WorldsBeyond {
                         .executes(ctx -> WeaponSheathService.openMenu(
                             ctx.getSource().getPlayerOrException()))
                     )
+                )
+                .then(Commands.literal("potionbelt")
+                    .then(Commands.literal("menu")
+                        .executes(ctx -> PotionBeltService.openMenu(
+                            ctx.getSource().getPlayerOrException())))
+                    .then(Commands.literal("use")
+                        .then(Commands.argument("slot", IntegerArgumentType.integer(1, PotionBeltItem.POCKET_COUNT))
+                            .executes(ctx -> PotionBeltService.usePotion(
+                                ctx.getSource().getPlayerOrException(),
+                                IntegerArgumentType.getInteger(ctx, "slot") - 1))))
                 )
                 .then(Commands.literal("enter")
                     .executes(ctx -> {
