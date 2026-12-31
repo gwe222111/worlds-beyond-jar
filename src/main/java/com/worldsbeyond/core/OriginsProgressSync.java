@@ -48,6 +48,11 @@ public final class OriginsProgressSync {
     /** Explicitly open the Origins patron layer for first selection or an approved legacy migration. */
     public static boolean openPatronSelection(ServerPlayer player) {
         if(DivineProgress.hasPatron(player) && !isPatronMigrationRequired(player)) return false;
+        String raceId=player.getPersistentData().getCompound("WorldsBeyondRaceEvolution").getString("RaceId");
+        if(!RaceEvolutionProgress.isKnownRace(raceId)) {
+            player.sendSystemMessage(Component.literal("Сначала выбери расу Worlds Beyond в Origins."));
+            return false;
+        }
         int result=run(player,"origin gui @s worldsbeyond:patron");
         if(result>0) player.getPersistentData().putBoolean(PATRON_PROMPTED_KEY,true);
         return result>0;
