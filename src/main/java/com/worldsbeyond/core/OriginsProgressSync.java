@@ -73,7 +73,8 @@ public final class OriginsProgressSync {
     public static void restoreLegacyPatronOrigin(ServerPlayer player,String raceId) {
         if(!DivineProgress.hasPatron(player) || !RaceEvolutionProgress.isKnownRace(raceId)) return;
         CompoundTag tag=player.getPersistentData();
-        if(tag.getBoolean(LEGACY_PATRON_RESTORED_KEY)) return;
+        if(tag.getBoolean(LEGACY_PATRON_RESTORED_KEY)
+            || tag.getBoolean(LEGACY_PATRON_MIGRATION_KEY)) return;
         String deityId=DivineProgress.getPatron(player);
         DivineCatalog.Deity legacyDeity=DivineCatalog.byId(deityId);
         if (!RacePatronCompatibility.isCompatible(raceId, legacyDeity)) {
