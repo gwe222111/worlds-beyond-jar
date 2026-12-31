@@ -20,7 +20,8 @@ public final class OriginsProgressSync {
 
     private static void notifyRaceLocked(ServerPlayer player,CompoundTag tag) {
         long now=player.level().getGameTime(), last=tag.getLong(RACE_LOCK_NOTICE_KEY);
-        if(last==0L || now<last || now-last>=40L) {
+        if(!tag.contains(RACE_LOCK_NOTICE_KEY,CompoundTag.TAG_LONG)
+            || (now>=last && now-last>=40L)) {
             player.sendSystemMessage(Component.literal(
                 "Раса уже выбрана и закреплена. Возвращена исходная раса Worlds Beyond."));
             tag.putLong(RACE_LOCK_NOTICE_KEY,now);
@@ -48,7 +49,21 @@ public final class OriginsProgressSync {
     public static boolean syncChosenPatron(ServerPlayer player, String deityId) {
         DivineCatalog.Deity deity = DivineCatalog.byId(deityId);
         String raceId = player.getPersistentData().getCompound("WorldsBeyondRaceEvolution").getString("RaceId");
-        if (!RacePatronCompatibility.isCompatible(raceId, deity)) return false;
+        if (deity==null) return false;
+        if (!RacePatronCompatibility.isCompatible(raceId, deity)) {
+            if(DivineProgress.hasPatron(player)) {
+                String current=DivineProgress.getPatron(player);
+                run(player,"origin set @s worldsbeyond:patron worldsbeyond:patrons/"+current);
+                player.sendSystemMessage(Component.literal(
+                    "Этот покровитель несовместим с выбранной расой. Возвращён сохранённый покровитель."));
+            } else {
+                run(player,"origin set @s worldsbeyond:patron origins:empty");
+                player.sendSystemMessage(Component.literal(
+                    "Этот покровитель несовместим с выбранной расой. Выбери бога из доступных для своей расы."));
+                promptPatronIfMissing(player);
+            }
+            return false;
+        }
         if (DivineProgress.hasPatron(player)) {
             String currentPatron=DivineProgress.getPatron(player);
             if(currentPatron.equals(deityId)) return true;

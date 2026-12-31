@@ -93,7 +93,8 @@ public final class DivineEvolutionProgress {
             "origin set @s "+layer+" "+origin);
         String noticeKey="Phase"+phase+"LastLockNoticeTick";
         long now=player.level().getGameTime(), last=tag.getLong(noticeKey);
-        if(last==0L || now<last || now-last>=LOCK_NOTICE_COOLDOWN_TICKS) {
+        if(!tag.contains(noticeKey,CompoundTag.TAG_LONG)
+            || (now>=last && now-last>=LOCK_NOTICE_COOLDOWN_TICKS)) {
             player.sendSystemMessage(Component.literal(
                 "Эта божественная эволюция уже закреплена. Возвращена выбранная форма: "+selectedPath+"."));
             tag.putLong(noticeKey,now);
