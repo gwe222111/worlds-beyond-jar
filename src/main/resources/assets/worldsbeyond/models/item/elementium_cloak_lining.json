@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "worldsbeyond:item/elementium_cloak_lining"
-  }
-}

@@ -1,9 +1,0 @@
-{
-  "entities": [
-    "minecraft:player"
-  ],
-  "slots": [
-    "worldsbeyond_artifact",
-    "worldsbeyond_cloak"
-  ]
-}

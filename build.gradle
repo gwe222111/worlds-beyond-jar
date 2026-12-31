@@ -171,7 +171,7 @@ def worldsBeyondItemIds = [
     'frostbound_cloak_lining', 'pyrebound_cloak_lining', 'eldritch_cloak_lining', 'elementium_cloak_lining', 'shadowium_cloak_lining',
     'warming_cloak_lining', 'cooling_cloak_lining', 'combined_cloak_lining',
     'cloak_repair_patch', 'cloak_waterproofing_wax', 'cloak_reinforcement_thread',
-    'cloak_cleaning_soap', 'cloak_hood_clasp', 'sheath_pairing_mount'
+    'cloak_cleaning_soap', 'cloak_hood_clasp', 'sheath_pairing_mount', 'quiver'
 ]
 
 def worldsBeyondRelicsByPantheon = [
@@ -258,7 +258,8 @@ def worldsBeyondTexturePalettes = [
     cloak_reinforcement_thread: [0x6C4D36, 0xD4B27A, 0x30231B, 0xE8D6A9],
     cloak_cleaning_soap: [0x3D7890, 0xBCE8EF, 0x183A55, 0xF4FCFF],
     cloak_hood_clasp: [0x6B737C, 0xDDE3EA, 0x252A33, 0xF5D17A],
-    sheath_pairing_mount: [0x6B737C, 0xDDE3EA, 0x252A33, 0xF5D17A]
+    sheath_pairing_mount: [0x6B737C, 0xDDE3EA, 0x252A33, 0xF5D17A],
+    quiver: [0x765033, 0xCFA66A, 0x352319, 0xF4D68A]
 ]
 
 def generatedItemTextures = layout.buildDirectory.dir('generated/item-textures')
@@ -345,6 +346,20 @@ tasks.register('generateItemTextures') {
                 g.setColor(dark)
                 g.fillRect(15, 14, 2, 4)
                 g.setStroke(new java.awt.BasicStroke(1))
+            } else if (itemId == 'quiver') {
+                // Compact leather back-quiver with four visible arrow fletchings.
+                g.setColor(dark); g.fillRoundRect(7, 7, 18, 22, 6, 6)
+                g.setColor(base); g.fillRoundRect(9, 6, 14, 21, 5, 5)
+                g.setColor(light); g.fillRoundRect(11, 8, 10, 17, 3, 3)
+                g.setColor(dark); g.fillRect(12, 12, 8, 2); g.fillRect(12, 18, 8, 2)
+                g.setColor(accent)
+                for (int i = 0; i < 4; i++) {
+                    int x = 10 + i * 4
+                    g.drawLine(x, 2, x, 12)
+                    g.drawLine(x, 2, x - 2, 5)
+                    g.drawLine(x, 2, x + 2, 5)
+                }
+                g.setColor(dark); g.fillRect(9, 25, 14, 3)
             } else if (itemId.startsWith('cloak_')) {
                 // Compact maintenance-kit icons with distinct silhouettes.
                 if (itemId.contains('repair_patch')) {

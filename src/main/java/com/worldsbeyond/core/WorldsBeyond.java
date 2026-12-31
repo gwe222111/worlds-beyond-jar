@@ -36,6 +36,7 @@ public final class WorldsBeyond {
         WorldsBeyondRecipes.register(context.getModEventBus());
         WorldsBeyondMenus.register(context.getModEventBus());
         CapesAndCloaksCuriosCompat.registerValidator();
+        QuiverCuriosCompat.registerValidator();
         WorldsBeyondParticles.register(context.getModEventBus());
         WorldsBeyondNetwork.register();
         DivineSkillIntegrations.bootstrap();

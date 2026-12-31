@@ -1,6 +1,12 @@
 {
   "itemGroup.worldsbeyond": "100 Floors: Worlds Beyond",
   "item.worldsbeyond.explorer_atlas": "Атлас искателя",
+  "item.worldsbeyond.quiver": "Колчан странника",
+  "item.worldsbeyond.quiver.tooltip.1": "Отдельный предмет в собственном слоте Curios. Не связан с ножнами.",
+  "item.worldsbeyond.quiver.tooltip.2": "Четыре отделения вмещают до 32 стрел каждое (всего 128).",
+  "item.worldsbeyond.quiver.tooltip.3": "ПКМ в руке — уложить стрелы; Shift + ПКМ — забрать их.",
+  "curios.identifier.worldsbeyond_quiver": "Колчан",
+  "tooltip.worldsbeyond.quiver.contents": "Стрелы в колчане: %s/%s",
   "key.worldsbeyond.show_floor": "Показать текущий этаж",
   "key.worldsbeyond.open_atlas": "Открыть атлас искателя",
   "key.categories.worldsbeyond": "Worlds Beyond",
