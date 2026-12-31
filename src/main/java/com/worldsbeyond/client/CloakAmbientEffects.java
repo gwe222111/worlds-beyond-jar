@@ -87,6 +87,8 @@ public final class CloakAmbientEffects {
 
         ItemStack best = ItemStack.EMPTY;
         int bestPriority = -1;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        boolean bestIsCosmetic = true;
         for (Map.Entry<String, ICurioStacksHandler> entry : curios.getCurios().entrySet()) {
             int priority = CapesAndCloaksCuriosCompat.SLOT_ID.equals(entry.getKey()) ? 2
                 : "body".equals(entry.getKey()) ? 1 : 0;
@@ -94,9 +96,17 @@ public final class CloakAmbientEffects {
             for (int slot = 0; slot < handler.getSlots(); slot++) {
                 ItemStack candidate = handler.getStacks().getStackInSlot(slot);
                 if (!CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(candidate)) continue;
-                if (priority > bestPriority) {
+
+                boolean cosmetic = com.worldsbeyond.core.CloakWardrobeService.isAppearanceOnly(candidate);
+                double score = com.worldsbeyond.core.CloakTemperatureCompat.combinedProfileScore(candidate);
+                boolean betterSamePriority = priority == bestPriority && !best.isEmpty()
+                    && ((bestIsCosmetic && !cosmetic)
+                        || (bestIsCosmetic == cosmetic && score > bestScore));
+                if (best.isEmpty() || priority > bestPriority || betterSamePriority) {
                     best = candidate;
                     bestPriority = priority;
+                    bestScore = score;
+                    bestIsCosmetic = cosmetic;
                 }
             }
         }
