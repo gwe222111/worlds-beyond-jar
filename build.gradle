@@ -72,6 +72,25 @@ if ((findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
     runtimeOnly fg.deobf('curse.maven:repurposed-structures-368293:8688287')
 }
 
+// Resolve the exact optional Curse Maven files when validating the combined blacksmithing profile.
+tasks.register('verifyForgingRuntime') {
+    doLast {
+        if (!(findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
+            throw new GradleException("Run with -PwithForgingMods=true to verify the blacksmithing runtime.")
+        }
+        def artifacts = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts
+        def required = ['real-forging-1892668', 'overgeared-1277786']
+        def missing = required.findAll { moduleName ->
+            !artifacts.any { artifact -> artifact.moduleVersion.id.name == moduleName }
+        }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Missing blacksmithing runtime artifacts: " + missing.join(', '))
+        }
+        println "Resolved optional blacksmithing artifacts: " +
+            required.join(', ')
+    }
+}
+
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [mod_id: 'worldsbeyond', mod_name: '100 Floors: Worlds Beyond',
                              mod_license: 'All Rights Reserved', mod_version: project.version,
