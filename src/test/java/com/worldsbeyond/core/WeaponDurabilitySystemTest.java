@@ -331,4 +331,18 @@ class WeaponDurabilitySystemTest {
         assertEquals(1453, backSlotTag.split("worldsbeyond:").length - 1);
     }
 
+    @Test
+    void pairedSheathStatusUsesTheWorstWeaponDirtAndClampsInvalidValues() {
+        assertEquals(76, WeaponSheathMenu.combinedWeaponDirt(18, 76));
+        assertEquals(100, WeaponSheathMenu.combinedWeaponDirt(130, 42));
+        assertEquals(0, WeaponSheathMenu.combinedWeaponDirt(-4, -1));
+    }
+
+    @Test
+    void invalidSheathFabricIdentifiersFallBackToCotton() {
+        assertEquals("cotton_cloth", WeaponSheathItem.normalizeFabricType(""));
+        assertEquals("cotton_cloth", WeaponSheathItem.normalizeFabricType("unknown_fabric"));
+        assertEquals("silk_cloth", WeaponSheathItem.normalizeFabricType("silk_cloth"));
+    }
+
 }
