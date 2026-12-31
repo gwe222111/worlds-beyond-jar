@@ -12,9 +12,9 @@ public final class DivineLoginEvents {
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            if (!DivineProgress.hasPatron(player)) {
-                WorldsBeyondNetwork.openDeitySelection(player);
-            } else {
+            if (DivineProgress.hasPatron(player)) {
+                // Preserve the established deity when moving an older save to native Origins.
+                OriginsProgressSync.restoreLegacyPatronOrigin(player);
                 DivineArtifactSystem.updateForProgress(player);
             }
         }

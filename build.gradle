@@ -53,10 +53,16 @@ repositories {
     mavenCentral()
     maven { url = 'https://cursemaven.com' }
     maven { url = 'https://modmaven.dev/' }
+    maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
 }
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.32'
+    // Origins 1.10.2 Forge 1.20.1; Connector stack is required by this Origins release.
+    runtimeOnly fg.deobf('curse.maven:origins-391943:7149659')
+    runtimeOnly fg.deobf('maven.modrinth:u58R1TMW:1MQDrKN7')
+    runtimeOnly fg.deobf('curse.maven:connector-extras-913445:5490637')
+    runtimeOnly fg.deobf('maven.modrinth:Aqlf1Shp:g0MxcWXy')
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
@@ -1149,6 +1155,22 @@ tasks.register('generateFloorDimensions') {
 
 tasks.named('processResources') {
     dependsOn tasks.named('generateFloorDimensions')
+}
+
+ 
+// Generate Worlds Beyond's native Origins races, patron selection and 7,800 deity-evolution forms.
+def generatedOriginsEvolution = layout.buildDirectory.dir('generated/origins-evolution')
+sourceSets.main.resources.srcDir(generatedOriginsEvolution)
+tasks.register('generateOriginsEvolution', Exec) {
+    inputs.file('tools/generate_origins_evolution.py')
+    inputs.file('src/main/java/com/worldsbeyond/core/DivineCatalog.java')
+    outputs.dir(generatedOriginsEvolution)
+    commandLine 'python3', 'tools/generate_origins_evolution.py',
+        generatedOriginsEvolution.get().asFile.absolutePath,
+        file('src/main/java/com/worldsbeyond/core/DivineCatalog.java').absolutePath
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateOriginsEvolution')
 }
 
 

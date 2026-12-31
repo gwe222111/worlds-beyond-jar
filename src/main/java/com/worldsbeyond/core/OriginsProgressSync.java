@@ -1,0 +1,55 @@
+package com.worldsbeyond.core;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Bridges Origins' native selections to Worlds Beyond's existing saved progression. */
+public final class OriginsProgressSync {
+    private static final String LAST_FLOOR_KEY = "WorldsBeyondOriginsSyncedFloor";
+    private static final String LEGACY_PATRON_RESTORED_KEY = "WorldsBeyondOriginsPatronRestored";
+
+    private OriginsProgressSync() {}
+
+    private static int run(ServerPlayer player, String command) {
+        return player.getServer().getCommands().performPrefixedCommand(
+            player.createCommandSourceStack().withPermission(4).withSuppressedOutput(), command);
+    }
+
+    /** Keep Origins' shared resource aligned with the authoritative Worlds Beyond floor. */
+    public static void syncFloorResource(ServerPlayer player, int currentFloor) {
+        int safeFloor = Math.max(1, Math.min(100, currentFloor));
+        CompoundTag tag = player.getPersistentData();
+        int previous = tag.contains(LAST_FLOOR_KEY, CompoundTag.TAG_INT)
+            ? Math.max(1, Math.min(100, tag.getInt(LAST_FLOOR_KEY))) : 1;
+        int difference = safeFloor - previous;
+        if (difference == 0) return;
+        int result = run(player, "resource change @s worldsbeyond:floor_progress " + difference);
+        if (result > 0) tag.putInt(LAST_FLOOR_KEY, safeFloor);
+    }
+
+    /** Race selection opens the patron layer only if a deity has not already been selected. */
+    public static void promptPatronIfMissing(ServerPlayer player) {
+        if (!DivineProgress.hasPatron(player)) run(player, "origin gui @s worldsbeyond:patron");
+    }
+
+    /** Existing patrons are immutable here: repeat callbacks accept only the same deity ID. */
+    public static boolean syncChosenPatron(ServerPlayer player, String deityId) {
+        DivineCatalog.Deity deity = DivineCatalog.byId(deityId);
+        if (deity == null) return false;
+        if (DivineProgress.hasPatron(player)) return DivineProgress.getPatron(player).equals(deityId);
+        boolean chosen = DivineProgress.choosePatron(player, deityId);
+        if (chosen) player.sendSystemMessage(Component.literal("Выбран покровитель: " + deity.name() + "."));
+        return chosen;
+    }
+
+    /** Restore a pre-Origins save's established patron without replacing its DivineProgress ID. */
+    public static void restoreLegacyPatronOrigin(ServerPlayer player) {
+        if (!DivineProgress.hasPatron(player)) return;
+        CompoundTag tag = player.getPersistentData();
+        if (tag.getBoolean(LEGACY_PATRON_RESTORED_KEY)) return;
+        String deityId = DivineProgress.getPatron(player);
+        int result = run(player, "origin set @s worldsbeyond:patron worldsbeyond:patrons/" + deityId);
+        if (result > 0) tag.putBoolean(LEGACY_PATRON_RESTORED_KEY, true);
+    }
+}

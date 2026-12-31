@@ -172,3 +172,11 @@ mandatory=false
 versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
+
+# Native race and deity evolution selection is owned by Origins.
+[[dependencies.worldsbeyond]]
+modId="origins"
+mandatory=true
+versionRange="[1.10.2,)"
+ordering="AFTER"
+side="BOTH"

@@ -358,6 +358,40 @@ public final class WorldsBeyond {
                             })
                         )
                     )
+                    .then(Commands.literal("prompt_patron")
+                        .executes(ctx -> {
+                            OriginsProgressSync.promptPatronIfMissing(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("origins_sync")
+                        .then(Commands.argument("id", StringArgumentType.word())
+                            .executes(ctx -> {
+                                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                String id = StringArgumentType.getString(ctx, "id");
+                                if (!OriginsProgressSync.syncChosenPatron(player, id)) {
+                                    ctx.getSource().sendFailure(Component.literal(
+                                        "Не удалось синхронизировать покровителя: проверь ID или уже выбранного бога."));
+                                    return 0;
+                                }
+                                return 1;
+                            })
+                        )
+                    )
+                    .then(Commands.literal("evolution_chosen")
+                        .then(Commands.argument("phase", IntegerArgumentType.integer(1, 4))
+                            .executes(ctx -> {
+                                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                int phase = IntegerArgumentType.getInteger(ctx, "phase");
+                                if (!DivineEvolutionProgress.markChosen(player, phase)) {
+                                    ctx.getSource().sendFailure(Component.literal(
+                                        "Эта фаза ещё не разблокирована либо предыдущая фаза не выбрана."));
+                                    return 0;
+                                }
+                                return 1;
+                            })
+                        )
+                    )
                 )
                 .then(Commands.literal("wallet")
                     .executes(ctx -> {
