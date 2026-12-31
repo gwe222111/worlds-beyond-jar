@@ -64,7 +64,8 @@ public final class WeaponSheathRenderer implements ICurioRenderer {
         float netHeadYaw,
         float headPitch
     ) {
-        if (stack.isEmpty() || !(slotContext.entity() instanceof LivingEntity wearer)) return;
+        if (stack.isEmpty()) return;
+        LivingEntity wearer = slotContext.entity();
         CompoundTag tag = stack.getTag();
         ItemStack primary = storedWeapon(tag, WeaponSheathItem.STORED_WEAPON_TAG);
         ItemStack secondary = storedWeapon(tag, WeaponSheathItem.SECONDARY_STORED_WEAPON_TAG);
