@@ -323,15 +323,15 @@ public final class WorldsBeyond {
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("race", StringArgumentType.word())
                             .then(Commands.argument("phase", IntegerArgumentType.integer(1, 4))
-                                .then(Commands.argument("branch", IntegerArgumentType.integer(1, 3))
+                                .then(Commands.argument("path", StringArgumentType.word())
                                     .executes(ctx -> {
                                         ServerPlayer player = ctx.getSource().getPlayerOrException();
                                         String race = StringArgumentType.getString(ctx, "race");
                                         int phase = IntegerArgumentType.getInteger(ctx, "phase");
-                                        int branch = IntegerArgumentType.getInteger(ctx, "branch");
-                                        if (!RaceEvolutionProgress.markChosen(player, race, phase, branch)) {
+                                        String path = StringArgumentType.getString(ctx, "path");
+                                        if (!RaceEvolutionProgress.markChosen(player, race, phase, path)) {
                                             ctx.getSource().sendFailure(Component.literal(
-                                                "Расовая фаза ещё не разблокирована, предыдущая фаза не выбрана или раса не совпадает."));
+                                                "Расовая форма не продолжает выбранную ветвь или фаза ещё не разблокирована."));
                                             return 0;
                                         }
                                         return 1;
@@ -416,16 +416,16 @@ public final class WorldsBeyond {
                     .then(Commands.literal("evolution_chosen")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("phase", IntegerArgumentType.integer(1, 4))
-                            .then(Commands.argument("branch", IntegerArgumentType.integer(1, 3))
+                            .then(Commands.argument("path", StringArgumentType.word())
                                 .then(Commands.argument("deity", StringArgumentType.word())
                                     .executes(ctx -> {
                                         ServerPlayer player = ctx.getSource().getPlayerOrException();
                                         int phase = IntegerArgumentType.getInteger(ctx, "phase");
-                                        int branch = IntegerArgumentType.getInteger(ctx, "branch");
+                                        String path = StringArgumentType.getString(ctx, "path");
                                         String deity = StringArgumentType.getString(ctx, "deity");
-                                        if (!DivineEvolutionProgress.markChosen(player, phase, branch, deity)) {
+                                        if (!DivineEvolutionProgress.markChosen(player, phase, path, deity)) {
                                             ctx.getSource().sendFailure(Component.literal(
-                                                "Божественная фаза ещё не разблокирована либо покровитель не совпадает."));
+                                                "Божественная форма не продолжает выбранную ветвь или фаза ещё не разблокирована."));
                                             return 0;
                                         }
                                         return 1;

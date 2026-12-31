@@ -30,12 +30,46 @@ class EvolutionTreeRulesTest {
     }
 
     @Test
+    void eachSelectedParentHasExactlyThreeUniqueChildren() {
+        for(int phase=1;phase<=4;phase++) {
+            int parentCount=phase==1?1:EvolutionTreeRules.formsInPhase(phase-1);
+            Set<String> parents=new HashSet<>();
+            for(int i=0;i<parentCount;i++) {
+                String parent=phase==1?"":pathForIndex(i,phase-1);
+                Set<String> children=new HashSet<>();
+                for(int branch=1;branch<=3;branch++) {
+                    String child=parent+branch;
+                    assertTrue(EvolutionTreeRules.extendsPrevious(parent,child,phase));
+                    children.add(child);
+                }
+                assertEquals(3,children.size());
+                parents.add(parent);
+            }
+            assertEquals(parentCount,parents.size());
+        }
+    }
+
+    private static String pathForIndex(int index,int length) {
+        StringBuilder value=new StringBuilder();
+        for(int i=0;i<length;i++) {
+            value.insert(0,(char)('1'+(index%3)));
+            index/=3;
+        }
+        return value.toString();
+    }
+
+    @Test
     void rejectsMalformedOrDisconnectedPaths() {
         assertFalse(EvolutionTreeRules.isValidPath("4",1));
         assertFalse(EvolutionTreeRules.isValidPath("11",1));
         assertFalse(EvolutionTreeRules.isValidPath("12x",3));
         assertFalse(EvolutionTreeRules.extendsPrevious("1","21",2));
-        assertTrue(EvolutionTreeRules.extendsPrevious("1","13",2));
+        assertFalse(EvolutionTreeRules.extendsPrevious("12","132",3));
+        assertTrue(EvolutionTreeRules.extendsPrevious("13","132",3));
+        assertEquals(2,EvolutionTreeRules.branchAt("132",3));
+        assertEquals(3,EvolutionTreeRules.branchAt("132",2));
+        assertEquals(1,EvolutionTreeRules.branchAt("132",1));
+        assertEquals(0,EvolutionTreeRules.branchAt("132",4));
         assertEquals(0,EvolutionTreeRules.formsInPhase(5));
     }
 }

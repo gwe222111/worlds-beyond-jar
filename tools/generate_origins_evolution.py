@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build Origins race/patron choices, 1,680 racial and 7,800 divine evolution forms."""
-import json, re, sys
+import json, re, shutil, sys
 from collections import defaultdict
 from itertools import product
 from pathlib import Path
@@ -206,6 +206,7 @@ def main(out, catalog):
         deities.append((deity_id, name, slug, focus))
     if set(THEMES) != {d[0] for d in deities}:
         raise SystemExit("THEMES and DivineCatalog IDs are not identical")
+    if out.exists(): shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
     data, lang_ru, lang_en = out/"data", {}, {}
     put(data, f"{NS}/powers/floor_progress.json", {"type":"origins:resource","min":1,"max":100,"start_value":1,"hud_render":{"should_render":False}})
@@ -269,10 +270,6 @@ def main(out, catalog):
                 race_value=STAT_VALUES[race_attribute][phase-1]
                 put(data,f"{NS}/powers/race_evolution/{race}/phase_{phase}_{role}.json",
                     attr_power(race_attribute,race_value,f"{race_name}: {label} — фаза {phase}"))
-                action={"type":"origins:execute_command",
-                    "command":f"worldsbeyond race evolution_chosen {race} {phase} {branch}","permission_level":4}
-                put(data,f"{NS}/powers/race_evolution/{race}/phase_{phase}_{role}_chosen.json",
-                    {"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action,"entity_action_chosen":action})
         for phase in range(1,5):
             threshold=phase*15
             parents=[""] if phase==1 else ["".join(map(str,p)) for p in product((1,2,3),repeat=phase-1)]
@@ -284,7 +281,13 @@ def main(out, catalog):
                     children.append(oid(path))
                     route=[aspects[int(ch)-1] for ch in code]
                     title=f"{PHASES[phase]}: {route[-1]} [{' / '.join(route)}]"
-                    callback=pid(f"race_evolution/{race}/phase_{phase}_{role}_chosen")
+                    callback_name=f"race_evolution/{race}/phase_{phase}_{code}_chosen"
+                    callback_action={"type":"origins:execute_command",
+                        "command":f"worldsbeyond race evolution_chosen {race} {phase} {code}","permission_level":4}
+                    put(data,f"{NS}/powers/{callback_name}.json",
+                        {"type":"origins:action_on_callback","entity_action_gained":callback_action,
+                         "entity_action_added":callback_action,"entity_action_chosen":callback_action})
+                    callback=pid(callback_name)
                     put(data,f"{NS}/origins/{path}.json",
                         {"powers":[pid(f"race_evolution/{race}/phase_{phase}_{role}"),callback],
                          "icon":icon,"order":branch-1,"impact":1})
@@ -321,10 +324,6 @@ def main(out, catalog):
                 deity_value=STAT_VALUES[deity_attribute][phase-1]
                 put(data,f"{NS}/powers/evolution/{deity_id}/phase_{phase}_{role}.json",
                     attr_power(deity_attribute,deity_value,f"{name}: {label} — фаза {phase}"))
-                action={"type":"origins:execute_command",
-                    "command":f"worldsbeyond deity evolution_chosen {phase} {branch} {deity_id}","permission_level":4}
-                put(data,f"{NS}/powers/evolution/{deity_id}/phase_{phase}_{role}_chosen.json",
-                    {"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action,"entity_action_chosen":action})
         for phase in range(1,5):
             threshold=phase*15
             parents=[""] if phase==1 else ["".join(map(str,p)) for p in product((1,2,3),repeat=phase-1)]
@@ -336,7 +335,13 @@ def main(out, catalog):
                     children.append(oid(path))
                     route=[aspects[int(ch)-1] for ch in code]
                     title=f"{PHASES[phase]}: {route[-1]} [{' / '.join(route)}]"
-                    callback=pid(f"evolution/{deity_id}/phase_{phase}_{role}_chosen")
+                    callback_name=f"evolution/{deity_id}/phase_{phase}_{code}_chosen"
+                    callback_action={"type":"origins:execute_command",
+                        "command":f"worldsbeyond deity evolution_chosen {phase} {code} {deity_id}","permission_level":4}
+                    put(data,f"{NS}/powers/{callback_name}.json",
+                        {"type":"origins:action_on_callback","entity_action_gained":callback_action,
+                         "entity_action_added":callback_action,"entity_action_chosen":callback_action})
+                    callback=pid(callback_name)
                     put(data,f"{NS}/origins/{path}.json",
                         {"powers":[pid(f"evolution/{deity_id}/phase_{phase}_{role}"),callback],
                          "icon":icon,"order":branch-1,"impact":1})
@@ -385,8 +390,8 @@ def main(out, catalog):
         "race_evolution_forms":1680,"deity_evolution_forms":7800,"total_evolution_forms":9480,
         "race_phase_forms":expected_race,"deity_phase_forms":expected,
         "race_layer_parent_groups":race_parent_counts,"deity_layer_parent_groups":parent_counts,
-        "generated_race_stat_powers":168,"generated_race_callback_powers":168,
-        "generated_deity_stat_powers":780,"generated_deity_callback_powers":780}
+        "generated_race_stat_powers":168,"generated_race_callback_powers":1680,
+        "generated_deity_stat_powers":780,"generated_deity_callback_powers":7800}
     (out/"origins_evolution_manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(manifest,ensure_ascii=False))
 if __name__=="__main__":

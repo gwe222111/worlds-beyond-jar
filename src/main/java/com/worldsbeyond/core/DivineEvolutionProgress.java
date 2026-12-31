@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 /** Server-owned progression for the four native Origins divine evolution layers. */
 public final class DivineEvolutionProgress {
     private static final String DATA_KEY = "WorldsBeyondDivineEvolution";
-    private static final int PHASE_COUNT = 4;
+    private static final int PHASE_COUNT = EvolutionTreeRules.PHASE_COUNT;
     private static final int PROMPT_COOLDOWN_TICKS = 200;
 
     private DivineEvolutionProgress() {}
@@ -33,30 +33,57 @@ public final class DivineEvolutionProgress {
         return count;
     }
 
-    /** Called only by the Origins callback power attached to a chosen phase form. */
-    public static boolean markChosen(ServerPlayer player,int phase,int branch,String deityId) {
-        if(phase<1 || phase>PHASE_COUNT || !EvolutionTreeRules.isValidBranch(branch)
-            || !DivineProgress.hasPatron(player) || !DivineProgress.getPatron(player).equals(deityId)) return false;
-        if(FloorProgress.get(player)<floorForPhase(phase)) return false;
-        // A deity form is only valid after the matching phase of the selected race tree.
-        if(!RaceEvolutionProgress.isChosen(player,phase)) return false;
-        if(phase>1 && !isChosen(player,phase-1)) return false;
+    private static void migrateLegacyPaths(CompoundTag tag) {
+        String previous="";
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            if(!tag.getBoolean("Phase"+phase+"Chosen")) break;
+            String key="Phase"+phase+"Path";
+            String path=tag.getString(key);
+            if(EvolutionTreeRules.extendsPrevious(previous,path,phase)) {
+                previous=path;
+                continue;
+            }
+            int legacyBranch=tag.getInt("Phase"+phase+"Branch");
+            if(!EvolutionTreeRules.isValidBranch(legacyBranch)) break;
+            path=previous+legacyBranch;
+            tag.putString(key,path);
+            previous=path;
+        }
+    }
+
+    /** The submitted code must descend from the exact previous form of this patron. */
+    public static boolean markChosen(ServerPlayer player,int phase,String path,String deityId) {
+        if(!DivineProgress.hasPatron(player) || !DivineProgress.getPatron(player).equals(deityId)
+            || !EvolutionTreeRules.isValidPath(path,phase)) return false;
+        if(FloorProgress.get(player)<floorForPhase(phase)
+            || !RaceEvolutionProgress.isChosen(player,phase)) return false;
         CompoundTag tag=data(player);
-        String key="Phase"+phase+"Branch";
-        if(tag.getBoolean("Phase"+phase+"Chosen")) return tag.getInt(key)==branch;
-        tag.putInt(key,branch);
+        migrateLegacyPaths(tag);
+        String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
+        if(phase>1 && !isChosen(player,phase-1)) return false;
+        if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
+
+        String key="Phase"+phase+"Path";
+        if(tag.getBoolean("Phase"+phase+"Chosen")) return tag.getString(key).equals(path);
+        int branch=EvolutionTreeRules.branchAt(path,phase);
+        tag.putString(key,path);
+        tag.putInt("Phase"+phase+"Branch",branch);
         tag.putBoolean("Phase"+phase+"Chosen",true);
         String next=phase==PHASE_COUNT?"финальная фаза пройдена":"следующая фаза откроется на этаже "+floorForPhase(phase+1);
-        player.sendSystemMessage(Component.literal("Божественная эволюция закреплена: фаза "+phase+"/4, вариант "+branch+"/3; "+next+"."));
+        player.sendSystemMessage(Component.literal("Божественная эволюция закреплена: "+path+" ("+phase+"/4); "+next+"."));
         return true;
     }
 
-    /** Number of selected phases which followed one of the three deity branches. */
     public static int branchCount(ServerPlayer player,int branch) {
         if(!EvolutionTreeRules.isValidBranch(branch)) return 0;
-        CompoundTag tag=data(player); int count=0;
-        for(int phase=1;phase<=PHASE_COUNT;phase++)
-            if(tag.getBoolean("Phase"+phase+"Chosen") && tag.getInt("Phase"+phase+"Branch")==branch) count++;
+        CompoundTag tag=data(player);
+        migrateLegacyPaths(tag);
+        int count=0;
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            String path=tag.getString("Phase"+phase+"Path");
+            if(tag.getBoolean("Phase"+phase+"Chosen")
+                && EvolutionTreeRules.branchAt(path,phase)==branch) count++;
+        }
         return count;
     }
 

@@ -3,7 +3,6 @@ package com.worldsbeyond.core;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-
 import java.util.Set;
 
 /** Server-owned progression for four independent racial evolution layers. */
@@ -31,27 +30,57 @@ public final class RaceEvolutionProgress {
         int n=0; for(int p=1;p<=PHASE_COUNT;p++) if(isChosen(player,p)) n++; return n;
     }
 
-    /** Called only by the Origins callback power belonging to the selected race form. */
-    public static boolean markChosen(ServerPlayer player,String raceId,int phase,int branch) {
+    /** Rebuild full paths for saves created by early previews that stored only branch digits. */
+    private static void migrateLegacyPaths(CompoundTag tag) {
+        String previous="";
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            if(!tag.getBoolean("Phase"+phase+"Chosen")) break;
+            String key="Phase"+phase+"Path";
+            String path=tag.getString(key);
+            if(EvolutionTreeRules.extendsPrevious(previous,path,phase)) {
+                previous=path;
+                continue;
+            }
+            int legacyBranch=tag.getInt("Phase"+phase+"Branch");
+            if(!EvolutionTreeRules.isValidBranch(legacyBranch)) break;
+            path=previous+legacyBranch;
+            tag.putString(key,path);
+            previous=path;
+        }
+    }
+
+    /** The submitted code identifies one exact node, not merely its final branch digit. */
+    public static boolean markChosen(ServerPlayer player,String raceId,int phase,String path) {
         CompoundTag tag=data(player);
-        if (!isKnownRace(raceId) || !raceId.equals(tag.getString("RaceId"))
-            || !EvolutionTreeRules.isValidBranch(branch) || !DivineProgress.hasPatron(player)) return false;
-        if (phase<1 || phase>PHASE_COUNT || FloorProgress.get(player)<phase*15) return false;
-        if (phase>1 && !isChosen(player,phase-1)) return false;
-        String key="Phase"+phase+"Branch";
-        if (tag.getBoolean("Phase"+phase+"Chosen")) return tag.getInt(key)==branch;
-        tag.putInt(key,branch);
+        if(!isKnownRace(raceId) || !raceId.equals(tag.getString("RaceId"))
+            || !EvolutionTreeRules.isValidPath(path,phase) || !DivineProgress.hasPatron(player)) return false;
+        if(FloorProgress.get(player)<phase*15) return false;
+        migrateLegacyPaths(tag);
+        String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
+        if(phase>1 && !isChosen(player,phase-1)) return false;
+        if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
+
+        String key="Phase"+phase+"Path";
+        if(tag.getBoolean("Phase"+phase+"Chosen")) return tag.getString(key).equals(path);
+        int branch=EvolutionTreeRules.branchAt(path,phase);
+        tag.putString(key,path);
+        tag.putInt("Phase"+phase+"Branch",branch);
         tag.putBoolean("Phase"+phase+"Chosen",true);
         String next=phase==PHASE_COUNT?"расовая ветвь завершена":"следующая фаза откроется на этаже "+((phase+1)*15);
-        player.sendSystemMessage(Component.literal("Расовая эволюция закреплена: "+phase+"/4, вариант "+branch+"/3; "+next+"."));
+        player.sendSystemMessage(Component.literal("Расовая эволюция закреплена: "+path+" ("+phase+"/4); "+next+"."));
         return true;
     }
 
     public static int branchCount(ServerPlayer player,int branch) {
         if(!EvolutionTreeRules.isValidBranch(branch)) return 0;
-        CompoundTag tag=data(player); int n=0;
-        for(int p=1;p<=PHASE_COUNT;p++)
-            if(tag.getBoolean("Phase"+p+"Chosen") && tag.getInt("Phase"+p+"Branch")==branch) n++;
+        CompoundTag tag=data(player);
+        migrateLegacyPaths(tag);
+        int n=0;
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            String path=tag.getString("Phase"+phase+"Path");
+            if(tag.getBoolean("Phase"+phase+"Chosen")
+                && EvolutionTreeRules.branchAt(path,phase)==branch) n++;
+        }
         return n;
     }
 

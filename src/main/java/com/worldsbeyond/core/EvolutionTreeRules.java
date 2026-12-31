@@ -26,6 +26,10 @@ public final class EvolutionTreeRules {
         return isValidPath(previousPath, phase - 1) && path.startsWith(previousPath);
     }
 
+    public static int branchAt(String path, int phase) {
+        return isValidPath(path, phase) ? path.charAt(phase - 1) - '0' : 0;
+    }
+
     public static int formsInPhase(int phase) {
         if (phase < 1 || phase > PHASE_COUNT) return 0;
         int result = 1;
