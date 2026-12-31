@@ -101,6 +101,7 @@ public final class CloakConditionData {
                             boolean submerged, boolean nearFire, boolean moving) {
         if (stack == null || stack.isEmpty()) return;
         State state = read(stack);
+        if (!moving && !raining && !submerged && state.wetness() == 0) return;
         WeatherStats stats = weatherStats(registryPath, state);
         int wetness = state.wetness();
         if (submerged) {
