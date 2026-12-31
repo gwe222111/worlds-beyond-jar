@@ -345,4 +345,13 @@ class WeaponDurabilitySystemTest {
         assertEquals("silk_cloth", WeaponSheathItem.normalizeFabricType("silk_cloth"));
     }
 
+    @Test
+    void highQualityClothRepairsMoreSheathWearThanBasicCloth() {
+        assertEquals(35, WeaponSheathUpgradeSystem.repairPointsForClothQuality(0));
+        assertEquals(40, WeaponSheathUpgradeSystem.repairPointsForClothQuality(5));
+        assertEquals(45, WeaponSheathUpgradeSystem.repairPointsForClothQuality(10));
+        assertEquals(45, WeaponSheathUpgradeSystem.repairPointsForClothQuality(99));
+        assertEquals(35, WeaponSheathUpgradeSystem.repairPointsForClothQuality(-3));
+    }
+
 }
