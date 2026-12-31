@@ -498,6 +498,8 @@ def main(out, catalog):
         raise SystemExit("THEMES_EN and DivineCatalog IDs are not identical")
     if set(RACE_BRANCHES_EN) != set(RACES):
         raise SystemExit("RACE_BRANCHES_EN and RACES are not identical")
+    if set(RACE_NAMES_EN) != set(RACES) or set(RACE_DESCRIPTIONS_EN) != set(RACES):
+        raise SystemExit("English race names/descriptions and RACES are not identical")
     if out.exists(): shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
     data, lang_ru, lang_en = out/"data", {}, {}
@@ -631,6 +633,7 @@ def main(out, catalog):
     phase_layers={p:[] for p in range(1,5)}
     phase_counts=defaultdict(int)
     for deity_id,name,pantheon,focus in deities:
+        deity_name_en=deity_id.replace("_"," ").title()
         aspects=THEMES[deity_id]
         for phase in range(1,5):
             for branch,(role,(label,attribute,values,icon)) in enumerate(ROLE.items(),start=1):
