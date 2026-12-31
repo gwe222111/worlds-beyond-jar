@@ -26,6 +26,12 @@ jobs:
         run: gradle build --no-daemon
       - name: Verify optional blacksmithing dependencies
         run: gradle -PwithForgingMods=true verifyForgingRuntime --no-daemon
+      - name: Upload blacksmithing metadata report
+        uses: actions/upload-artifact@v4
+        with:
+          name: blacksmithing-mod-metadata
+          path: build/reports/forging-integration/*.txt
+          if-no-files-found: error
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
