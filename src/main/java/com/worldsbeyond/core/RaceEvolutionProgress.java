@@ -97,6 +97,23 @@ public final class RaceEvolutionProgress {
         return true;
     }
 
+    /** Player-facing summary of the saved race and its four selected path codes. */
+    public static String describe(ServerPlayer player) {
+        CompoundTag tag=data(player);
+        migrateLegacyPaths(tag);
+        String raceId=tag.getString("RaceId");
+        String raceName=raceId.isEmpty()?"не выбрана":raceId.replace('_',' ');
+        StringBuilder text=new StringBuilder("Расовая эволюция — ").append(raceName).append(": ");
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            if(phase>1) text.append(" | ");
+            String path=tag.getString("Phase"+phase+"Path");
+            text.append("Ф").append(phase).append(": ");
+            if(tag.getBoolean("Phase"+phase+"Chosen")) text.append(path);
+            else text.append("ожидает этаж ").append(phase*15);
+        }
+        return text.toString();
+    }
+
     public static int branchCount(ServerPlayer player,int branch) {
         if(!EvolutionTreeRules.isValidBranch(branch)) return 0;
         CompoundTag tag=data(player);

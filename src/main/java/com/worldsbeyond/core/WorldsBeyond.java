@@ -303,6 +303,18 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("evolution")
+                    .then(Commands.literal("status")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal(RaceEvolutionProgress.describe(player)), false);
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal(DivineEvolutionProgress.describe(player)), false);
+                            return 1;
+                        })
+                    )
+                )
                 .then(Commands.literal("origins_race_selected")
                     .requires(source -> source.hasPermission(2))
                     .then(Commands.argument("race", StringArgumentType.word())

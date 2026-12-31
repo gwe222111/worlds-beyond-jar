@@ -131,6 +131,24 @@ public final class DivineEvolutionProgress {
         return true;
     }
 
+    /** Player-facing summary of the selected patron's independent evolution tree. */
+    public static String describe(ServerPlayer player) {
+        CompoundTag tag=data(player);
+        migrateLegacyPaths(tag);
+        String deityId=DivineProgress.hasPatron(player)?DivineProgress.getPatron(player):"";
+        DivineCatalog.Deity deity=DivineCatalog.byId(deityId);
+        String deityName=deity==null?"не выбран":deity.name();
+        StringBuilder text=new StringBuilder("Божественная эволюция — ").append(deityName).append(": ");
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            if(phase>1) text.append(" | ");
+            String path=tag.getString("Phase"+phase+"Path");
+            text.append("Ф").append(phase).append(": ");
+            if(tag.getBoolean("Phase"+phase+"Chosen")) text.append(path);
+            else text.append("ожидает этаж ").append(floorForPhase(phase));
+        }
+        return text.toString();
+    }
+
     public static int branchCount(ServerPlayer player,int branch) {
         if(!EvolutionTreeRules.isValidBranch(branch)) return 0;
         CompoundTag tag=data(player);
