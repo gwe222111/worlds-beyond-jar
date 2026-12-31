@@ -311,6 +311,8 @@ class WeaponDurabilitySystemTest {
             "src/main/java/com/worldsbeyond/client/WeaponSheathRenderer.java")));
         assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of(
             "src/main/java/com/worldsbeyond/client/WeaponSheathClientEvents.java")));
+        assertFalse(java.nio.file.Files.exists(java.nio.file.Path.of(
+            "src/main/java/com/worldsbeyond/client/SheathAmbientEffects.java")));
 
         String backSlotTag = java.nio.file.Files.readString(
             java.nio.file.Path.of("src/main/resources/data/curios/tags/items/back.json"));
