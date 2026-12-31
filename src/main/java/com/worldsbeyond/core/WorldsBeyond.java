@@ -392,6 +392,7 @@ public final class WorldsBeyond {
                         })
                     )
                     .then(Commands.literal("prompt_patron")
+                        .requires(source -> source.hasPermission(2))
                         .executes(ctx -> {
                             OriginsProgressSync.promptPatronIfMissing(ctx.getSource().getPlayerOrException());
                             return 1;
