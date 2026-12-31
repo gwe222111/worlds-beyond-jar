@@ -50,6 +50,24 @@ public final class CloakAmbientEffects {
         // This is a lightweight visual aura only; it does not change world light levels.
         spawnLiningGlow(minecraft, player, cloak, x, y, z);
 
+        // A small rear particle cue makes wet and heavily worn fabric readable in motion.
+        com.worldsbeyond.core.CloakConditionData.State condition =
+            com.worldsbeyond.core.CloakConditionData.read(cloak);
+        if (condition.wetness() >= 35 && player.tickCount % 12 == 0) {
+            minecraft.level.addParticle(ParticleTypes.DRIPPING_WATER,
+                x + (player.getRandom().nextDouble() - 0.5D) * 0.42D,
+                y + player.getRandom().nextDouble() * 0.22D,
+                z + (player.getRandom().nextDouble() - 0.5D) * 0.25D,
+                0.0D, -0.02D, 0.0D);
+        }
+        if (condition.conditionPercent() <= 30 && player.tickCount % 30 == 0) {
+            minecraft.level.addParticle(ParticleTypes.SMOKE,
+                x + (player.getRandom().nextDouble() - 0.5D) * 0.30D,
+                y + player.getRandom().nextDouble() * 0.18D,
+                z + (player.getRandom().nextDouble() - 0.5D) * 0.20D,
+                0.0D, 0.006D, 0.0D);
+        }
+
         BlockPos weatherPos = BlockPos.containing(player.getX(), player.getY() + player.getBbHeight(), player.getZ());
         if (minecraft.level.isRainingAt(weatherPos)) {
             Biome.Precipitation precipitation = minecraft.level.getBiome(weatherPos)
