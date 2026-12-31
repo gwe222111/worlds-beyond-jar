@@ -134,10 +134,10 @@ tasks.register('verifyForgingRuntime') {
 
             def reportFile = new File(reportDir, label + ".txt")
             reportFile.setText(report.toString(), 'UTF-8')
-            println "Inspected " + label + ": modId=" + modId
+            println("Inspected " + label + ": modId=" + modId
                 + ", item models=" + itemModels.size()
                 + ", blockstates=" + blockStates.size()
-                + ", recipes=" + recipes.size()
+                + ", recipes=" + recipes.size())
         }
         println "Resolved and inspected both optional blacksmithing artifacts."
     }
