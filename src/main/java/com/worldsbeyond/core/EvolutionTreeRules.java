@@ -45,6 +45,32 @@ public final class EvolutionTreeRules {
         return extendsPrevious(previousPath,migrated,phase)?migrated:null;
     }
 
+    /**
+     * Normalize all four saved phases into one continuous parent-child path.
+     * Valid full paths win; older branch-only entries are rebuilt from the prior
+     * accepted path. A missing or corrupt parent invalidates that phase and all
+     * descendants, but never changes earlier valid phases.
+     */
+    public static String[] normalizeEvolutionPaths(boolean[] chosen,String[] storedPaths,
+                                                    int[] legacyBranches) {
+        if(chosen==null || storedPaths==null || legacyBranches==null
+            || chosen.length!=PHASE_COUNT || storedPaths.length!=PHASE_COUNT
+            || legacyBranches.length!=PHASE_COUNT) {
+            throw new IllegalArgumentException("Evolution path state must contain exactly four phases");
+        }
+        String[] normalized=new String[PHASE_COUNT];
+        String previous="";
+        for(int index=0;index<PHASE_COUNT;index++) {
+            if(!chosen[index]) break;
+            int phase=index+1;
+            String path=migrateLegacyPath(previous,storedPaths[index],legacyBranches[index],phase);
+            if(path==null) break;
+            normalized[index]=path;
+            previous=path;
+        }
+        return normalized;
+    }
+
     /** An already committed evolution cannot be replaced with a sibling form. */
     public static boolean mustRestoreLockedSelection(boolean alreadyChosen, String selectedPath,
                                                       String attemptedPath) {

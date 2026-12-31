@@ -47,21 +47,26 @@ public final class RaceEvolutionProgress {
     }
 
     private static void migrateLegacyPaths(CompoundTag tag) {
-        String previous="";
+        boolean[] chosen=new boolean[PHASE_COUNT];
+        String[] storedPaths=new String[PHASE_COUNT];
+        int[] legacyBranches=new int[PHASE_COUNT];
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
-            if(!tag.getBoolean("Phase"+phase+"Chosen")) {
-                clearEvolutionFrom(tag,phase+1);
-                break;
-            }
-            String key="Phase"+phase+"Path";
-            String path=EvolutionTreeRules.migrateLegacyPath(previous,tag.getString(key),
-                tag.getInt("Phase"+phase+"Branch"),phase);
+            String prefix="Phase"+phase;
+            chosen[phase-1]=tag.getBoolean(prefix+"Chosen");
+            storedPaths[phase-1]=tag.getString(prefix+"Path");
+            legacyBranches[phase-1]=tag.getInt(prefix+"Branch");
+        }
+        String[] normalized=EvolutionTreeRules.normalizeEvolutionPaths(
+            chosen,storedPaths,legacyBranches);
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            String path=normalized[phase-1];
             if(path==null) {
                 clearEvolutionFrom(tag,phase);
                 break;
             }
-            if(!path.equals(tag.getString(key))) tag.putString(key,path);
-            previous=path;
+            if(!path.equals(storedPaths[phase-1])) {
+                tag.putString("Phase"+phase+"Path",path);
+            }
         }
     }
 

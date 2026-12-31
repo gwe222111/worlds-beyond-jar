@@ -85,6 +85,49 @@ class EvolutionTreeRulesTest {
     }
 
     @Test
+    void normalizesFourPhasesIntoOneContinuousEvolutionPath() {
+        assertArrayEquals(new String[]{"1","13","132",null},
+            EvolutionTreeRules.normalizeEvolutionPaths(
+                new boolean[]{true,true,true,false},
+                new String[]{"","","",""},
+                new int[]{1,3,2,0}));
+
+        // A valid full route remains authoritative even if an old branch digit disagrees.
+        assertArrayEquals(new String[]{"1","13","132","1321"},
+            EvolutionTreeRules.normalizeEvolutionPaths(
+                new boolean[]{true,true,true,true},
+                new String[]{"1","13","132","1321"},
+                new int[]{3,1,1,2}));
+
+        // A missing phase two invalidates phases three and four.
+        assertArrayEquals(new String[]{"1",null,null,null},
+            EvolutionTreeRules.normalizeEvolutionPaths(
+                new boolean[]{true,false,true,true},
+                new String[]{"1","","132","1321"},
+                new int[]{1,0,2,1}));
+
+        // A damaged branch can be reconstructed from its valid parent and legacy digit.
+        assertArrayEquals(new String[]{"1","13","132",null},
+            EvolutionTreeRules.normalizeEvolutionPaths(
+                new boolean[]{true,true,true,false},
+                new String[]{"1","23","132",""},
+                new int[]{1,3,1,0}));
+
+        // If neither the full route nor its legacy digit is valid, descendants are discarded.
+        assertArrayEquals(new String[]{"1",null,null,null},
+            EvolutionTreeRules.normalizeEvolutionPaths(
+                new boolean[]{true,true,true,true},
+                new String[]{"1","23","132","1321"},
+                new int[]{1,0,2,1}));
+    }
+
+    @Test
+    void normalizeRejectsIncorrectPhaseArraySizes() {
+        assertThrows(IllegalArgumentException.class,()->EvolutionTreeRules.normalizeEvolutionPaths(
+            new boolean[]{true},new String[]{""},new int[]{1}));
+    }
+
+    @Test
     void rejectsMalformedOrDisconnectedPaths() {
         assertFalse(EvolutionTreeRules.isValidPath("4",1));
         assertFalse(EvolutionTreeRules.isValidPath("11",1));
