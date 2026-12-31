@@ -12,11 +12,14 @@ import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class WeaponSheathClientEvents {
     private static final WeaponSheathRenderer BACK_RENDERER = new WeaponSheathRenderer();
+    // Experimental back display stays available for local testing, but is off in normal gameplay.
+    private static final boolean ENABLE_BACK_DISPLAY_FOR_TESTING = false;
 
     private WeaponSheathClientEvents() {}
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        if (!ENABLE_BACK_DISPLAY_FOR_TESTING) return;
         event.enqueueWork(() -> {
             WorldsBeyondItems.WEAPON_SHEATHS.values().forEach(
                 sheath -> CuriosRendererRegistry.register(sheath.get(), () -> BACK_RENDERER));
