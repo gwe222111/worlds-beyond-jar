@@ -136,8 +136,8 @@ public final class CloakTemperatureCompat {
         if (curios != null) {
             for (SlotResult result : curios.findCurios(CapesAndCloaksCuriosCompat::isCloak)) {
                 String slotId = result.slotContext().identifier();
-                // Wardrobe-selected body garments are visual-only and provide no combat or temperature stats.
-                if ("body".equals(slotId) && CloakWardrobeService.isAppearanceOnly(result.stack())) continue;
+                // Wardrobe appearance copies never provide stats, regardless of which Curios slot holds them.
+                if (CloakWardrobeService.isAppearanceOnly(result.stack())) continue;
                 addProfile(profiles, result.stack(), slotPriority(slotId));
             }
         }
