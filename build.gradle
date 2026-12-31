@@ -447,82 +447,98 @@ tasks.register('validateAtlasAnimations') {
 def blacksmithingBridgeRecipeDir = file('src/main/resources/data/worldsbeyond/recipes/forging')
 tasks.register('validateBlacksmithingBridgeRecipes') {
     inputs.dir(blacksmithingBridgeRecipeDir)
+    inputs.dir(file('src/main/resources/data/worldsbeyond/recipes/assembly'))
     doLast {
+        def materials = [copper: 'copper', iron: 'iron', gold: 'golden', steel: 'steel']
+        def partTypes = [
+            sword_blade: 'sword',
+            axe_head: 'axe',
+            pickaxe_head: 'pickaxe',
+            shovel_head: 'shovel',
+            hoe_head: 'hoe'
+        ]
+        def expected = [] as Set
+        materials.keySet().each { material ->
+            partTypes.keySet().each { part ->
+                expected.add("realforging_" + material + "_" + part + ".json")
+            }
+        }
+
         def files = fileTree(blacksmithingBridgeRecipeDir) {
             include '*.json'
         }.files.sort { it.name }
-        def expected = [
-            'realforging_copper_sword_blade.json',
-            'realforging_iron_sword_blade.json',
-            'realforging_gold_sword_blade.json',
-            'realforging_steel_sword_blade.json'
-        ] as Set
         def actual = files.collect { it.name } as Set
         if (actual != expected) {
-            throw new GradleException("Expected exactly four sword-blade bridge recipes; found: " + actual)
+            throw new GradleException("Expected 20 sword/tool-head bridge recipes; found: " + actual)
         }
 
         def parser = new groovy.json.JsonSlurper()
-        def goldenAssemblyFile = file('src/main/resources/data/worldsbeyond/recipes/assembly/overgeared_golden_sword.json')
-        if (!goldenAssemblyFile.isFile()) {
-            throw new GradleException("Missing conditional Overgeared golden sword assembly recipe.")
-        }
-        def goldenAssembly = parser.parse(goldenAssemblyFile)
-        if (goldenAssembly.type != 'forge:conditional' || goldenAssembly.recipes?.size() != 1) {
-            throw new GradleException("The Overgeared golden sword assembly must be a single-entry forge:conditional recipe.")
-        }
-        def assemblyEntry = goldenAssembly.recipes[0]
-        def assemblyConditions = (assemblyEntry.conditions ?: []).findAll { it.type == 'forge:mod_loaded' }
-            .collect { it.modid } as Set
-        if (assemblyConditions != (['realforging', 'overgeared'] as Set)) {
-            throw new GradleException("The Overgeared golden sword assembly must require both forging mods.")
-        }
-        def assemblyRecipe = assemblyEntry.recipe
-        def assemblyInputs = (assemblyRecipe.ingredients ?: []).collect { it.item } as Set
-        if (assemblyRecipe.type != 'overgeared:crafting_shapeless'
-            || assemblyInputs != (['overgeared:golden_sword_blade', 'minecraft:stick'] as Set)
-            || assemblyRecipe.result?.item != 'minecraft:golden_sword') {
-            throw new GradleException("The conditional Overgeared golden sword assembly has an invalid recipe contract.")
+        def requireBothMods = { json, sourceName ->
+            if (json.type != 'forge:conditional' || !(json.recipes instanceof List) || json.recipes.size() != 1) {
+                throw new GradleException(sourceName + " must be a single-entry forge:conditional recipe.")
+            }
+            def entry = json.recipes[0]
+            def conditionIds = (entry.conditions ?: []).findAll { it.type == 'forge:mod_loaded' }
+                .collect { it.modid } as Set
+            if (conditionIds != (['realforging', 'overgeared'] as Set)) {
+                throw new GradleException(sourceName + " must require both Real Forging and Overgeared.")
+            }
+            entry.recipe
         }
 
         files.each { recipeFile ->
             def outer = parser.parse(recipeFile)
-            if (outer.type != 'forge:conditional' || !(outer.recipes instanceof List) || outer.recipes.size() != 1) {
-                throw new GradleException(recipeFile.name + " must be a single-entry forge:conditional recipe.")
+            def recipe = requireBothMods(outer, recipeFile.name)
+            def matcher = (recipeFile.name - '.json') =~ /^realforging_(copper|iron|gold|steel)_(sword_blade|axe_head|pickaxe_head|shovel_head|hoe_head)$/
+            if (!matcher.matches()) {
+                throw new GradleException("Unexpected bridge recipe filename: " + recipeFile.name)
             }
-            def entry = outer.recipes[0]
-            def conditionIds = (entry.conditions ?: []).findAll { it.type == 'forge:mod_loaded' }
-                .collect { it.modid } as Set
-            if (conditionIds != (['realforging', 'overgeared'] as Set)) {
-                throw new GradleException(recipeFile.name + " must require both Real Forging and Overgeared.")
-            }
+            def sourceMaterial = matcher.group(1)
+            def sourcePart = matcher.group(2)
+            def targetMaterial = materials[sourceMaterial]
+            def blueprintType = partTypes[sourcePart]
+            def expectedInput = "realforging:" + sourceMaterial + "_" + sourcePart
+            def expectedOutput = "overgeared:" + targetMaterial + "_" + sourcePart
+            def expectedPolishing = sourceMaterial != 'gold' || sourcePart == 'sword_blade'
 
-            def recipe = entry.recipe
-            if (recipe.type != 'overgeared:forging') {
-                throw new GradleException(recipeFile.name + " must create an Overgeared forging recipe.")
+            if (recipe.type != 'overgeared:forging'
+                || recipe.key?.get('#')?.item != expectedInput
+                || recipe.result?.item != expectedOutput) {
+                throw new GradleException(recipeFile.name + " must bridge " + expectedInput + " -> " + expectedOutput)
             }
-            if (recipe.has_quality != true || recipe.needs_minigame != true || recipe.has_polishing != true) {
-                throw new GradleException(recipeFile.name + " must retain Overgeared quality, minigame and polishing stages.")
+            if (recipe.key.get('#').transfer_nbt != true) {
+                throw new GradleException(recipeFile.name + " must transfer Real Forging metallurgy NBT.")
             }
-            if (recipe.need_quenching != false) {
-                throw new GradleException(recipeFile.name + " must not re-quench a Real Forging heat-treated blade.")
+            if (recipe.has_quality != true || recipe.needs_minigame != true
+                || recipe.has_polishing != expectedPolishing || recipe.need_quenching != false) {
+                throw new GradleException(recipeFile.name + " has invalid quality, polishing or quenching flags.")
             }
-            if (recipe.key?.get('#')?.transfer_nbt != true) {
-                throw new GradleException(recipeFile.name + " must transfer the Real Forging metallurgy NBT.")
+            if (recipe.blueprint != blueprintType || recipe.requires_blueprint != false) {
+                throw new GradleException(recipeFile.name + " must use the optional " + blueprintType + " blueprint.")
             }
-            def inputId = recipe.key.get('#').item
-            def outputId = recipe.result?.item
-            if (!(inputId instanceof String) || !inputId.startsWith('realforging:')
-                || !inputId.endsWith('_sword_blade')) {
-                throw new GradleException(recipeFile.name + " has an invalid Real Forging blade input: " + inputId)
-            }
-            if (!(outputId instanceof String) || !outputId.startsWith('overgeared:')
-                || !outputId.endsWith('_sword_blade')) {
-                throw new GradleException(recipeFile.name + " has an invalid Overgeared blade output: " + outputId)
-            }
-            println("Validated bridge " + inputId + " -> " + outputId)
+            println("Validated bridge " + expectedInput + " -> " + expectedOutput)
         }
-        println("Validated " + files.size() + " conditional Real Forging -> Overgeared blade bridge recipes and the golden sword assembly.")
+
+        ['sword', 'axe', 'pickaxe', 'shovel', 'hoe'].each { toolType ->
+            def assemblyFile = file('src/main/resources/data/worldsbeyond/recipes/assembly/overgeared_golden_' + toolType + '.json')
+            if (!assemblyFile.isFile()) {
+                throw new GradleException("Missing golden " + toolType + " assembly recipe.")
+            }
+            def assemblyRecipe = requireBothMods(parser.parse(assemblyFile), assemblyFile.name)
+            def bladeOrHead = toolType == 'sword' ? 'blade' : 'head'
+            def expectedInput = "overgeared:golden_" + toolType + "_" + bladeOrHead
+            def expectedOutput = "minecraft:golden_" + toolType
+            def assemblyInputs = (assemblyRecipe.ingredients ?: []).collect { it.item } as Set
+            if (assemblyRecipe.type != 'overgeared:crafting_shapeless'
+                || assemblyInputs != ([expectedInput, 'minecraft:stick'] as Set)
+                || assemblyRecipe.result?.item != expectedOutput) {
+                throw new GradleException("Invalid golden " + toolType + " assembly recipe: expected "
+                    + expectedInput + " + minecraft:stick -> " + expectedOutput)
+            }
+            println("Validated golden assembly " + expectedInput + " -> " + expectedOutput)
+        }
+
+        println("Validated " + files.size() + " conditional blade/head bridges and five golden tool assemblies.")
     }
 }
 
