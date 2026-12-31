@@ -1,0 +1,45 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        {
+          "type": "forge:mod_loaded",
+          "modid": "realforging"
+        },
+        {
+          "type": "forge:mod_loaded",
+          "modid": "overgeared"
+        }
+      ],
+      "recipe": {
+        "type": "overgeared:forging",
+        "category": "misc",
+        "group": "worldsbeyond_forging_bridge",
+        "hammering": 4,
+        "has_quality": true,
+        "needs_minigame": true,
+        "has_polishing": false,
+        "need_quenching": false,
+        "minimumQuality": "poor",
+        "quality_difficulty": "none",
+        "blueprint": "shovel",
+        "requires_blueprint": false,
+        "pattern": [
+          "#"
+        ],
+        "key": {
+          "#": {
+            "item": "realforging:gold_shovel_head",
+            "transfer_nbt": true
+          }
+        },
+        "result": {
+          "item": "overgeared:golden_shovel_head"
+        },
+        "show_notification": true,
+        "tier": "iron"
+      }
+    }
+  ]
+}
