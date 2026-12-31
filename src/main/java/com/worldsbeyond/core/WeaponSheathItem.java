@@ -201,6 +201,15 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
         stack.setTag(compound.copy());
     }
 
+    private static String nextUpgradeHint(int level) {
+        return switch (Math.max(0, Math.min(3, level))) {
+            case 0 -> "Следующее укрепление: железный слиток • I/III.";
+            case 1 -> "Следующее укрепление: алмаз • II/III.";
+            case 2 -> "Следующее укрепление: незеритовый слиток • III/III.";
+            default -> "Максимальное укрепление достигнуто • III/III.";
+        };
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
@@ -235,6 +244,15 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
             if (hasPairedWeaponMount(stack)) {
                 tooltip.add(Component.translatable("tooltip.worldsbeyond.sheath.paired_mount")
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
+                CompoundTag storage = stack.getTag();
+                boolean primaryOccupied = storage != null && storage.contains(STORED_WEAPON_TAG);
+                boolean secondaryOccupied = storage != null && storage.contains(SECONDARY_STORED_WEAPON_TAG);
+                String pairStatus = primaryOccupied
+                    ? (secondaryOccupied ? "Обе петли заняты." : "Первая петля занята • вторая свободна.")
+                    : (secondaryOccupied ? "Первая петля свободна • во второй хранится клинок."
+                        : "Обе петли свободны.");
+                tooltip.add(Component.literal(pairStatus)
+                    .withStyle(secondaryOccupied ? ChatFormatting.GOLD : ChatFormatting.GRAY));
             }
             WeaponDurabilitySystem.SpecialSheath special =
                 WeaponDurabilitySystem.SpecialSheath.byId(specialType(stack));
@@ -248,8 +266,10 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 tooltip.add(Component.literal("Ножны сильно повреждены: защита от износа отключена.")
                     .withStyle(ChatFormatting.RED));
             }
-            tooltip.add(Component.literal("Наковальня: кожа/нить/ткань — ремонт; железо, алмаз, незерит — укрепление.")
+            tooltip.add(Component.literal("Наковальня: кожа/нить/ткань — ремонт.")
                 .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.literal(nextUpgradeHint(upgrade))
+                .withStyle(upgrade >= 3 ? ChatFormatting.GOLD : ChatFormatting.AQUA));
             tooltip.add(Component.literal("Особая специализация: осколок эха, роза иссушения, золотой блок или стихия.")
                 .withStyle(ChatFormatting.GRAY));
             if (material.hasMagicBonus()) {
