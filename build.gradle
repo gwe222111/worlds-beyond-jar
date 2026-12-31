@@ -1170,7 +1170,37 @@ tasks.register('generateOriginsEvolution', Exec) {
         file('src/main/java/com/worldsbeyond/core/DivineCatalog.java').absolutePath
 }
 tasks.named('processResources') {
+    // Language overlays are merged after resource copying to avoid duplicate ru_ru/en_us entries.
+    exclude 'origins_lang_overlay/**'
     dependsOn tasks.named('generateOriginsEvolution')
+}
+
+tasks.register('mergeOriginsEvolutionLang') {
+    dependsOn tasks.named('processResources')
+    doLast {
+        def generated = generatedOriginsEvolution.get().dir('origins_lang_overlay').asFile
+        def target = layout.buildDirectory.dir('resources/main/assets/worldsbeyond/lang').get().asFile
+        target.mkdirs()
+        ['ru_ru', 'en_us'].each { locale ->
+            def overlay = new File(generated, locale + '.json')
+            if (!overlay.isFile()) {
+                throw new GradleException("Missing Origins language overlay: ${overlay}")
+            }
+            def base = new File(target, locale + '.json')
+            def merged = base.isFile()
+                ? new groovy.json.JsonSlurper().parse(base)
+                : [:]
+            def additions = new groovy.json.JsonSlurper().parse(overlay)
+            merged.putAll(additions)
+            base.setText(groovy.json.JsonOutput.prettyPrint(
+                groovy.json.JsonOutput.toJson(merged)) + System.lineSeparator(), 'UTF-8')
+        }
+        println "Merged generated Origins translations into existing ru_ru.json and en_us.json."
+    }
+}
+
+tasks.named('jar') {
+    dependsOn tasks.named('mergeOriginsEvolutionLang')
 }
 
 
