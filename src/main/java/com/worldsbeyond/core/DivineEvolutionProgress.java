@@ -40,6 +40,16 @@ public final class DivineEvolutionProgress {
         return tag;
     }
 
+    /** Reset only the deity-specific tree when a legacy patron is replaced during save migration. */
+    public static void resetForPatronMigration(ServerPlayer player,String newDeityId) {
+        if(DivineCatalog.byId(newDeityId)==null) return;
+        CompoundTag root=player.getPersistentData();
+        if(!root.contains(DATA_KEY,CompoundTag.TAG_COMPOUND)) root.put(DATA_KEY,new CompoundTag());
+        CompoundTag tag=root.getCompound(DATA_KEY);
+        clearEvolutionChoices(tag);
+        tag.putString(DEITY_KEY,newDeityId);
+    }
+
     public static int floorForPhase(int phase) {
         return phase >= 1 && phase <= PHASE_COUNT ? phase * 15 : 0;
     }

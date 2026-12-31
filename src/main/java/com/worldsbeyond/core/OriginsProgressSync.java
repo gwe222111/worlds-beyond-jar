@@ -63,6 +63,7 @@ public final class OriginsProgressSync {
             }
             String previous = currentPatron;
             if (!DivineProgress.replacePatronForOriginsMigration(player, deityId)) return false;
+            DivineEvolutionProgress.resetForPatronMigration(player,deityId);
             root.putBoolean(LEGACY_PATRON_MIGRATION_KEY, false);
             root.putBoolean(LEGACY_PATRON_RESTORED_KEY, true);
             player.sendSystemMessage(Component.literal("Старый покровитель «" + previous
