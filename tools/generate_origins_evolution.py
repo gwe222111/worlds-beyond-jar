@@ -301,7 +301,7 @@ def main(out, catalog):
                 action={"type":"origins:execute_command",
                     "command":f"worldsbeyond deity evolution_chosen {phase} {branch} {deity_id}","permission_level":4}
                 put(data,f"{NS}/powers/evolution/{deity_id}/phase_{phase}_{role}_chosen.json",
-                    {"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action})
+                    {"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action,"entity_action_chosen":action})
         for phase in range(1,5):
             threshold=phase*15
             parents=[""] if phase==1 else ["".join(map(str,p)) for p in product((1,2,3),repeat=phase-1)]
