@@ -50,6 +50,14 @@ class CloakConditionDataTest {
     }
 
     @Test
+    void quietFabricProvidesABoundedSneakingDetectionBonus() {
+        assertEquals(1.0D, CloakConditionData.detectionRangeMultiplier(0), 0.0001D);
+        assertEquals(0.75D, CloakConditionData.detectionRangeMultiplier(100), 0.0001D);
+        assertEquals(0.75D, CloakConditionData.detectionRangeMultiplier(140), 0.0001D);
+        assertEquals(1.0D, CloakConditionData.detectionRangeMultiplier(-10), 0.0001D);
+    }
+
+    @Test
     void hoodAndUpgradesImproveWindAndMoistureProtection() {
         var base = CloakConditionData.weatherStats("traveler_cloak", CloakConditionData.State.DEFAULT);
         var improved = CloakConditionData.weatherStats("traveler_cloak",
