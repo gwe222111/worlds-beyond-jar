@@ -4,13 +4,6 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-// Optional integration test profile: include both third-party blacksmithing mods only
-// when explicitly requested. They are never bundled into the Worlds Beyond release JAR.
-if ((findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
-    runtimeOnly fg.deobf('curse.maven:real-forging-1892668:10508894') // Real Forging 1.0.0, Forge 1.20.1
-    runtimeOnly fg.deobf('curse.maven:overgeared-1277786:10755844') // Overgeared 1.7.7, Forge 1.20.1
-}
-
         classpath 'net.minecraftforge.gradle:ForgeGradle:6.0.+'
     }
 }
@@ -52,6 +45,13 @@ repositories {
 }
 
 dependencies {
+// Optional integration test profile: include both third-party blacksmithing mods only
+// when explicitly requested. They are never bundled into the Worlds Beyond release JAR.
+if ((findProperty('withForgingMods') ?: 'false').toString().toBoolean()) {
+    runtimeOnly fg.deobf('curse.maven:real-forging-1892668:10508894') // Real Forging 1.0.0, Forge 1.20.1
+    runtimeOnly fg.deobf('curse.maven:overgeared-1277786:10755844') // Overgeared 1.7.7, Forge 1.20.1
+}
+
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.32'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
     implementation fg.deobf('curse.maven:curios-309927:6418456')
