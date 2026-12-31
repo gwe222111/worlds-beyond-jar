@@ -81,7 +81,10 @@ public final class CloakLiningData {
     public static CloakLiningItem.Tier tierFromData(CompoundTag data) {
         if (data == null) return null;
         CloakLiningItem.Tier byId = CloakLiningItem.Tier.byId(data.getString("TierId"));
-        return byId != null ? byId : CloakLiningItem.Tier.byOrdinal(data.getInt("Tier"));
+        if (byId != null) return byId;
+        // Older saved cloaks use the numeric ordinal. Missing data must not silently become tier 0.
+        return data.contains("Tier", Tag.TAG_ANY_NUMERIC)
+            ? CloakLiningItem.Tier.byOrdinal(data.getInt("Tier")) : null;
     }
 
     public static float quality(ItemStack cloak) {
