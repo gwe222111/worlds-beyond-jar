@@ -426,7 +426,69 @@ tasks.register('validateAtlasAnimations') {
     }
 }
 
+// Validate the optional Real Forging -> Overgeared blade hand-off recipes.
+def blacksmithingBridgeRecipeDir = file('src/main/resources/data/worldsbeyond/recipes/forging')
+tasks.register('validateBlacksmithingBridgeRecipes') {
+    inputs.dir(blacksmithingBridgeRecipeDir)
+    doLast {
+        def files = fileTree(blacksmithingBridgeRecipeDir) {
+            include '*.json'
+        }.files.sort { it.name }
+        def expected = [
+            'realforging_copper_sword_blade.json',
+            'realforging_iron_sword_blade.json',
+            'realforging_gold_sword_blade.json',
+            'realforging_steel_sword_blade.json'
+        ] as Set
+        def actual = files.collect { it.name } as Set
+        if (actual != expected) {
+            throw new GradleException("Expected exactly four sword-blade bridge recipes; found: " + actual)
+        }
+
+        def parser = new groovy.json.JsonSlurper()
+        files.each { recipeFile ->
+            def outer = parser.parse(recipeFile)
+            if (outer.type != 'forge:conditional' || !(outer.recipes instanceof List) || outer.recipes.size() != 1) {
+                throw new GradleException(recipeFile.name + " must be a single-entry forge:conditional recipe.")
+            }
+            def entry = outer.recipes[0]
+            def conditionIds = (entry.conditions ?: []).findAll { it.type == 'forge:mod_loaded' }
+                .collect { it.modid } as Set
+            if (conditionIds != (['realforging', 'overgeared'] as Set)) {
+                throw new GradleException(recipeFile.name + " must require both Real Forging and Overgeared.")
+            }
+
+            def recipe = entry.recipe
+            if (recipe.type != 'overgeared:forging') {
+                throw new GradleException(recipeFile.name + " must create an Overgeared forging recipe.")
+            }
+            if (recipe.has_quality != true || recipe.needs_minigame != true || recipe.has_polishing != true) {
+                throw new GradleException(recipeFile.name + " must retain Overgeared quality, minigame and polishing stages.")
+            }
+            if (recipe.need_quenching != false) {
+                throw new GradleException(recipeFile.name + " must not re-quench a Real Forging heat-treated blade.")
+            }
+            if (recipe.key?.get('#')?.transfer_nbt != true) {
+                throw new GradleException(recipeFile.name + " must transfer the Real Forging metallurgy NBT.")
+            }
+            def inputId = recipe.key.get('#').item
+            def outputId = recipe.result?.item
+            if (!(inputId instanceof String) || !inputId.startsWith('realforging:')
+                || !inputId.endsWith('_sword_blade')) {
+                throw new GradleException(recipeFile.name + " has an invalid Real Forging blade input: " + inputId)
+            }
+            if (!(outputId instanceof String) || !outputId.startsWith('overgeared:')
+                || !outputId.endsWith('_sword_blade')) {
+                throw new GradleException(recipeFile.name + " has an invalid Overgeared blade output: " + outputId)
+            }
+            println("Validated bridge " + inputId + " -> " + outputId)
+        }
+        println("Validated " + files.size() + " conditional Real Forging -> Overgeared blade bridge recipes.")
+    }
+}
+
 tasks.named('check') {
+    dependsOn tasks.named('validateBlacksmithingBridgeRecipes')
     dependsOn tasks.named('validateAtlasAnimations')
 }
 
