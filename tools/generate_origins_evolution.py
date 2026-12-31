@@ -338,7 +338,8 @@ def validate_deity_ability_coverage(repo_root, catalog_ids):
     cooldown_blocks = re.findall(r'add\(profiles,\s*\d+,([\s\S]*?)\);', cooldown_source)
     cooldown_ids = [identifier for block in cooldown_blocks
                     for identifier in re.findall(r'"([a-z][a-z0-9_]*)"', block)]
-    switch_start = execution_source.find("switch (deityId)")
+    # The first switch maps deity IDs to particles; the final switch executes the unique ability.
+    switch_start = execution_source.rfind("switch (deityId)")
     if switch_start < 0:
         raise SystemExit("DivineAbilityExecution has no deityId execution switch")
     execution_ids = re.findall(r'case\s+"([a-z][a-z0-9_]*)"\s*->',
