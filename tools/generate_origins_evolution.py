@@ -197,7 +197,8 @@ def main(out, catalog):
         put(data, f"{NS}/powers/races/{race}_sync.json", {
             "type":"origins:action_on_callback",
             "entity_action_gained":race_sync_action,
-            "entity_action_added":race_sync_action})
+            "entity_action_added":race_sync_action,
+            "entity_action_chosen":race_sync_action})
         put(data, f"{NS}/origins/races/{race}.json", {"powers":[pid("floor_progress"),pid(f"races/{race}_heritage"),pid(f"races/{race}_sync")],"icon":icon,"order":i,"impact":1})
         lang_ru[f"origin.worldsbeyond.races/{race}.name"] = name
         lang_ru[f"origin.worldsbeyond.races/{race}.description"] = desc + " Четыре независимые фазы собственной эволюции."
@@ -248,7 +249,7 @@ def main(out, catalog):
                 action={"type":"origins:execute_command",
                     "command":f"worldsbeyond race evolution_chosen {race} {phase} {branch}","permission_level":4}
                 put(data,f"{NS}/powers/race_evolution/{race}/phase_{phase}_{role}_chosen.json",
-                    {"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action})
+                    {"type":"origins:action_on_callback","entity_action_gained":action,"entity_action_added":action,"entity_action_chosen":action})
         for phase in range(1,5):
             threshold=phase*15
             parents=[""] if phase==1 else ["".join(map(str,p)) for p in product((1,2,3),repeat=phase-1)]
