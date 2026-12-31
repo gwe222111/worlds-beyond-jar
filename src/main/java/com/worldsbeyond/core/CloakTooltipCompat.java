@@ -22,6 +22,12 @@ public final class CloakTooltipCompat {
         ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
         if (itemId == null || !"capesandcloaks".equals(itemId.getNamespace())) return;
 
+        if (CloakWardrobeService.isAppearanceOnly(event.getItemStack())) {
+            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_appearance_only")
+                .withStyle(ChatFormatting.GRAY));
+            return;
+        }
+
         CloakThermalProfile.Resistance baseThermal =
             CloakThermalProfile.forRegistryPath(itemId.getPath());
         CloakCombatProfile.Stats baseCombat =
@@ -76,10 +82,6 @@ public final class CloakTooltipCompat {
                 .withStyle(ChatFormatting.AQUA));
         }
 
-        if (CloakWardrobeService.isAppearanceOnly(event.getItemStack())) {
-            event.getToolTip().add(Component.translatable("tooltip.worldsbeyond.cloak_appearance_only")
-                .withStyle(ChatFormatting.GRAY));
-        }
     }
 
     private static String decimal(double value) {
