@@ -53,6 +53,13 @@ public final class BlacksmithingCompatibility {
         return findRealForgingMod().isPresent();
     }
 
+    /** Accept both known legacy namespaces and the exact namespace of the installed release. */
+    public static boolean ownsRealForgingNamespace(String namespace) {
+        if (namespace == null) return false;
+        return namespace.equals("realforging") || namespace.equals("real_forging")
+            || findRealForgingMod().map(info -> namespace.equals(info.getModId())).orElse(false);
+    }
+
     public static boolean isOvergearedLoaded() {
         return ModList.get().isLoaded(OVERGEARED_MOD_ID);
     }
