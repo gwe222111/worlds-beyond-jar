@@ -35,7 +35,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         this.deity = deity;
         this.ability = DivineAbilityCatalog.byDeityId(deity.id());
         net.minecraft.world.item.Item relic = com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
-        this.relicStack = relic == null ? ItemStack.EMPTY : relicStack;
+        this.relicStack = relic == null ? ItemStack.EMPTY : relic.getDefaultInstance();
         this.relicPower = DivineArtifactPowerCatalog.byDeityId(deity.id());
     }
 
