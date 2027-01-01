@@ -79,6 +79,10 @@ public final class WorldsBeyond {
     public void discoverWorldAroundPlayer(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
             || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
+        if (!player.getPersistentData().getBoolean("WorldsBeyondMainStorySiteGenerated")) {
+            MainStorySite.ensure(player);
+            player.getPersistentData().putBoolean("WorldsBeyondMainStorySiteGenerated", true);
+        }
         BossArenaSite.discoverNearby(player);
         AdditionalStorySite.discoverNearby(player);
         AtlasTerrainMap.discoverAroundPlayer(player, player.serverLevel());
