@@ -24,11 +24,11 @@ import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.Optional;
 
-/** Server-authoritative, instant storage/draw operations for the Curios back-slot sheath. */
+/** Server-authoritative, instant storage/draw operations for the Curios body-slot sheath. */
 public final class WeaponSheathService {
     private WeaponSheathService() {}
 
-    /** Opens the four potion compartments for the exact equipped back-slot sheath. */
+    /** Opens the four potion compartments for the exact equipped body-slot sheath. */
     public static int openMenu(ServerPlayer player) {
         ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
         if (handler == null) {
