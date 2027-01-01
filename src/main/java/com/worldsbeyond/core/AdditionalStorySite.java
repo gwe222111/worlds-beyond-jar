@@ -28,12 +28,6 @@ public final class AdditionalStorySite {
 
     private AdditionalStorySite() {}
 
-    public static void ensureFloor(ServerLevel level, int floor) {
-        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(floor)) {
-            createAtSeededPosition(level, story);
-        }
-    }
-
     /** Build a single story site; callers can spread a floor's sites across server ticks. */
     public static void ensureStory(ServerLevel level, AdditionalStoryCatalog.Story story) {
         createAtSeededPosition(level, story);
@@ -77,7 +71,6 @@ public final class AdditionalStorySite {
                     return possibleLectern.below();
                 }
             }
-            if (!FloorBounds.contains(level, origin, 5)) continue;
             if (!level.getBlockState(origin).isAir()
                 || !level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), Direction.UP)) continue;
 
@@ -98,7 +91,7 @@ public final class AdditionalStorySite {
     }
 
     private static void build(ServerLevel level, BlockPos o, AdditionalStoryCatalog.Story story) {
-        Palette p = palette(story.floor(), story.type());
+        Palette p = palette(story.type());
         int variant = Math.floorMod(story.id().hashCode(), 5);
 
         // A distinct footprint and silhouette for each story entry.
@@ -139,7 +132,7 @@ public final class AdditionalStorySite {
         level.setBlock(o.above(), Blocks.LECTERN.defaultBlockState(), 3);
     }
 
-    private static Palette palette(int floor, AdditionalStoryCatalog.StoryType type) {
+    private static Palette palette(AdditionalStoryCatalog.StoryType type) {
         if (type == AdditionalStoryCatalog.StoryType.DARK_CULT) {
             return new Palette(Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(),
                 Blocks.CRYING_OBSIDIAN.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(),
@@ -165,47 +158,23 @@ public final class AdditionalStorySite {
                 Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), Blocks.STONE_BRICKS.defaultBlockState(),
                 Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
         }
-        if (floor <= 10) return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
-            Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
+        return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+            Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
             Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-        if (floor <= 20) return new Palette(Blocks.SANDSTONE.defaultBlockState(),
-            Blocks.CUT_SANDSTONE.defaultBlockState(), Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
-            Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_SANDSTONE.defaultBlockState());
-        if (floor <= 30) return new Palette(Blocks.PACKED_ICE.defaultBlockState(),
-            Blocks.BLUE_ICE.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-        if (floor <= 40) return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
-            Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.JUNGLE_LOG.defaultBlockState(),
-            Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-        if (floor <= 50) return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
-            Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Blocks.DEEPSLATE_TILES.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
-        if (floor <= 60) return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
-            Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Blocks.DEEPSLATE_TILES.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
-        if (floor <= 70) return new Palette(Blocks.BLACKSTONE.defaultBlockState(),
-            Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), Blocks.BASALT.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState());
-        if (floor <= 90) return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
-            Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.POLISHED_BLACKSTONE.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
-        return new Palette(Blocks.QUARTZ_BRICKS.defaultBlockState(),
-            Blocks.QUARTZ_BLOCK.defaultBlockState(), Blocks.PURPUR_PILLAR.defaultBlockState(),
-            Blocks.END_ROD.defaultBlockState(), Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState());
     }
 
     /** Reveal story entrances on each player's map when they explore nearby. */
     public static void discoverNearby(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        int floor = FloorProgress.get(player);
         BlockPos playerPos = player.blockPosition();
-        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(floor)) {
+        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.all()) {
+            if (AdditionalStoryProgress.get(player, story.id()) != AdditionalStoryProgress.State.ACTIVE) continue;
             BlockPos base = findSeededPosition(level, story);
             if (base == null) continue;
             BlockPos entrance = base.above();
             if (entrance.distSqr(playerPos) > 32.0D * 32.0D) continue;
             boolean added = AtlasDiscovery.discover(player, new AtlasDiscovery.Marker(
-                story.id() + "_site", "Начало истории: " + story.title(), story.floor(),
+                story.id() + "_site", "Начало истории: " + story.title(),
                 level.dimension().location().toString(), entrance.getX(), entrance.getY(),
                 entrance.getZ(), "STORY_SITE"));
             if (added) {
