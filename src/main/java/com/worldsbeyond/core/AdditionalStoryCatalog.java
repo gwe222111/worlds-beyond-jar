@@ -23,8 +23,8 @@ public final class AdditionalStoryCatalog {
     static {
         List<Story> stories = new ArrayList<>();
         Map<String, Story> byId = new LinkedHashMap<>();
-        for (int chapter = 1; chapter <= 100; chapter++) {
-            for (Story story : createStorySet(chapter)) {
+        for (int storySet = 1; storySet <= 100; storySet++) {
+            for (Story story : createStorySet(storySet)) {
                 stories.add(story);
                 if (byId.putIfAbsent(story.id(), story) != null) {
                     throw new IllegalStateException("Duplicate additional story ID: " + story.id());
@@ -41,34 +41,34 @@ public final class AdditionalStoryCatalog {
         return ALL_STORIES;
     }
 
-    private static List<Story> createStorySet(int chapter) {
-        String region = regionName(chapter);
+    private static List<Story> createStorySet(int storySet) {
+        String region = regionName(storySet);
         List<Story> stories = new ArrayList<>();
-        stories.add(new Story(id(chapter, Difficulty.EASY), Difficulty.EASY, StoryType.SURVIVORS,
+        stories.add(new Story(id(storySet, Difficulty.EASY), Difficulty.EASY, StoryType.SURVIVORS,
             "Следы " + region, "Найди забытые свидетельства забытого поселения.",
             "Исследовать случайно расположенное место, найти три улики и передать их хранителю.",
             "Бронзовые монеты, материалы и опыт ранга."));
-        stories.add(new Story(id(chapter, Difficulty.MEDIUM), Difficulty.MEDIUM, StoryType.MONSTER_HUNT,
+        stories.add(new Story(id(storySet, Difficulty.MEDIUM), Difficulty.MEDIUM, StoryType.MONSTER_HUNT,
             "Испытание " + region, "Помоги обитателям этих земель справиться с угрозой, скрытой в окрестных землях.",
             "Найти персонажа, выполнить цепочку поручений и победить охраняющего логово противника.",
             "Серебряные монеты, редкие материалы и благосклонность бога."));
-        stories.add(new Story(id(chapter, Difficulty.HARD), Difficulty.HARD, StoryType.DUNGEON,
+        stories.add(new Story(id(storySet, Difficulty.HARD), Difficulty.HARD, StoryType.DUNGEON,
             "Тайна " + region, "Раскрой опасную тайну, следы которой спрятаны в особой сюжетной структуре.",
             "Отыскать руины, решить загадки, пройти подземную часть и победить сильного противника.",
             "Золотые монеты и шанс получить редкую книгу талантов или артефакт."));
 
-        if (chapter % 10 == 5) {
-            stories.add(new Story(chapter + "_forgotten_archive", Difficulty.HARD, StoryType.CIVILIZATION,
+        if (storySet % 10 == 5) {
+            stories.add(new Story(storySet + "_forgotten_archive", Difficulty.HARD, StoryType.CIVILIZATION,
                 "Забытый архив " + region, "История пропавших исследователей о пропавших исследователях и запечатанном архиве.",
                 "Найти архивную структуру, восстановить записи и защитить найденные сведения.",
                 "Редкие материалы, серебряные и золотые монеты, уникальная запись для Атласа."));
-        } else if (chapter % 10 == 0) {
-            stories.add(new Story(chapter + "_milestone_trial", Difficulty.HARD, StoryType.DIVINE_TRIAL,
-                "Испытание рубежа " + region, "Скрытое испытание, связанное с историей древнего рубежа.",
+        } else if (storySet % 10 == 0) {
+            stories.add(new Story(storySet + "_milestone_trial", Difficulty.HARD, StoryType.DIVINE_TRIAL,
+                "Испытание древнего святилища: " + region, "Скрытое испытание, связанное с историей древнего святилища.",
                 "Найти древнее испытательное сооружение, активировать его механизмы и одолеть хранителя.",
                 "Особая эссенция, редкие материалы и высокая награда ранга."));
-            stories.add(new Story(chapter + "_legacy", Difficulty.VERY_HARD, StoryType.DARK_CULT,
-                "Наследие " + region, "Самая опасная дополнительная история этого рубежа. Она не обязательна для основного прохождения.",
+            stories.add(new Story(storySet + "_legacy", Difficulty.VERY_HARD, StoryType.DARK_CULT,
+                "Наследие " + region, "Самая опасная дополнительная история этой местности. Она не обязательна для исследования мира.",
                 "Отыскать секретное святилище, пройти несколько испытаний и победить уникального противника.",
                 "Легендарная награда, редкая книга навыков и особый трофей."));
         }
@@ -94,21 +94,17 @@ public final class AdditionalStoryCatalog {
         return BY_ID.size();
     }
 
-    public static String id(int chapter, Difficulty difficulty) {
-        return "world_story_" + chapter + "_" + difficulty.name().toLowerCase(Locale.ROOT);
+    /** Stable legacy-compatible story key; the numeric segment is an internal ID, not a floor. */
+    public static String id(int storySet, Difficulty difficulty) {
+        return "world_story_" + storySet + "_" + difficulty.name().toLowerCase(Locale.ROOT);
     }
 
-    private static String regionName(int chapter) {
-        if (chapter <= 10) return "Древнего леса";
-        if (chapter <= 20) return "Песчаного царства";
-        if (chapter <= 30) return "Ледяных земель";
-        if (chapter <= 40) return "Зелёных островов";
-        if (chapter <= 50) return "Земель фракций";
-        if (chapter <= 60) return "Подземного мира";
-        if (chapter <= 70) return "Опасных континентов";
-        if (chapter <= 80) return "Охотников на чудовищ";
-        if (chapter <= 90) return "Разлома миров";
-        if (chapter <= 99) return "Забытых земель";
-        return "Древнего Архитектора";
+    private static String regionName(int storySet) {
+        String[] regions = {
+            "Древнего леса", "Забытых руин", "Зелёных низин", "Горных перевалов",
+            "Туманных болот", "Подземных гротов", "Побережья", "Древних храмов",
+            "Пепельных пустошей", "Затерянных поселений"
+        };
+        return regions[Math.floorMod(Integer.hashCode(storySet * 31 + 17), regions.length)];
     }
 }
