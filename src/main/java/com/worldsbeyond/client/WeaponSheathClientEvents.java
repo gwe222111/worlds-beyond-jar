@@ -24,7 +24,7 @@ public final class WeaponSheathClientEvents {
             WorldsBeyondItems.WEAPON_SHEATHS.values().forEach(
                 sheath -> CuriosRendererRegistry.register(sheath.get(), () -> BODY_RENDERER));
             CuriosRendererRegistry.register(
-                WorldsBeyondItems.PAPER_WEAPON_SHEATH.get(), () -> BACK_RENDERER);
+                WorldsBeyondItems.PAPER_WEAPON_SHEATH.get(), () -> BODY_RENDERER);
         });
     }
 }
