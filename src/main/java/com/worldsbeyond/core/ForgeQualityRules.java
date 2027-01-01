@@ -56,9 +56,19 @@ public final class ForgeQualityRules {
         return 1.0F + clampScore(sharpness) * 0.0005F;
     }
 
+    /** Non-weapons never receive a combat bonus merely because they carry forging metadata. */
+    public static float damageMultiplier(int sharpness, boolean eligibleWeapon) {
+        return eligibleWeapon ? damageMultiplier(sharpness) : 1.0F;
+    }
+
     /** Maximum +4% block breaking speed at a balance rating of 100. */
     public static float miningMultiplier(int balance) {
         return 1.0F + clampScore(balance) * 0.0004F;
+    }
+
+    /** Ingots, armour and other forged outputs do not become mining tools. */
+    public static float miningMultiplier(int balance, boolean eligibleTool) {
+        return eligibleTool ? miningMultiplier(balance) : 1.0F;
     }
 
     /** Forged material toughness reduces only Worlds Beyond's additional custom durability wear. */
