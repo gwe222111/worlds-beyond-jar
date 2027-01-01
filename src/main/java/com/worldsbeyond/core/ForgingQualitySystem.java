@@ -16,6 +16,7 @@ import net.minecraft.world.item.DiggerItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -204,15 +205,33 @@ public final class ForgingQualitySystem {
 
     @SubscribeEvent
     public static void onWeaponDamage(LivingHurtEvent event) {
-        if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player player)) return;
-        ItemStack weapon = player.getMainHandItem();
-        if (qualityData(weapon) == null) return;
-        Item item = weapon.getItem();
-        boolean eligibleWeapon = item instanceof SwordItem
-            || item instanceof AxeItem || item instanceof TridentItem;
-        if (!eligibleWeapon) return;
-        event.setAmount(event.getAmount()
-            * ForgeQualityRules.damageMultiplier(rating(weapon, "Sharpness"), true));
+        if (event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player attacker) {
+            ItemStack weapon = attacker.getMainHandItem();
+            if (qualityData(weapon) != null) {
+                Item item = weapon.getItem();
+                boolean eligibleWeapon = item instanceof SwordItem
+                    || item instanceof AxeItem || item instanceof TridentItem;
+                if (eligibleWeapon) {
+                    event.setAmount(event.getAmount()
+                        * ForgeQualityRules.damageMultiplier(rating(weapon, "Sharpness"), true));
+                }
+            }
+        }
+
+        // Forged armour contributes a small, predictable amount of extra protection.
+        // Vanilla armour points and enchantments continue to work independently.
+        if (event.getEntity() instanceof net.minecraft.world.entity.player.Player wearer) {
+            int forgedDurability = 0;
+            for (ItemStack armour : wearer.getArmorSlots()) {
+                if (armour.isEmpty() || !(armour.getItem() instanceof ArmorItem)
+                    || qualityData(armour) == null) continue;
+                forgedDurability += durabilityRating(armour);
+            }
+            if (forgedDurability > 0) {
+                event.setAmount(event.getAmount()
+                    * ForgeQualityRules.armorDamageMultiplier(forgedDurability));
+            }
+        }
     }
 
     @SubscribeEvent
