@@ -1,6 +1,9 @@
 package com.worldsbeyond.core;
 
 import java.util.List;
+import java.util.Map;
+import java.util.EnumMap;
+import java.util.stream.Collectors;
 
 /** Data catalogue for the Divine Path system. Gameplay effects are applied by server-authoritative handlers. */
 public final class DivineCatalog {
@@ -76,16 +79,30 @@ public final class DivineCatalog {
         deity("tane","Тане",Pantheon.POLYNESIAN,Focus.RECOVERY,"Природа и восстановление")
     );
 
+    private static final Map<String, Deity> BY_ID = DEITIES.stream()
+        .collect(Collectors.toUnmodifiableMap(Deity::id, deity -> deity));
+    private static final Map<Pantheon, List<Deity>> BY_PANTHEON = buildPantheonIndex();
+
+    private static Map<Pantheon, List<Deity>> buildPantheonIndex() {
+        Map<Pantheon, List<Deity>> index = new EnumMap<>(Pantheon.class);
+        for (Pantheon pantheon : Pantheon.values()) {
+            index.put(pantheon, DEITIES.stream()
+                .filter(deity -> deity.pantheon() == pantheon)
+                .toList());
+        }
+        return Map.copyOf(index);
+    }
+
     private DivineCatalog() {}
     private static Deity deity(String id, String name, Pantheon pantheon, Focus focus, String summary) {
         return new Deity(id, name, pantheon, focus, summary);
     }
     public static List<Deity> all() { return DEITIES; }
     public static Deity byId(String id) {
-        return DEITIES.stream().filter(deity -> deity.id().equals(id)).findFirst().orElse(null);
+        return id == null ? null : BY_ID.get(id);
     }
     public static List<Deity> byPantheon(Pantheon pantheon) {
-        return DEITIES.stream().filter(deity -> deity.pantheon() == pantheon).toList();
+        return pantheon == null ? List.of() : BY_PANTHEON.getOrDefault(pantheon, List.of());
     }
     public static String describe() {
         return "Божественный путь: " + DEITIES.size() + " божеств в "
