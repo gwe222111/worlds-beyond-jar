@@ -76,6 +76,20 @@ class RaceHeritageRulesTest {
             RaceHeritageRules.countBranchSelections(null, 4));
     }
 
+
+    @Test
+    void patronGatedDivineBranchesPreserveLaterOrdinaryBranchGifts() {
+        assertArrayEquals(new int[]{0, 1, 1, 1},
+            RaceHeritageRules.countBranchSelections(
+                new String[]{"4", "41", "412", "4123"}, 4));
+        assertArrayEquals(new int[]{0, 0, 1, 1},
+            RaceHeritageRules.countBranchSelections(
+                new String[]{"2", "24", "243", "2431"}, 4));
+        assertArrayEquals(new int[]{0, 0, 0, 0},
+            RaceHeritageRules.countBranchSelections(
+                new String[]{"4", "45", "453", "4531"}, 4));
+    }
+
     @Test
     void racialAbilityPowerUsesOnlyTheFourApprovedEvolutionMilestones() {
         assertEquals(0, RaceHeritageRules.amplifierForPhases(0));
