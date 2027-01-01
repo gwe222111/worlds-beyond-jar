@@ -230,7 +230,7 @@ public final class WorldsBeyondNetwork {
             new AtlasData(markers, deity == null ? "" : deity.name(),
                 DivineProgress.getFavor(player), DivineProgress.getPoints(player),
                 DivineProgress.getPathLevel(player),
-                1, mapCenterX, mapCenterZ, 1, explorationPercent,
+                mapCenterX, mapCenterZ, explorationPercent,
                 terrain.biomes(), terrain.heights(), stories, states));
     }
     private static void sendAtlasTerrain(ServerPlayer player) {
@@ -240,7 +240,7 @@ public final class WorldsBeyondNetwork {
         AtlasTerrainMap.Snapshot terrain = AtlasTerrainMap.sample(player, level, centerX, centerZ, false);
         int percent = AtlasTerrainMap.exploredPercent(player, level, centerX, centerZ);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-            new AtlasTerrainData(1, percent, terrain.biomes(), terrain.heights()));
+            new AtlasTerrainData(percent, terrain.biomes(), terrain.heights()));
     }
 
     /** Legacy entry point now opens the native Origins patron layer instead of the former custom screen. */
@@ -415,48 +415,41 @@ public final class WorldsBeyondNetwork {
         }
     }
 
-    private record AtlasTerrainData(int floor, int explorationPercent,
+    private record AtlasTerrainData(int explorationPercent,
                                     byte[] terrainBiomes, byte[] terrainHeights) {
         private static void encode(AtlasTerrainData message, FriendlyByteBuf buf) {
-            buf.writeVarInt(message.floor());
             buf.writeVarInt(message.explorationPercent());
             buf.writeByteArray(message.terrainBiomes());
             buf.writeByteArray(message.terrainHeights());
         }
 
         private static AtlasTerrainData decode(FriendlyByteBuf buf) {
-            return new AtlasTerrainData(buf.readVarInt(), buf.readVarInt(),
-                buf.readByteArray(2048), buf.readByteArray(2048));
+            return new AtlasTerrainData(buf.readVarInt(), buf.readByteArray(2048), buf.readByteArray(2048));
         }
 
         private static void handle(AtlasTerrainData message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                () -> () -> com.worldsbeyond.client.AtlasScreen.updateTerrain(message.floor(),
-                    message.explorationPercent(), message.terrainBiomes(), message.terrainHeights())));
+                () -> () -> com.worldsbeyond.client.AtlasScreen.updateTerrain(message.explorationPercent(), message.terrainBiomes(), message.terrainHeights())));
             context.setPacketHandled(true);
         }
     }
 
     public record AtlasData(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points, int pathLevel, int floor, int playerX, int playerZ,
-                            int highestUnlockedFloor, int explorationPercent,
+                            int favor, int points, int pathLevel, int playerX, int playerZ, int explorationPercent,
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         private static void encode(AtlasData message, FriendlyByteBuf buf) {
             buf.writeVarInt(message.markers().size());
             for (AtlasDiscovery.Marker marker : message.markers()) {
-                buf.writeUtf(marker.id()); buf.writeUtf(marker.name()); buf.writeVarInt(marker.floor());
-                buf.writeUtf(marker.dimension()); buf.writeInt(marker.x()); buf.writeInt(marker.y());
+                buf.writeUtf(marker.id()); buf.writeUtf(marker.name()); buf.writeUtf(marker.dimension()); buf.writeInt(marker.x()); buf.writeInt(marker.y());
                 buf.writeInt(marker.z()); buf.writeUtf(marker.kind());
             }
             buf.writeUtf(message.patronName(), 128);
             buf.writeVarInt(message.favor()); buf.writeVarInt(message.points());
             buf.writeVarInt(message.pathLevel());
-            buf.writeVarInt(message.floor());
             buf.writeInt(message.playerX()); buf.writeInt(message.playerZ());
-            buf.writeVarInt(message.highestUnlockedFloor());
             buf.writeVarInt(message.explorationPercent());
             buf.writeByteArray(message.terrainBiomes());
             buf.writeByteArray(message.terrainHeights());
@@ -477,15 +470,12 @@ public final class WorldsBeyondNetwork {
             List<AtlasDiscovery.Marker> markers = new ArrayList<>();
             for (int i = 0; i < count; i++) {
                 markers.add(new AtlasDiscovery.Marker(buf.readUtf(128), buf.readUtf(256),
-                    buf.readVarInt(), buf.readUtf(256), buf.readInt(), buf.readInt(),
-                    buf.readInt(), buf.readUtf(64)));
+                    buf.readUtf(256), buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(64)));
             }
             String patron = buf.readUtf(128);
             int favor = buf.readVarInt(), points = buf.readVarInt();
             int pathLevel = Math.max(1, Math.min(DivineProgress.MAX_LEVEL, buf.readVarInt()));
-            int floor = buf.readVarInt();
             int playerX = buf.readInt(), playerZ = buf.readInt();
-            int highestUnlockedFloor = Math.max(1, Math.min(100, buf.readVarInt()));
             int explorationPercent = Math.max(0, Math.min(100, buf.readVarInt()));
             byte[] terrainBiomes = buf.readByteArray(2048);
             byte[] terrainHeights = buf.readByteArray(2048);
@@ -503,8 +493,8 @@ public final class WorldsBeyondNetwork {
                 int state = Math.max(0, Math.min(2, buf.readVarInt()));
                 states.add(AdditionalStoryProgress.State.values()[state]);
             }
-            return new AtlasData(List.copyOf(markers), patron, favor, points, pathLevel, floor, playerX, playerZ,
-                highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights,
+            return new AtlasData(List.copyOf(markers), patron, favor, points, pathLevel, playerX, playerZ,
+                explorationPercent, terrainBiomes, terrainHeights,
                 List.copyOf(stories), List.copyOf(states));
         }
 
@@ -512,9 +502,8 @@ public final class WorldsBeyondNetwork {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> com.worldsbeyond.client.AtlasScreen.open(message.markers(),
-                    message.patronName(), message.favor(), message.points(), message.pathLevel(), message.floor(),
-                    message.playerX(), message.playerZ(), message.highestUnlockedFloor(),
-                    message.explorationPercent(), message.terrainBiomes(), message.terrainHeights(),
+                    message.patronName(), message.favor(), message.points(), message.pathLevel(),
+                    message.playerX(), message.playerZ(), message.explorationPercent(), message.terrainBiomes(), message.terrainHeights(),
                     message.stories(), message.storyStates())));
             context.setPacketHandled(true);
         }
