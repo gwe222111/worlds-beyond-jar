@@ -25,8 +25,6 @@ public final class AtlasScreen extends Screen {
     private final List<AtlasDiscovery.Marker> markers;
     private final List<AdditionalStoryCatalog.Story> stories;
     private final List<AdditionalStoryProgress.State> storyStates;
-    private final int floor;
-    private final int highestUnlockedFloor;
     private int explorationPercent;
     private final String patronName;
     private final int favor;
@@ -72,8 +70,7 @@ public final class AtlasScreen extends Screen {
     private long lastSparkleAt;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
-                       int pathLevel, int floor, int playerX, int playerZ,
-                       int highestUnlockedFloor, int explorationPercent,
+                       int pathLevel, int playerX, int playerZ, int explorationPercent,
                        byte[] terrainBiomes, byte[] terrainHeights,
                        List<AdditionalStoryCatalog.Story> stories,
                        List<AdditionalStoryProgress.State> storyStates, String transitionAnimation) {
@@ -83,8 +80,6 @@ public final class AtlasScreen extends Screen {
         this.favor = favor;
         this.points = Math.max(0, Math.min(729, points));
         this.pathLevel = Math.max(1, Math.min(364, pathLevel));
-        this.floor = Math.max(1, Math.min(100, floor));
-        this.highestUnlockedFloor = Math.max(this.floor, Math.min(100, highestUnlockedFloor));
         this.explorationPercent = Math.max(0, Math.min(100, explorationPercent));
         this.playerX = playerX;
         this.playerZ = playerZ;
@@ -97,17 +92,15 @@ public final class AtlasScreen extends Screen {
     }
 
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points, int pathLevel, int floor,
-                            int playerX, int playerZ,
-                            int highestUnlockedFloor, int explorationPercent,
+                            int favor, int points, int pathLevel, int playerX, int playerZ,
+                            int explorationPercent,
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         boolean existingSession = AtlasSession.hasAtlas();
         boolean returningToOpenAtlas = AtlasSession.isAtlasVisible();
         AtlasScreen screen = new AtlasScreen(markers, patronName, favor, points, pathLevel,
-            floor, playerX, playerZ,
-            highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates,
+            playerX, playerZ, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates,
             returningToOpenAtlas ? "page_turn" : "open");
 
         // A server refresh (for example after starting a side story) must not
@@ -122,10 +115,10 @@ public final class AtlasScreen extends Screen {
     }
 
     /** Apply a lightweight terrain-only update without replacing the open book screen. */
-    public static void updateTerrain(int floor, int explorationPercent,
+    public static void updateTerrain(int explorationPercent,
                                     byte[] terrainBiomes, byte[] terrainHeights) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (!(minecraft.screen instanceof AtlasScreen screen) || screen.floor != floor) return;
+        if (!(minecraft.screen instanceof AtlasScreen screen)) return;
         screen.explorationPercent = Math.max(0, Math.min(100, explorationPercent));
         screen.terrainBiomes = terrainBiomes == null ? new byte[1089] : terrainBiomes.clone();
         screen.terrainHeights = terrainHeights == null ? new byte[1089] : terrainHeights.clone();
