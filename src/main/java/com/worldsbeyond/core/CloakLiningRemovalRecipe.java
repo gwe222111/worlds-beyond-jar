@@ -13,10 +13,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
-/**
- * Reversible sewing operation: returns the same cloak without its lining,
- * puts the recovered lining into the consumed cloak's grid slot, and damages (but does not consume) the shears.
- */
+/** Remove a cloak lining in the ordinary crafting grid using shears. */
 public final class CloakLiningRemovalRecipe extends CustomRecipe {
     public CloakLiningRemovalRecipe(ResourceLocation id, CraftingBookCategory category) {
         super(id, category);
@@ -24,12 +21,11 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        return CloakSewingStationAccess.isSewingStation(inventory) && findInputs(inventory) != null;
+        return findInputs(inventory) != null;
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
-        if (!CloakSewingStationAccess.isSewingStation(inventory)) return ItemStack.EMPTY;
         Inputs inputs = findInputs(inventory);
         if (inputs == null) return ItemStack.EMPTY;
 
@@ -66,7 +62,7 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
             remaining.set(inputs.cloakSlot(), CloakThermalLiningData.createItem(thermalMode));
         } else {
             net.minecraft.world.item.Item recoveredItem = ForgeRegistries.ITEMS.getValue(
-                new net.minecraft.resources.ResourceLocation(WorldsBeyond.MOD_ID, tier.itemId()));
+                new ResourceLocation(WorldsBeyond.MOD_ID, tier.itemId()));
             if (recoveredItem == null) return remaining;
             ItemStack recovered = new ItemStack(recoveredItem);
             if (!recovered.isEmpty()) {
@@ -102,7 +98,6 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack.isEmpty()) continue;
-
             if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(stack)
                 && (CloakThermalLiningData.mode(stack) != null
                     || (stack.hasTag() && stack.getTag().contains(CloakLiningItem.NBT_KEY, 10)
@@ -118,7 +113,6 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
                 return null;
             }
         }
-
         return cloak.isEmpty() || shears.isEmpty()
             ? null : new Inputs(cloak, shears, cloakSlot, shearsSlot);
     }
