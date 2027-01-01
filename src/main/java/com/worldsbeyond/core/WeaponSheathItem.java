@@ -203,7 +203,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
 
     @Override
     public boolean canEquip(SlotContext slotContext, ItemStack stack) {
-        return "back".equals(slotContext.identifier())
+        return "body".equals(slotContext.identifier())
             && slotContext.entity() instanceof Player;
     }
 
@@ -326,7 +326,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 .withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.literal("Открой управление: /worldsbeyond weapon menu.")
                 .withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.literal("Надень в слот спины Curios.")
+            tooltip.add(Component.literal("Надень в слот тела Curios.")
                 .withStyle(ChatFormatting.GRAY));
         }
         CompoundTag tag = stack.getTag();
