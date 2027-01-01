@@ -23,7 +23,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "11";
+    private static final String VERSION = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -133,7 +133,7 @@ public final class WorldsBeyondNetwork {
             .consumerMainThread(CloakWardrobeData::handle).add();
     }
 
-    public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
+    public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas()); }
 
     /** Open the server-authoritative cloak wardrobe. */
     public static void requestCloakWardrobe() {
@@ -204,12 +204,8 @@ public final class WorldsBeyondNetwork {
                 DivineProgress.getXPForNextPathLevel(player), DivineProgress.getSkillRefunds(player),
                 List.copyOf(attributeValues), List.copyOf(attributeCosts)));
     }
-    public static void requestAtlasFloor(int floor) {
-        requestAtlasPageTurnAnimation();
-        CHANNEL.sendToServer(new RequestAtlas(Math.max(1, Math.min(100, floor))));
-    }
-    public static void requestAtlasTerrainRefresh(int floor) {
-        CHANNEL.sendToServer(new RequestAtlasTerrain(Math.max(1, Math.min(100, floor))));
+    public static void requestAtlasTerrainRefresh() {
+        CHANNEL.sendToServer(new RequestAtlasTerrain());
     }
     public static void requestAtlasCloseAnimation() {
         CHANNEL.sendToServer(new AtlasAnimation(0));
@@ -217,59 +213,34 @@ public final class WorldsBeyondNetwork {
     public static void requestAtlasPageTurnAnimation() {
         CHANNEL.sendToServer(new AtlasAnimation(1));
     }
-    private static void sendAtlas(ServerPlayer player, int requestedFloor) {
-        int viewedFloor = requestedFloor < 1 ? FloorProgress.get(player)
-            : Math.max(1, Math.min(100, requestedFloor));
-        int highestUnlockedFloor = FloorProgress.getHighestUnlocked(player);
-        viewedFloor = Math.min(viewedFloor, highestUnlockedFloor);
-        final int atlasFloor = viewedFloor;
-        List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player).stream()
-            .filter(marker -> marker.floor() == atlasFloor).toList();
+    private static void sendAtlas(ServerPlayer player) {
+        List<AtlasDiscovery.Marker> markers = AtlasDiscovery.discovered(player);
         String patron = DivineProgress.getPatron(player);
         DivineCatalog.Deity deity = DivineCatalog.byId(patron);
-        ServerLevel atlasLevel = player.getServer().getLevel(FloorOneDimension.keyForFloor(viewedFloor));
-        BlockPos mapCenter = atlasLevel == null ? BlockPos.ZERO
-            : atlasLevel.getSharedSpawnPos();
-        int mapCenterX = player.serverLevel().dimension().location().equals(
-            FloorOneDimension.keyForFloor(viewedFloor).location())
-            ? (int) Math.floor(player.getX()) : mapCenter.getX();
-        int mapCenterZ = player.serverLevel().dimension().location().equals(
-            FloorOneDimension.keyForFloor(viewedFloor).location())
-            ? (int) Math.floor(player.getZ()) : mapCenter.getZ();
-        // Always request a small map preview around the viewed floor's center.
-        // AtlasTerrainMap uses centerX/centerZ, so this also works when viewing
-        // another floor while the player remains in their current dimension.
-        AtlasTerrainMap.Snapshot terrain = atlasLevel == null
-            ? AtlasTerrainMap.empty() : AtlasTerrainMap.sample(player, atlasLevel, viewedFloor,
-                mapCenterX, mapCenterZ, true);
-        int explorationPercent = atlasLevel == null ? 0
-            : AtlasTerrainMap.exploredPercent(player, atlasLevel, viewedFloor);
-        List<AdditionalStoryCatalog.Story> stories =
-            AdditionalStoryCatalog.forFloor(viewedFloor);
+        ServerLevel atlasLevel = player.serverLevel();
+        int mapCenterX = (int) Math.floor(player.getX());
+        int mapCenterZ = (int) Math.floor(player.getZ());
+        AtlasTerrainMap.Snapshot terrain = AtlasTerrainMap.sample(player, atlasLevel,
+            mapCenterX, mapCenterZ, true);
+        int explorationPercent = AtlasTerrainMap.exploredPercent(player, atlasLevel, mapCenterX, mapCenterZ);
+        List<AdditionalStoryCatalog.Story> stories = AdditionalStoryCatalog.forFloor(1);
         List<AdditionalStoryProgress.State> states = stories.stream()
             .map(story -> AdditionalStoryProgress.get(player, story.id())).toList();
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new AtlasData(markers, deity == null ? "" : deity.name(),
                 DivineProgress.getFavor(player), DivineProgress.getPoints(player),
                 DivineProgress.getPathLevel(player),
-                viewedFloor, mapCenterX, mapCenterZ, highestUnlockedFloor, explorationPercent,
+                1, mapCenterX, mapCenterZ, 1, explorationPercent,
                 terrain.biomes(), terrain.heights(), stories, states));
     }
-    private static void sendAtlasTerrain(ServerPlayer player, int requestedFloor) {
-        int floor = Math.max(1, Math.min(100, requestedFloor));
-        if (floor > FloorProgress.getHighestUnlocked(player)) return;
-        ServerLevel level = player.getServer().getLevel(FloorOneDimension.keyForFloor(floor));
-        if (level == null) return;
-        BlockPos spawn = level.getSharedSpawnPos();
-        boolean viewingCurrentDimension = player.serverLevel().dimension().location()
-            .equals(FloorOneDimension.keyForFloor(floor).location());
-        int centerX = viewingCurrentDimension ? (int) Math.floor(player.getX()) : spawn.getX();
-        int centerZ = viewingCurrentDimension ? (int) Math.floor(player.getZ()) : spawn.getZ();
-        AtlasTerrainMap.Snapshot terrain = AtlasTerrainMap.sample(player, level, floor,
-            centerX, centerZ, false);
-        int percent = AtlasTerrainMap.exploredPercent(player, level, floor);
+    private static void sendAtlasTerrain(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        int centerX = (int) Math.floor(player.getX());
+        int centerZ = (int) Math.floor(player.getZ());
+        AtlasTerrainMap.Snapshot terrain = AtlasTerrainMap.sample(player, level, centerX, centerZ, false);
+        int percent = AtlasTerrainMap.exploredPercent(player, level, centerX, centerZ);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-            new AtlasTerrainData(floor, percent, terrain.biomes(), terrain.heights()));
+            new AtlasTerrainData(1, percent, terrain.biomes(), terrain.heights()));
     }
 
     /** Legacy entry point now opens the native Origins patron layer instead of the former custom screen. */
@@ -285,23 +256,23 @@ public final class WorldsBeyondNetwork {
         CHANNEL.sendToServer(new StartAdditionalStory(id));
     }
 
-    private record RequestAtlasTerrain(int floor) {
+    private record RequestAtlasTerrain() {
         private static void handle(RequestAtlasTerrain message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
             if (player != null && allowRequest(LAST_TERRAIN_REFRESH, player, 1500L)) {
-                sendAtlasTerrain(player, message.floor());
+                sendAtlasTerrain(player);
             }
             context.setPacketHandled(true);
         }
     }
 
-    private record RequestAtlas(int floor) {
+    private record RequestAtlas() {
         private static void handle(RequestAtlas message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
             if (player != null && allowRequest(LAST_ATLAS_REQUEST, player, 250L)) {
-                sendAtlas(player, message.floor());
+                sendAtlas(player);
             }
             context.setPacketHandled(true);
         }
@@ -393,7 +364,7 @@ public final class WorldsBeyondNetwork {
             ServerPlayer player = context.getSender();
             if (player != null && allowRequest(LAST_STORY_START, player, 1500L)) {
                 AdditionalStoryCatalog.Story story = AdditionalStoryCatalog.byId(message.id());
-                if (story == null || story.floor() != FloorProgress.get(player)) {
+                if (story == null || false) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "Эта история недоступна на текущем этаже."));
                 } else if (AdditionalStoryProgress.get(player, message.id())
@@ -419,7 +390,7 @@ public final class WorldsBeyondNetwork {
                             "Не удалось разместить начало истории в безопасном месте. Попробуй ещё раз."));
                     }
                 }
-                sendAtlas(player, FloorProgress.get(player));
+                sendAtlas(player);
             }
             context.setPacketHandled(true);
         }
