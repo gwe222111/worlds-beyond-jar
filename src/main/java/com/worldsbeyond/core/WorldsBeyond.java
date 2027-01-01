@@ -13,9 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.entity.EntityTravelToDimensionEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -30,36 +28,6 @@ public final class WorldsBeyond {
     public static final String MOD_ID = "worldsbeyond";
     public static final Logger LOGGER = LogUtils.getLogger();
     private static int serverTicksUntilTerrainPrune;
-
-    private static final java.util.Map<ServerLevel, FloorContentTask> PENDING_FLOOR_CONTENT =
-        new java.util.HashMap<>();
-
-    private static final class FloorContentTask {
-        private final int floor;
-        private final java.util.List<AdditionalStoryCatalog.Story> stories;
-        private int storyIndex;
-
-        private FloorContentTask(int floor) {
-            this.floor = floor;
-            this.stories = AdditionalStoryCatalog.forFloor(floor);
-        }
-    }
-
-    private static void queueFloorContent(ServerLevel level, int floor) {
-        PENDING_FLOOR_CONTENT.putIfAbsent(level, new FloorContentTask(floor));
-    }
-
-    private static void tickFloorContent(ServerLevel level) {
-        FloorContentTask task = PENDING_FLOOR_CONTENT.get(level);
-        if (task == null) return;
-        if (task.storyIndex < task.stories.size()) {
-            AdditionalStorySite.ensureStory(level, task.stories.get(task.storyIndex++));
-            return;
-        }
-        // Boss arena search/build is deliberately isolated to its own tick.
-        BossArenaSite.ensureFloor(level, task.floor);
-        PENDING_FLOOR_CONTENT.remove(level);
-    }
 
     public WorldsBeyond(FMLJavaModLoadingContext context) {
         WorldsBeyondItems.register(context.getModEventBus());
@@ -90,16 +58,6 @@ public final class WorldsBeyond {
         BossArenaSite.clearCache();
         FloorPerimeter.clearPendingBuilds();
         PENDING_FLOOR_CONTENT.clear();
-    }
-
-    /** Spread large floor-wall construction over server ticks instead of freezing world entry. */
-    @SubscribeEvent
-    public void buildPendingFloorPerimeters(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        for (ServerLevel level : event.getServer().getAllLevels()) {
-            FloorPerimeter.tickIncremental(level, 64);
-            tickFloorContent(level);
-        }
     }
 
     @SubscribeEvent
@@ -177,97 +135,6 @@ public final class WorldsBeyond {
         }
     }
 
-    /**
-     * New worlds start directly on floor 1. This runs once per player/world,
-     * so normal reconnects and returning from the Overworld do not reset travel.
-     */
-    @SubscribeEvent
-    public void onFirstWorldJoin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!(player.level() instanceof ServerLevel currentLevel)
-            || !currentLevel.dimension().equals(Level.OVERWORLD)) return;
-
-        CompoundTag playerData = player.getPersistentData();
-        if (playerData.getBoolean("WorldsBeyondStartedOnFloorOne")) return;
-
-        int floor = FloorProgress.get(player);
-        ServerLevel targetFloor = player.getServer().getLevel(FloorOneDimension.keyForFloor(floor));
-        if (targetFloor == null) {
-            player.sendSystemMessage(Component.literal(
-                "Не удалось открыть первый этаж: измерение не загружено. Используй /worldsbeyond enter после проверки файлов измерений."));
-            return;
-        }
-
-        FloorTestPlatform.ensure(targetFloor);
-        FloorBounds.ensureWorldBorder(targetFloor);
-        BlockPos spawn = FloorSpawnSite.ensure(targetFloor);
-        FloorPerimeter.beginIncremental(targetFloor);
-        player.teleportTo(targetFloor, spawn.getX() + 0.5D, spawn.getY() + 1.0D,
-            spawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
-
-        queueFloorContent(targetFloor, floor);
-        playerData.putBoolean("WorldsBeyondStartedOnFloorOne", true);
-        player.sendSystemMessage(Component.literal(
-            "Добро пожаловать в Worlds Beyond! Ты начинаешь путешествие на этаже 1/100."));
-    }
-
-    @SubscribeEvent
-    public void keepPlayersInsideFloor(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()) return;
-        if (!(event.player instanceof ServerPlayer player)) return;
-        if (!player.level().dimension().location().getNamespace().equals(MOD_ID)) return;
-        String path = player.level().dimension().location().getPath();
-        if (!path.startsWith("floor_")) return;
-        final int floor;
-        try {
-            floor = Integer.parseInt(path.substring("floor_".length()));
-        } catch (NumberFormatException ignored) {
-            return;
-        }
-        if (floor < 1 || floor > 100) return;
-        if (player.tickCount % 20 == 0) {
-            FloorBounds.ensureWorldBorder(player.serverLevel());
-            if (!PENDING_FLOOR_CONTENT.containsKey(player.serverLevel())) {
-                BossArenaSite.discoverNearby(player);
-                AdditionalStorySite.discoverNearby(player);
-            }
-            // Record the player's newly explored map cells once per second.
-            // AtlasTerrainMap samples only chunks already loaded around the player.
-            AtlasTerrainMap.discoverAroundPlayer(player, player.serverLevel(), floor);
-        }
-        ServerLevel level = player.serverLevel();
-        BlockPos center = level.getSharedSpawnPos();
-        double minX = center.getX() + FloorBounds.MIN_OFFSET + 0.5D;
-        double maxX = center.getX() + FloorBounds.MAX_OFFSET + 0.5D;
-        double minZ = center.getZ() + FloorBounds.MIN_OFFSET + 0.5D;
-        double maxZ = center.getZ() + FloorBounds.MAX_OFFSET + 0.5D;
-        double x = Math.max(minX, Math.min(maxX, player.getX()));
-        double z = Math.max(minZ, Math.min(maxZ, player.getZ()));
-        if (x != player.getX() || z != player.getZ()) {
-            player.teleportTo(level, x, player.getY(), z, java.util.Set.of(),
-                player.getYRot(), player.getXRot());
-            CompoundTag playerData = player.getPersistentData();
-            long now = level.getGameTime();
-            long lastWarning = playerData.getLong("WorldsBeyondBoundaryWarningTick");
-            if (lastWarning <= 0L || now < lastWarning || now - lastWarning >= 100L) {
-                playerData.putLong("WorldsBeyondBoundaryWarningTick", now);
-                player.sendSystemMessage(Component.literal(
-                    "Ты достиг границы этажа 128 × 128 чанков."));
-            }
-        }
-    }
-
-    /** Nether and End are intentionally unavailable in Worlds Beyond progression. */
-    @SubscribeEvent
-    public void preventVanillaDimensionPortals(EntityTravelToDimensionEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (event.getDimension().equals(Level.NETHER) || event.getDimension().equals(Level.END)) {
-            event.setCanceled(true);
-            player.sendSystemMessage(Component.literal(
-                "Порталы в Незер и Энд отключены. Продолжай путешествие по этажам Worlds Beyond."));
-        }
-    }
-
     @SubscribeEvent
     public void onStorySiteInteract(PlayerInteractEvent.RightClickBlock event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof ServerPlayer player)) return;
@@ -278,7 +145,7 @@ public final class WorldsBeyond {
         if (AdditionalStorySite.visit(player, event.getPos())) {
             event.setCanceled(true);
             player.sendSystemMessage(Component.literal(
-                "Первая зацепка добавлена в Атлас искателя. Продолжай исследовать этот этаж и следуй подсказкам истории."));
+                "Первая зацепка добавлена в Атлас искателя. Продолжай исследовать мир и следуй подсказкам истории."));
         }
     }
 
@@ -286,17 +153,6 @@ public final class WorldsBeyond {
     public void onRegisterCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(
             Commands.literal("worldsbeyond")
-                .then(Commands.literal("floor")
-                    .executes(ctx -> {
-                        ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        int floor = FloorProgress.get(player);
-                        ctx.getSource().sendSuccess(
-                            () -> Component.literal("Worlds Beyond: этаж " + floor + " из 100. " + FloorCatalog.describe(floor)),
-                            false
-                        );
-                        return 1;
-                    })
-                )
                 .then(Commands.literal("weapon")
                     .then(Commands.literal("toggle")
                         .executes(ctx -> WeaponSheathService.toggle(
@@ -316,35 +172,6 @@ public final class WorldsBeyond {
                             .executes(ctx -> PotionBeltService.usePotion(
                                 ctx.getSource().getPlayerOrException(),
                                 IntegerArgumentType.getInteger(ctx, "slot") - 1))))
-                )
-                .then(Commands.literal("enter")
-                    .executes(ctx -> {
-                        ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        int floor = FloorProgress.get(player);
-                        ServerLevel targetFloor = player.getServer().getLevel(
-                            FloorOneDimension.keyForFloor(floor));
-                        if (targetFloor == null) {
-                            ctx.getSource().sendFailure(Component.literal(
-                                "Измерение этажа " + floor + " не загружено. Проверь файлы измерений мода."
-                            ));
-                            return 0;
-                        }
-
-                        FloorTestPlatform.ensure(targetFloor);
-                        // Keep each floor's playable area at exactly 128x128 chunks.
-                        FloorBounds.ensureWorldBorder(targetFloor);
-                        BlockPos safeSpawn = FloorSpawnSite.ensure(targetFloor);
-                        FloorPerimeter.ensure(targetFloor);
-                        player.teleportTo(targetFloor, safeSpawn.getX() + 0.5D, safeSpawn.getY() + 1.0D,
-                            safeSpawn.getZ() + 0.5D, java.util.Set.of(), player.getYRot(), player.getXRot());
-                        AdditionalStorySite.ensureFloor(targetFloor, floor);
-                        BossArenaSite.ensureFloor(targetFloor, floor);
-                        player.sendSystemMessage(Component.literal(
-                            "Ты прибыл на этаж " + floor + "/100. " + FloorCatalog.getZone(floor).title()
-                                + ". " + FloorCatalog.getZone(floor).terrain()
-                        ));
-                        return 1;
-                    })
                 )
                 .then(Commands.literal("evolution")
                     .then(Commands.literal("status")
@@ -523,9 +350,8 @@ public final class WorldsBeyond {
                 .then(Commands.literal("quests")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        int floor = FloorProgress.get(player);
                         ctx.getSource().sendSuccess(
-                            () -> Component.literal(QuestCatalog.describeAt(floor)), false);
+                            () -> Component.literal(QuestCatalog.describeAll()), false);
                         return 1;
                     })
                 )
@@ -608,41 +434,6 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
-                .then(Commands.literal("boss")
-                    .executes(ctx -> {
-                        ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        int floor = FloorProgress.get(player);
-                        ctx.getSource().sendSuccess(
-                            () -> Component.literal(BossCatalog.describeFloor(floor)), false);
-                        return 1;
-                    })
-                )
-                .then(Commands.literal("bossplan")
-                    .executes(ctx -> {
-                        ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        int floor = FloorProgress.get(player);
-                        ctx.getSource().sendSuccess(
-                            () -> Component.literal(BossModPlan.describe(floor)), false);
-                        return 1;
-                    })
-                )
-                .then(Commands.literal("leave")
-                    .executes(ctx -> {
-                        ServerPlayer player = ctx.getSource().getPlayerOrException();
-                        ServerLevel overworld = player.getServer().getLevel(Level.OVERWORLD);
-                        if (overworld == null) {
-                            return 0;
-                        }
-                        BlockPos spawn = overworld.getSharedSpawnPos();
-                        player.teleportTo(overworld, spawn.getX() + 0.5D,
-                            spawn.getY() + 1.0D, spawn.getZ() + 0.5D,
-                            java.util.Set.of(), player.getYRot(), player.getXRot());
-                        player.sendSystemMessage(Component.literal(
-                            "Ты покинул этаж " + FloorProgress.get(player) + ". Прогресс сохранён."
-                        ));
-                        return 1;
-                    })
-                )
                 .then(Commands.literal("admin")
                     .requires(source -> source.hasPermission(2))
                     .then(Commands.literal("setrank")
@@ -673,26 +464,6 @@ public final class WorldsBeyond {
                             )
                         )
                     )
-                    .then(Commands.literal("setfloor")
-                        .then(Commands.argument("player", EntityArgument.player())
-                            .then(Commands.argument("floor", IntegerArgumentType.integer(1, 100))
-                                .executes(ctx -> {
-                                    ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-                                    int floor = IntegerArgumentType.getInteger(ctx, "floor");
-                                    FloorProgress.set(target, floor);
-                                    ctx.getSource().sendSuccess(
-                                        () -> Component.literal("Игроку " + target.getGameProfile().getName()
-                                            + " установлен этаж " + floor + "."),
-                                        true
-                                    );
-                                    target.sendSystemMessage(Component.literal(
-                                        "Твой текущий этаж Worlds Beyond: " + floor + "/100"
-                                    ));
-                                    return 1;
-                                })
-                            )
-                        )
-                    )
                     .then(Commands.literal("revealboss")
                         .then(Commands.argument("player", EntityArgument.player())
                             .then(Commands.argument("id", StringArgumentType.word())
@@ -711,7 +482,7 @@ public final class WorldsBeyond {
                                                 int y = IntegerArgumentType.getInteger(ctx, "y");
                                                 int z = IntegerArgumentType.getInteger(ctx, "z");
                                                 boolean added = AtlasDiscovery.discover(target,
-                                                    new AtlasDiscovery.Marker(id, boss.name(), boss.floor(),
+                                                    new AtlasDiscovery.Marker(id, boss.name(), 0,
                                                         target.level().dimension().location().toString(),
                                                         x, y, z, boss.kind().name()));
                                                 ctx.getSource().sendSuccess(
@@ -725,20 +496,6 @@ public final class WorldsBeyond {
                                     )
                                 )
                             )
-                        )
-                    )
-                    .then(Commands.literal("reset")
-                        .then(Commands.argument("player", EntityArgument.player())
-                            .executes(ctx -> {
-                                ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-                                FloorProgress.set(target, 1);
-                                ctx.getSource().sendSuccess(
-                                    () -> Component.literal("Прогресс " + target.getGameProfile().getName()
-                                        + " сброшен на этаж 1."),
-                                    true
-                                );
-                                return 1;
-                            })
                         )
                     )
                     .then(Commands.literal("preparebook")
