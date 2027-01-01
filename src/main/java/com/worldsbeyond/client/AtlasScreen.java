@@ -3,7 +3,6 @@ package com.worldsbeyond.client;
 import com.worldsbeyond.core.AdditionalStoryCatalog;
 import com.worldsbeyond.core.AdditionalStoryProgress;
 import com.worldsbeyond.core.AtlasDiscovery;
-import com.worldsbeyond.core.FloorCatalog;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -161,16 +160,8 @@ public final class AtlasScreen extends Screen {
     protected void init() {
         int left = width / 2 - 260;
         int top = height / 2 - 170;
-        addRenderableWidget(Button.builder(Component.literal("‹"),
-            button -> requestFloorWithAnimation(floor - 1))
-            .bounds(left + 8, top + 8, 24, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("›"),
-            button -> requestFloorWithAnimation(floor + 1))
-            .bounds(left + 36, top + 8, 24, 20).build());
+        // The atlas is a single continuous-world map. There is no floor selector or floor navigation.
         // Bookmark ribbons are rendered as cloth tabs and handled by mouseClicked;
-        // deliberately do not register vanilla Button widgets for them.
-
-        // The 10x10 index is drawn as engraved book cells and hit-tested in mouseClicked.
     }
 
 
@@ -327,37 +318,6 @@ public final class AtlasScreen extends Screen {
             mapX + 8, y + 14, 0xFF76502D, false);
     }
 
-    /** Render the floor index as small engraved plaques matching the antique atlas reference. */
-    private void drawFloorIndex(GuiGraphics graphics, int panelX, int gridY, int mouseX, int mouseY) {
-        for (int number = 1; number <= 100; number++) {
-            int column = (number - 1) % 10;
-            int row = (number - 1) / 10;
-            int x = panelX + column * 22;
-            int y = gridY + row * 16;
-            boolean unlocked = number <= highestUnlockedFloor;
-            boolean selected = number == floor;
-            boolean hovered = mouseX >= x && mouseX < x + 21 && mouseY >= y && mouseY < y + 15;
-            int fill = selected ? 0xFF8A642F : unlocked ? 0xFF30271E : 0xFF51463A;
-            int border = selected ? 0xFFFFD477 : hovered && unlocked ? 0xFFFFE6A3 : 0xFF9A774B;
-            int text = selected ? 0xFFFFF1C8 : unlocked ? 0xFFE7D8BE : 0xFF9B9182;
-            graphics.fill(x + 1, y + 2, x + 22, y + 16, 0x66301D10);
-            graphics.fill(x, y, x + 21, y + 15, border);
-            graphics.fill(x + 1, y + 1, x + 20, y + 14, fill);
-            graphics.fill(x + 2, y + 2, x + 19, y + 3, 0x334F3A22);
-            String label = selected ? "◆" + number : Integer.toString(number);
-            graphics.drawCenteredString(font, label, x + 10, y + 3, text);
-            if (hovered && unlocked) {
-                graphics.fill(x + 1, y + 1, x + 20, y + 2, 0x66FFFFFF);
-            }
-        }
-    }
-
-    private void requestFloorWithAnimation(int targetFloor) {
-        int boundedFloor = Math.max(1, Math.min(highestUnlockedFloor, targetFloor));
-        if (boundedFloor == floor || closing) return;
-        WorldsBeyondNetwork.requestAtlasFloor(boundedFloor);
-    }
-
     /** Start a visible page turn before switching to the section selected by a ribbon bookmark. */
     private void beginBookmarkTurn(Runnable action) {
         if (closing || transitionAnimation != null || pendingBookmarkAction != null) return;
@@ -434,9 +394,7 @@ public final class AtlasScreen extends Screen {
             }
         }
 
-        String floorHeading = "ЭТАЖ " + floor + "/100 • " + FloorCatalog.getZone(floor).title();
-        graphics.drawString(font, font.plainSubstrByWidth(floorHeading, 230), left + 16, top + 13,
-            0xFF68472A, false);
+        graphics.drawString(font, "АТЛАС МИРА", left + 16, top + 13, 0xFF68472A, false);
         graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 49, 0xFF76502D, false);
         graphics.drawString(font, "STORY INDEX", left + 278, top + 49, 0xFF76502D, false);
         if (!patronName.isBlank()) {
@@ -467,17 +425,15 @@ public final class AtlasScreen extends Screen {
         drawMapLegend(graphics, mapX, mapY + mapH + 2);
 
         int panelX = left + 272;
-        drawFloorIndex(graphics, panelX, top + 76, mouseX, mouseY);
-        graphics.drawString(font, "ЭТАЖИ • 1—100", panelX, top + 65, 0xFF76502D, false);
-        graphics.drawString(font, "ИССЛЕДОВАНО  " + explorationPercent + "%", panelX, top + 245, 0xFF76502D, false);
+        graphics.drawString(font, "ИСТОРИИ И ОТКРЫТИЯ", panelX, top + 65, 0xFF76502D, false);
+        graphics.drawString(font, "Изученность области: " + explorationPercent + "%",
+            panelX, top + 245, 0xFF76502D, false);
         graphics.fill(panelX, top + 258, panelX + 214, top + 264, 0xFF493B2A);
         graphics.fill(panelX, top + 258,
             panelX + Math.max(0, Math.min(214, 214 * explorationPercent / 100)), top + 264,
             0xFF78A85B);
         graphics.drawString(font, "Найденные места: " + markers.size(), panelX, top + 270, 0xFFE7D8A5, false);
-        graphics.drawString(font, "Открыто: " + highestUnlockedFloor + "/100",
-            panelX + 142, top + 65, 0xFFB8C7B8, false);
-        graphics.drawString(font, "◆ — выбранный; серые — закрыты",
+        graphics.drawString(font, "Записей в журнале: " + stories.size(),
             panelX, top + 277, 0xFFBBBBBB, false);
 
         AtlasDiscovery.Marker selectedMarker = selectedMarker();
@@ -489,7 +445,7 @@ public final class AtlasScreen extends Screen {
             graphics.drawString(font, markerKindName(selectedMarker.kind()) + " • ПКМ: копировать координаты",
                 panelX, top + 330, 0xFFB8C7B8, false);
         } else {
-            graphics.drawString(font, "Истории этого этажа", panelX, top + 290, 0xFFE7D8A5, false);
+            graphics.drawString(font, "Последние истории", panelX, top + 290, 0xFFE7D8A5, false);
             int shown = Math.min(3, stories.size());
             for (int i = 0; i < shown; i++) {
                 AdditionalStoryCatalog.Story story = stories.get(i);
@@ -1505,28 +1461,6 @@ public final class AtlasScreen extends Screen {
                     }
                     return true;
                 }
-            }
-        }
-        // Hit-test the engraved 10x10 floor index. Locked plaques remain visible but inert.
-        int indexLeft = width / 2 - 260 + 272;
-        int indexTop = height / 2 - 170 + 76;
-        if (button == 0 && mouseX >= indexLeft && mouseX < indexLeft + 220
-            && mouseY >= indexTop && mouseY < indexTop + 160) {
-            int column = (int) ((mouseX - indexLeft) / 22.0D);
-            int row = (int) ((mouseY - indexTop) / 16.0D);
-            int cellX = (int) (mouseX - indexLeft) % 22;
-            int cellY = (int) (mouseY - indexTop) % 16;
-            if (column < 10 && row < 10 && cellX < 21 && cellY < 15) {
-                int targetFloor = row * 10 + column + 1;
-                if (targetFloor <= highestUnlockedFloor) {
-                    if (minecraft != null && minecraft.player != null) {
-                        var player = minecraft.player;
-                        AtlasParticles.emitSparkle(minecraft, player,
-                            player.getX(), player.getY() + 1.0D, player.getZ());
-                    }
-                    requestFloorWithAnimation(targetFloor);
-                }
-                return true;
             }
         }
         int mapResetX = width / 2 - 260 + 12 + 238 - 31;
