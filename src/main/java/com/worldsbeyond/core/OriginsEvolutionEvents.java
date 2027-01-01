@@ -5,7 +5,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Synchronizes floor gates and opens the next native Origins evolution layer. */
+/** Synchronizes player-level gates and opens the next native Origins evolution layer. */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
 public final class OriginsEvolutionEvents {
     private OriginsEvolutionEvents() {}
