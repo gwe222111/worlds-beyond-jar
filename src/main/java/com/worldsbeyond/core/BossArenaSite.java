@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -55,6 +56,29 @@ public final class BossArenaSite {
         return origin;
     }
 
+    private static void buildArena(ServerLevel level, BlockPos origin) {
+        if (level.getBlockState(origin.above()).is(Blocks.LODESTONE)) return;
+        for (int dx = -6; dx <= 6; dx++) {
+            for (int dz = -6; dz <= 6; dz++) {
+                int radius = Math.max(Math.abs(dx), Math.abs(dz));
+                var state = radius == 6 ? Blocks.POLISHED_DEEPSLATE.defaultBlockState()
+                    : radius >= 4 ? Blocks.DEEPSLATE_BRICKS.defaultBlockState()
+                    : Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+                level.setBlock(origin.offset(dx, -1, dz), state, 3);
+            }
+        }
+        for (int[] corner : new int[][]{{-5,-5},{5,-5},{-5,5},{5,5}}) {
+            for (int dy = 0; dy <= 3; dy++) {
+                level.setBlock(origin.offset(corner[0], dy, corner[1]),
+                    Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3);
+            }
+            level.setBlock(origin.offset(corner[0], 4, corner[1]),
+                Blocks.SOUL_LANTERN.defaultBlockState(), 3);
+        }
+        level.setBlock(origin, Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState(), 3);
+        level.setBlock(origin.above(), Blocks.LODESTONE.defaultBlockState(), 3);
+    }
+
     /** Reveal the world boss landmark when the player explores its vicinity. */
     public static void discoverNearby(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
@@ -62,6 +86,7 @@ public final class BossArenaSite {
         if (boss == null) return;
         BlockPos origin = locate(level, boss);
         if (origin == null || origin.distSqr(player.blockPosition()) > 36.0D * 36.0D) return;
+        buildArena(level, origin);
         AtlasDiscovery.Marker marker = new AtlasDiscovery.Marker(
             "world_boss_" + boss.id(), "Логово: " + boss.name(),
             level.dimension().location().toString(), origin.getX(), origin.getY(), origin.getZ(), "BOSS_ARENA");
