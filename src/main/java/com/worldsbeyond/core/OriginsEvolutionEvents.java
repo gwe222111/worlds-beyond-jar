@@ -16,7 +16,9 @@ public final class OriginsEvolutionEvents {
             || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
         OriginsProgressSync.syncPlayerLevelResource(player);
         int level = player.experienceLevel;
-        RaceEvolutionProgress.promptIfReady(player, level);
+        OriginsProgressSync.disableLegacyRaceOrigins(player);
+        if(DivineProgress.hasPatron(player)) OriginsProgressSync.restoreLegacyPatronOrigin(player);
+        else OriginsProgressSync.promptPatronIfMissing(player);
         DivineEvolutionProgress.promptIfReady(player, level);
     }
 }
