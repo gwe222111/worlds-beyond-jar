@@ -25,6 +25,16 @@ public final class DivineEvolutionProgress {
         }
     }
 
+    /** Clear stale Origins choices as well as saved paths when a patron's tree is replaced. */
+    private static void clearOriginsSelections(ServerPlayer player) {
+        if(player.getServer()==null) return;
+        for(int phase=1;phase<=PHASE_COUNT;phase++) {
+            player.getServer().getCommands().performPrefixedCommand(
+                player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
+                "origin set @s worldsbeyond:divine_evolution_"+phase+" origins:empty");
+        }
+    }
+
     private static CompoundTag data(ServerPlayer player) {
         CompoundTag root = player.getPersistentData();
         if (!root.contains(DATA_KEY, CompoundTag.TAG_COMPOUND)) root.put(DATA_KEY, new CompoundTag());
@@ -35,6 +45,7 @@ public final class DivineEvolutionProgress {
             tag.putString(DEITY_KEY,currentPatron);
         } else if(!currentPatron.isEmpty() && !currentPatron.equals(tag.getString(DEITY_KEY))) {
             // A new patron gets a new divine tree; race evolution and Divine Path are untouched.
+            clearOriginsSelections(player);
             clearEvolutionChoices(tag);
             tag.putString(DEITY_KEY,currentPatron);
         }
@@ -47,6 +58,7 @@ public final class DivineEvolutionProgress {
         CompoundTag root=player.getPersistentData();
         if(!root.contains(DATA_KEY,CompoundTag.TAG_COMPOUND)) root.put(DATA_KEY,new CompoundTag());
         CompoundTag tag=root.getCompound(DATA_KEY);
+        clearOriginsSelections(player);
         clearEvolutionChoices(tag);
         tag.putString(DEITY_KEY,newDeityId);
     }
