@@ -25,6 +25,16 @@ class RacePatronCompatibilityTest {
     }
 
     @Test
+    void deityCatalogIndexesAreStableAndComplete() {
+        assertSame(DivineCatalog.byPantheon(DivineCatalog.Pantheon.GREEK),
+            DivineCatalog.byPantheon(DivineCatalog.Pantheon.GREEK));
+        assertSame(DivineCatalog.byId("zeus"), DivineCatalog.byId("zeus"));
+        assertNull(DivineCatalog.byId("missing"));
+        assertEquals(65, DivineCatalog.all().size());
+        assertEquals(9, DivineCatalog.byPantheon(DivineCatalog.Pantheon.GREEK).size());
+    }
+
+    @Test
     void compatibleDeityListsArePrecomputedAndMatchTheCompatibilityGuard() {
         var dwarfChoices = RacePatronCompatibility.compatibleDeities("dwarf");
         assertSame(dwarfChoices, RacePatronCompatibility.compatibleDeities("dwarf"));
