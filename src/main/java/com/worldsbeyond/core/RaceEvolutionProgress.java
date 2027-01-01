@@ -115,6 +115,8 @@ public final class RaceEvolutionProgress {
 
     /** The submitted code identifies one exact node, not merely its final branch digit. */
     public static boolean markChosen(ServerPlayer player,String raceId,int phase,String path) {
+        return false; // Temporarily disabled; legacy NBT is intentionally preserved.
+        /* Legacy implementation retained for reversible reactivation.
         CompoundTag tag=data(player);
         if(!isKnownRace(raceId) || !raceId.equals(tag.getString("RaceId"))
             || !EvolutionTreeRules.isValidPath(path,phase)) return false;
@@ -143,6 +145,7 @@ public final class RaceEvolutionProgress {
         String next=phase==PHASE_COUNT?"расовая ветвь завершена":"следующая фаза откроется на уровне "+((phase+1)*40);
         player.sendSystemMessage(Component.literal("Расовая эволюция закреплена: "+path+" ("+phase+"/4); "+next+"."));
         return true;
+        */
     }
 
     /** Localized race label for player-facing status output. */
@@ -203,6 +206,8 @@ public final class RaceEvolutionProgress {
 
     /** Race phase opens first; the corresponding deity phase is opened after it is saved. */
     public static void promptIfReady(ServerPlayer player,int currentLevel) {
+        return; // Temporarily disabled; saved race paths remain intact.
+        /* Legacy implementation retained for reversible reactivation.
         CompoundTag tag=data(player);
         if(!isKnownRace(tag.getString("RaceId"))) return;
         migrateLegacyPaths(tag);
@@ -222,5 +227,6 @@ public final class RaceEvolutionProgress {
             "origin gui @s worldsbeyond:race_evolution_"+phaseToOpen);
         tag.putLong(key,now);
         if(result<=0) player.sendSystemMessage(Component.literal("Не удалось открыть расовую эволюцию; повторная попытка будет позже."));
+        */
     }
 }
