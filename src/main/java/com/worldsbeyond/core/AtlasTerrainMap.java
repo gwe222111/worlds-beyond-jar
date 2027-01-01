@@ -57,9 +57,9 @@ public final class AtlasTerrainMap {
             for (int column = 0; column < SIZE; column++) {
                 int worldX = centerX + (column - SIZE / 2) * BLOCKS_PER_CELL;
                 int worldZ = centerZ + (row - SIZE / 2) * BLOCKS_PER_CELL;
-                String cell = cellKey(Math.floorDiv(worldX, BLOCKS_PER_CELL), Math.floorDiv(worldZ, BLOCKS_PER_CELL));
-                String key = dimension + "/" + cell;
-                if (!dimensionExplored.getBoolean(cell)) continue;
+                String cellKeyValue = cellKey(Math.floorDiv(worldX, BLOCKS_PER_CELL), Math.floorDiv(worldZ, BLOCKS_PER_CELL));
+                String key = dimension + "/" + cellKeyValue;
+                if (!dimensionExplored.getBoolean(cellKeyValue)) continue;
 
                 CompoundTag cell = terrain.getCompound(key);
                 if (!terrain.contains(key, 10)) {
