@@ -31,9 +31,12 @@ public final class RaceHeritageEvents {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
             || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
 
-        // Race heritage passives are suspended; remove owned branch modifiers and let short effects expire.
-        clearBranchGifts(player);
-        return;
+        // Keep the legacy implementation below intact for reactivation, but do not execute it now.
+        boolean racesEnabled = false;
+        if (!racesEnabled) {
+            clearBranchGifts(player);
+            return;
+        }
 
         var raceData = player.getPersistentData().getCompound("WorldsBeyondRaceEvolution");
         String raceId = raceData.getString("RaceId");
