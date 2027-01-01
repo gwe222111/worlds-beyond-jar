@@ -1457,3 +1457,29 @@ tasks.register('validateBlacksmithingBridgeRecipes') {
 tasks.named('check') {
     dependsOn tasks.named('validateBlacksmithingBridgeRecipes')
 }
+
+
+// Guard the Forge runtime against accidental reintroduction of Sinytra Connector.
+tasks.register('verifyNoSinytraConnector') {
+    doLast {
+        def forbiddenModules = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.findAll { artifact ->
+            def moduleName = artifact.moduleVersion.id.name.toLowerCase(Locale.ROOT)
+            moduleName == 'connector' || moduleName == 'connector-extras'
+        }.collect { it.moduleVersion.id.toString() }
+
+        if (!forbiddenModules.isEmpty()) {
+            throw new GradleException("Sinytra Connector dependencies must not be present: " + forbiddenModules.join(', '))
+        }
+
+        def descriptor = file('src/main/resources/META-INF/mods.toml').getText('UTF-8')
+        if (descriptor =~ /(?im)^\\s*modId\\s*=\\s*"(connector|connector_extras|connector-extras)"\\s*$/) {
+            throw new GradleException("mods.toml must not declare Sinytra Connector or Connector Extras.")
+        }
+
+        println("Verified: Sinytra Connector and Connector Extras are absent from the Forge runtime.")
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyNoSinytraConnector')
+}
