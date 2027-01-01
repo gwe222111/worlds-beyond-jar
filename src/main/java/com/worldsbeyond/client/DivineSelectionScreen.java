@@ -24,6 +24,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Properties;
 import java.util.Set;
+import java.util.Map;
+import java.util.EnumMap;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
@@ -39,6 +41,35 @@ public final class DivineSelectionScreen extends Screen {
     private static final Path FAVORITES_FILE = FMLPaths.CONFIGDIR.get()
         .resolve("worldsbeyond-divine-favorites.properties");
     private static final Set<String> FAVORITE_DEITIES = loadFavoriteDeities();
+    private static final Map<String, String> DEITY_SEARCH_INDEX = buildDeitySearchIndex();
+    private static final Map<String, net.minecraft.client.gui.components.Tooltip> DEITY_TOOLTIPS =
+        buildDeityTooltips();
+
+    private static Map<String, String> buildDeitySearchIndex() {
+        Map<String, String> index = new java.util.HashMap<>();
+        for (DivineCatalog.Deity deity : DivineCatalog.all()) {
+            DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deity.id());
+            String abilityText = ability == null ? "" : ability.name() + " " + ability.description();
+            String searchable = deity.name() + " " + deity.id().replace('_', ' ')
+                + " " + deity.blessingSummary() + " " + abilityText
+                + " " + pantheonName(deity.pantheon());
+            index.put(deity.id(), searchable.toLowerCase(java.util.Locale.ROOT));
+        }
+        return Map.copyOf(index);
+    }
+
+    private static Map<String, net.minecraft.client.gui.components.Tooltip> buildDeityTooltips() {
+        Map<String, net.minecraft.client.gui.components.Tooltip> index = new java.util.HashMap<>();
+        for (DivineCatalog.Deity deity : DivineCatalog.all()) {
+            DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deity.id());
+            String tooltip = pantheonName(deity.pantheon()) + " • "
+                + focusName(deity.focus()) + " • " + deity.blessingSummary();
+            if (ability != null) tooltip += " • " + ability.name() + ": " + ability.description();
+            index.put(deity.id(), net.minecraft.client.gui.components.Tooltip.create(
+                Component.literal(tooltip)));
+        }
+        return Map.copyOf(index);
+    }
     private DivineCatalog.Pantheon selectedPantheon = DivineCatalog.Pantheon.GREEK;
     private DivineCatalog.Deity selectedDeity = DivineCatalog.byPantheon(DivineCatalog.Pantheon.GREEK).get(0);
     private PantheonTheme theme = PantheonTheme.of(DivineCatalog.Pantheon.GREEK);
@@ -58,6 +89,7 @@ public final class DivineSelectionScreen extends Screen {
     private DivineCatalog.Focus selectedFocusFilter;
     private boolean showFavoritesOnly;
     private int visibleDeityPageSize = PAGE_SIZE;
+    private int selectedDeityIndex;
     private List<DivineCatalog.Deity> filteredDeityCache = List.of();
     private boolean deityCacheDirty = true;
 
@@ -355,16 +387,9 @@ public final class DivineSelectionScreen extends Screen {
         filteredDeityCache = candidates
             .filter(deity -> !showFavoritesOnly || FAVORITE_DEITIES.contains(deity.id()))
             .filter(deity -> selectedFocusFilter == null || deity.focus() == selectedFocusFilter)
-            .filter(deity -> {
-                if (query.isEmpty()) return true;
-                DivineAbilityCatalog.Ability ability =
-                    DivineAbilityCatalog.byDeityId(deity.id());
-                String abilityText = ability == null ? "" : ability.name() + " " + ability.description();
-                String searchable = deity.name() + " " + deity.id().replace('_', ' ')
-                    + " " + deity.blessingSummary() + " " + abilityText
-                    + " " + pantheonName(deity.pantheon());
-                return searchable.toLowerCase(java.util.Locale.ROOT).contains(query);
-            }).toList();
+            .filter(deity -> query.isEmpty()
+                || DEITY_SEARCH_INDEX.getOrDefault(deity.id(), "").contains(query))
+            .toList();
         deityCacheDirty = false;
         return filteredDeityCache;
     }
@@ -384,15 +409,7 @@ public final class DivineSelectionScreen extends Screen {
                 String inset = button.getWidth() >= 130 ? "   " : " ";
                 button.setMessage(Component.literal(inset + focusGlyph(deity.focus()) + " " + marker
                     + star + deity.name() + " · " + focusShortName(deity.focus())));
-                DivineAbilityCatalog.Ability tooltipAbility =
-                    DivineAbilityCatalog.byDeityId(deity.id());
-                String tooltipText = pantheonName(deity.pantheon()) + " • "
-                    + focusName(deity.focus()) + " • " + deity.blessingSummary();
-                if (tooltipAbility != null) {
-                    tooltipText += " • " + tooltipAbility.name() + ": " + tooltipAbility.description();
-                }
-                button.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
-                    Component.literal(tooltipText)));
+                button.setTooltip(DEITY_TOOLTIPS.get(deity.id()));
                 button.visible = true;
                 button.active = true;
             } else {
@@ -413,6 +430,7 @@ public final class DivineSelectionScreen extends Screen {
 
     private void selectDeity(DivineCatalog.Deity deity) {
         selectedDeity = deity;
+        selectedDeityIndex = DivineCatalog.all().indexOf(deity);
         invalidateDeityCache();
         selectedPantheon = deity.pantheon();
         theme = PantheonTheme.of(selectedPantheon);
@@ -453,6 +471,7 @@ public final class DivineSelectionScreen extends Screen {
         selectedPantheon = pantheon;
         theme = PantheonTheme.of(pantheon);
         selectedDeity = DivineCatalog.byPantheon(pantheon).get(0);
+        selectedDeityIndex = DivineCatalog.all().indexOf(selectedDeity);
         invalidateDeityCache();
         pantheonPage = java.util.Arrays.asList(DivineCatalog.Pantheon.values()).indexOf(pantheon) / 6;
         deityPage = 0;
@@ -529,7 +548,7 @@ public final class DivineSelectionScreen extends Screen {
         g.fill(left + 3, top + 3, left + panelW - 3, top + 5, theme.accent());
         g.fill(left + 3, top + panelH - 5, left + panelW - 3, top + panelH - 3, theme.accent());
         g.drawCenteredString(font, "ВЫБОР БОЖЕСТВЕННОГО ПОКРОВИТЕЛЯ", width / 2, top + 10, theme.title());
-        int deityIndex = DivineCatalog.all().indexOf(selectedDeity) + 1;
+        int deityIndex = selectedDeityIndex + 1;
         String roster = "ПОКРОВИТЕЛЬ " + deityIndex + "/"
             + DivineCatalog.all().size() + " • " + pantheonName(selectedPantheon);
         g.drawCenteredString(font, compact ? roster : roster + " • " + theme.subtitle(),
@@ -1174,7 +1193,22 @@ public final class DivineSelectionScreen extends Screen {
     private record PantheonTheme(int backgroundTop, int backgroundBottom, int panel, int accent,
                                  int border, int glow, int title, int text, String subtitle,
                                  String emblem, String motif, String pathDescription) {
+        private static final Map<DivineCatalog.Pantheon, PantheonTheme> CACHE = createCache();
+
+        private static Map<DivineCatalog.Pantheon, PantheonTheme> createCache() {
+            Map<DivineCatalog.Pantheon, PantheonTheme> themes =
+                new EnumMap<>(DivineCatalog.Pantheon.class);
+            for (DivineCatalog.Pantheon pantheon : DivineCatalog.Pantheon.values()) {
+                themes.put(pantheon, create(pantheon));
+            }
+            return Map.copyOf(themes);
+        }
+
         static PantheonTheme of(DivineCatalog.Pantheon p) {
+            return CACHE.get(p);
+        }
+
+        private static PantheonTheme create(DivineCatalog.Pantheon p) {
             return switch (p) {
                 case GREEK -> new PantheonTheme(0xFF172B50,0xFF080D1C,0xE8262635,0xFFFFD36A,0xFFB88A42,0x443F9BFF,0xFFFFE6A0,0xFFE8E8F0,"Олимп и мраморные храмы","♜","МОЛНИИ • ОЛИМП","Путь силы, мудрости и небесного порядка.");
                 case NORSE -> new PantheonTheme(0xFF17344B,0xFF080F1A,0xE8202C38,0xFF9BCDE8,0xFF7898B4,0x4437BCEB,0xFFE2F5FF,0xFFD8E5EF,"Асгард и рунические залы","ᚱ","РУНЫ • ИГГДРАСИЛЬ","Путь стойкости, судьбы и древних рун.");
