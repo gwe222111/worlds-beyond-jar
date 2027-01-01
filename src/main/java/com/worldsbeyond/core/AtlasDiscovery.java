@@ -13,7 +13,7 @@ public final class AtlasDiscovery {
     private static final String ROOT = "WorldsBeyondAtlas";
     private static final String MARKERS = "BossMarkers";
 
-    public record Marker(String id, String name, int floor, String dimension,
+    public record Marker(String id, String name, String dimension,
                          int x, int y, int z, String kind) {}
 
     private AtlasDiscovery() {}
@@ -26,7 +26,6 @@ public final class AtlasDiscovery {
         CompoundTag tag = new CompoundTag();
         tag.putString("Id", marker.id());
         tag.putString("Name", marker.name());
-        tag.putInt("Floor", marker.floor());
         tag.putString("Dimension", marker.dimension());
         tag.putInt("X", marker.x());
         tag.putInt("Y", marker.y());
@@ -44,7 +43,7 @@ public final class AtlasDiscovery {
         for (int i = 0; i < markers.size(); i++) {
             CompoundTag tag = markers.getCompound(i);
             result.add(new Marker(tag.getString("Id"), tag.getString("Name"),
-                tag.getInt("Floor"), tag.getString("Dimension"),
+                tag.getString("Dimension"),
                 tag.getInt("X"), tag.getInt("Y"), tag.getInt("Z"),
                 tag.getString("Kind")));
         }
