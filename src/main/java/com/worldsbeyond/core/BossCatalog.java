@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Main boss plan for all 100 floors.
+ * World-wide boss catalogue; numeric threat ratings are not tied to world locations.
  *
  * This is authoritative campaign metadata. UNIQUE_BOSS and FINAL_BOSS entries
  * are design records, not registered custom entity types yet. MOD_BOSS entries
@@ -15,14 +15,14 @@ import java.util.Map;
 public final class BossCatalog {
     public enum Kind { MOD_BOSS, UNIQUE_BOSS, FINAL_BOSS }
 
-    public record Boss(String id, String name, int floor, String sourceMod,
+    public record Boss(String id, String name, int threat, String sourceMod,
                        String location, Kind kind, String status,
                        int health, int attackDamage, int phases) {}
 
-    private static Boss unique(String id, String name, int floor, String location) {
+    private static Boss unique(String id, String name, int threat, String location) {
         return new Boss(id, name, floor, "Worlds Beyond", location,
-            floor == 100 ? Kind.FINAL_BOSS : Kind.UNIQUE_BOSS, "DESIGN_ONLY",
-            suggestedHealth(floor), suggestedDamage(floor), floor == 100 ? 4 : (floor % 10 == 0 ? 3 : 1));
+            threat == 100 ? Kind.FINAL_BOSS : Kind.UNIQUE_BOSS, "DESIGN_ONLY",
+            suggestedHealth(floor), suggestedDamage(floor), floor == 100 ? 4 : (threat % 10 == 0 ? 3 : 1));
     }
 
     private static Boss mod(String id, String name, int floor, String source,
@@ -144,38 +144,32 @@ public final class BossCatalog {
         unique("floor100_first_architect", "Первый Архитектор", 100, "Финальная арена Worlds Beyond")
     );
 
-    private record Index(Map<Integer, List<Boss>> byFloor, Map<String, Boss> byId) {}
+    private record Index(Map<String, Boss> byId) {}
     private static final Index INDEX = buildIndex();
 
     private static Index buildIndex() {
-        Map<Integer, List<Boss>> grouped = new HashMap<>();
         Map<String, Boss> byId = new HashMap<>();
         for (Boss boss : BOSSES) {
-            if (boss.floor() < 1 || boss.floor() > 100) {
-                throw new IllegalStateException("Boss floor is outside the campaign: " + boss.id());
+            if (boss.threat() < 1 || boss.threat() > 100) {
+                throw new IllegalStateException("Boss threat rating is outside the catalogue: " + boss.id());
             }
             if (byId.putIfAbsent(boss.id(), boss) != null) {
                 throw new IllegalStateException("Duplicate boss ID: " + boss.id());
             }
-            grouped.computeIfAbsent(boss.floor(), ignored -> new ArrayList<>()).add(boss);
         }
-        Map<Integer, List<Boss>> immutableFloors = new HashMap<>();
-        for (int floor = 1; floor <= 100; floor++) {
-            immutableFloors.put(floor, List.copyOf(grouped.getOrDefault(floor, List.of())));
-        }
-        return new Index(Map.copyOf(immutableFloors), Map.copyOf(byId));
+        return new Index(Map.copyOf(byId));
     }
 
     private static int suggestedHealth(int floor) {
         if (floor == 100) return 30000;
-        if (floor % 10 == 0) return 2200 + (floor / 10 - 1) * 650;
-        return 160 + floor * 38;
+        if (floor % 10 == 0) return 2200 + (threat / 10 - 1) * 650;
+        return 160 + threat * 38;
     }
 
     private static int suggestedDamage(int floor) {
         if (floor == 100) return 55;
         if (floor % 10 == 0) return 16 + (floor / 10) * 4;
-        return 5 + floor / 2;
+        return 5 + threat / 2;
     }
 
     private BossCatalog() {}
@@ -184,32 +178,15 @@ public final class BossCatalog {
         return BOSSES;
     }
 
-    /** Returns the same immutable floor list on every lookup. */
-    public static List<Boss> forFloor(int floor) {
-        return INDEX.byFloor().getOrDefault(floor, List.of());
-    }
-
     public static Boss byId(String id) {
         return id == null ? null : INDEX.byId().get(id);
     }
 
-    public static String describeFloor(int floor) {
-        Boss boss = BOSSES.stream().filter(entry -> entry.floor() == floor).findFirst().orElse(null);
-        if (boss == null) return "Для этажа " + floor + " босс не найден.";
-        return "Главный босс этажа " + floor + ": " + boss.name()
-            + ". Место: " + boss.location()
-            + ". Источник: " + boss.sourceMod()
-            + ". Предварительные параметры: " + boss.health() + " HP, урон "
-            + boss.attackDamage() + ", фаз: " + boss.phases()
-            + ". Статус реализации: " + boss.status()
-            + ". ID: " + boss.id();
-    }
-
     public static String describe() {
-        StringBuilder text = new StringBuilder("Главные боссы Worlds Beyond (100 этажей):");
+        StringBuilder text = new StringBuilder("Боссы Worlds Beyond для исследования открытого мира:");
         for (Boss boss : BOSSES) {
-            text.append("\nЭтаж ").append(boss.floor()).append(" — ")
-                .append(boss.name()).append(" [").append(boss.sourceMod()).append("; ")
+            text.append("\\n").append(boss.name()).append(" — ")
+                .append(boss.location()).append(" [").append(boss.sourceMod()).append("; ")
                 .append(boss.status()).append("]");
         }
         return text.toString();
