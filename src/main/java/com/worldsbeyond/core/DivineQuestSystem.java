@@ -22,17 +22,17 @@ public final class DivineQuestSystem {
     public static final long CONTRACT_DURATION_DAYS = 3L;
 
     public record Contract(String id, String title, String objective, QuestCatalog.Rank rank,
-                           int minFloor, int favorReward, int requiredProgress) {}
+                           int minLevel, int favorReward, int requiredProgress) {}
 
     private static final List<Contract> CONTRACTS = List.of(
         new Contract("patron_hunt", "Воля покровителя",
             "Победить пять сильных противников", QuestCatalog.Rank.C, 1, 50, 5),
         new Contract("patron_explore", "След божества",
-            "Открыть неизвестную область этажа", QuestCatalog.Rank.B, 11, 75, 1),
+            "Исследовать неизвестную область мира", QuestCatalog.Rank.B, 40, 75, 1),
         new Contract("patron_trial", "Испытание избранного",
-            "Победить мини-босса", QuestCatalog.Rank.A, 21, 100, 1),
+            "Победить мини-босса", QuestCatalog.Rank.A, 80, 100, 1),
         new Contract("patron_boss", "Подвиг во имя покровителя",
-            "Победить босса этажа", QuestCatalog.Rank.S, 41, 150, 1)
+            "Победить босса мира", QuestCatalog.Rank.S, 120, 150, 1)
     );
 
     private DivineQuestSystem() {}
@@ -83,8 +83,8 @@ public final class DivineQuestSystem {
         if (!tag.getString(OFFER).isBlank() || !tag.getString(ACTIVE).isBlank()) return null;
         if (random.nextInt(12) != 0) return null;
 
-        int floor = FloorProgress.get(player);
-        List<Contract> available = CONTRACTS.stream().filter(q -> q.minFloor() <= floor).toList();
+        int level = player.experienceLevel;
+        List<Contract> available = CONTRACTS.stream().filter(q -> q.minLevel() <= level).toList();
         if (available.isEmpty()) return null;
 
         Contract selected = available.get(random.nextInt(available.size()));
@@ -134,7 +134,7 @@ public final class DivineQuestSystem {
         if (player == null) return false;
         CompoundTag tag = data(player);
         Contract offer = find(tag.getString(OFFER));
-        if (offer == null || offer.minFloor() > FloorProgress.get(player)
+        if (offer == null || offer.minLevel() > player.experienceLevel
             || !tag.getString(ACTIVE).isBlank()) return false;
         tag.putString(ACTIVE, offer.id());
         tag.putString(OFFER, "");
