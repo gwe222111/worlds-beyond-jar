@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.biome.Biome;
 
-/** Server-side terrain sampling and per-player discovery for the 128x128-chunk Explorer Atlas. */
+/** Server-side terrain sampling and per-player discovery for the continuous-world Explorer Atlas. */
 public final class AtlasTerrainMap {
     public static final int SIZE = 33;
     public static final int CELLS = SIZE * SIZE;
@@ -24,30 +24,31 @@ public final class AtlasTerrainMap {
         return new Snapshot(new byte[CELLS], new byte[CELLS]);
     }
 
-    /** Called periodically while a player explores a floor; never forces chunk generation. */
-    public static void discoverAroundPlayer(ServerPlayer player, ServerLevel level, int floor) {
+    /** Called periodically while a player explores the normal infinite world. */
+    public static void discoverAroundPlayer(ServerPlayer player, ServerLevel level) {
         CompoundTag atlas = getAtlasData(player);
         CompoundTag explored = atlas.getCompound(EXPLORED);
         CompoundTag terrain = atlas.getCompound(TERRAIN);
-        CompoundTag floorExplored = explored.getCompound("floor_" + floor);
+        String dimension = level.dimension().location().toString();
+        CompoundTag dimensionExplored = explored.getCompound(dimension);
         revealLoadedCells(level, (int) Math.floor(player.getX()),
-            (int) Math.floor(player.getZ()), floorExplored, terrain);
-        explored.put("floor_" + floor, floorExplored);
+            (int) Math.floor(player.getZ()), dimensionExplored, terrain);
+        explored.put(dimension, dimensionExplored);
         atlas.put(EXPLORED, explored);
         atlas.put(TERRAIN, terrain);
         player.getPersistentData().put(ROOT, atlas);
     }
 
-    public static Snapshot sample(ServerPlayer player, ServerLevel level, int floor,
+    public static Snapshot sample(ServerPlayer player, ServerLevel level,
                                   int centerX, int centerZ, boolean revealNearby) {
         CompoundTag atlas = getAtlasData(player);
         CompoundTag explored = atlas.getCompound(EXPLORED);
         CompoundTag terrain = atlas.getCompound(TERRAIN);
-        String floorKey = "floor_" + floor;
-        CompoundTag floorExplored = explored.getCompound(floorKey);
+        String dimension = level.dimension().location().toString();
+        CompoundTag dimensionExplored = explored.getCompound(dimension);
 
         if (revealNearby) {
-            revealLoadedCells(level, centerX, centerZ, floorExplored, terrain);
+            revealLoadedCells(level, centerX, centerZ, dimensionExplored, terrain);
         }
 
         byte[] biomes = new byte[CELLS];
@@ -58,7 +59,7 @@ public final class AtlasTerrainMap {
                 int worldZ = centerZ + (row - SIZE / 2) * BLOCKS_PER_CELL;
                 String key = cellKey(Math.floorDiv(worldX, BLOCKS_PER_CELL),
                     Math.floorDiv(worldZ, BLOCKS_PER_CELL));
-                if (!floorExplored.getBoolean(key)) continue;
+                if (!dimensionExplored.getBoolean(key)) continue;
 
                 CompoundTag cell = terrain.getCompound(key);
                 if (!terrain.contains(key, 10)) {
@@ -72,11 +73,30 @@ public final class AtlasTerrainMap {
             }
         }
 
-        explored.put(floorKey, floorExplored);
+        explored.put(dimension, dimensionExplored);
         atlas.put(EXPLORED, explored);
         atlas.put(TERRAIN, terrain);
         player.getPersistentData().put(ROOT, atlas);
         return new Snapshot(biomes, heights);
+    }
+
+    /** Percentage of the current atlas viewport already explored by this player. */
+    public static int exploredPercent(ServerPlayer player, ServerLevel level, int centerX, int centerZ) {
+        CompoundTag data = player.getPersistentData();
+        if (!data.contains(ROOT, 10)) return 0;
+        CompoundTag dimensionExplored = data.getCompound(ROOT).getCompound(EXPLORED)
+            .getCompound(level.dimension().location().toString());
+        int discovered = 0;
+        for (int row = 0; row < SIZE; row++) {
+            for (int column = 0; column < SIZE; column++) {
+                int worldX = centerX + (column - SIZE / 2) * BLOCKS_PER_CELL;
+                int worldZ = centerZ + (row - SIZE / 2) * BLOCKS_PER_CELL;
+                if (dimensionExplored.getBoolean(cellKey(
+                    Math.floorDiv(worldX, BLOCKS_PER_CELL),
+                    Math.floorDiv(worldZ, BLOCKS_PER_CELL)))) discovered++;
+            }
+        }
+        return Math.round(discovered * 100.0F / CELLS);
     }
 
     private static CompoundTag getAtlasData(ServerPlayer player) {
@@ -86,7 +106,7 @@ public final class AtlasTerrainMap {
     }
 
     private static void revealLoadedCells(ServerLevel level, int centerX, int centerZ,
-                                          CompoundTag floorExplored, CompoundTag terrain) {
+                                          CompoundTag dimensionExplored, CompoundTag terrain) {
         int cellX = Math.floorDiv(centerX, BLOCKS_PER_CELL);
         int cellZ = Math.floorDiv(centerZ, BLOCKS_PER_CELL);
         for (int dz = -1; dz <= 1; dz++) {
@@ -94,10 +114,10 @@ public final class AtlasTerrainMap {
                 int x = (cellX + dx) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
                 int z = (cellZ + dz) * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
                 BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
-                // Only reveal chunks that are already loaded by normal player exploration.
+                // Only reveal chunks already loaded through ordinary player exploration.
                 if (!level.getChunkSource().hasChunk(probe.getX() >> 4, probe.getZ() >> 4)) continue;
                 String key = cellKey(cellX + dx, cellZ + dz);
-                floorExplored.putBoolean(key, true);
+                dimensionExplored.putBoolean(key, true);
                 if (!terrain.contains(key, 10)) terrain.put(key, sampleCell(level, x, z));
             }
         }
