@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** Bridges Origins' native selections to Worlds Beyond's existing saved progression. */
 public final class OriginsProgressSync {
-    private static final String LAST_FLOOR_KEY = "WorldsBeyondOriginsSyncedLevel";
+    private static final String LAST_LEVEL_KEY = "WorldsBeyondOriginsSyncedLevel";
     private static final String LEGACY_PATRON_RESTORED_KEY = "WorldsBeyondOriginsPatronRestored";
     private static final String LEGACY_PATRON_MIGRATION_KEY = "WorldsBeyondOriginsPatronMigrationRequired";
     private static final String RACE_LOCK_NOTICE_KEY = "WorldsBeyondRaceLockNoticeTick";
