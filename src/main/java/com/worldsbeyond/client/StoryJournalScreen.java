@@ -11,23 +11,21 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 
-/** Journal tab showing the current floor's side stories and their persistent states. */
+/** Journal tab showing discovered side stories and their persistent states. */
 public final class StoryJournalScreen extends Screen {
-    private final int floor;
     private final List<AdditionalStoryCatalog.Story> stories;
     private final List<AdditionalStoryProgress.State> states;
 
-    private StoryJournalScreen(int floor, List<AdditionalStoryCatalog.Story> stories,
+    private StoryJournalScreen(List<AdditionalStoryCatalog.Story> stories,
                                List<AdditionalStoryProgress.State> states) {
         super(Component.literal("Журнал историй"));
-        this.floor = floor;
         this.stories = List.copyOf(stories);
         this.states = List.copyOf(states);
     }
 
-    public static void open(int floor, List<AdditionalStoryCatalog.Story> stories,
+    public static void open(List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> states) {
-        AtlasSession.openSection(new StoryJournalScreen(floor, stories, states));
+        AtlasSession.openSection(new StoryJournalScreen(stories, states));
     }
 
     @Override
@@ -72,10 +70,10 @@ public final class StoryJournalScreen extends Screen {
         int top = height / 2 - 170;
         graphics.fill(left, top, left + 360, top + 340, 0xF01B211F);
         graphics.fill(left + 2, top + 2, left + 358, top + 31, 0xFF344C3A);
-        graphics.drawCenteredString(font, "Журнал историй • Этаж " + floor, width / 2, top + 11, 0xFFFFFFFF);
+        graphics.drawCenteredString(font, "Журнал историй", width / 2, top + 11, 0xFFFFFFFF);
 
         if (stories.isEmpty()) {
-            graphics.drawCenteredString(font, "На этом этаже пока нет дополнительных историй.",
+            graphics.drawCenteredString(font, "Пока нет открытых дополнительных историй.",
                 width / 2, top + 112, 0xFFE7D8A5);
         }
         for (int i = 0; i < stories.size(); i++) {
