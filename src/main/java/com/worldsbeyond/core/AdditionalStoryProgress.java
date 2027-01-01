@@ -17,7 +17,16 @@ public final class AdditionalStoryProgress {
     }
 
     public static State get(ServerPlayer player, String storyId) {
-        String value = data(player).getString(storyId);
+        CompoundTag stories = data(player);
+        String value = stories.getString(storyId);
+        if (value.isBlank() && storyId != null && storyId.startsWith("world_story_")) {
+            String legacyId = storyId.replaceFirst("^world_story_(\\d+)_", "floor_$1_");
+            if (stories.contains(legacyId)) {
+                value = stories.getString(legacyId);
+                stories.putString(storyId, value);
+                stories.remove(legacyId);
+            }
+        }
         return switch (value) {
             case "active" -> State.ACTIVE;
             case "completed" -> State.COMPLETED;
