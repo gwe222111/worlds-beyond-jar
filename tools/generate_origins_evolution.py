@@ -478,7 +478,7 @@ def put(root, rel, value):
 def oid(path): return f"{NS}:{path}"
 def pid(path): return f"{NS}:{path}"
 def origin_cond(origin, layer): return {"type":"origins:origin","origin":origin,"layer":layer}
-def floor_cond(level): return {"type":"origins:resource","resource":pid("floor_progress"),"comparison":">=","compare_to":level}
+def level_cond(level): return {"type":"origins:resource","resource":pid("player_level_progress"),"comparison":">=","compare_to":level}
 def and_cond(items): return items[0] if len(items)==1 else {"type":"origins:and","conditions":items}
 def attr_power(attr, value, label):
     return {"type":"origins:attribute","modifier":{"attribute":attr,"operation":"addition","value":value,"name":label}}
@@ -594,13 +594,13 @@ def validate_evolution_layer_groups(data, label, layers, expected_groups, expect
             if label == "Divine evolution" and phase == 4:
                 condition = group.get("condition", {})
                 conditions = condition.get("conditions", [condition])
-                floor_gate = [item for item in conditions
+                level_gate = [item for item in conditions
                               if item.get("type") == "origins:resource"
-                              and item.get("resource") == pid("floor_progress")]
+                              and item.get("resource") == pid("player_level_progress")]
                 parent_gate = [item for item in conditions
                                if item.get("type") == "origins:origin"]
-                if len(conditions) != 2 or len(floor_gate) != 1 or floor_gate[0].get("compare_to") != 60:
-                    raise SystemExit(f"{label} phase 4, group {group_index}: expected only the floor-60 and parent gates")
+                if len(conditions) != 2 or len(level_gate) != 1 or level_gate[0].get("compare_to") != 160:
+                    raise SystemExit(f"{label} phase 4, group {group_index}: expected only the level-160 and parent gates")
                 if len(parent_gate) != 1 or "layer" in parent_gate[0]:
                     raise SystemExit(f"{label} phase 4, group {group_index}: parent gate must use the unique origin ID without a redundant layer ID")
                 child_match = re.fullmatch(r"divine/([^/]+)/p4_([123]+)", children[0].split(":", 1)[1])
@@ -787,7 +787,7 @@ def main(out, catalog):
     if out.exists(): shutil.rmtree(out)
     out.mkdir(parents=True, exist_ok=True)
     data, lang_ru, lang_en = out/"data", {}, {}
-    put(data, f"{NS}/powers/floor_progress.json", {"type":"origins:resource","min":1,"max":100,"start_value":1,"hud_render":{"should_render":False}})
+    put(data, f"{NS}/powers/player_level_progress.json", {"type":"origins:resource","min":0,"max":21863,"start_value":0,"hud_render":{"should_render":False}})
     race_ids = []
     for i, (race, (name, desc, _pantheons, icon, attr, val)) in enumerate(RACES.items()):
         rid = oid(f"races/{race}"); race_ids.append(rid)
@@ -799,7 +799,7 @@ def main(out, catalog):
             "entity_action_gained":race_sync_action,
             "entity_action_added":race_sync_action,
             "entity_action_chosen":race_sync_action})
-        put(data, f"{NS}/origins/races/{race}.json", {"powers":[pid("floor_progress"),pid(f"races/{race}_heritage"),pid(f"races/{race}_appearance"),pid(f"races/{race}_sync")],"icon":icon,"order":i,"impact":1})
+        put(data, f"{NS}/origins/races/{race}.json", {"powers":[pid("player_level_progress"),pid(f"races/{race}_heritage"),pid(f"races/{race}_appearance"),pid(f"races/{race}_sync")],"icon":icon,"order":i,"impact":1})
         lang_ru[f"origin.worldsbeyond.races/{race}.name"] = name
         attribute_ru, attribute_en = ATTRIBUTE_LABELS[attr]
         lang_ru[f"origin.worldsbeyond.races/{race}.description"] = (
@@ -862,7 +862,7 @@ def main(out, catalog):
                 put(data,f"{NS}/powers/race_evolution/{race}/phase_{phase}_{role}.json",
                     attr_power(race_attribute,race_value,f"{race_name}: {label} — фаза {phase}"))
         for phase in range(1,5):
-            threshold=phase*15
+            threshold=phase*40
             parents=[""] if phase==1 else ["".join(map(str,p)) for p in product((1,2,3),repeat=phase-1)]
             for parent in parents:
                 children=[]
@@ -889,7 +889,7 @@ def main(out, catalog):
                          "icon":icon,"order":branch-1,"impact":1})
                     lang_ru[f"origin.worldsbeyond.{path}.name"]=title
                     lang_ru[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Этаж {threshold}. Путь: {' → '.join(route)}. "
+                        f"Уровень {threshold}. Путь: {' → '.join(route)}. "
                         f"Пассивный бонус: +{race_value:g} к характеристике «{attribute_ru}». "
                         "Это продолжение именно выбранной формы; соседние ветви закрыты.")
                     route_en=[RACE_BRANCHES_EN[race][int(code[0])-1]] + [
@@ -898,11 +898,11 @@ def main(out, catalog):
                     lang_en[f"origin.worldsbeyond.{path}.name"]=(
                         f"{PHASES_EN[phase]}: {' -> '.join(route_en)} — {attribute_en}")
                     lang_en[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Floor {threshold}. Path: {' -> '.join(route_en)}. "
+                        f"Player level {threshold}. Path: {' -> '.join(route_en)}. "
                         f"Passive bonus: +{race_value:g} to {attribute_en}. "
                         "This is a continuation of the selected form; sibling branches are locked.")
                     race_phase_counts[phase]+=1
-                conditions=[origin_cond(oid(f"races/{race}"),"origins:origin"),floor_cond(threshold)]
+                conditions=[origin_cond(oid(f"races/{race}"),"origins:origin"),level_cond(threshold)]
                 if phase>1:
                     conditions.append(origin_cond(oid(f"race_evolution/{race}/p{phase-1}_{parent}"),
                         f"{NS}:race_evolution_{phase-1}"))
@@ -928,7 +928,7 @@ def main(out, catalog):
                 put(data,f"{NS}/powers/evolution/{deity_id}/phase_{phase}_{role}.json",
                     attr_power(deity_attribute,deity_value,f"{name}: {label} — фаза {phase}"))
         for phase in range(1,5):
-            threshold=phase*15
+            threshold=phase*40
             parents=[""] if phase==1 else ["".join(map(str,p)) for p in product((1,2,3),repeat=phase-1)]
             for parent in parents:
                 children=[]
@@ -953,21 +953,21 @@ def main(out, catalog):
                          "icon":icon,"order":branch-1,"impact":1})
                     lang_ru[f"origin.worldsbeyond.{path}.name"]=title
                     lang_ru[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Этаж {threshold}. Аспект {name}: {' → '.join(route)}. "
+                        f"Уровень {threshold}. Аспект {name}: {' → '.join(route)}. "
                         f"Пассивный бонус: +{deity_value:g} к характеристике «{attribute_ru}». "
                         "Выбор продолжает именно эту божественную ветвь.")
                     route_en=[THEMES_EN[deity_id][int(ch)-1] for ch in code]
                     lang_en[f"origin.worldsbeyond.{path}.name"]=(
                         f"{PHASES_EN[phase]}: {' -> '.join(route_en)} — {attribute_en}")
                     lang_en[f"origin.worldsbeyond.{path}.description"]=(
-                        f"Floor {threshold}. {deity_name_en}'s aspect path: {' -> '.join(route_en)}. "
+                        f"Player level {threshold}. {deity_name_en}'s aspect path: {' -> '.join(route_en)}. "
                         f"Passive bonus: +{deity_value:g} to {attribute_en}. "
                         "This choice continues this exact divine branch.")
                     phase_counts[phase]+=1
                 # Phase 4's parent origin is globally unique to its deity and path.
                 # The patron check is therefore redundant once that parent exists; omitting it
                 # keeps this single dynamic-registry entry below Calio's 1 MiB packet ceiling.
-                conditions=[floor_cond(threshold)]
+                conditions=[level_cond(threshold)]
                 if phase<4:
                     conditions.insert(0,origin_cond(oid(f"patrons/{deity_id}"),f"{NS}:patron"))
                 if phase>1:
