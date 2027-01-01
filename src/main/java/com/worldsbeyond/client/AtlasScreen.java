@@ -1452,7 +1452,7 @@ public final class AtlasScreen extends Screen {
                         case 0 -> { /* Map is already the active atlas section. */ }
                         case 1 -> beginBookmarkTurn(TitleScreen::open);
                         case 2 -> beginBookmarkTurn(TalentBookScreen::open);
-                        case 3 -> beginBookmarkTurn(() -> StoryJournalScreen.open(floor, stories, storyStates));
+                        case 3 -> beginBookmarkTurn(() -> StoryJournalScreen.open(stories, storyStates));
                         case 4 -> beginBookmarkTurn(() -> {
                             if (minecraft != null && minecraft.player != null)
                                 AtlasSession.openSection(new ExplorerInventoryScreen(minecraft.player));
