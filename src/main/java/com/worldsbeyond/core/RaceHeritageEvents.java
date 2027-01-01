@@ -2,6 +2,10 @@ package com.worldsbeyond.core;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -11,9 +15,15 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.UUID;
+
 /** Small, condition-based passive abilities for the fourteen race identities and their branches. */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RaceHeritageEvents {
+    private static final UUID MIGHT_GIFT_ID = UUID.fromString("6b8977a7-6ea4-4f4e-9f48-58f55a0c9d11");
+    private static final UUID BULWARK_GIFT_ID = UUID.fromString("c1c88520-8c85-4be8-8ef6-5ad7f073f250");
+    private static final UUID SWIFTNESS_GIFT_ID = UUID.fromString("9af8a8ca-2d72-4d96-b165-6a1e5c66fc23");
+
     private RaceHeritageEvents() {}
 
     @SubscribeEvent
@@ -24,7 +34,10 @@ public final class RaceHeritageEvents {
         var raceData = player.getPersistentData().getCompound("WorldsBeyondRaceEvolution");
         String raceId = raceData.getString("RaceId");
         RaceHeritageRules.Ability ability = RaceHeritageRules.abilityFor(raceId);
-        if (ability == null) return;
+        if (ability == null) {
+            clearBranchGifts(player);
+            return;
+        }
 
         int phases = RaceHeritageRules.unlockedPhases(RaceEvolutionProgress.chosenPhaseCount(player));
         int amplifier = RaceHeritageRules.amplifierForPhases(phases);
@@ -99,7 +112,14 @@ public final class RaceHeritageEvents {
         applyBranchGifts(player, raceData, phases);
     }
 
-    /** Matching choices accumulate their own talent tier; sibling gifts remain independent. */
+    /** Remove branch gifts if the saved race is absent or not yet selected. */
+    private static void clearBranchGifts(ServerPlayer player) {
+        applyBranchBonus(player, Attributes.ATTACK_DAMAGE, MIGHT_GIFT_ID, "Worlds Beyond: Might", 0.0D);
+        applyBranchBonus(player, Attributes.ARMOR, BULWARK_GIFT_ID, "Worlds Beyond: Bulwark", 0.0D);
+        applyBranchBonus(player, Attributes.MOVEMENT_SPEED, SWIFTNESS_GIFT_ID, "Worlds Beyond: Swiftness", 0.0D);
+    }
+
+    /** Matching choices accumulate small attribute bonuses; all gifts remain independent. */
     private static void applyBranchGifts(ServerPlayer player, net.minecraft.nbt.CompoundTag raceData, int phases) {
         int[] selections = new int[4];
         for (int phase = 1; phase <= phases; phase++) {
@@ -108,15 +128,22 @@ public final class RaceHeritageEvents {
             int branch = path.charAt(phase - 1) - '0';
             if (branch >= 1 && branch <= 3) selections[branch]++;
         }
-        for (int branch = 1; branch <= 3; branch++) {
-            int amplifier = RaceHeritageRules.branchGiftAmplifier(selections[branch]);
-            if (amplifier < 0) continue;
-            RaceHeritageRules.BranchGift gift = RaceHeritageRules.branchGiftFor(branch);
-            switch (gift) {
-                case MIGHT -> apply(player, MobEffects.DAMAGE_BOOST, amplifier);
-                case BULWARK -> apply(player, MobEffects.DAMAGE_RESISTANCE, amplifier);
-                case SWIFTNESS -> apply(player, MobEffects.MOVEMENT_SPEED, amplifier);
-            }
+        applyBranchBonus(player, Attributes.ATTACK_DAMAGE, MIGHT_GIFT_ID, "Worlds Beyond: Might",
+            RaceHeritageRules.branchGiftBonus(RaceHeritageRules.BranchGift.MIGHT, selections[1]));
+        applyBranchBonus(player, Attributes.ARMOR, BULWARK_GIFT_ID, "Worlds Beyond: Bulwark",
+            RaceHeritageRules.branchGiftBonus(RaceHeritageRules.BranchGift.BULWARK, selections[2]));
+        applyBranchBonus(player, Attributes.MOVEMENT_SPEED, SWIFTNESS_GIFT_ID, "Worlds Beyond: Swiftness",
+            RaceHeritageRules.branchGiftBonus(RaceHeritageRules.BranchGift.SWIFTNESS, selections[3]));
+    }
+
+    private static void applyBranchBonus(ServerPlayer player, Attribute attribute, UUID id,
+                                         String name, double amount) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance == null) return;
+        instance.removeModifier(id);
+        if (amount > 0.0D) {
+            instance.addTransientModifier(new AttributeModifier(
+                id, name, amount, AttributeModifier.Operation.ADDITION));
         }
     }
 

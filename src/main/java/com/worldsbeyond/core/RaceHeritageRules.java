@@ -45,10 +45,15 @@ public final class RaceHeritageRules {
         };
     }
 
-    /** One selection grants tier I; each additional matching phase strengthens the same gift. */
-    public static int branchGiftAmplifier(int selections) {
-        if (selections <= 0) return -1;
-        return Math.min(3, selections - 1);
+    /** Cumulative, bounded attribute bonus per matching evolution choice. */
+    public static double branchGiftBonus(BranchGift gift, int selections) {
+        int count = Math.max(0, Math.min(4, selections));
+        if (gift == null || count == 0) return 0.0D;
+        return switch (gift) {
+            case MIGHT -> count * 0.25D;
+            case BULWARK -> count * 0.40D;
+            case SWIFTNESS -> count * 0.0025D;
+        };
     }
 
     public static int amplifierForPhases(int selectedPhases) {

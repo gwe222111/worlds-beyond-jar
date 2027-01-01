@@ -27,13 +27,21 @@ class RaceHeritageRulesTest {
     }
 
     @Test
-    void repeatedBranchSelectionsIncreaseOnlyThatGiftUpToFourTiers() {
-        assertEquals(-1, RaceHeritageRules.branchGiftAmplifier(0));
-        assertEquals(0, RaceHeritageRules.branchGiftAmplifier(1));
-        assertEquals(1, RaceHeritageRules.branchGiftAmplifier(2));
-        assertEquals(2, RaceHeritageRules.branchGiftAmplifier(3));
-        assertEquals(3, RaceHeritageRules.branchGiftAmplifier(4));
-        assertEquals(3, RaceHeritageRules.branchGiftAmplifier(99));
+    void repeatedBranchSelectionsGiveSmallCumulativeAttributeBonuses() {
+        assertEquals(0.0D, RaceHeritageRules.branchGiftBonus(
+            RaceHeritageRules.BranchGift.MIGHT, 0), 0.0001D);
+        assertEquals(0.25D, RaceHeritageRules.branchGiftBonus(
+            RaceHeritageRules.BranchGift.MIGHT, 1), 0.0001D);
+        assertEquals(0.50D, RaceHeritageRules.branchGiftBonus(
+            RaceHeritageRules.BranchGift.MIGHT, 2), 0.0001D);
+        assertEquals(1.0D, RaceHeritageRules.branchGiftBonus(
+            RaceHeritageRules.BranchGift.MIGHT, 4), 0.0001D);
+        assertEquals(1.60D, RaceHeritageRules.branchGiftBonus(
+            RaceHeritageRules.BranchGift.BULWARK, 4), 0.0001D);
+        assertEquals(0.01D, RaceHeritageRules.branchGiftBonus(
+            RaceHeritageRules.BranchGift.SWIFTNESS, 4), 0.0001D);
+        assertEquals(0.01D, RaceHeritageRules.branchGiftBonus(
+            RaceHeritageRules.BranchGift.SWIFTNESS, 99), 0.0001D);
     }
 
     @Test
