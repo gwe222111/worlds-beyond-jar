@@ -102,29 +102,29 @@ public final class TitleCatalog {
     private static final List<Title> TITLES = List.of(
         // Existing IDs are preserved so old player saves keep their unlocked titles.
         title("first_steps", "Начинающий странник",
-            "Ты сделал первые шаги за пределами привычного мира.",
-            "Открыть доступ к первому этажу.", Rarity.COMMON, Bonus.TRAVELER,
-            player -> FloorProgress.getHighestUnlocked(player) >= 1),
+            "Ты сделал первые шаги в большом открытом мире.",
+            "Достичь 1 уровня персонажа.", Rarity.COMMON, Bonus.TRAVELER,
+            player -> player.experienceLevel >= 1),
         title("woodland_vanguard", "Страж древнего леса",
-            "Преодолей первые испытания Дальних миров.",
-            "Открыть 5-й этаж.", Rarity.UNCOMMON, Bonus.VANGUARD,
-            player -> FloorProgress.getHighestUnlocked(player) >= 5),
+            "Преодолей первые испытания открытого мира.",
+            "Достичь 5 уровня персонажа.", Rarity.UNCOMMON, Bonus.VANGUARD,
+            player -> player.experienceLevel >= 5),
         title("first_bastion", "Покоритель рубежа",
-            "Первый большой рубеж больше не кажется недостижимым.",
-            "Открыть 10-й этаж.", Rarity.RARE, Bonus.WARDEN,
-            player -> FloorProgress.getHighestUnlocked(player) >= 10),
+            "Ты достиг первого большого рубежа развития.",
+            "Достичь 10 уровня персонажа.", Rarity.RARE, Bonus.WARDEN,
+            player -> player.experienceLevel >= 10),
         title("quarterway_pioneer", "Идущий сквозь миры",
-            "Ты прошёл четверть пути через Башню миров.",
-            "Открыть 25-й этаж.", Rarity.RARE, Bonus.PATHFINDER,
-            player -> FloorProgress.getHighestUnlocked(player) >= 25),
+            "Ты прошёл важную четверть пути развития.",
+            "Достичь 25 уровня персонажа.", Rarity.RARE, Bonus.PATHFINDER,
+            player -> player.experienceLevel >= 25),
         title("halfway_pioneer", "Путник половины пути",
-            "Половина пути позади. Впереди ждут ещё более опасные земли.",
-            "Открыть 50-й этаж.", Rarity.EPIC, Bonus.ELITE,
-            player -> FloorProgress.getHighestUnlocked(player) >= 50),
+            "Половина пути развития позади. Впереди ждут новые испытания.",
+            "Достичь 50 уровня персонажа.", Rarity.EPIC, Bonus.ELITE,
+            player -> player.experienceLevel >= 50),
         title("hundredth_ascendant", "Взошедший на сотый этаж",
-            "Ты достиг вершины ста этажей.",
-            "Открыть 100-й этаж.", Rarity.LEGENDARY, Bonus.ASCENDANT,
-            player -> FloorProgress.getHighestUnlocked(player) >= 100),
+            "Ты достиг вершины развития персонажа.",
+            "Достичь 100 уровня персонажа.", Rarity.LEGENDARY, Bonus.ASCENDANT,
+            player -> player.experienceLevel >= 100),
         title("cartographer", "Картограф неизведанного",
             "Твои карты хранят множество открытых мест.",
             "Открыть 10 отметок в Атласе.", Rarity.UNCOMMON, Bonus.CARTOGRAPHER,
@@ -168,7 +168,7 @@ public final class TitleCatalog {
             player -> DivineProgress.hasPatron(player) && DivineProgress.getPathLevel(player) >= 364),
 
         // Floor milestones: the titles remain permanently unlocked after reaching a floor.
-        floorTitle("first_bloom", "Первый рассвет", "Ты покинул стартовый рубеж и увидел новый мир.", 2,
+        levelTitle("first_bloom", "Первый рассвет", "Ты покинул стартовый рубеж и увидел новый мир.", 2,
             Rarity.COMMON, Bonus.SCOUT),
         floorTitle("young_explorer", "Юный исследователь", "Первые опасности больше не сбивают тебя с пути.", 3,
             Rarity.COMMON, Bonus.TRAVELER),
@@ -329,7 +329,7 @@ public final class TitleCatalog {
         if (player == null || title == null) return new Progress(0, 1);
         String id = title.id();
 
-        int floorTarget = switch (id) {
+        int levelTarget = switch (id) {
             case "first_steps" -> 1;
             case "woodland_vanguard" -> 5;
             case "first_bastion" -> 10;
@@ -356,8 +356,8 @@ public final class TitleCatalog {
             case "floor_ninety_five" -> 95;
             default -> 0;
         };
-        if (floorTarget > 0) {
-            return new Progress(FloorProgress.getHighestUnlocked(player), floorTarget);
+        if (levelTarget > 0) {
+            return new Progress(player.experienceLevel, levelTarget);
         }
 
         int markerTarget = switch (id) {
@@ -469,8 +469,8 @@ public final class TitleCatalog {
 
     private static Title floorTitle(String id, String name, String description, int floor,
                                     Rarity rarity, Bonus bonus) {
-        return title(id, name, description, "Открыть " + floor + "-й этаж.", rarity, bonus,
-            player -> FloorProgress.getHighestUnlocked(player) >= floor);
+        return title(id, name, description, "Достичь " + level + " уровня персонажа.", rarity, bonus,
+            player -> player.experienceLevel >= level);
     }
 
     private static Title markerTitle(String id, String name, String description, int count,
