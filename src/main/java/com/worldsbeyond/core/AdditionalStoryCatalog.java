@@ -8,7 +8,7 @@ import java.util.Locale;
 
 /**
  * World-wide optional story catalogue. Stories are discovered and started independently
- * in the ordinary infinite world; old stable IDs are retained for save compatibility.
+ * in the ordinary infinite world; legacy player progress keys are migrated when read.
  */
 public final class AdditionalStoryCatalog {
     public enum Difficulty { EASY, MEDIUM, HARD, VERY_HARD }
@@ -95,7 +95,7 @@ public final class AdditionalStoryCatalog {
     }
 
     public static String id(int chapter, Difficulty difficulty) {
-        return "floor_" + chapter + "_" + difficulty.name().toLowerCase(Locale.ROOT);
+        return "world_story_" + chapter + "_" + difficulty.name().toLowerCase(Locale.ROOT);
     }
 
     private static String regionName(int chapter) {
