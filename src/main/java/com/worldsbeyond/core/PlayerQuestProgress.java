@@ -119,7 +119,7 @@ public final class PlayerQuestProgress {
 
     /**
      * Every hostile mob killed by a player grants rank progress.
-     * Named bosses and elite mobs retain their larger health/floor-scaled reward.
+     * Named bosses and elite mobs retain their larger health/player-level-scaled reward.
      */
     public static int rewardMobKill(ServerPlayer player, LivingEntity defeated) {
         if (player == null || defeated == null) return 0;
@@ -138,7 +138,7 @@ public final class PlayerQuestProgress {
         if (!isRewardEligibleMob(hostile, namedBoss, defeated.getMaxHealth())) return 0;
 
         int reward = calculateMobKillReward(
-            defeated.getMaxHealth(), Math.max(1, FloorProgress.get(player)), elite);
+            defeated.getMaxHealth(), Math.max(1, player.experienceLevel), elite);
         addProgress(player, reward);
         return reward;
     }
