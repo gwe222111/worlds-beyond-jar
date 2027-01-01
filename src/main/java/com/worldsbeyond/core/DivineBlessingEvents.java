@@ -139,19 +139,19 @@ public final class DivineBlessingEvents {
         DivineQuestSystem.recordEnemyDefeat(player, event.getEntity());
         if (!DivineProgress.hasPatron(player)) return;
 
-        int floor = Math.max(1, FloorProgress.get(player));
-        int reward = 10 + Math.min(40, floor / 3);
+        int level = Math.max(1, player.experienceLevel);
+        int reward = 10 + Math.min(40, level / 3);
         int favorReward = 1;
 
         // Reward elite and boss-class enemies too, not only oversized 500+ HP bosses.
         if (maxHealth >= 500.0F) {
-            reward += 250 + floor * 5;
+            reward += 250 + level * 5;
             favorReward = 50;
         } else if (maxHealth >= 200.0F) {
-            reward += 100 + floor * 2;
+            reward += 100 + level * 2;
             favorReward = 15;
         } else if (maxHealth >= 100.0F) {
-            reward += 40 + floor;
+            reward += 40 + level;
             favorReward = 5;
         } else if (maxHealth >= 40.0F) {
             reward += 10 + Math.min(20, (int) (maxHealth / 4.0F));
