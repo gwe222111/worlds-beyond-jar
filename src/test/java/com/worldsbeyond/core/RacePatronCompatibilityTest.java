@@ -25,6 +25,16 @@ class RacePatronCompatibilityTest {
     }
 
     @Test
+    void compatibleDeityListsArePrecomputedAndMatchTheCompatibilityGuard() {
+        var dwarfChoices = RacePatronCompatibility.compatibleDeities("dwarf");
+        assertSame(dwarfChoices, RacePatronCompatibility.compatibleDeities("dwarf"));
+        assertFalse(dwarfChoices.isEmpty());
+        assertTrue(dwarfChoices.stream().allMatch(deity ->
+            RacePatronCompatibility.isCompatible("dwarf", deity)));
+        assertTrue(RacePatronCompatibility.compatibleDeities("unknown").isEmpty());
+    }
+
+    @Test
     void allSixtyFiveDeitiesAreReachableFromAtLeastOneRace() {
         assertEquals(65, DivineCatalog.all().size());
         for (DivineCatalog.Deity deity : DivineCatalog.all()) {
