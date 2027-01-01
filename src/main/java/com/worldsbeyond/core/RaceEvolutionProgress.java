@@ -25,14 +25,30 @@ public final class RaceEvolutionProgress {
     }
 
     public static boolean isKnownRace(String id) { return id!=null && RACES.contains(id); }
+    private static boolean isChosen(CompoundTag tag, int phase) {
+        return phase >= 1 && phase <= PHASE_COUNT
+            && tag.getBoolean("Phase" + phase + "Chosen");
+    }
+
+    private static int chosenPhaseCount(CompoundTag tag) {
+        int count = 0;
+        for (int phase = 1; phase <= PHASE_COUNT; phase++) {
+            if (isChosen(tag, phase)) count++;
+        }
+        return count;
+    }
+
     public static boolean isChosen(ServerPlayer player,int phase) {
         if(phase<1 || phase>PHASE_COUNT) return false;
         CompoundTag tag=data(player);
         migrateLegacyPaths(tag);
-        return tag.getBoolean("Phase"+phase+"Chosen");
+        return isChosen(tag, phase);
     }
+
     public static int chosenPhaseCount(ServerPlayer player) {
-        int n=0; for(int p=1;p<=PHASE_COUNT;p++) if(isChosen(player,p)) n++; return n;
+        CompoundTag tag = data(player);
+        migrateLegacyPaths(tag);
+        return chosenPhaseCount(tag);
     }
 
     /** Rebuild full paths for saves created by early previews that stored only branch digits. */
@@ -114,7 +130,7 @@ public final class RaceEvolutionProgress {
         }
         if(FloorProgress.get(player)<phase*15) return false;
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
-        if(phase>1 && !isChosen(player,phase-1)) return false;
+        if(phase>1 && !isChosen(tag,phase-1)) return false;
         if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
 
         int branch=EvolutionTreeRules.branchAt(path,phase);
@@ -157,7 +173,7 @@ public final class RaceEvolutionProgress {
         String raceId=tag.getString("RaceId");
         String raceName=displayRaceName(raceId);
         int currentFloor=FloorProgress.get(player);
-        int completed=chosenPhaseCount(player);
+        int completed=chosenPhaseCount(tag);
         StringBuilder text=new StringBuilder("Расовая эволюция — ").append(raceName)
             .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
@@ -189,11 +205,12 @@ public final class RaceEvolutionProgress {
     public static void promptIfReady(ServerPlayer player,int currentFloor) {
         CompoundTag tag=data(player);
         if(!isKnownRace(tag.getString("RaceId"))) return;
+        migrateLegacyPaths(tag);
         int phaseToOpen=0;
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
-            if(isChosen(player,phase)) continue;
+            if(isChosen(tag,phase)) continue;
             if(currentFloor<phase*15) return;
-            if(phase>1 && !isChosen(player,phase-1)) return;
+            if(phase>1 && !isChosen(tag,phase-1)) return;
             phaseToOpen=phase; break;
         }
         if(phaseToOpen==0) return;
