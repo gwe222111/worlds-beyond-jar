@@ -4,6 +4,7 @@ import com.worldsbeyond.core.AdditionalStoryCatalog;
 import com.worldsbeyond.core.AdditionalStoryProgress;
 import com.worldsbeyond.core.AtlasDiscovery;
 import com.worldsbeyond.core.WorldsBeyondNetwork;
+import com.worldsbeyond.core.WorldsBeyond;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
