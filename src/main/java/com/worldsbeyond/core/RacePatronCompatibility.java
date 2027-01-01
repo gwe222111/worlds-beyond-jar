@@ -2,6 +2,9 @@ package com.worldsbeyond.core;
 
 import java.util.Map;
 import java.util.Set;
+import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
 
 /** Server-side race/pantheon compatibility guard, mirroring the generated Origins patron layer. */
 public final class RacePatronCompatibility {
@@ -36,20 +39,44 @@ public final class RacePatronCompatibility {
     private static final Set<String> BEASTFOLK_DEITIES =
         Set.of("inari", "amaterasu", "susanoo", "tsukuyomi");
 
+    private static final Map<String, List<DivineCatalog.Deity>> DEITIES_BY_RACE =
+        buildDeityIndex();
+    private static final Map<String, Set<String>> DEITY_IDS_BY_RACE =
+        DEITIES_BY_RACE.entrySet().stream().collect(Collectors.toUnmodifiableMap(
+            Map.Entry::getKey,
+            entry -> entry.getValue().stream().map(DivineCatalog.Deity::id)
+                .collect(Collectors.toUnmodifiableSet())));
+
     private RacePatronCompatibility() {}
 
+    private static Map<String, List<DivineCatalog.Deity>> buildDeityIndex() {
+        Map<String, List<DivineCatalog.Deity>> index = new LinkedHashMap<>();
+        for (String raceId : COMPATIBILITY.keySet()) {
+            List<DivineCatalog.Deity> compatible = DivineCatalog.all().stream()
+                .filter(deity -> COMPATIBILITY.get(raceId).contains(deity.pantheon()))
+                .filter(deity -> !raceId.equals("beastfolk")
+                    || BEASTFOLK_DEITIES.contains(deity.id()))
+                .toList();
+            index.put(raceId, compatible);
+        }
+        return Map.copyOf(index);
+    }
+
     public static boolean isKnownRace(String raceId) {
-        return raceId != null && COMPATIBILITY.containsKey(raceId);
+        return raceId != null && DEITIES_BY_RACE.containsKey(raceId);
     }
 
     public static Set<String> raceIds() {
-        return COMPATIBILITY.keySet();
+        return DEITIES_BY_RACE.keySet();
+    }
+
+    /** Immutable, pre-filtered patron list for a race-selection or patron-selection screen. */
+    public static List<DivineCatalog.Deity> compatibleDeities(String raceId) {
+        return raceId == null ? List.of() : DEITIES_BY_RACE.getOrDefault(raceId, List.of());
     }
 
     public static boolean isCompatible(String raceId, DivineCatalog.Deity deity) {
-        if (deity == null) return false;
-        Set<DivineCatalog.Pantheon> pantheons = COMPATIBILITY.get(raceId);
-        if (pantheons == null || !pantheons.contains(deity.pantheon())) return false;
-        return !raceId.equals("beastfolk") || BEASTFOLK_DEITIES.contains(deity.id());
+        if (deity == null || raceId == null) return false;
+        return DEITY_IDS_BY_RACE.getOrDefault(raceId, Set.of()).contains(deity.id());
     }
 }
