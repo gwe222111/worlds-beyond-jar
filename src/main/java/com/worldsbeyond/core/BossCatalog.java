@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * World-wide boss catalogue; numeric threat ratings are not tied to world locations.
+ * World-wide boss catalogue; threat is a standalone combat difficulty score, not a floor number or progression gate.
  *
  * This is the world boss index. UNIQUE_BOSS and FINAL_BOSS entries
  * are design records, not registered custom entity types yet. MOD_BOSS entries
@@ -21,8 +21,8 @@ public final class BossCatalog {
 
     private static Boss unique(String id, String name, int threat, String location) {
         return new Boss(id, name, threat, "Worlds Beyond", location,
-            threat == 100 ? Kind.FINAL_BOSS : Kind.UNIQUE_BOSS, "DESIGN_ONLY",
-            suggestedHealth(threat), suggestedDamage(threat), threat == 100 ? 4 : (threat % 10 == 0 ? 3 : 1));
+            id.equals("boss_100_first_architect") ? Kind.FINAL_BOSS : Kind.UNIQUE_BOSS, "DESIGN_ONLY",
+            suggestedHealth(threat), suggestedDamage(threat), id.equals("boss_100_first_architect") ? 4 : (threat >= 70 && threat % 10 == 0 ? 3 : 1));
     }
 
     private static Boss mod(String id, String name, int threat, String source,
@@ -130,7 +130,7 @@ public final class BossCatalog {
         unique("boss_87_world_keeper", "Хранитель миров", 87, "Стихийное святилище"),
         unique("boss_88_sky_destroyer", "Разрушитель небес", 88, "Парящая крепость"),
         unique("boss_89_abyss_archdemon", "Архидемон бездны", 89, "Бездна"),
-        unique("boss_90_archon", "Архонт Ста Испытаний", 90, "Легендарная башня"),
+        unique("boss_90_archon", "Архонт испытаний", 90, "Забытый храм испытаний"),
 
         unique("boss_91_seven_worlds_judge", "Судья семи миров", 91, "Зал семи испытаний"),
         unique("boss_92_eternity_dragon", "Дракон вечности", 92, "Небесное гнездо"),
@@ -141,7 +141,7 @@ public final class BossCatalog {
         unique("boss_97_last_guardian", "Последний страж", 97, "Последний бастион"),
         unique("boss_98_ancient_architect", "Древний архитектор", 98, "Зал архитекторов"),
         unique("boss_99_end_herald", "Предвестник конца", 99, "Предфинальная арена"),
-        unique("boss_100_first_architect", "Первый Архитектор", 100, "Финальная арена Worlds Beyond")
+        unique("boss_100_first_architect", "Первый Архитектор", 100, "Святилище Первого Архитектора")
     );
 
     private record Index(Map<String, Boss> byId) {}
@@ -161,13 +161,13 @@ public final class BossCatalog {
     }
 
     private static int suggestedHealth(int threat) {
-        if (threat == 100) return 30000;
+        if (threat >= 100) return 30000;
         if (threat % 10 == 0) return 2200 + (threat / 10 - 1) * 650;
         return 160 + threat * 38;
     }
 
     private static int suggestedDamage(int threat) {
-        if (threat == 100) return 55;
+        if (threat >= 100) return 55;
         if (threat % 10 == 0) return 16 + (threat / 10) * 4;
         return 5 + threat / 2;
     }
@@ -183,9 +183,9 @@ public final class BossCatalog {
     }
 
     public static String describe() {
-        StringBuilder text = new StringBuilder("Боссы Worlds Beyond для исследования открытого мира:");
+        StringBuilder text = new StringBuilder("Боссы Worlds Beyond для исследования открытого мира (число в скобках — оценка опасности, не этаж):");
         for (Boss boss : BOSSES) {
-            text.append("\n").append(boss.name()).append(" — ")
+            text.append("\n").append(boss.name()).append(" [опасность ").append(boss.threat()).append("] — ")
                 .append(boss.location()).append(" [").append(boss.sourceMod()).append("; ")
                 .append(boss.status()).append("]");
         }
