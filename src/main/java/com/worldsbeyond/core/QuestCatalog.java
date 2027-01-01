@@ -2,7 +2,7 @@ package com.worldsbeyond.core;
 
 import java.util.List;
 
-/** Custom quest definitions; rewards are granted by server-side quest logic only. */
+/** World-wide quest definitions; rewards are granted by server-side quest logic only. */
 public final class QuestCatalog {
     public enum Rank {
         E(8, 16, 0, 0, 0, 0),
@@ -40,19 +40,20 @@ public final class QuestCatalog {
 
     public record Quest(String id, String title, String objective, Rank rank) {}
 
+    // Keep stable IDs so existing player completion records remain valid.
     private static final List<Quest> QUESTS = List.of(
-        new Quest("forest_gather", "Запасы лесника", "Собрать древесину и растения", Rank.E),
-        new Quest("first_hunt", "Первая охота", "Победить обычных лесных противников", Rank.E),
-        new Quest("ruin_scout", "Разведка руин", "Найти древние пустынные руины", Rank.D),
-        new Quest("canyon_clear", "Чистый каньон", "Зачистить лагерь в каньоне", Rank.C),
-        new Quest("frozen_cave", "Холодная вылазка", "Исследовать ледяную пещеру", Rank.C),
-        new Quest("ice_guardian", "Страж ледника", "Победить мини-босса ледяной зоны", Rank.B),
-        new Quest("jungle_relic", "Реликвия джунглей", "Найти реликвию тропического храма", Rank.B),
-        new Quest("faction_champion", "Чемпион фракции", "Победить чемпиона Dungeons and Combat", Rank.A),
-        new Quest("cataclysm_hunt", "Охота на катаклизм", "Победить босса Cataclysm", Rank.A),
-        new Quest("continent_trial", "Испытание континента", "Завершить испытание опасного континента", Rank.S),
+        new Quest("forest_gather", "Запасы следопыта", "Собрать древесину, растения и полезные природные материалы", Rank.E),
+        new Quest("first_hunt", "Первая охота", "Победить группу обычных враждебных существ", Rank.E),
+        new Quest("ruin_scout", "Разведка древностей", "Найти и исследовать заброшенное сооружение", Rank.D),
+        new Quest("canyon_clear", "Опасное логово", "Зачистить логово противников и осмотреть тайник", Rank.C),
+        new Quest("frozen_cave", "Подземная экспедиция", "Исследовать пещеру и вернуться с редкими ресурсами", Rank.C),
+        new Quest("ice_guardian", "Сильный противник", "Победить элитное существо и забрать его трофей", Rank.B),
+        new Quest("jungle_relic", "Утерянная реликвия", "Найти реликвию в древнем сооружении", Rank.B),
+        new Quest("faction_champion", "Чемпион ордена", "Победить командира враждебной фракции", Rank.A),
+        new Quest("cataclysm_hunt", "Охота на чудовище", "Победить опасного босса из мира", Rank.A),
+        new Quest("continent_trial", "Испытание исследователя", "Завершить цепочку испытаний в опасной области", Rank.S),
         new Quest("legendary_bounty", "Легендарный контракт", "Победить легендарного босса", Rank.S),
-        new Quest("architect_trial", "Последнее испытание", "Пройти испытание финальной арены", Rank.S)
+        new Quest("architect_trial", "Последнее испытание", "Пройти древнее испытание и победить его хранителя", Rank.S)
     );
 
     private QuestCatalog() {}
