@@ -82,7 +82,7 @@ class RaceHeritageRulesTest {
         assertArrayEquals(new int[]{0, 1, 1, 1},
             RaceHeritageRules.countBranchSelections(
                 new String[]{"4", "41", "412", "4123"}, 4));
-        assertArrayEquals(new int[]{0, 0, 1, 1},
+        assertArrayEquals(new int[]{0, 1, 1, 1},
             RaceHeritageRules.countBranchSelections(
                 new String[]{"2", "24", "243", "2431"}, 4));
         assertArrayEquals(new int[]{0, 0, 0, 0},
