@@ -1472,7 +1472,7 @@ tasks.register('verifyNoSinytraConnector') {
         }
 
         def descriptor = file('src/main/resources/META-INF/mods.toml').getText('UTF-8')
-        if (descriptor =~ /(?im)^\\s*modId\\s*=\\s*"(connector|connector_extras|connector-extras)"\\s*$/) {
+        if (descriptor =~ /(?im)^\s*modId\s*=\s*"(connector|connector_extras|connector-extras)"\s*$/) {
             throw new GradleException("mods.toml must not declare Sinytra Connector or Connector Extras.")
         }
 
