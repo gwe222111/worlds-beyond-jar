@@ -27,7 +27,7 @@ public final class AdditionalStoryProgress {
 
     public static boolean start(ServerPlayer player, String storyId) {
         AdditionalStoryCatalog.Story story = AdditionalStoryCatalog.byId(storyId);
-        if (story == null || story.floor() != FloorProgress.get(player)) return false;
+        if (story == null) return false;
         if (get(player, storyId) != State.NOT_STARTED) return false;
         data(player).putString(storyId, "active");
         return true;
@@ -62,7 +62,7 @@ public final class AdditionalStoryProgress {
     }
 
     public static void sendStoryList(ServerPlayer player) {
-        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(FloorProgress.get(player))) {
+        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.all()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 story.title() + " [" + story.difficulty() + "] — " + get(player, story.id())));
         }
