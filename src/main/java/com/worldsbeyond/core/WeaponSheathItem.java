@@ -16,7 +16,7 @@ import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 import java.util.List;
 
-/** Texture-free Curios back-slot sheath; the complete original weapon stack is stored in NBT. */
+/** Texture-free Curios body-slot sheath; the complete original weapon stack is stored in NBT. */
 public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String STORED_WEAPON_TAG = "StoredWeapon";
     public static final String FORCE_REMOVE_TAG = "WorldsBeyondForceSheathRemoval";
