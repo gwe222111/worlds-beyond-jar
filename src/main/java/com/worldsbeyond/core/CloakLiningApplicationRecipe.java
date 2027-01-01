@@ -14,8 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Sewing-table recipe that consumes one Capes & Cloaks garment and one lining,
- * returning the same garment with all original NBT plus the selected lining.
+ * Normal crafting-grid recipe: combine one Capes & Cloaks garment and one lining
+ * to return the same garment with its original data and the selected lining.
  */
 public final class CloakLiningApplicationRecipe extends CustomRecipe {
     public CloakLiningApplicationRecipe(ResourceLocation id, CraftingBookCategory category) {
@@ -24,14 +24,12 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        if (!CloakSewingStationAccess.isSewingStation(inventory)) return false;
         Inputs inputs = findInputs(inventory);
         return inputs != null && canApply(inputs.cloak(), inputs.lining());
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
-        if (!CloakSewingStationAccess.isSewingStation(inventory)) return ItemStack.EMPTY;
         Inputs inputs = findInputs(inventory);
         if (inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
 
@@ -48,16 +46,12 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
             liningData.putString("QualitySource", CloakLiningQuality.source(inputs.lining()));
             result.getOrCreateTag().put(CloakLiningItem.NBT_KEY, liningData);
         } else if (inputs.lining().getItem() instanceof CloakThermalLiningItem thermalLining) {
-            // Keep thermal-source data separate from the legacy fabric-resistance lining.
             CloakThermalLiningData.apply(result, thermalLining.mode());
         }
         return result;
     }
 
-    /**
-     * When replacing an existing lining, return the old one with its exact
-     * quality/provenance to the original cloak grid slot. This makes upgrades reversible.
-     */
+    /** Return the replaced lining to the original cloak grid slot. */
     @Override
     public NonNullList<ItemStack> getRemainingItems(CraftingContainer inventory) {
         NonNullList<ItemStack> remaining =
@@ -90,8 +84,6 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
 
     @Override
     public ItemStack getResultItem(RegistryAccess registries) {
-        // The output must be copied from the exact input cloak to preserve its model,
-        // durability, enchantments, dye state and all unrelated mod-owned NBT.
         return ItemStack.EMPTY;
     }
 
@@ -107,7 +99,6 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
             if (stack.isEmpty()) continue;
-
             if (CapesAndCloaksCuriosCompat.isCapesAndCloaksCloak(stack)) {
                 if (!cloak.isEmpty()) return null;
                 cloak = stack;
