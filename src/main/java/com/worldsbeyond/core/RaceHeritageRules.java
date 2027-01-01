@@ -56,6 +56,17 @@ public final class RaceHeritageRules {
         };
     }
 
+    /**
+     * Whether an owned transient modifier must be changed.
+     * A stable modifier is intentionally left in place between evolution updates.
+     */
+    public static boolean branchGiftNeedsUpdate(boolean hasModifier, double currentAmount,
+                                                double desiredAmount) {
+        if (!Double.isFinite(desiredAmount) || desiredAmount <= 0.0D) return hasModifier;
+        if (!hasModifier || !Double.isFinite(currentAmount)) return true;
+        return Math.abs(currentAmount - desiredAmount) > 1.0E-9D;
+    }
+
     public static int amplifierForPhases(int selectedPhases) {
         int phases = Math.max(0, Math.min(4, selectedPhases));
         return phases >= 4 ? 2 : phases >= 2 ? 1 : 0;
