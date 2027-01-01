@@ -52,7 +52,7 @@ public final class QuestCatalog {
         new Quest("cataclysm_hunt", "Охота на катаклизм", "Победить босса Cataclysm", Rank.A),
         new Quest("continent_trial", "Испытание континента", "Завершить испытание опасного континента", Rank.S),
         new Quest("legendary_bounty", "Легендарный контракт", "Победить легендарного босса", Rank.S),
-        new Quest("architect_trial", "Последнее испытание", "Пройти испытание финальной арены", Rank.S, 100)
+        new Quest("architect_trial", "Последнее испытание", "Пройти испытание финальной арены", Rank.S)
     );
 
     private QuestCatalog() {}
