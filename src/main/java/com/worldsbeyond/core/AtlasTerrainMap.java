@@ -32,7 +32,7 @@ public final class AtlasTerrainMap {
         String dimension = level.dimension().location().toString();
         CompoundTag dimensionExplored = explored.getCompound(dimension);
         revealLoadedCells(level, (int) Math.floor(player.getX()),
-            (int) Math.floor(player.getZ()), dimensionExplored, terrain);
+            (int) Math.floor(player.getZ()), dimension, dimensionExplored, terrain);
         explored.put(dimension, dimensionExplored);
         atlas.put(EXPLORED, explored);
         atlas.put(TERRAIN, terrain);
@@ -48,7 +48,7 @@ public final class AtlasTerrainMap {
         CompoundTag dimensionExplored = explored.getCompound(dimension);
 
         if (revealNearby) {
-            revealLoadedCells(level, centerX, centerZ, dimensionExplored, terrain);
+            revealLoadedCells(level, centerX, centerZ, dimension, dimensionExplored, terrain);
         }
 
         byte[] biomes = new byte[CELLS];
@@ -57,7 +57,7 @@ public final class AtlasTerrainMap {
             for (int column = 0; column < SIZE; column++) {
                 int worldX = centerX + (column - SIZE / 2) * BLOCKS_PER_CELL;
                 int worldZ = centerZ + (row - SIZE / 2) * BLOCKS_PER_CELL;
-                String key = cellKey(Math.floorDiv(worldX, BLOCKS_PER_CELL),
+                String key = dimension + "/" + cellKey(Math.floorDiv(worldX, BLOCKS_PER_CELL),
                     Math.floorDiv(worldZ, BLOCKS_PER_CELL));
                 if (!dimensionExplored.getBoolean(key)) continue;
 
@@ -106,7 +106,7 @@ public final class AtlasTerrainMap {
     }
 
     private static void revealLoadedCells(ServerLevel level, int centerX, int centerZ,
-                                          CompoundTag dimensionExplored, CompoundTag terrain) {
+                                          String dimension, CompoundTag dimensionExplored, CompoundTag terrain) {
         int cellX = Math.floorDiv(centerX, BLOCKS_PER_CELL);
         int cellZ = Math.floorDiv(centerZ, BLOCKS_PER_CELL);
         for (int dz = -1; dz <= 1; dz++) {
@@ -116,7 +116,7 @@ public final class AtlasTerrainMap {
                 BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
                 // Only reveal chunks already loaded through ordinary player exploration.
                 if (!level.getChunkSource().hasChunk(probe.getX() >> 4, probe.getZ() >> 4)) continue;
-                String key = cellKey(cellX + dx, cellZ + dz);
+                String key = dimension + "/" + cellKey(cellX + dx, cellZ + dz);
                 dimensionExplored.putBoolean(key, true);
                 if (!terrain.contains(key, 10)) terrain.put(key, sampleCell(level, x, z));
             }
@@ -135,31 +135,6 @@ public final class AtlasTerrainMap {
         cell.putInt("Biome", classify(holder, biome));
         cell.putInt("Height", Math.max(0, Math.min(255, normalized)));
         return cell;
-    }
-
-    /** Percentage of the floor's 33x33 atlas cells that this player has explored. */
-    public static int exploredPercent(ServerPlayer player, ServerLevel level, int floor) {
-        CompoundTag data = player.getPersistentData();
-        if (!data.contains(ROOT, 10)) return 0;
-        CompoundTag atlas = data.getCompound(ROOT);
-        CompoundTag explored = atlas.getCompound(EXPLORED);
-        CompoundTag floorExplored = explored.getCompound("floor_" + floor);
-        BlockPos center = level.getSharedSpawnPos();
-        int startX = center.getX() + FloorBounds.MIN_OFFSET;
-        int startZ = center.getZ() + FloorBounds.MIN_OFFSET;
-        int discovered = 0;
-        for (int row = 0; row < SIZE; row++) {
-            for (int column = 0; column < SIZE; column++) {
-                int worldX = startX + column * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
-                int worldZ = startZ + row * BLOCKS_PER_CELL + BLOCKS_PER_CELL / 2;
-                if (floorExplored.getBoolean(cellKey(
-                    Math.floorDiv(worldX, BLOCKS_PER_CELL),
-                    Math.floorDiv(worldZ, BLOCKS_PER_CELL)))) {
-                    discovered++;
-                }
-            }
-        }
-        return Math.round(discovered * 100.0F / CELLS);
     }
 
     private static int classify(net.minecraft.core.Holder<Biome> holder, Biome biome) {
