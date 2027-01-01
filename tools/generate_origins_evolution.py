@@ -811,20 +811,12 @@ def main(out, catalog):
             RACE_DESCRIPTIONS_EN[race] + f" Heritage: +{val:g} to {attribute_en}. "
             f" Racial trait: {RACE_ABILITIES_EN[race]}. "
             "Four independent racial evolution phases.")
-    put(data,"origins/origin_layers/origin.json",{"replace":True,"order":0,"name":"layer.origins.origin.name","origins":race_ids,"allow_random":False})
+    put(data,"origins/origin_layers/origin.json",{"replace":True,"order":0,"name":"layer.origins.origin.name","origins":[],"allow_random":False})
     lang_ru["layer.origins.origin.name"]="расы Worlds Beyond"
     lang_en["layer.origins.origin.name"]="Worlds Beyond races"
-    eligible = defaultdict(list)
-    for race, (_n,_d,pantheons,*_rest) in RACES.items():
-        for deity_id, name, pantheon, focus in deities:
-            compatible = pantheon in pantheons
-            if race == "beastfolk":
-                compatible = deity_id in BEASTFOLK_PATRONS
-            if compatible:
-                eligible[race].append(oid(f"patrons/{deity_id}"))
-    patron_groups=[]
-    for race, origins in eligible.items():
-        patron_groups.append({"condition":origin_cond(oid(f"races/{race}"),"origins:origin"),"origins":origins})
+    # Races are temporarily unavailable; all 65 patrons remain selectable without race gates.
+    eligible = {"all": [oid(f"patrons/{deity_id}") for deity_id, _name, _pantheon, _focus in deities]}
+    patron_groups = eligible["all"]
     put(data,f"{NS}/origin_layers/patron.json",{"order":1,"name":"layer.worldsbeyond.patron.name","origins":patron_groups,"allow_random":False})
     lang_ru["layer.worldsbeyond.patron.name"]="божественного покровителя"
     lang_en["layer.worldsbeyond.patron.name"]="divine patron"
@@ -909,9 +901,10 @@ def main(out, catalog):
                 race_phase_layers[phase].append({"condition":and_cond(conditions),"origins":children})
     for phase in range(1,5):
         layer=f"race_evolution_{phase}"
+        # Keep legacy definitions and player data, but expose no racial evolution choices.
         put(data,f"{NS}/origin_layers/{layer}.json",{
             "order":phase+1,"name":f"layer.{NS}.{layer}.name",
-            "origins":race_phase_layers[phase],"allow_random":False})
+            "origins":[],"allow_random":False})
         lang_ru[f"layer.{NS}.{layer}.name"]=f"расовой эволюции — фаза {phase}"
         lang_en[f"layer.{NS}.{layer}.name"]=f"racial evolution — phase {phase}"
 
@@ -1013,11 +1006,8 @@ def main(out, catalog):
     validate_json_resources(data)
     validated_origins, validated_power_refs, validated_layers = validate_all_origin_resources(
         data, lang_ru, lang_en)
-    beastfolk_ids={x.split(":",1)[1].split("/",1)[1] for x in eligible["beastfolk"]}
-    if len(beastfolk_ids)!=4 or beastfolk_ids!=BEASTFOLK_PATRONS:
-        raise SystemExit("Beastfolk must have exactly Inari, Amaterasu, Susanoo and Tsukuyomi")
-    covered={d[0] for d in deities if any(oid(f"patrons/{d[0]}") in origins for origins in eligible.values())}
-    if covered != {d[0] for d in deities}: raise SystemExit("Every deity must be compatible with at least one race")
+    covered={d[0] for d in deities if oid(f"patrons/{d[0]}") in eligible["all"]}
+    if covered != {d[0] for d in deities}: raise SystemExit("Every deity must remain selectable without race restrictions")
     manifest={"races":14,"deities":65,"forms_per_race":120,"forms_per_deity":120,
         "completed_paths_per_race":81,"completed_paths_per_deity":81,
         "completed_race_paths":1134,"completed_deity_paths":5265,"all_completed_paths":6399,
