@@ -57,9 +57,9 @@ public final class AtlasTerrainMap {
             for (int column = 0; column < SIZE; column++) {
                 int worldX = centerX + (column - SIZE / 2) * BLOCKS_PER_CELL;
                 int worldZ = centerZ + (row - SIZE / 2) * BLOCKS_PER_CELL;
-                String key = dimension + "/" + cellKey(Math.floorDiv(worldX, BLOCKS_PER_CELL),
-                    Math.floorDiv(worldZ, BLOCKS_PER_CELL));
-                if (!dimensionExplored.getBoolean(key)) continue;
+                String cell = cellKey(Math.floorDiv(worldX, BLOCKS_PER_CELL), Math.floorDiv(worldZ, BLOCKS_PER_CELL));
+                String key = dimension + "/" + cell;
+                if (!dimensionExplored.getBoolean(cell)) continue;
 
                 CompoundTag cell = terrain.getCompound(key);
                 if (!terrain.contains(key, 10)) {
@@ -116,8 +116,9 @@ public final class AtlasTerrainMap {
                 BlockPos probe = new BlockPos(x, level.getMinBuildHeight(), z);
                 // Only reveal chunks already loaded through ordinary player exploration.
                 if (!level.getChunkSource().hasChunk(probe.getX() >> 4, probe.getZ() >> 4)) continue;
-                String key = dimension + "/" + cellKey(cellX + dx, cellZ + dz);
-                dimensionExplored.putBoolean(key, true);
+                String cell = cellKey(cellX + dx, cellZ + dz);
+                String key = dimension + "/" + cell;
+                dimensionExplored.putBoolean(cell, true);
                 if (!terrain.contains(key, 10)) terrain.put(key, sampleCell(level, x, z));
             }
         }
