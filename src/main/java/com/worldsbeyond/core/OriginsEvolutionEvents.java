@@ -14,18 +14,9 @@ public final class OriginsEvolutionEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
             || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
-        if (!player.level().dimension().location().getNamespace().equals(WorldsBeyond.MOD_ID)) return;
-        String path = player.level().dimension().location().getPath();
-        if (!path.startsWith("floor_")) return;
-        final int floor;
-        try {
-            floor = Integer.parseInt(path.substring("floor_".length()));
-        } catch (NumberFormatException ignored) {
-            return;
-        }
-        if (floor < 1 || floor > 100) return;
-        OriginsProgressSync.syncFloorResource(player, floor);
-        RaceEvolutionProgress.promptIfReady(player, floor);
-        DivineEvolutionProgress.promptIfReady(player, floor);
+        OriginsProgressSync.syncPlayerLevelResource(player);
+        int level = player.experienceLevel;
+        RaceEvolutionProgress.promptIfReady(player, level);
+        DivineEvolutionProgress.promptIfReady(player, level);
     }
 }
