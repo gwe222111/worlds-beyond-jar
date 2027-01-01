@@ -759,7 +759,7 @@ def main():
             write_png(textures / f"{item_id}.png", sheath_pixels(weapon_id, material_id))
             total += 1
 
-    # Back renders use compact weapon archetypes and preserve all 44 material finishes.
+    # Body renders use compact weapon archetypes and preserve all 44 material finishes.
     entity_textures = OUT / "assets/worldsbeyond/textures/entity"
     entity_styles = {
         "sword": "sword",
@@ -820,7 +820,7 @@ def main():
         "ingredients": [{"item": "minecraft:paper"}],
         "result": {"item": "worldsbeyond:paper_weapon_sheath", "count": 1},
     })
-    print(f"Generated {total} permanent sheath variants, {len(entity_styles) * len(MATERIALS)} material-aware back textures, 44 material recipes and one disposable paper sheath.")
+    print(f"Generated {total} permanent sheath variants, {len(entity_styles) * len(MATERIALS)} material-aware body textures, 44 material recipes and one disposable paper sheath.")
     if total != 1452:
         raise SystemExit(f"Expected 1452 variants, generated {total}.")
 
