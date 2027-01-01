@@ -29,7 +29,7 @@ public final class TitleCatalog {
 
     public enum Category {
         ALL("Все титулы"),
-        FLOORS("Этажи"),
+        EXPLORATION("Исследование"),
         EXPLORATION("Атлас"),
         STORIES("Истории"),
         DIVINE("Божественный путь"),
@@ -53,7 +53,7 @@ public final class TitleCatalog {
     /** One active title grants one controlled passive profile; profiles never stack. */
     public enum Bonus {
         NONE("Без усиления", "Этот титул — знак пройденного испытания без боевого эффекта.", null, -1, null, -1),
-        TRAVELER("Скорость I", "Скорость I: немного быстрее передвижение по этажам.", "minecraft:speed", 0, null, -1),
+        TRAVELER("Скорость I", "Скорость I: немного быстрее передвижение по миру.", "minecraft:speed", 0, null, -1),
         SCOUT("Ночное зрение I + Медленное падение I", "Ночное зрение I и Медленное падение I помогают исследовать высоту и темноту.", "minecraft:night_vision", 0, "minecraft:slow_falling", 0),
         VANGUARD("Сила I", "Сила I: небольшой прирост урона в ближнем бою.", "minecraft:strength", 0, null, -1),
         WARDEN("Сопротивление I", "Сопротивление I: уменьшает получаемый урон.", "minecraft:resistance", 0, null, -1),
@@ -121,7 +121,7 @@ public final class TitleCatalog {
             "Половина пути развития позади. Впереди ждут новые испытания.",
             "Достичь 50 уровня персонажа.", Rarity.EPIC, Bonus.ELITE,
             player -> player.experienceLevel >= 50),
-        title("hundredth_ascendant", "Взошедший на сотый этаж",
+        title("hundredth_ascendant", "Вершитель развития",
             "Ты достиг вершины развития персонажа.",
             "Достичь 100 уровня персонажа.", Rarity.LEGENDARY, Bonus.ASCENDANT,
             player -> player.experienceLevel >= 100),
@@ -135,11 +135,11 @@ public final class TitleCatalog {
             player -> AtlasDiscovery.discovered(player).stream()
                 .anyMatch(marker -> marker.kind() != null && marker.kind().contains("BOSS"))),
         title("story_seeker", "Искатель историй",
-            "Ты начал распутывать одну из дополнительных историй этажей.",
+            "Ты начал распутывать одну из дополнительных историй мира.",
             "Начать хотя бы одну дополнительную историю.", Rarity.UNCOMMON, Bonus.CHRONICLER,
             player -> AdditionalStoryProgress.startedCount(player) >= 1),
         title("story_chronicler", "Летописец странствий",
-            "Ты начал собирать истории разных этажей в собственную летопись.",
+            "Ты начал собирать истории разных земель в собственную летопись.",
             "Начать 3 дополнительные истории.", Rarity.EPIC, Bonus.STORYKEEPER,
             player -> AdditionalStoryProgress.startedCount(player) >= 3),
         title("story_legend", "Хранитель преданий",
@@ -167,10 +167,10 @@ public final class TitleCatalog {
             "Достичь 364-го уровня Божественного пути.", Rarity.MYTHIC, Bonus.ASCENDANT,
             player -> DivineProgress.hasPatron(player) && DivineProgress.getPathLevel(player) >= 364),
 
-        // Floor milestones: the titles remain permanently unlocked after reaching a floor.
+        // Player-level milestones: titles remain unlocked after reaching the required level.
         levelTitle("first_bloom", "Первый рассвет", "Ты покинул стартовый рубеж и увидел новый мир.", 2,
             Rarity.COMMON, Bonus.SCOUT),
-        floorTitle("young_explorer", "Юный исследователь", "Первые опасности больше не сбивают тебя с пути.", 3,
+        levelTitle("young_explorer", "Юный исследователь", "Первые опасности больше не сбивают тебя с пути.", 3,
             Rarity.COMMON, Bonus.TRAVELER),
         floorTitle("forest_wayfarer", "Тропами чащи", "Ты научился проходить через дикие земли.", 7,
             Rarity.UNCOMMON, Bonus.PATHFINDER),
@@ -178,7 +178,7 @@ public final class TitleCatalog {
             Rarity.UNCOMMON, Bonus.WARDEN),
         floorTitle("twentieth_gate", "За двадцатой дверью", "Ты пересёк первый большой участок пути.", 20,
             Rarity.RARE, Bonus.VANGUARD),
-        floorTitle("deep_walker", "Странник глубин", "Дальние этажи стали твоей новой дорогой.", 30,
+        floorTitle("deep_walker", "Странник глубин", "Дальние земли стали твоей новой дорогой.", 30,
             Rarity.RARE, Bonus.PATHFINDER),
         floorTitle("forty_mark", "Покоритель сорокового", "Ты прошёл через четыре десятка испытаний.", 40,
             Rarity.EPIC, Bonus.ELITE),
@@ -188,9 +188,9 @@ public final class TitleCatalog {
             Rarity.LEGENDARY, Bonus.MASTER),
         floorTitle("ninety_mark", "Предвестник вершины", "До вершины осталось совсем немного.", 90,
             Rarity.LEGENDARY, Bonus.ASCENDANT),
-        floorTitle("eleventh_horizon", "Новый горизонт", "Ты преодолел первую десятку этажей.", 11,
+        floorTitle("eleventh_horizon", "Новый горизонт", "Ты достиг 11 уровня персонажа.", 11,
             Rarity.UNCOMMON, Bonus.PATHFINDER),
-        floorTitle("third_tier", "Покоритель трёх десятков", "Три десятка этажей больше не пугают тебя.", 33,
+        floorTitle("third_tier", "Покоритель трёх десятков", "Ты достиг 33 уровня персонажа.", 33,
             Rarity.RARE, Bonus.VANGUARD),
         floorTitle("upper_reaches", "Высокие пределы", "Ты поднялся выше двух третей Башни.", 66,
             Rarity.EPIC, Bonus.ELITE),
@@ -198,11 +198,11 @@ public final class TitleCatalog {
             Rarity.LEGENDARY, Bonus.BOSS),
         floorTitle("last_gate", "Последние врата", "Тебя отделяет от вершины всего один рубеж.", 99,
             Rarity.LEGENDARY, Bonus.MASTER),
-        floorTitle("floor_fifty_five", "Покоритель пятидесяти пяти", "Ты прошёл через ещё один суровый участок Башни.", 55,
+        floorTitle("floor_fifty_five", "Покоритель пятидесяти пяти", "Ты достиг 55 уровня персонажа.", 55,
             Rarity.EPIC, Bonus.BATTLEMAGE),
-        floorTitle("floor_eighty", "Страж восьмидесятого рубежа", "Ты выдержал испытания верхних этажей.", 80,
+        floorTitle("floor_eighty", "Страж восьмидесятого рубежа", "Ты достиг 80 уровня персонажа.", 80,
             Rarity.LEGENDARY, Bonus.EMBER_GUARDIAN),
-        floorTitle("floor_ninety_five", "Почти у вершины", "До последнего этажа остались считаные шаги.", 95,
+        floorTitle("floor_ninety_five", "Почти у вершины", "Ты достиг 95 уровня персонажа.", 95,
             Rarity.LEGENDARY, Bonus.ASCENDANT),
 
         // Atlas achievements reward actual discoveries, not merely opening the book.
@@ -260,7 +260,7 @@ public final class TitleCatalog {
             Rarity.UNCOMMON, Bonus.RANK),
         rankTitle("rank_b", "Опытный авантюрист", "Ты стал надёжным участником отряда.", "B",
             Rarity.RARE, Bonus.VANGUARD),
-        rankTitle("rank_a", "Герой гильдии", "Твои достижения знают далеко за пределами одного этажа.", "A",
+        rankTitle("rank_a", "Герой гильдии", "Твои достижения знают далеко за пределами одного региона.", "A",
             Rarity.EPIC, Bonus.ELITE),
         rankTitle("rank_s", "Герой высшего класса", "Тебе доверяют самые опасные задания.", "S",
             Rarity.LEGENDARY, Bonus.BOSS),
@@ -467,7 +467,7 @@ public final class TitleCatalog {
         return new Title(id, name, description, requirement, rarity, bonus, condition);
     }
 
-    private static Title floorTitle(String id, String name, String description, int floor,
+    private static Title levelTitle(String id, String name, String description, int level,
                                     Rarity rarity, Bonus bonus) {
         return title(id, name, description, "Достичь " + level + " уровня персонажа.", rarity, bonus,
             player -> player.experienceLevel >= level);
