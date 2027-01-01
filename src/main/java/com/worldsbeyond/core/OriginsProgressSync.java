@@ -33,12 +33,12 @@ public final class OriginsProgressSync {
     public static void syncPlayerLevelResource(ServerPlayer player) {
         int currentLevel = Math.max(0, player.experienceLevel);
         CompoundTag tag = player.getPersistentData();
-        int previous = tag.contains(LAST_FLOOR_KEY, CompoundTag.TAG_INT)
-            ? Math.max(0, tag.getInt(LAST_FLOOR_KEY)) : 0;
+        int previous = tag.contains(LAST_LEVEL_KEY, CompoundTag.TAG_INT)
+            ? Math.max(0, tag.getInt(LAST_LEVEL_KEY)) : 0;
         int difference = currentLevel - previous;
         if (difference == 0) return;
         int result = run(player, "resource change @s worldsbeyond:player_level_progress " + difference);
-        if (result > 0) tag.putInt(LAST_FLOOR_KEY, currentLevel);
+        if (result > 0) tag.putInt(LAST_LEVEL_KEY, currentLevel);
     }
 
     public static boolean isPatronMigrationRequired(ServerPlayer player) {
