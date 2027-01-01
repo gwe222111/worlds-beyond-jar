@@ -1,33 +1,32 @@
 package com.worldsbeyond.core;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
-import java.util.List;
-
-/** Randomly places a themed main-story shrine on the current floor and records it in the player's atlas. */
+/** Randomly places the main-story shrine in the ordinary infinite world. */
 public final class MainStorySite {
     private MainStorySite() {}
 
-    public static void ensure(ServerPlayer player, int floor) {
+    public static void ensure(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        String markerId = "main_story_floor_" + floor + "_" + level.dimension().location();
-        boolean known = AtlasDiscovery.discovered(player).stream().anyMatch(m -> m.id().equals(markerId));
+        String markerId = "main_story_" + level.dimension().location();
+        boolean known = AtlasDiscovery.discovered(player).stream().anyMatch(marker -> marker.id().equals(markerId));
         if (known) return;
 
         for (int attempt = 0; attempt < 64; attempt++) {
             double angle = level.random.nextDouble() * Math.PI * 2.0D;
-            int distance = 12 + level.random.nextInt(24);
+            int distance = 24 + level.random.nextInt(48);
             int x = player.blockPosition().getX() + (int) Math.round(Math.cos(angle) * distance);
             int z = player.blockPosition().getZ() + (int) Math.round(Math.sin(angle) * distance);
+            if (!level.getChunkSource().hasChunk(x >> 4, z >> 4)) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos origin = new BlockPos(x, y, z);
-            if (!FloorBounds.contains(level, origin, 6) || !level.getChunkSource().hasChunk(origin.getX() >> 4, origin.getZ() >> 4)) continue;
-            if (!level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), net.minecraft.core.Direction.UP)) continue;
+            if (!level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), Direction.UP)) continue;
 
             boolean clear = true;
             for (int dx = -5; dx <= 5 && clear; dx++) {
@@ -42,13 +41,15 @@ public final class MainStorySite {
             }
             if (!clear) continue;
 
-            Palette palette = palette(floor, level.random.nextInt(3));
+            Palette palette = palette(level.random.nextInt(3));
             build(level, origin, palette);
-            AtlasDiscovery.discover(player, new AtlasDiscovery.Marker(markerId,
-                "Начало основной истории — " + FloorCatalog.getZone(floor).title(), floor,
-                level.dimension().location().toString(), x, y, z, "MAIN_STORY"));
+            AtlasDiscovery.Marker marker = new AtlasDiscovery.Marker(markerId,
+                "Начало основной истории", level.dimension().location().toString(),
+                x, y, z, "MAIN_STORY");
+            AtlasDiscovery.discover(player, marker);
+            AntiqueAtlasBridge.addDiscovered(player, marker);
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Атлас обнаружил место начала основной истории. Сюжетное святилище создано в случайной точке: "
+                "Атлас обнаружил место начала основной истории. Святилище создано в случайной точке: "
                     + x + ", " + y + ", " + z));
             return;
         }
@@ -56,61 +57,44 @@ public final class MainStorySite {
             "Атлас пока не смог найти место для сюжетного святилища. Открой его позже на открытой местности."));
     }
 
-    private static void build(ServerLevel level, BlockPos o, Palette p) {
-        // Raised 9x9 platform with a broken-looking outer rim.
+    private static void build(ServerLevel level, BlockPos origin, Palette palette) {
         for (int dx = -4; dx <= 4; dx++) {
             for (int dz = -4; dz <= 4; dz++) {
                 boolean edge = Math.abs(dx) == 4 || Math.abs(dz) == 4;
-                level.setBlock(o.offset(dx, 0, dz), edge ? p.trim : p.floor, 3);
+                level.setBlock(origin.offset(dx, 0, dz), edge ? palette.trim : palette.floor, 3);
             }
         }
-        // Four corner pillars, each with a cap and a warm/cold beacon block.
         for (int dx : new int[]{-3, 3}) {
             for (int dz : new int[]{-3, 3}) {
-                for (int dy = 1; dy <= 3; dy++) level.setBlock(o.offset(dx, dy, dz), p.pillar, 3);
-                level.setBlock(o.offset(dx, 4, dz), p.trim, 3);
-                level.setBlock(o.offset(dx, 5, dz), p.light, 3);
+                for (int dy = 1; dy <= 3; dy++) level.setBlock(origin.offset(dx, dy, dz), palette.pillar, 3);
+                level.setBlock(origin.offset(dx, 4, dz), palette.trim, 3);
+                level.setBlock(origin.offset(dx, 5, dz), palette.light, 3);
             }
         }
-        // Entrance arch on the north side.
         for (int dx : new int[]{-1, 1}) {
-            for (int dy = 1; dy <= 3; dy++) level.setBlock(o.offset(dx, dy, -4), p.pillar, 3);
+            for (int dy = 1; dy <= 3; dy++) level.setBlock(origin.offset(dx, dy, -4), palette.pillar, 3);
         }
-        level.setBlock(o.offset(0, 3, -4), p.trim, 3);
-        level.setBlock(o.offset(0, 1, -3), p.trim, 3);
-        // Central story lectern and decorative seal.
-        level.setBlock(o, p.seal, 3);
-        level.setBlock(o.above(), Blocks.LECTERN.defaultBlockState(), 3);
-        level.setBlock(o.offset(0, 1, 2), p.light, 3);
-        level.setBlock(o.offset(-2, 1, 0), p.trim, 3);
-        level.setBlock(o.offset(2, 1, 0), p.trim, 3);
+        level.setBlock(origin.offset(0, 3, -4), palette.trim, 3);
+        level.setBlock(origin.offset(0, 1, -3), palette.trim, 3);
+        level.setBlock(origin, palette.seal, 3);
+        level.setBlock(origin.above(), Blocks.LECTERN.defaultBlockState(), 3);
+        level.setBlock(origin.offset(0, 1, 2), palette.light, 3);
+        level.setBlock(origin.offset(-2, 1, 0), palette.trim, 3);
+        level.setBlock(origin.offset(2, 1, 0), palette.trim, 3);
     }
 
-    private static Palette palette(int floor, int variant) {
-        if (floor <= 10) return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
-            Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
-            Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-        if (floor <= 20) return new Palette(Blocks.SANDSTONE.defaultBlockState(),
-            Blocks.CUT_SANDSTONE.defaultBlockState(), Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
-            Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_SANDSTONE.defaultBlockState());
-        if (floor <= 30) return new Palette(Blocks.PACKED_ICE.defaultBlockState(),
-            Blocks.BLUE_ICE.defaultBlockState(), Blocks.PACKED_ICE.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-        if (floor <= 40) return new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
-            Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.JUNGLE_LOG.defaultBlockState(),
-            Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
-        if (floor <= 60) return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
-            Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Blocks.DEEPSLATE_TILES.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
-        if (floor <= 70) return new Palette(Blocks.BLACKSTONE.defaultBlockState(),
-            Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), Blocks.BASALT.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState());
-        if (floor <= 90) return new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
-            Blocks.AMETHYST_BLOCK.defaultBlockState(), Blocks.POLISHED_BLACKSTONE.defaultBlockState(),
-            Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
-        return new Palette(Blocks.QUARTZ_BRICKS.defaultBlockState(),
-            Blocks.QUARTZ_BLOCK.defaultBlockState(), Blocks.PURPUR_PILLAR.defaultBlockState(),
-            Blocks.END_ROD.defaultBlockState(), Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState());
+    private static Palette palette(int variant) {
+        return switch (variant) {
+            case 1 -> new Palette(Blocks.CUT_SANDSTONE.defaultBlockState(),
+                Blocks.CHISELED_SANDSTONE.defaultBlockState(), Blocks.SMOOTH_SANDSTONE.defaultBlockState(),
+                Blocks.LANTERN.defaultBlockState(), Blocks.SANDSTONE.defaultBlockState());
+            case 2 -> new Palette(Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
+                Blocks.POLISHED_DEEPSLATE.defaultBlockState(), Blocks.DEEPSLATE_TILES.defaultBlockState(),
+                Blocks.SOUL_LANTERN.defaultBlockState(), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+            default -> new Palette(Blocks.MOSSY_STONE_BRICKS.defaultBlockState(),
+                Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
+                Blocks.LANTERN.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState());
+        };
     }
 
     private record Palette(BlockState floor, BlockState trim, BlockState pillar,
