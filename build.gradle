@@ -58,11 +58,9 @@ repositories {
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.32'
-    // Origins 1.10.2 Forge 1.20.1; Connector stack is required by this Origins release.
-    runtimeOnly fg.deobf('curse.maven:origins-391943:7149659')
-    runtimeOnly fg.deobf('maven.modrinth:u58R1TMW:1MQDrKN7')
-    runtimeOnly fg.deobf('curse.maven:connector-extras-913445:5490637')
-    runtimeOnly fg.deobf('maven.modrinth:Aqlf1Shp:g0MxcWXy')
+    // Origins Forge for Minecraft 1.20.1; Caelus is its required Forge API dependency.
+    runtimeOnly fg.deobf('curse.maven:origins-forge-474438:5314209')
+    runtimeOnly fg.deobf('curse.maven:caelus-308989:5281700')
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
@@ -1616,4 +1614,30 @@ tasks.register('inspectWeaversParadise') {
             }
         }
     }
+}
+
+
+// Guard the Forge runtime against accidental reintroduction of Sinytra Connector.
+tasks.register('verifyNoSinytraConnector') {
+    doLast {
+        def forbiddenModules = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.findAll { artifact ->
+            def moduleName = artifact.moduleVersion.id.name.toLowerCase(Locale.ROOT)
+            moduleName == 'connector' || moduleName == 'connector-extras'
+        }.collect { it.moduleVersion.id.toString() }
+
+        if (!forbiddenModules.isEmpty()) {
+            throw new GradleException("Sinytra Connector dependencies must not be present: " + forbiddenModules.join(', '))
+        }
+
+        def descriptor = file('src/main/resources/META-INF/mods.toml').getText('UTF-8')
+        if (descriptor =~ /(?im)^\\s*modId\\s*=\\s*"(connector|connector_extras|connector-extras)"\\s*$/) {
+            throw new GradleException("mods.toml must not declare Sinytra Connector or Connector Extras.")
+        }
+
+        println("Verified: Sinytra Connector and Connector Extras are absent from the Forge runtime.")
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyNoSinytraConnector')
 }
