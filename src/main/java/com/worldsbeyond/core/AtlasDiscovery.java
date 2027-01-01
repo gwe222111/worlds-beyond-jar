@@ -54,11 +54,11 @@ public final class AtlasDiscovery {
     public static String describe(ServerPlayer player) {
         List<Marker> known = discovered(player);
         if (known.isEmpty()) {
-            return "В атласе пока нет найденных босс-локаций. Исследуй этажи, чтобы открывать отметки.";
+            return "В атласе пока нет найденных босс-локаций. Исследуй мир, чтобы открывать отметки.";
         }
         StringBuilder text = new StringBuilder("Обнаруженные босс-локации:");
         for (Marker marker : known) {
-            text.append("\nЭтаж ").append(marker.floor()).append(" — ")
+            text.append("\n")
                 .append(marker.name()).append(" (").append(marker.kind()).append(") ")
                 .append("[X ").append(marker.x()).append(", Y ").append(marker.y())
                 .append(", Z ").append(marker.z()).append("]");
