@@ -14,26 +14,24 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Sewing-table recipe that consumes one Capes & Cloaks garment and one lining,
- * returning the same garment with all original NBT plus the selected lining.
+ * Normal crafting-grid recipe: combine one Capes & Cloaks garment and one lining
+ * to return the same garment with its original data and the selected lining.
  */
 public final class CloakLiningApplicationRecipe extends CustomRecipe {
-    public CloakLiningApplicationRecipe(CraftingBookCategory category) {
-        super(category);
+    public CloakLiningApplicationRecipe(ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
         Inputs inputs = findInputs(inventory);
-        return inventory.getMenu() instanceof CloakSewingMenu
-            && inputs != null && canApply(inputs.cloak(), inputs.lining());
+        return inputs != null && canApply(inputs.cloak(), inputs.lining());
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu)
-            || inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
+        if (inputs == null || !canApply(inputs.cloak(), inputs.lining())) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
         CloakLiningItem liningItem = (CloakLiningItem) inputs.lining().getItem();
@@ -42,8 +40,8 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
 
         CompoundTag liningData = new CompoundTag();
         liningData.putInt("SchemaVersion", 1);
-        liningData.putInt("Tier", tier.ordinal()); // Legacy-compatible ordinal for old readers.
-        liningData.putString("TierId", tier.itemId()); // Stable identifier for future enum reordering.
+        liningData.putInt("Tier", tier.ordinal());
+        liningData.putString("TierId", tier.itemId());
         liningData.putFloat("Quality", quality);
         liningData.putString("Item", tier.itemId());
         liningData.putString("QualitySource", CloakLiningQuality.source(inputs.lining()));
@@ -85,8 +83,8 @@ public final class CloakLiningApplicationRecipe extends CustomRecipe {
 
     @Override
     public ItemStack getResultItem(RegistryAccess registries) {
-        // The output must be copied from the exact input cloak to preserve its model,
-        // durability, enchantments, dye state and all unrelated mod-owned NBT.
+        // The output is copied from the exact input cloak in assemble() to preserve
+        // its model, durability, enchantments, dye state and all unrelated mod-owned NBT.
         return ItemStack.EMPTY;
     }
 
