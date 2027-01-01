@@ -2,7 +2,7 @@ name: Build Worlds Beyond and Atlas UI
 
 on:
   push:
-    branches: [ "main", "atlas-antique-book-ui", "feature/*" ]
+    branches: [ "main", "atlas-antique-book-ui", "feature/*", "integration/*" ]
   pull_request:
     branches: [ "main", "feature/*" ]
   workflow_dispatch:
