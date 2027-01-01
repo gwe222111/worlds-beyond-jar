@@ -4,10 +4,10 @@ Target: Minecraft 1.20.1 Forge, Curios 5.14.1+.
 
 ## Sheaths
 
-- Sheaths are worn in the existing Curios `back` slot. No new Curios slots are registered.
+- Sheaths are worn in the existing Curios `body` slot. The legacy `back` item tag is retained temporarily so previously equipped sheaths remain recoverable; `canEquip` now rejects new back-slot equips. No new Curios slots are registered.
 - Press **H** or use `/worldsbeyond weapon toggle` to instantly store the main-hand weapon or draw it again.
 - The full original `ItemStack` is saved, including damage, enchantments and item NBT.
-- Permanent sheaths use generated **64×64** pixel-art textures with a fitted silhouette for each weapon category and a palette/texture for each material. Blade scabbards vary in length, taper and curvature (including the katana, cutlass and rapier); greatswords have broader padded cases; axes and hammers have head hoods joined to haft sleeves; polearms have long sleeves with shaped head covers; the scythe, glaive and trident have dedicated curved or forked hoods; the bow and crossbow use shaped travel cases; chakrams use a round carrier; flails use a head pouch and handle sleeve; whips are coiled in an oval roll; and fist weapons use a broad padded carrier. Sprites include a soft cast shadow, dark silhouette contour, raised bevels, metallic throat and end caps, angled retaining straps, stitches, rivets, embossed details, grain/weave/scale texture and controlled highlights. The disposable paper wrap has its own folded 64×64 parchment texture with shadow, folds, twine and a wax seal. There is no custom back renderer or draw/sheathe animation yet.
+- Permanent sheaths use generated **64×64** pixel-art textures with a fitted silhouette for each weapon category and a palette/texture for each material. Blade scabbards vary in length, taper and curvature (including the katana, cutlass and rapier); greatswords have broader padded cases; axes and hammers have head hoods joined to haft sleeves; polearms have long sleeves with shaped head covers; the scythe, glaive and trident have dedicated curved or forked hoods; the bow and crossbow use shaped travel cases; chakrams use a round carrier; flails use a head pouch and handle sleeve; whips are coiled in an oval roll; and fist weapons use a broad padded carrier. Sprites include a soft cast shadow, dark silhouette contour, raised bevels, metallic throat and end caps, angled retaining straps, stitches, rivets, embossed details, grain/weave/scale texture and controlled highlights. The disposable paper wrap has its own folded 64×64 parchment texture with shadow, folds, twine and a wax seal. There is no custom body renderer or draw/sheathe animation yet.
 - Every weapon category has its own sheath for all 44 materials: 33 × 44 = **1,452 permanent variants**. The generic one-size-fits-all permanent sheath has been removed.
 - Permanent sheaths only accept their matching weapon category. For example, a dagger sheath cannot store a greatsword.
 - One extra disposable paper sheath is crafted from a single sheet of paper. It accepts any recognized weapon, provides no cleaning, potion storage or wear reduction, and is destroyed when the weapon is drawn.
@@ -29,7 +29,7 @@ Optional-mod recipes are wrapped in Forge `mod_loaded` conditions, so a recipe i
 
 ### Magical bonuses
 
-When a matching sheath is equipped in the back slot and Iron's Spellbooks is loaded, its bonus is applied as a transient player attribute modifier. The modifier is removed when the player changes or removes the sheath.
+When a matching sheath is equipped in the body slot and Iron's Spellbooks is loaded, its bonus is applied as a transient player attribute modifier. The modifier is removed when the player changes or removes the sheath.
 
 - The nine school sheaths each grant **+7%** to the matching Iron's Spellbooks school spell power.
 - Botania Manasteel grants **+0.10 mana regeneration**; Terrasteel grants **+4% general spell power**.
@@ -88,6 +88,6 @@ This is a code-level implementation. The Forge build and tests must still be che
 
 ## Weapon fit and disposable wrap
 
-The permanent sheath matrix is generated from the 33 registered weapon profiles and 44 material profiles. Each pair gets its own registered item ID, recipe, translation and Curios back-slot entry. The 44 existing materials are retained, including the optional Eternal Tales, Dungeons & Combat, Iron's Spellbooks, Botania and ExtraBotany variants. The matrix therefore contains 33 × 44 = 1,452 permanent items.
+The permanent sheath matrix is generated from the 33 registered weapon profiles and 44 material profiles. Each pair gets its own registered item ID, recipe, translation and Curios body-slot entry. The 44 existing materials are retained, including the optional Eternal Tales, Dungeons & Combat, Iron's Spellbooks, Botania and ExtraBotany variants. The matrix therefore contains 33 × 44 = 1,452 permanent items.
 
 A permanent sheath is made by placing the actual weapon, a unique token for the selected sheath material, Weavers Paradise cotton cloth, leather and string in a crafting grid. The dynamic recipe recognizes the weapon category through the same registry-name classifier used by weapon durability and sharpening, produces the matching sheath, and returns the original weapon to the same grid slot unchanged, including enchantments, durability and NBT. Each of the 44 material recipes uses a unique ingredient so recipes cannot overlap. The disposable paper sheath is the exception: it can wrap any recognized weapon, but cannot clean it, hold potions or grant material bonuses. The paper wrap remains equipped while the weapon is stored and is consumed when the weapon is drawn.
