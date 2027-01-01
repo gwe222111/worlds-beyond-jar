@@ -506,7 +506,7 @@ public final class WorldsBeyond {
                                                 int y = IntegerArgumentType.getInteger(ctx, "y");
                                                 int z = IntegerArgumentType.getInteger(ctx, "z");
                                                 boolean added = AtlasDiscovery.discover(target,
-                                                    new AtlasDiscovery.Marker(id, boss.name(), 0,
+                                                    new AtlasDiscovery.Marker(id, boss.name(),
                                                         target.level().dimension().location().toString(),
                                                         x, y, z, boss.kind().name()));
                                                 ctx.getSource().sendSuccess(
