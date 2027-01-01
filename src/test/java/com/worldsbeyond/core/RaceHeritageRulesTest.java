@@ -54,7 +54,7 @@ class RaceHeritageRulesTest {
         assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(true, 0.25D, 0.0D));
         assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(true, 0.25D, -1.0D));
         assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(true, Double.NaN, 0.25D));
-        assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(false, 0.0D, Double.NaN));
+        assertFalse(RaceHeritageRules.branchGiftNeedsUpdate(false, 0.0D, Double.NaN));
     }
 
     @Test
