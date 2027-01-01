@@ -84,6 +84,7 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
     }
 
     private static Inputs findInputs(CraftingContainer inventory) {
+        if (!(inventory.getMenu() instanceof CloakSewingMenu)) return null;
         ItemStack cloak = ItemStack.EMPTY;
         ItemStack shears = ItemStack.EMPTY;
         int cloakSlot = -1;
