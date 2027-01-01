@@ -73,15 +73,15 @@ public final class WorldsBeyondNetwork {
 
     public static void register() {
         CHANNEL.messageBuilder(RequestAtlas.class, packetId++)
-            .encoder((msg, buf) -> buf.writeVarInt(msg.floor()))
-            .decoder(buf -> new RequestAtlas(buf.readVarInt()))
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestAtlas())
             .consumerMainThread(RequestAtlas::handle).add();
         CHANNEL.messageBuilder(AtlasData.class, packetId++)
             .encoder(AtlasData::encode).decoder(AtlasData::decode)
             .consumerMainThread(AtlasData::handle).add();
         CHANNEL.messageBuilder(RequestAtlasTerrain.class, packetId++)
-            .encoder((msg, buf) -> buf.writeVarInt(msg.floor()))
-            .decoder(buf -> new RequestAtlasTerrain(buf.readVarInt()))
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestAtlasTerrain())
             .consumerMainThread(RequestAtlasTerrain::handle).add();
         CHANNEL.messageBuilder(AtlasTerrainData.class, packetId++)
             .encoder(AtlasTerrainData::encode).decoder(AtlasTerrainData::decode)
@@ -366,7 +366,7 @@ public final class WorldsBeyondNetwork {
                 AdditionalStoryCatalog.Story story = AdditionalStoryCatalog.byId(message.id());
                 if (story == null || false) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                        "Эта история недоступна на текущем этаже."));
+                        "Эта история недоступна."));
                 } else if (AdditionalStoryProgress.get(player, message.id())
                     == AdditionalStoryProgress.State.ACTIVE) {
                     BlockPos existingSite = AdditionalStorySite.create(player, story);
