@@ -30,7 +30,7 @@ public final class AtlasTerrainMap {
         CompoundTag explored = atlas.getCompound(EXPLORED);
         CompoundTag terrain = atlas.getCompound(TERRAIN);
         String dimension = level.dimension().location().toString();
-        CompoundTag dimensionExplored = explored.getCompound(dimension);
+        CompoundTag dimensionExplored = dimensionExplored(explored, terrain, dimension);
         revealLoadedCells(level, (int) Math.floor(player.getX()),
             (int) Math.floor(player.getZ()), dimension, dimensionExplored, terrain);
         explored.put(dimension, dimensionExplored);
@@ -97,6 +97,24 @@ public final class AtlasTerrainMap {
             }
         }
         return Math.round(discovered * 100.0F / CELLS);
+    }
+
+    /** Preserve the old first-world map reveal data when migrating a floor-era save. */
+    private static CompoundTag dimensionExplored(CompoundTag explored, CompoundTag terrain, String dimension) {
+        if (dimension.equals("minecraft:overworld") && !explored.contains(dimension)
+            && explored.contains("floor_1", 10)) {
+            CompoundTag legacy = explored.getCompound("floor_1");
+            CompoundTag migrated = legacy.copy();
+            for (String key : terrain.getAllKeys()) {
+                if (!key.contains("/")) {
+                    CompoundTag cell = terrain.getCompound(key);
+                    terrain.put(dimension + "/" + key, cell.copy());
+                }
+            }
+            explored.put(dimension, migrated);
+            return migrated;
+        }
+        return explored.getCompound(dimension);
     }
 
     private static CompoundTag getAtlasData(ServerPlayer player) {
