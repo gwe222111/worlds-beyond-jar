@@ -19,7 +19,7 @@ public final class WeaponSheathClientEvents {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        if (!ENABLE_BACK_DISPLAY_FOR_TESTING) return;
+        if (!ENABLE_BODY_DISPLAY_FOR_TESTING) return;
         event.enqueueWork(() -> {
             WorldsBeyondItems.WEAPON_SHEATHS.values().forEach(
                 sheath -> CuriosRendererRegistry.register(sheath.get(), () -> BODY_RENDERER));
