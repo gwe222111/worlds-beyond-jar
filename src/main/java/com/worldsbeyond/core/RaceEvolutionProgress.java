@@ -148,7 +148,7 @@ public final class RaceEvolutionProgress {
         String raceName=displayRaceName(raceId);
         int currentLevel=player.experienceLevel;
         int completed=chosenPhaseCount(tag);
-        StringBuilder text=new StringBuilder("Расовая эволюция — ").append(raceName)
+        StringBuilder text=new StringBuilder("Сохранённые данные расы (система временно отключена) — ").append(raceName)
             .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(phase>1) text.append(" | ");
