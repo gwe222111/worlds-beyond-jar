@@ -591,6 +591,24 @@ def validate_evolution_layer_groups(data, label, layers, expected_groups, expect
             children = group.get("origins", [])
             if len(children) != 3 or len(set(children)) != 3:
                 raise SystemExit(f"{label} phase {phase}, group {group_index}: expected exactly 3 unique children")
+            if label == "Divine evolution" and phase == 4:
+                condition = group.get("condition", {})
+                conditions = condition.get("conditions", [condition])
+                floor_gate = [item for item in conditions
+                              if item.get("type") == "origins:resource"
+                              and item.get("resource") == pid("floor_progress")]
+                parent_gate = [item for item in conditions
+                               if item.get("type") == "origins:origin"]
+                if len(conditions) != 2 or len(floor_gate) != 1 or floor_gate[0].get("compare_to") != 60:
+                    raise SystemExit(f"{label} phase 4, group {group_index}: expected only the floor-60 and parent gates")
+                if len(parent_gate) != 1 or "layer" in parent_gate[0]:
+                    raise SystemExit(f"{label} phase 4, group {group_index}: parent gate must use the unique origin ID without a redundant layer ID")
+                child_match = re.fullmatch(r"divine/([^/]+)/p4_([123]+)", children[0].split(":", 1)[1])
+                if child_match is None:
+                    raise SystemExit(f"{label} phase 4, group {group_index}: malformed deity child path")
+                expected_parent = oid(f"divine/{child_match.group(1)}/p3_{child_match.group(2)[:-1]}")
+                if parent_gate[0].get("origin") != expected_parent:
+                    raise SystemExit(f"{label} phase 4, group {group_index}: parent gate does not match the exact previous deity path")
             parent_code = None
             child_titles = []
             for origin_id in children:
