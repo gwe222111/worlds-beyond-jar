@@ -223,7 +223,7 @@ public final class WorldsBeyondNetwork {
         AtlasTerrainMap.Snapshot terrain = AtlasTerrainMap.sample(player, atlasLevel,
             mapCenterX, mapCenterZ, true);
         int explorationPercent = AtlasTerrainMap.exploredPercent(player, atlasLevel, mapCenterX, mapCenterZ);
-        List<AdditionalStoryCatalog.Story> stories = AdditionalStoryCatalog.forFloor(1);
+        List<AdditionalStoryCatalog.Story> stories = AdditionalStoryCatalog.all();
         List<AdditionalStoryProgress.State> states = stories.stream()
             .map(story -> AdditionalStoryProgress.get(player, story.id())).toList();
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
@@ -364,7 +364,7 @@ public final class WorldsBeyondNetwork {
             ServerPlayer player = context.getSender();
             if (player != null && allowRequest(LAST_STORY_START, player, 1500L)) {
                 AdditionalStoryCatalog.Story story = AdditionalStoryCatalog.byId(message.id());
-                if (story == null || false) {
+                if (story == null) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                         "Эта история недоступна."));
                 } else if (AdditionalStoryProgress.get(player, message.id())
@@ -456,7 +456,7 @@ public final class WorldsBeyondNetwork {
             buf.writeVarInt(message.stories().size());
             for (int i = 0; i < message.stories().size(); i++) {
                 AdditionalStoryCatalog.Story story = message.stories().get(i);
-                buf.writeUtf(story.id(), 96); buf.writeVarInt(story.floor());
+                buf.writeUtf(story.id(), 96);
                 buf.writeVarInt(story.difficulty().ordinal()); buf.writeVarInt(story.type().ordinal());
                 buf.writeUtf(story.title(), 128);
                 buf.writeUtf(story.description(), 256); buf.writeUtf(story.objective(), 256);
@@ -479,14 +479,14 @@ public final class WorldsBeyondNetwork {
             int explorationPercent = Math.max(0, Math.min(100, buf.readVarInt()));
             byte[] terrainBiomes = buf.readByteArray(2048);
             byte[] terrainHeights = buf.readByteArray(2048);
-            int storyCount = Math.min(buf.readVarInt(), 5);
+            int storyCount = Math.min(buf.readVarInt(), 512);
             List<AdditionalStoryCatalog.Story> stories = new ArrayList<>();
             List<AdditionalStoryProgress.State> states = new ArrayList<>();
             for (int i = 0; i < storyCount; i++) {
-                String id = buf.readUtf(96); int storyFloor = buf.readVarInt();
+                String id = buf.readUtf(96);
                 int difficulty = Math.max(0, Math.min(3, buf.readVarInt()));
                 int type = Math.max(0, Math.min(5, buf.readVarInt()));
-                stories.add(new AdditionalStoryCatalog.Story(id, storyFloor,
+                stories.add(new AdditionalStoryCatalog.Story(id,
                     AdditionalStoryCatalog.Difficulty.values()[difficulty],
                     AdditionalStoryCatalog.StoryType.values()[type], buf.readUtf(128),
                     buf.readUtf(256), buf.readUtf(256), buf.readUtf(256)));
