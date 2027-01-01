@@ -32,32 +32,72 @@ public final class FloorPerimeter {
 
     private record Palette(Block main, Block accent, Block cap, Block pillar) {}
     private static final Map<Integer, Palette> PALETTE_CACHE = new HashMap<>();
+    private static final Map<ServerLevel, BuildTask> PENDING_BUILDS = new HashMap<>();
+
+    private static final class BuildTask {
+        private final BlockPos center;
+        private final Palette palette;
+        private final List<BlockPos> segments;
+        private int cursor;
+
+        private BuildTask(BlockPos center, Palette palette, List<BlockPos> segments) {
+            this.center = center;
+            this.palette = palette;
+            this.segments = segments;
+        }
+    }
 
     private FloorPerimeter() {}
 
-    public static void ensure(ServerLevel level) {
+    /** Starts a resumable perimeter build without forcing thousands of block updates at login. */
+    public static void beginIncremental(ServerLevel level) {
         BlockPos center = level.getSharedSpawnPos();
-        Palette palette = palette(floorNumber(level));
-        // The north-west corner is the completion marker. Leave it untouched until
-        // every other segment has been built, so an interrupted first pass cannot
-        // be mistaken for a finished perimeter on the next entry.
-        if (isAlreadyBuilt(level, center, palette)) return;
+        Palette selected = palette(floorNumber(level));
+        if (isAlreadyBuilt(level, center, selected) || PENDING_BUILDS.containsKey(level)) return;
+
+        List<BlockPos> segments = new java.util.ArrayList<>(8188);
         for (int offset = MIN; offset <= MAX; offset++) {
             if (offset == MIN) {
-                // Build the south-west corner now; the north-west sentinel is last.
-                buildSegment(level, center, center.getX() + offset, center.getZ() + MAX, palette);
+                segments.add(new BlockPos(center.getX() + offset, center.getY(), center.getZ() + MAX));
             } else {
-                buildSegment(level, center, center.getX() + offset, center.getZ() + MIN, palette);
-                buildSegment(level, center, center.getX() + offset, center.getZ() + MAX, palette);
+                segments.add(new BlockPos(center.getX() + offset, center.getY(), center.getZ() + MIN));
+                segments.add(new BlockPos(center.getX() + offset, center.getY(), center.getZ() + MAX));
             }
             if (offset > MIN && offset < MAX) {
-                buildSegment(level, center, center.getX() + MIN, center.getZ() + offset, palette);
-                buildSegment(level, center, center.getX() + MAX, center.getZ() + offset, palette);
+                segments.add(new BlockPos(center.getX() + MIN, center.getY(), center.getZ() + offset));
+                segments.add(new BlockPos(center.getX() + MAX, center.getY(), center.getZ() + offset));
             }
         }
-        // This is the final durable marker. If construction stops before this line,
-        // isAlreadyBuilt() returns false and the incomplete wall is safely retried.
-        buildSegment(level, center, center.getX() + MIN, center.getZ() + MIN, palette);
+        PENDING_BUILDS.put(level, new BuildTask(center, selected, segments));
+    }
+
+    /** Performs a bounded amount of perimeter work on the server thread. */
+    public static void tickIncremental(ServerLevel level, int segmentBudget) {
+        BuildTask task = PENDING_BUILDS.get(level);
+        if (task == null) return;
+        int budget = Math.max(1, Math.min(256, segmentBudget));
+        int end = Math.min(task.segments.size(), task.cursor + budget);
+        while (task.cursor < end) {
+            BlockPos pos = task.segments.get(task.cursor++);
+            buildSegment(level, task.center, pos.getX(), pos.getZ(), task.palette);
+        }
+        if (task.cursor >= task.segments.size()) {
+            buildSegment(level, task.center, task.center.getX() + MIN,
+                task.center.getZ() + MIN, task.palette);
+            PENDING_BUILDS.remove(level);
+        }
+    }
+
+    public static void clearPendingBuilds() {
+        PENDING_BUILDS.clear();
+    }
+
+    /** Synchronous compatibility method for explicit administrative callers. */
+    public static void ensure(ServerLevel level) {
+        beginIncremental(level);
+        while (PENDING_BUILDS.containsKey(level)) {
+            tickIncremental(level, 256);
+        }
     }
 
     private static void buildSegment(ServerLevel level, BlockPos center, int x, int z, Palette p) {
