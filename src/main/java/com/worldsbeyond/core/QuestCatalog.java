@@ -65,9 +65,9 @@ public final class QuestCatalog {
         return QUESTS.stream().filter(q -> q.id().equals(id)).findFirst().orElse(null);
     }
 
-    public static String describeAt(int floor) {
-        StringBuilder text = new StringBuilder("Доступные контракты для этажа ").append(floor).append(":");
-        for (Quest quest : availableAt(floor)) {
+    public static String describeAll() {
+        StringBuilder text = new StringBuilder("Контракты для исследования мира:");
+        for (Quest quest : QUESTS) {
             text.append("\n[").append(quest.rank()).append("] ")
                 .append(quest.id()).append(" — ").append(quest.title())
                 .append(": ").append(quest.objective())
