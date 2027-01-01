@@ -35,7 +35,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         this.deity = deity;
         this.ability = DivineAbilityCatalog.byDeityId(deity.id());
         net.minecraft.world.item.Item relic = com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
-        this.relicStack = relic == null ? ItemStack.EMPTY : relic.getDefaultInstance();
+        this.relicStack = relic == null ? ItemStack.EMPTY : relicStack;
         this.relicPower = DivineArtifactPowerCatalog.byDeityId(deity.id());
     }
 
@@ -112,7 +112,7 @@ public final class DivineAbilityInfoScreen extends Screen {
             pose.scale(relicPulse, relicPulse, 1.0F);
             pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(
                 (float) Math.sin(now / 1300.0D) * 2.0F));
-            g.renderItem(relic.getDefaultInstance(), -8, -8);
+            g.renderItem(relicStack, -8, -8);
             pose.popPose();
         }
         g.drawString(font, "УНИКАЛЬНАЯ СПОСОБНОСТЬ", innerX + 62, headerTop + 9, accent);
@@ -246,7 +246,7 @@ public final class DivineAbilityInfoScreen extends Screen {
         int textW = innerW - 20;
         if (!relicStack.isEmpty() && innerW >= 118) {
             drawRelicSeal(g, innerX + 7, headerTop + 5, accent, secondary);
-            g.renderItem(relic.getDefaultInstance(), innerX + 21, headerTop + 21);
+            g.renderItem(relicStack, innerX + 21, headerTop + 21);
             textX = innerX + 56;
             textW = innerW - 66;
         }
