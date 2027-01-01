@@ -169,8 +169,7 @@ public final class DivineEvolutionProgress {
             }
             return true;
         }
-        if(player.experienceLevel<levelForPhase(phase)
-            || !RaceEvolutionProgress.isChosen(player,phase)) return false;
+        if(player.experienceLevel<levelForPhase(phase)) return false;
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
         if(phase>1 && !isChosen(tag,phase-1)) return false;
         if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
@@ -204,7 +203,7 @@ public final class DivineEvolutionProgress {
             int requiredLevel=levelForPhase(phase);
             text.append("Ф").append(phase).append(": ");
             if(tag.getBoolean("Phase"+phase+"Chosen")) text.append(path);
-            else if(currentLevel>=requiredLevel) text.append("доступна после расовой фазы");
+            else if(currentLevel>=requiredLevel) text.append("доступна");
             else text.append("откроется на уровне ").append(requiredLevel);
         }
         return text.toString();
@@ -236,7 +235,7 @@ public final class DivineEvolutionProgress {
             phaseToOpen = phase;
             break;
         }
-        if (phaseToOpen == 0 || !RaceEvolutionProgress.isChosen(player, phaseToOpen)) return;
+        if (phaseToOpen == 0) return;
         String key = "Phase" + phaseToOpen + "LastPromptTick";
         long now = player.level().getGameTime();
         long last = tag.getLong(key);
