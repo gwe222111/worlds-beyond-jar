@@ -3,6 +3,7 @@ package com.worldsbeyond.core;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -13,23 +14,23 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Reversible sewing operation: returns the same cloak without its lining,
- * puts the recovered lining into the consumed cloak's grid slot, and damages (but does not consume) the shears.
+ * Reversible normal crafting-grid operation: returns the same cloak without its lining,
+ * returns the recovered lining, and damages (but does not consume) the shears.
  */
 public final class CloakLiningRemovalRecipe extends CustomRecipe {
-    public CloakLiningRemovalRecipe(CraftingBookCategory category) {
-        super(category);
+    public CloakLiningRemovalRecipe(ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        return inventory.getMenu() instanceof CloakSewingMenu && findInputs(inventory) != null;
+        return findInputs(inventory) != null;
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu) || inputs == null) return ItemStack.EMPTY;
+        if (inputs == null) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
         result.getOrCreateTag().remove(CloakLiningItem.NBT_KEY);
@@ -41,7 +42,7 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         NonNullList<ItemStack> remaining =
             NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu) || inputs == null) return remaining;
+        if (inputs == null) return remaining;
 
         CompoundTag data = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier tier = CloakLiningData.tierFromData(data);
@@ -55,8 +56,8 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         }
         remaining.set(inputs.shearsSlot(), usedShears);
 
-        net.minecraft.world.item.Item recoveredItem = ForgeRegistries.ITEMS.getValue(
-            new net.minecraft.resources.ResourceLocation(WorldsBeyond.MOD_ID, tier.itemId()));
+        Item recoveredItem = ForgeRegistries.ITEMS.getValue(
+            new ResourceLocation(WorldsBeyond.MOD_ID, tier.itemId()));
         if (recoveredItem == null) return remaining;
         ItemStack recovered = new ItemStack(recoveredItem);
         if (!recovered.isEmpty()) {
