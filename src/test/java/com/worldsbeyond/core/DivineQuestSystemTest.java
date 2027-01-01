@@ -44,11 +44,11 @@ class DivineQuestSystemTest {
     }
 
     @Test
-    void contractsUnlockAtTheirIntendedFloorMilestones() {
+    void contractsUnlockAtTheirIntendedPlayerLevelMilestones() {
         var contracts = DivineQuestSystem.allContracts();
-        assertEquals(1, contracts.get(0).minFloor());
-        assertEquals(11, contracts.get(1).minFloor());
-        assertEquals(21, contracts.get(2).minFloor());
-        assertEquals(41, contracts.get(3).minFloor());
+        assertEquals(1, contracts.get(0).minLevel());
+        assertEquals(40, contracts.get(1).minLevel());
+        assertEquals(80, contracts.get(2).minLevel());
+        assertEquals(120, contracts.get(3).minLevel());
     }
 }
