@@ -55,17 +55,30 @@ public final class DivineEvolutionProgress {
         return phase >= 1 && phase <= PHASE_COUNT ? phase * 15 : 0;
     }
 
+    private static boolean isChosen(CompoundTag tag, int phase) {
+        return phase >= 1 && phase <= PHASE_COUNT
+            && tag.getBoolean("Phase" + phase + "Chosen");
+    }
+
+    private static int chosenPhaseCount(CompoundTag tag) {
+        int count = 0;
+        for (int phase = 1; phase <= PHASE_COUNT; phase++) {
+            if (isChosen(tag, phase)) count++;
+        }
+        return count;
+    }
+
     public static boolean isChosen(ServerPlayer player, int phase) {
-        if(phase<1 || phase>PHASE_COUNT) return false;
-        CompoundTag tag=data(player);
+        if (phase < 1 || phase > PHASE_COUNT) return false;
+        CompoundTag tag = data(player);
         migrateLegacyPaths(tag);
-        return tag.getBoolean("Phase"+phase+"Chosen");
+        return isChosen(tag, phase);
     }
 
     public static int chosenPhaseCount(ServerPlayer player) {
-        int count = 0;
-        for (int phase = 1; phase <= PHASE_COUNT; phase++) if (isChosen(player, phase)) count++;
-        return count;
+        CompoundTag tag = data(player);
+        migrateLegacyPaths(tag);
+        return chosenPhaseCount(tag);
     }
 
     /** Drop a corrupted phase and all descendants; none can be valid without this parent. */
@@ -148,7 +161,7 @@ public final class DivineEvolutionProgress {
             || !RaceEvolutionProgress.isChosen(player,phase)) return false;
         migrateLegacyPaths(tag);
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
-        if(phase>1 && !isChosen(player,phase-1)) return false;
+        if(phase>1 && !isChosen(tag,phase-1)) return false;
         if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
 
         int branch=EvolutionTreeRules.branchAt(path,phase);
@@ -171,7 +184,7 @@ public final class DivineEvolutionProgress {
         DivineCatalog.Deity deity=DivineCatalog.byId(deityId);
         String deityName=deity==null?"не выбран":deity.name();
         int currentFloor=FloorProgress.get(player);
-        int completed=chosenPhaseCount(player);
+        int completed=chosenPhaseCount(tag);
         StringBuilder text=new StringBuilder("Божественная эволюция — ").append(deityName)
             .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
