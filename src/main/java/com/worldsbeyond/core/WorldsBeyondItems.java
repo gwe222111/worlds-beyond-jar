@@ -9,6 +9,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
+
 /** Campaign items, boss essences and wearable progression artifacts. */
 public final class WorldsBeyondItems {
     public static final DeferredRegister<Item> ITEMS =
@@ -20,9 +21,33 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> SILVER_COIN = ITEMS.register("silver_coin", () -> new LoreItem("silver_coin"));
     public static final RegistryObject<Item> GOLD_COIN = ITEMS.register("gold_coin", () -> new LoreItem("gold_coin"));
     public static final RegistryObject<Item> EXPLORER_ATLAS = ITEMS.register("explorer_atlas", () -> new ExplorerAtlasItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> WEAPON_SHEATH = ITEMS.register("weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
     public static final RegistryObject<Item> ROUND_TABLE_TALENT_BOOK = ITEMS.register(
         "round_table_talent_book", () -> new TalentBookItem(new Item.Properties(),
             "round_table", "round_table", 1));
+
+    // Quality-based fabric linings for Capes & Cloaks.
+    public static final RegistryObject<Item> COTTON_CLOAK_LINING = lining("cotton_cloak_lining", CloakLiningItem.Tier.COTTON);
+    public static final RegistryObject<Item> WOOL_CLOAK_LINING = lining("wool_cloak_lining", CloakLiningItem.Tier.WOOL);
+    public static final RegistryObject<Item> SILK_CLOAK_LINING = lining("silk_cloak_lining", CloakLiningItem.Tier.SILK);
+    public static final RegistryObject<Item> CURSED_CLOAK_LINING = lining("cursed_cloak_lining", CloakLiningItem.Tier.CURSED);
+    public static final RegistryObject<Item> TIDAL_CLOAK_LINING = lining("tidal_cloak_lining", CloakLiningItem.Tier.TIDAL);
+    public static final RegistryObject<Item> STORM_CLOAK_LINING = lining("storm_cloak_lining", CloakLiningItem.Tier.STORM);
+    public static final RegistryObject<Item> VERDANT_CLOAK_LINING = lining("verdant_cloak_lining", CloakLiningItem.Tier.VERDANT);
+    public static final RegistryObject<Item> ICHOR_CLOAK_LINING = lining("ichor_cloak_lining", CloakLiningItem.Tier.ICHOR);
+    public static final RegistryObject<Item> BOTANIA_CLOAK_LINING = lining("botania_cloak_lining", CloakLiningItem.Tier.BOTANIA);
+    public static final RegistryObject<Item> EXTRABOTANY_CLOAK_LINING = lining("extrabotany_cloak_lining", CloakLiningItem.Tier.EXTRABOTANY);
+    public static final RegistryObject<Item> ARCANE_CLOAK_LINING = lining("arcane_cloak_lining", CloakLiningItem.Tier.ARCANE);
+    public static final RegistryObject<Item> CRIMSON_CLOAK_LINING = lining("crimson_cloak_lining", CloakLiningItem.Tier.CRIMSON);
+    public static final RegistryObject<Item> EBONY_CLOAK_LINING = lining("ebony_cloak_lining", CloakLiningItem.Tier.EBONY);
+    public static final RegistryObject<Item> PYRONZYTE_CLOAK_LINING = lining("pyronzyte_cloak_lining", CloakLiningItem.Tier.PYRONZYTE);
+    public static final RegistryObject<Item> GAIA_CLOAK_LINING = lining("gaia_cloak_lining", CloakLiningItem.Tier.GAIA);
+    public static final RegistryObject<Item> SANGUINE_CLOAK_LINING = lining("sanguine_cloak_lining", CloakLiningItem.Tier.SANGUINE);
+    public static final RegistryObject<Item> FROSTBOUND_CLOAK_LINING = lining("frostbound_cloak_lining", CloakLiningItem.Tier.FROSTBOUND);
+    public static final RegistryObject<Item> PYREBOUND_CLOAK_LINING = lining("pyrebound_cloak_lining", CloakLiningItem.Tier.PYREBOUND);
+    public static final RegistryObject<Item> ELDRITCH_CLOAK_LINING = lining("eldritch_cloak_lining", CloakLiningItem.Tier.ELDRITCH);
+    public static final RegistryObject<Item> ELEMENTIUM_CLOAK_LINING = lining("elementium_cloak_lining", CloakLiningItem.Tier.ELEMENTIUM);
+    public static final RegistryObject<Item> SHADOWIUM_CLOAK_LINING = lining("shadowium_cloak_lining", CloakLiningItem.Tier.SHADOWIUM);
 
     public static final RegistryObject<Item> FOREST_ESSENCE = essence("forest_essence");
     public static final RegistryObject<Item> DESERT_ESSENCE = essence("desert_essence");
@@ -119,6 +144,28 @@ public final class WorldsBeyondItems {
             .icon(() -> EXPLORER_ATLAS.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 output.accept(EXPLORER_ATLAS.get());
+                output.accept(WEAPON_SHEATH.get());
+                output.accept(COTTON_CLOAK_LINING.get());
+                output.accept(WOOL_CLOAK_LINING.get());
+                output.accept(SILK_CLOAK_LINING.get());
+                output.accept(CURSED_CLOAK_LINING.get());
+                output.accept(TIDAL_CLOAK_LINING.get());
+                output.accept(STORM_CLOAK_LINING.get());
+                output.accept(VERDANT_CLOAK_LINING.get());
+                output.accept(ICHOR_CLOAK_LINING.get());
+                output.accept(BOTANIA_CLOAK_LINING.get());
+                output.accept(EXTRABOTANY_CLOAK_LINING.get());
+                output.accept(ARCANE_CLOAK_LINING.get());
+                output.accept(CRIMSON_CLOAK_LINING.get());
+                output.accept(EBONY_CLOAK_LINING.get());
+                output.accept(PYRONZYTE_CLOAK_LINING.get());
+                output.accept(GAIA_CLOAK_LINING.get());
+                output.accept(SANGUINE_CLOAK_LINING.get());
+                output.accept(FROSTBOUND_CLOAK_LINING.get());
+                output.accept(PYREBOUND_CLOAK_LINING.get());
+                output.accept(ELDRITCH_CLOAK_LINING.get());
+                output.accept(ELEMENTIUM_CLOAK_LINING.get());
+                output.accept(SHADOWIUM_CLOAK_LINING.get());
                 output.accept(ROUND_TABLE_TALENT_BOOK.get());
                 output.accept(BRONZE_COIN.get());
                 output.accept(SILVER_COIN.get());
@@ -212,7 +259,7 @@ public final class WorldsBeyondItems {
             .build()
     );
 
-    /** Returns the unique quest relic for a deity, or null for an unknown deity id. */
+    /** Returns the unique non-equippable quest relic for a deity. */
     public static Item deityRelic(String deityId) {
         return switch (deityId) {
             case "zeus" -> ZEUS_RELIC.get();
@@ -285,6 +332,10 @@ public final class WorldsBeyondItems {
     }
 
     private WorldsBeyondItems() {}
+
+    private static RegistryObject<Item> lining(String id, CloakLiningItem.Tier tier) {
+        return ITEMS.register(id, () -> new CloakLiningItem(new Item.Properties().stacksTo(16), tier));
+    }
 
     private static RegistryObject<Item> essence(String id) {
         return ITEMS.register(id, () -> new LoreItem(id));

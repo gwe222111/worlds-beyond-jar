@@ -4,7 +4,12 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
 import java.util.List;
@@ -18,9 +23,94 @@ public final class ArtifactItem extends Item {
         this.id = id;
     }
 
+
+
+    @Override
+    public Rarity getRarity(ItemStack stack) {
+        if (DivineArtifactCatalog.byRelicItemId(id) == null) return super.getRarity(stack);
+        int tier = DivineArtifactSystem.getItemTier(stack);
+        if (tier >= 5) return Rarity.EPIC;
+        if (tier >= 3) return Rarity.RARE;
+        if (tier >= 1) return Rarity.UNCOMMON;
+        return Rarity.COMMON;
+    }
+
+    /** The eighth-rank true form carries a visible enchantment shimmer. */
+    @Override
+    public boolean isFoil(ItemStack stack) {
+        return (DivineArtifactCatalog.byRelicItemId(id) != null
+            && DivineArtifactSystem.getItemTier(stack) >= 8) || super.isFoil(stack);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        DivineArtifactCatalog.Artifact artifact = DivineArtifactCatalog.byRelicItemId(id);
+        if (artifact == null) return InteractionResultHolder.pass(stack);
+        if (level.isClientSide) return InteractionResultHolder.success(stack);
+        if (!(player instanceof ServerPlayer serverPlayer)
+            || !DivineProgress.hasPatron(serverPlayer)) {
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!artifact.deityId().equals(DivineProgress.getPatron(serverPlayer))) {
+            serverPlayer.sendSystemMessage(Component.literal(
+                "Эта реликвия принадлежит другому божеству и не отвечает тебе."));
+            return InteractionResultHolder.fail(stack);
+        }
+        int tier = DivineArtifactSystem.synchronizeHeldStack(serverPlayer, stack);
+        if (tier <= 0) {
+            serverPlayer.sendSystemMessage(Component.literal(
+                "Артефакт ещё не пробуждён. Первый ранг открывается на 5-м уровне Божественного пути."));
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!DivineSkillTree.hasActivePatronAbility(serverPlayer)) {
+            serverPlayer.sendSystemMessage(Component.literal(
+                "Открой узел patron_awakening в Атласе, чтобы пробудить способность артефакта."));
+            return InteractionResultHolder.fail(stack);
+        }
+        if (!DivineSkillIntegrations.invokePatronAbility(serverPlayer, tier)) {
+            serverPlayer.sendSystemMessage(Component.literal(
+                "Сила артефакта ещё восстанавливается после прошлого применения."));
+            return InteractionResultHolder.fail(stack);
+        }
+        serverPlayer.sendSystemMessage(Component.literal(
+            artifact.abilityName() + " — сила артефакта " + tier + "/8."));
+        return InteractionResultHolder.success(stack);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
+        DivineArtifactCatalog.Artifact divineArtifact =
+            DivineArtifactCatalog.byRelicItemId(id);
+        if (divineArtifact != null) {
+            int tier = DivineArtifactSystem.getItemTier(stack);
+            tooltip.add(Component.literal(divineArtifact.name())
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            tooltip.add(Component.literal(divineArtifact.origin()).withStyle(ChatFormatting.GRAY));
+            DivineArtifactPowerCatalog.Power passive = DivineArtifactPowerCatalog.byDeityId(divineArtifact.deityId());
+            if (passive != null) {
+                tooltip.add(Component.literal("Пассивная сила: " + passive.name())
+                    .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+                tooltip.add(Component.literal(passive.description()).withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.literal(DivineArtifactPowerCatalog.triggerDescription(divineArtifact.deityId()))
+                    .withStyle(ChatFormatting.DARK_AQUA));
+            }
+            tooltip.add(Component.literal("Пробуждение: " + divineArtifact.abilityName())
+                .withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.literal(divineArtifact.abilityDescription())
+                .withStyle(ChatFormatting.GRAY));
+            String rankStatus = tier >= 8
+                ? "Ранг 8/8 • ИСТИННАЯ ФОРМА ПРОБУЖДЕНА"
+                : (tier > 0
+                    ? "Ранг " + tier + "/8 • следующий рубеж: уровень " + DivineArtifactSystem.nextTierLevel(tier)
+                    : "Не пробуждён • первый ранг: уровень 5");
+            tooltip.add(Component.literal(rankStatus).withStyle(
+                tier >= 8 ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(Component.literal("Правый щелчок: применить силу артефакта")
+                .withStyle(ChatFormatting.YELLOW));
+            return;
+        }
         String[] lines = switch (id) {
             case "zeus_relic" -> new String[]{"Уникальная священная реликвия Зевс.", "Воплощает силу и наследие божества Зевс.", "Квестовый предмет для испытаний и историй его пантеона; не экипируется."};
             case "athena_relic" -> new String[]{"Уникальная священная реликвия Афина.", "Воплощает силу и наследие божества Афина.", "Квестовый предмет для испытаний и историй его пантеона; не экипируется."};

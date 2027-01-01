@@ -22,15 +22,50 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "4";
+    private static final String VERSION = "10";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-        new ResourceLocation(WorldsBeyond.MOD_ID, "main"),
+        ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
     );
     private static int packetId = 0;
     private static final Map<UUID, Long> LAST_TERRAIN_REFRESH = new HashMap<>();
+    private static final Map<UUID, Long> LAST_ATLAS_REQUEST = new HashMap<>();
+    private static final Map<UUID, Long> LAST_STORY_START = new HashMap<>();
+    private static final Map<UUID, Long> LAST_DIVINE_TREE_REQUEST = new HashMap<>();
+    private static final Map<UUID, Long> LAST_CLOAK_WARDROBE_REQUEST = new HashMap<>();
 
     private WorldsBeyondNetwork() {}
+
+    private static boolean allowRequest(Map<UUID, Long> timestamps, ServerPlayer player, long cooldownMillis) {
+        if (player == null) return false;
+        long now = System.currentTimeMillis();
+        UUID playerId = player.getUUID();
+        Long previous = timestamps.get(playerId);
+        if (previous != null && now >= previous && now - previous < cooldownMillis) return false;
+        timestamps.put(playerId, now);
+        if (timestamps.size() > 512) {
+            timestamps.entrySet().removeIf(entry -> now < entry.getValue()
+                || now - entry.getValue() > 600_000L);
+        }
+        return true;
+    }
+
+    public static void clearPlayerRateLimits(UUID playerId) {
+        if (playerId == null) return;
+        LAST_TERRAIN_REFRESH.remove(playerId);
+        LAST_ATLAS_REQUEST.remove(playerId);
+        LAST_STORY_START.remove(playerId);
+        LAST_DIVINE_TREE_REQUEST.remove(playerId);
+        LAST_CLOAK_WARDROBE_REQUEST.remove(playerId);
+    }
+
+    public static void clearRateLimits() {
+        LAST_TERRAIN_REFRESH.clear();
+        LAST_ATLAS_REQUEST.clear();
+        LAST_STORY_START.clear();
+        LAST_DIVINE_TREE_REQUEST.clear();
+        LAST_CLOAK_WARDROBE_REQUEST.clear();
+    }
 
     public static void register() {
         CHANNEL.messageBuilder(RequestAtlas.class, packetId++)
@@ -60,9 +95,108 @@ public final class WorldsBeyondNetwork {
             .encoder((msg, buf) -> buf.writeVarInt(msg.action()))
             .decoder(buf -> new AtlasAnimation(buf.readVarInt()))
             .consumerMainThread(AtlasAnimation::handle).add();
+        CHANNEL.messageBuilder(RequestDivineTreeState.class, packetId++)
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestDivineTreeState())
+            .consumerMainThread(RequestDivineTreeState::handle).add();
+        CHANNEL.messageBuilder(DivineTreeState.class, packetId++)
+            .encoder(DivineTreeState::encode)
+            .decoder(DivineTreeState::decode)
+            .consumerMainThread(DivineTreeState::handle).add();
+
+        CHANNEL.messageBuilder(RequestTitles.class, packetId++)
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestTitles())
+            .consumerMainThread(RequestTitles::handle).add();
+        CHANNEL.messageBuilder(SetActiveTitleRequest.class, packetId++)
+            .encoder(SetActiveTitleRequest::encode)
+            .decoder(SetActiveTitleRequest::decode)
+            .consumerMainThread(SetActiveTitleRequest::handle).add();
+        CHANNEL.messageBuilder(TitlesData.class, packetId++)
+            .encoder(TitlesData::encode)
+            .decoder(TitlesData::decode)
+            .consumerMainThread(TitlesData::handle).add();
+
+        CHANNEL.messageBuilder(RequestCloakWardrobe.class, packetId++)
+            .encoder((msg, buf) -> {})
+            .decoder(buf -> new RequestCloakWardrobe())
+            .consumerMainThread(RequestCloakWardrobe::handle).add();
+        CHANNEL.messageBuilder(SetCloakAppearance.class, packetId++)
+            .encoder(SetCloakAppearance::encode)
+            .decoder(SetCloakAppearance::decode)
+            .consumerMainThread(SetCloakAppearance::handle).add();
+        CHANNEL.messageBuilder(CloakWardrobeData.class, packetId++)
+            .encoder(CloakWardrobeData::encode)
+            .decoder(CloakWardrobeData::decode)
+            .consumerMainThread(CloakWardrobeData::handle).add();
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
+
+    /** Open the server-authoritative cloak wardrobe. */
+    public static void requestCloakWardrobe() {
+        CHANNEL.sendToServer(new RequestCloakWardrobe());
+    }
+
+    /** Ask the server to equip a cloak already owned by the player; empty clears the look. */
+    public static void setCloakAppearance(String itemId) {
+        CHANNEL.sendToServer(new SetCloakAppearance(itemId == null ? "" : itemId));
+    }
+
+    public static void syncCloakWardrobe(ServerPlayer player, List<String> itemIds,
+                                         String currentAppearanceId) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new CloakWardrobeData(List.copyOf(itemIds), currentAppearanceId == null ? "" : currentAppearanceId));
+    }
+
+    public static void requestTitles() {
+        CHANNEL.sendToServer(new RequestTitles());
+    }
+
+    public static void setActiveTitle(String titleId) {
+        CHANNEL.sendToServer(new SetActiveTitleRequest(titleId == null ? "" : titleId));
+    }
+
+    /** Push the current unlocked/equipped title snapshot to one player. */
+    public static void syncTitles(ServerPlayer player) {
+        if (player == null) return;
+        TitleProgress.refreshUnlocks(player);
+        List<TitleProgressView> progress = TitleCatalog.all().stream().map(title -> {
+            TitleCatalog.Progress value = TitleCatalog.progress(player, title);
+            return new TitleProgressView(title.id(), value.current(), value.target());
+        }).toList();
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new TitlesData(TitleProgress.unlockedIds(player), TitleProgress.activeId(player), progress));
+    }
+    public static void requestDivineSkillTreeState() {
+        CHANNEL.sendToServer(new RequestDivineTreeState());
+    }
+
+    /** Push the authoritative progression snapshot to the player's open skill-tree screen. */
+    public static void syncDivineSkillTree(ServerPlayer player) {
+        if (player == null) return;
+        String patronId = DivineProgress.getPatron(player);
+        DivineCatalog.Deity patron = DivineCatalog.byId(patronId);
+        String patronName = patron == null ? "" : patron.name();
+        List<String> unlocked = DivineSkillTree.nodes().stream()
+            .filter(node -> DivineSkillTree.hasNode(player, node.id()))
+            .map(DivineSkillTree.Node::id).toList();
+        List<String> available = DivineSkillTree.nodes().stream()
+            .filter(node -> DivineSkillTree.canUnlock(player, node.id()))
+            .map(DivineSkillTree.Node::id).toList();
+        List<Integer> attributeValues = new ArrayList<>();
+        List<Integer> attributeCosts = new ArrayList<>();
+        for (DivineProgress.Attribute attribute : DivineProgress.Attribute.values()) {
+            attributeValues.add(DivineProgress.getAttributeValue(player, attribute));
+            attributeCosts.add(DivineProgress.getAttributeTrainingCost(player, attribute));
+        }
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new DivineTreeState(DivineProgress.getPathLevel(player), DivineProgress.getPoints(player),
+                patronId, patronName, unlocked, available,
+                DivineProgress.getTrainingXP(player), DivineProgress.getPathProgressXP(player),
+                DivineProgress.getXPForNextPathLevel(player), DivineProgress.getSkillRefunds(player),
+                List.copyOf(attributeValues), List.copyOf(attributeCosts)));
+    }
     public static void requestAtlasFloor(int floor) {
         requestAtlasPageTurnAnimation();
         CHANNEL.sendToServer(new RequestAtlas(Math.max(1, Math.min(100, floor))));
@@ -110,6 +244,7 @@ public final class WorldsBeyondNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new AtlasData(markers, deity == null ? "" : deity.name(),
                 DivineProgress.getFavor(player), DivineProgress.getPoints(player),
+                DivineProgress.getPathLevel(player),
                 viewedFloor, mapCenterX, mapCenterZ, highestUnlockedFloor, explorationPercent,
                 terrain.biomes(), terrain.heights(), stories, states));
     }
@@ -142,13 +277,8 @@ public final class WorldsBeyondNetwork {
         private static void handle(RequestAtlasTerrain message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) {
-                long now = System.currentTimeMillis();
-                long previous = LAST_TERRAIN_REFRESH.getOrDefault(player.getUUID(), 0L);
-                if (now - previous >= 1500L) {
-                    LAST_TERRAIN_REFRESH.put(player.getUUID(), now);
-                    sendAtlasTerrain(player, message.floor());
-                }
+            if (player != null && allowRequest(LAST_TERRAIN_REFRESH, player, 1500L)) {
+                sendAtlasTerrain(player, message.floor());
             }
             context.setPacketHandled(true);
         }
@@ -158,7 +288,83 @@ public final class WorldsBeyondNetwork {
         private static void handle(RequestAtlas message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) sendAtlas(player, message.floor());
+            if (player != null && allowRequest(LAST_ATLAS_REQUEST, player, 250L)) {
+                sendAtlas(player, message.floor());
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record RequestDivineTreeState() {
+        private static void handle(RequestDivineTreeState message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_DIVINE_TREE_REQUEST, player, 350L)) {
+                syncDivineSkillTree(player);
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record DivineTreeState(int pathLevel, int points, String patronId, String patronName,
+                                   List<String> unlocked, List<String> available,
+                                   int trainingXp, int levelProgressXp, int levelRequiredXp,
+                                   int skillRefunds, List<Integer> attributeValues,
+                                   List<Integer> attributeCosts) {
+        private static void encode(DivineTreeState message, FriendlyByteBuf buf) {
+            buf.writeVarInt(message.pathLevel());
+            buf.writeVarInt(message.points());
+            buf.writeUtf(message.patronId(), 64);
+            buf.writeUtf(message.patronName(), 128);
+            buf.writeVarInt(message.unlocked().size());
+            for (String id : message.unlocked()) buf.writeUtf(id, 64);
+            buf.writeVarInt(message.available().size());
+            for (String id : message.available()) buf.writeUtf(id, 64);
+            buf.writeVarInt(message.trainingXp());
+            buf.writeVarInt(message.levelProgressXp());
+            buf.writeVarInt(message.levelRequiredXp());
+            buf.writeVarInt(message.skillRefunds());
+            for (int i = 0; i < DivineProgress.Attribute.values().length; i++) {
+                buf.writeVarInt(message.attributeValues().get(i));
+                buf.writeVarInt(message.attributeCosts().get(i));
+            }
+        }
+
+        private static DivineTreeState decode(FriendlyByteBuf buf) {
+            int pathLevel = Math.max(1, Math.min(DivineProgress.MAX_LEVEL, buf.readVarInt()));
+            int points = Math.max(0, Math.min(DivineProgress.MAX_UPGRADE_POINTS, buf.readVarInt()));
+            String patronId = buf.readUtf(64);
+            String patronName = buf.readUtf(128);
+            int unlockedCount = Math.max(0, Math.min(256, buf.readVarInt()));
+            List<String> unlocked = new ArrayList<>();
+            for (int i = 0; i < unlockedCount; i++) unlocked.add(buf.readUtf(64));
+            int availableCount = Math.max(0, Math.min(256, buf.readVarInt()));
+            List<String> available = new ArrayList<>();
+            for (int i = 0; i < availableCount; i++) available.add(buf.readUtf(64));
+            int trainingXp = Math.max(0, Math.min(250_000_000, buf.readVarInt()));
+            int levelProgressXp = Math.max(0, Math.min(10000000, buf.readVarInt()));
+            int levelRequiredXp = Math.max(0, Math.min(10000000, buf.readVarInt()));
+            int skillRefunds = Math.max(0, Math.min(1000, buf.readVarInt()));
+            List<Integer> attributeValues = new ArrayList<>();
+            List<Integer> attributeCosts = new ArrayList<>();
+            for (int i = 0; i < DivineProgress.Attribute.values().length; i++) {
+                attributeValues.add(Math.max(0, Math.min(DivineProgress.MAX_ATTRIBUTE, buf.readVarInt())));
+                attributeCosts.add(Math.max(0, Math.min(10000000, buf.readVarInt())));
+            }
+            return new DivineTreeState(pathLevel, points, patronId, patronName,
+                List.copyOf(unlocked), List.copyOf(available), trainingXp, levelProgressXp,
+                levelRequiredXp, skillRefunds, List.copyOf(attributeValues), List.copyOf(attributeCosts));
+        }
+
+        private static void handle(DivineTreeState message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.DivineSkillTreeScreen.updateServerState(
+                    message.pathLevel(), message.points(), message.patronId(), message.patronName(),
+                    message.unlocked(), message.available(), message.trainingXp(),
+                    message.levelProgressXp(), message.levelRequiredXp(), message.skillRefunds(),
+                    message.attributeValues(), message.attributeCosts())));
             context.setPacketHandled(true);
         }
     }
@@ -204,7 +410,7 @@ public final class WorldsBeyondNetwork {
         private static void handle(StartAdditionalStory message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             ServerPlayer player = context.getSender();
-            if (player != null) {
+            if (player != null && allowRequest(LAST_STORY_START, player, 1500L)) {
                 AdditionalStoryCatalog.Story story = AdditionalStoryCatalog.byId(message.id());
                 if (story == null || story.floor() != FloorProgress.get(player)) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -281,7 +487,7 @@ public final class WorldsBeyondNetwork {
     }
 
     public record AtlasData(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points, int floor, int playerX, int playerZ,
+                            int favor, int points, int pathLevel, int floor, int playerX, int playerZ,
                             int highestUnlockedFloor, int explorationPercent,
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
@@ -295,6 +501,7 @@ public final class WorldsBeyondNetwork {
             }
             buf.writeUtf(message.patronName(), 128);
             buf.writeVarInt(message.favor()); buf.writeVarInt(message.points());
+            buf.writeVarInt(message.pathLevel());
             buf.writeVarInt(message.floor());
             buf.writeInt(message.playerX()); buf.writeInt(message.playerZ());
             buf.writeVarInt(message.highestUnlockedFloor());
@@ -322,7 +529,9 @@ public final class WorldsBeyondNetwork {
                     buf.readInt(), buf.readUtf(64)));
             }
             String patron = buf.readUtf(128);
-            int favor = buf.readVarInt(), points = buf.readVarInt(), floor = buf.readVarInt();
+            int favor = buf.readVarInt(), points = buf.readVarInt();
+            int pathLevel = Math.max(1, Math.min(DivineProgress.MAX_LEVEL, buf.readVarInt()));
+            int floor = buf.readVarInt();
             int playerX = buf.readInt(), playerZ = buf.readInt();
             int highestUnlockedFloor = Math.max(1, Math.min(100, buf.readVarInt()));
             int explorationPercent = Math.max(0, Math.min(100, buf.readVarInt()));
@@ -342,7 +551,7 @@ public final class WorldsBeyondNetwork {
                 int state = Math.max(0, Math.min(2, buf.readVarInt()));
                 states.add(AdditionalStoryProgress.State.values()[state]);
             }
-            return new AtlasData(List.copyOf(markers), patron, favor, points, floor, playerX, playerZ,
+            return new AtlasData(List.copyOf(markers), patron, favor, points, pathLevel, floor, playerX, playerZ,
                 highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights,
                 List.copyOf(stories), List.copyOf(states));
         }
@@ -351,11 +560,148 @@ public final class WorldsBeyondNetwork {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> com.worldsbeyond.client.AtlasScreen.open(message.markers(),
-                    message.patronName(), message.favor(), message.points(), message.floor(),
+                    message.patronName(), message.favor(), message.points(), message.pathLevel(), message.floor(),
                     message.playerX(), message.playerZ(), message.highestUnlockedFloor(),
                     message.explorationPercent(), message.terrainBiomes(), message.terrainHeights(),
                     message.stories(), message.storyStates())));
             context.setPacketHandled(true);
         }
     }
+    private record RequestTitles() {
+        private static void handle(RequestTitles message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) syncTitles(player);
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record SetActiveTitleRequest(String id) {
+        private static void encode(SetActiveTitleRequest message, FriendlyByteBuf buf) {
+            buf.writeUtf(message.id(), 64);
+        }
+
+        private static SetActiveTitleRequest decode(FriendlyByteBuf buf) {
+            return new SetActiveTitleRequest(buf.readUtf(64));
+        }
+
+        private static void handle(SetActiveTitleRequest message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null) {
+                TitleProgress.refreshUnlocks(player);
+                if (!TitleProgress.setActive(player, message.id())) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "Этот титул ещё не открыт или больше не существует."));
+                }
+                syncTitles(player);
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record TitleProgressView(String id, int current, int target) {}
+
+    private record TitlesData(List<String> unlocked, String activeId,
+                              List<TitleProgressView> progress) {
+        private static void encode(TitlesData message, FriendlyByteBuf buf) {
+            buf.writeVarInt(message.unlocked().size());
+            for (String id : message.unlocked()) buf.writeUtf(id, 64);
+            buf.writeUtf(message.activeId(), 64);
+            buf.writeVarInt(message.progress().size());
+            for (TitleProgressView entry : message.progress()) {
+                buf.writeUtf(entry.id(), 64);
+                buf.writeVarInt(entry.current());
+                buf.writeVarInt(entry.target());
+            }
+        }
+
+        private static TitlesData decode(FriendlyByteBuf buf) {
+            int count = Math.max(0, Math.min(128, buf.readVarInt()));
+            List<String> unlocked = new ArrayList<>();
+            for (int i = 0; i < count; i++) unlocked.add(buf.readUtf(64));
+            String activeId = buf.readUtf(64);
+            int progressCount = Math.max(0, Math.min(128, buf.readVarInt()));
+            List<TitleProgressView> progress = new ArrayList<>();
+            for (int i = 0; i < progressCount; i++) {
+                progress.add(new TitleProgressView(buf.readUtf(64),
+                    Math.max(0, buf.readVarInt()), Math.max(1, buf.readVarInt())));
+            }
+            return new TitlesData(List.copyOf(unlocked), activeId, List.copyOf(progress));
+        }
+
+        private static void handle(TitlesData message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+                Map<String, TitleCatalog.Progress> progress = new HashMap<>();
+                for (TitleProgressView entry : message.progress()) {
+                    progress.put(entry.id(), new TitleCatalog.Progress(entry.current(), entry.target()));
+                }
+                com.worldsbeyond.client.TitleClientState.update(
+                    new java.util.HashSet<>(message.unlocked()), message.activeId(), progress);
+            }));
+            context.setPacketHandled(true);
+        }
+    }
+
+
+    private record RequestCloakWardrobe() {
+        private static void handle(RequestCloakWardrobe message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_CLOAK_WARDROBE_REQUEST, player, 350L)) {
+                CloakWardrobeService.open(player);
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record SetCloakAppearance(String itemId) {
+        private static void encode(SetCloakAppearance message, FriendlyByteBuf buf) {
+            buf.writeUtf(message.itemId(), 128);
+        }
+
+        private static SetCloakAppearance decode(FriendlyByteBuf buf) {
+            return new SetCloakAppearance(buf.readUtf(128));
+        }
+
+        private static void handle(SetCloakAppearance message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_CLOAK_WARDROBE_REQUEST, player, 250L)) {
+                CloakWardrobeService.setAppearance(player, message.itemId());
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record CloakWardrobeData(List<String> itemIds, String currentAppearanceId) {
+        private static void encode(CloakWardrobeData message, FriendlyByteBuf buf) {
+            buf.writeVarInt(Math.min(64, message.itemIds().size()));
+            for (int i = 0; i < Math.min(64, message.itemIds().size()); i++) {
+                buf.writeUtf(message.itemIds().get(i), 128);
+            }
+            buf.writeUtf(message.currentAppearanceId(), 128);
+        }
+
+        private static CloakWardrobeData decode(FriendlyByteBuf buf) {
+            int count = Math.max(0, Math.min(64, buf.readVarInt()));
+            List<String> itemIds = new ArrayList<>();
+            for (int i = 0; i < count; i++) itemIds.add(buf.readUtf(128));
+            return new CloakWardrobeData(List.copyOf(itemIds), buf.readUtf(128));
+        }
+
+        private static void handle(CloakWardrobeData message,
+                                   Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.CloakWardrobeScreen.open(
+                    message.itemIds(), message.currentAppearanceId())));
+            context.setPacketHandled(true);
+        }
+    }
+
 }

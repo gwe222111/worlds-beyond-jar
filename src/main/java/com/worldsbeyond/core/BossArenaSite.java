@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -22,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,7 +34,12 @@ import net.minecraft.util.RandomSource;
  * encounter logic are handled separately once each entity integration is verified.
  */
 public final class BossArenaSite {
-    private static final Map<String, Optional<BlockPos>> REMNANTIA_ARENAS = new ConcurrentHashMap<>();
+    private static final Map<String, Optional<BlockPos>> ARENA_POSITIONS = new ConcurrentHashMap<>();
+
+    /** Drop world-seed keyed arena placements when an integrated/dedicated server stops. */
+    public static void clearCache() {
+        ARENA_POSITIONS.clear();
+    }
 
     private BossArenaSite() {}
 
@@ -64,9 +69,9 @@ public final class BossArenaSite {
 
     private static void spawnOptionalBoss(ServerLevel level, BlockPos arenaFloor,
                                           String namespace, String path) {
-        ResourceLocation id = new ResourceLocation(namespace, path);
-        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(id)) return;
-        EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(id);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace, path);
+        if (!ForgeRegistries.ENTITY_TYPES.containsKey(id)) return;
+        EntityType<?> type = ForgeRegistries.ENTITY_TYPES.getValue(id);
         Entity boss = type.create(level);
         if (boss == null) return;
         boss.moveTo(arenaFloor.getX() + 0.5D, arenaFloor.getY() + 1.0D,
@@ -120,12 +125,13 @@ public final class BossArenaSite {
     }
 
     private static BlockPos locate(ServerLevel level, BossCatalog.Boss boss) {
-        if (boss.floor() == 1) {
-            String key = level.getSeed() + "|" + level.dimension().location();
-            return REMNANTIA_ARENAS.computeIfAbsent(key,
-                ignored -> Optional.ofNullable(locateRemnantiaArena(level))).orElse(null);
-        }
+        String key = level.getSeed() + "|" + level.dimension().location() + "|" + boss.id();
+        return ARENA_POSITIONS.computeIfAbsent(key, ignored -> Optional.ofNullable(
+            boss.floor() == 1 ? locateRemnantiaArena(level) : locateProceduralArena(level, boss))).orElse(null);
+    }
 
+    /** Expensive heightmap and clearance checks are cached for each world/boss pair. */
+    private static BlockPos locateProceduralArena(ServerLevel level, BossCatalog.Boss boss) {
         long seed = level.getSeed() ^ ((long) boss.id().hashCode() * 0xD6E8FEB86659FD93L);
         RandomSource random = RandomSource.create(seed);
         BlockPos spawn = level.getSharedSpawnPos();
@@ -136,7 +142,7 @@ public final class BossArenaSite {
             int z = spawn.getZ() + (int) Math.round(Math.sin(angle) * distance);
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos origin = new BlockPos(x, y, z);
-            if (!FloorBounds.contains(level, origin, 7) || !level.hasChunkAt(origin)) continue;
+            if (!FloorBounds.contains(level, origin, 7) || !level.getChunkSource().hasChunk(origin.getX() >> 4, origin.getZ() >> 4)) continue;
             if (!level.getBlockState(origin.below()).isFaceSturdy(level, origin.below(), Direction.UP)) continue;
             boolean clear = true;
             for (int dx = -6; dx <= 6 && clear; dx++) {

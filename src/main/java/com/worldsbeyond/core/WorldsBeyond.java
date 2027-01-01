@@ -31,8 +31,11 @@ public final class WorldsBeyond {
     public static final Logger LOGGER = LogUtils.getLogger();
     private static int serverTicksUntilTerrainPrune;
 
-    public WorldsBeyond() {
-        WorldsBeyondItems.register(FMLJavaModLoadingContext.get().getModEventBus());
+    public WorldsBeyond(FMLJavaModLoadingContext context) {
+        WorldsBeyondItems.register(context.getModEventBus());
+        WorldsBeyondRecipes.register(context.getModEventBus());
+        CapesAndCloaksCuriosCompat.registerValidator();
+        WorldsBeyondParticles.register(context.getModEventBus());
         WorldsBeyondNetwork.register();
         DivineSkillIntegrations.bootstrap();
         MinecraftForge.EVENT_BUS.register(this);
@@ -41,12 +44,92 @@ public final class WorldsBeyond {
     @SubscribeEvent
     public void onServerAboutToStart(ServerAboutToStartEvent event) {
         serverTicksUntilTerrainPrune = 0;
-
+        WorldsBeyondNetwork.clearRateLimits();
+        AdditionalStorySite.clearCache();
+        BossArenaSite.clearCache();
     }
 
     @SubscribeEvent
     public void onServerStopped(ServerStoppedEvent event) {
         serverTicksUntilTerrainPrune = 0;
+        WorldsBeyondNetwork.clearRateLimits();
+        AdditionalStorySite.clearCache();
+        BossArenaSite.clearCache();
+    }
+
+    @SubscribeEvent
+    public void clearPlayerRateLimitsOnLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            WorldsBeyondNetwork.clearPlayerRateLimits(player.getUUID());
+        }
+    }
+
+    /** Prefix the normal tab-list name without overwriting names supplied by other mods. */
+    @SubscribeEvent
+    public void formatTitleInTabList(PlayerEvent.TabListNameFormat event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        TitleCatalog.Title title = TitleCatalog.byId(TitleProgress.activeId(player));
+        if (title == null) return;
+
+        Component base = TitleProgress.originalCustomName(player);
+        if (base == null) base = event.getDisplayName();
+        if (base == null) base = Component.literal(player.getGameProfile().getName());
+        Component decorated = Component.literal("[" + title.name() + "] ")
+            .withStyle(net.minecraft.network.chat.Style.EMPTY.withColor(
+                net.minecraft.network.chat.TextColor.fromRgb(title.rarity().color())))
+            .append(base);
+        event.setDisplayName(decorated);
+    }
+
+    /** Initialize title unlocks and send the player's title book state on login. */
+    @SubscribeEvent
+    public void syncTitlesOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        TitleProgress.refreshUnlocks(player);
+        TitleProgress.applyDisplayName(player);
+        TitleProgress.applyActiveTitleBonus(player);
+        WorldsBeyondNetwork.syncTitles(player);
+    }
+
+    /** Keep title progress when Forge replaces the player entity. */
+    @SubscribeEvent
+    public void copyTitlesOnClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer original
+            && event.getEntity() instanceof ServerPlayer replacement) {
+            TitleProgress.copyTo(original, replacement);
+            WorldsBeyondNetwork.syncTitles(replacement);
+        }
+    }
+
+    /** Evaluate long-term milestones periodically without doing catalogue work every tick. */
+    @SubscribeEvent
+    public void updateTitleUnlocks(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
+            || !(event.player instanceof ServerPlayer player) || player.tickCount % 100 != 0) return;
+        if (TitleProgress.refreshUnlocks(player)) {
+            WorldsBeyondNetwork.syncTitles(player);
+        }
+    }
+
+    /** Roll one rare patron contract offer per in-game day for each player. */
+    @SubscribeEvent
+    public void updateDivineQuestOffers(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
+            || !(event.player instanceof ServerPlayer player)
+            || player.tickCount % 200 != 0 || !DivineProgress.hasPatron(player)) return;
+
+        long dayTime = player.level().getDayTime();
+        DivineQuestSystem.expireActiveIfNeeded(player, dayTime);
+        long day = Math.floorDiv(dayTime, 24000L);
+        DivineQuestSystem.Contract offer = DivineQuestSystem.tryCreateDailyOffer(
+            player, dayTime,
+            new java.util.Random(player.getUUID().getLeastSignificantBits() ^ day));
+        if (offer != null) {
+            player.sendSystemMessage(Component.literal(
+                "Покровитель предлагает редкое поручение: «" + offer.title() + "». "
+                    + offer.objective() + ". Награда: " + offer.favorReward()
+                    + " благосклонности и +10% текущего ранга. Принять: /worldsbeyond divinequest accept"));
+        }
     }
 
     /**
@@ -90,12 +173,18 @@ public final class WorldsBeyond {
         if (!(event.player instanceof ServerPlayer player)) return;
         if (!player.level().dimension().location().getNamespace().equals(MOD_ID)) return;
         String path = player.level().dimension().location().getPath();
-        if (!path.matches("floor_[0-9]+")) return;
+        if (!path.startsWith("floor_")) return;
+        final int floor;
+        try {
+            floor = Integer.parseInt(path.substring("floor_".length()));
+        } catch (NumberFormatException ignored) {
+            return;
+        }
+        if (floor < 1 || floor > 100) return;
         if (player.tickCount % 20 == 0) {
             FloorBounds.ensureWorldBorder(player.serverLevel());
             BossArenaSite.discoverNearby(player);
             AdditionalStorySite.discoverNearby(player);
-            int floor = Integer.parseInt(path.substring("floor_".length()));
             // Record the player's newly explored map cells once per second.
             // AtlasTerrainMap samples only chunks already loaded around the player.
             AtlasTerrainMap.discoverAroundPlayer(player, player.serverLevel(), floor);
@@ -111,7 +200,14 @@ public final class WorldsBeyond {
         if (x != player.getX() || z != player.getZ()) {
             player.teleportTo(level, x, player.getY(), z, java.util.Set.of(),
                 player.getYRot(), player.getXRot());
-            player.sendSystemMessage(Component.literal("Ты достиг границы этажа 128 × 128 чанков."));
+            CompoundTag playerData = player.getPersistentData();
+            long now = level.getGameTime();
+            long lastWarning = playerData.getLong("WorldsBeyondBoundaryWarningTick");
+            if (lastWarning <= 0L || now < lastWarning || now - lastWarning >= 100L) {
+                playerData.putLong("WorldsBeyondBoundaryWarningTick", now);
+                player.sendSystemMessage(Component.literal(
+                    "Ты достиг границы этажа 128 × 128 чанков."));
+            }
         }
     }
 
@@ -154,6 +250,12 @@ public final class WorldsBeyond {
                         );
                         return 1;
                     })
+                )
+                .then(Commands.literal("weapon")
+                    .then(Commands.literal("toggle")
+                        .executes(ctx -> WeaponSheathService.toggle(
+                            ctx.getSource().getPlayerOrException()))
+                    )
                 )
                 .then(Commands.literal("enter")
                     .executes(ctx -> {
@@ -257,6 +359,70 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("divinequest")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        DivineQuestSystem.Contract active = DivineQuestSystem.getActive(player);
+                        DivineQuestSystem.Contract offer = DivineQuestSystem.getOffer(player);
+                        if (active != null) {
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal("Активное поручение: «" + active.title() + "». "
+                                    + active.objective() + ". Прогресс: "
+                                    + DivineQuestSystem.getProgress(player) + "/"
+                                    + active.requiredProgress()
+                                    + ". Отказ: /worldsbeyond divinequest abandon"),
+                                false);
+                        } else if (offer != null) {
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal("Предложение покровителя: «" + offer.title() + "». "
+                                    + offer.objective() + ". Принять: /worldsbeyond divinequest accept"),
+                                false);
+                        } else {
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal(DivineProgress.hasPatron(player)
+                                    ? "Активного поручения нет. Новое редкое предложение может появиться в следующий игровой день."
+                                    : "Сначала выбери божественного покровителя."),
+                                false);
+                        }
+                        return 1;
+                    })
+                    .then(Commands.literal("accept")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            if (!DivineQuestSystem.acceptOffer(player)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Нет доступного предложения или уже выполняется другое поручение."));
+                                return 0;
+                            }
+                            DivineQuestSystem.Contract active = DivineQuestSystem.getActive(player);
+                            player.sendSystemMessage(Component.literal(
+                                "Поручение принято: «" + active.title() + "». "
+                                    + active.objective() + ". Прогресс: 0/" + active.requiredProgress() + "."));
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("abandon")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            if (!DivineQuestSystem.failActive(player)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "У тебя нет активного поручения покровителя."));
+                                return 0;
+                            }
+                            player.sendSystemMessage(Component.literal(
+                                "Поручение оставлено. Текущий ранг потерял 10% прогресса шкалы."));
+                            return 1;
+                        })
+                    )
+                )
+                .then(Commands.literal("rank")
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        ctx.getSource().sendSuccess(
+                            () -> Component.literal(PlayerQuestProgress.getProgressText(player)), false);
+                        return 1;
+                    })
+                )
                 .then(Commands.literal("map")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -311,18 +477,26 @@ public final class WorldsBeyond {
                     .requires(source -> source.hasPermission(2))
                     .then(Commands.literal("setrank")
                         .then(Commands.argument("player", EntityArgument.player())
-                            .then(Commands.literal("S")
+                            .then(Commands.argument("rank", StringArgumentType.word())
                                 .executes(ctx -> {
                                     ServerPlayer target = EntityArgument.getPlayer(ctx, "player");
-                                    PlayerQuestProgress.setRankS(target);
+                                    String requestedRank = StringArgumentType.getString(ctx, "rank");
+                                    if (!PlayerQuestProgress.setRank(target, requestedRank)) {
+                                        ctx.getSource().sendFailure(Component.literal(
+                                            "Неизвестный ранг. Доступны: "
+                                                + String.join(", ", PlayerQuestProgress.rankNames())
+                                        ));
+                                        return 0;
+                                    }
+                                    String rank = PlayerQuestProgress.getRank(target);
                                     ctx.getSource().sendSuccess(
                                         () -> Component.literal("Игроку " + target.getGameProfile().getName()
-                                            + " установлен максимальный S-ранг."),
+                                            + " установлен ранг " + rank + "."),
                                         true
                                     );
                                     target.sendSystemMessage(Component.literal(
-                                        "Твой ранг Worlds Beyond повышен до S! Прогресс ранга: "
-                                            + PlayerQuestProgress.getProgress(target) + "/1000."
+                                        "Твой ранг Worlds Beyond установлен: "
+                                            + PlayerQuestProgress.getProgressText(target)
                                     ));
                                     return 1;
                                 })

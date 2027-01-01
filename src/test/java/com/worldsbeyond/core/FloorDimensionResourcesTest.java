@@ -11,6 +11,12 @@ import java.nio.charset.StandardCharsets;
 
 class FloorDimensionResourcesTest {
     @Test
+    void floorPerimeterUsesExactlyThirtyFiveFullBlockLayers() {
+        assertEquals(35, FloorPerimeter.WALL_HEIGHT_BLOCKS);
+        assertEquals(2048, FloorBounds.SIZE);
+    }
+
+    @Test
     void firstTenFloorsShareOneForestThemeWithoutEternalWinter() {
         for (int floor = 1; floor <= 10; floor++) {
             FloorCatalog.Zone zone = FloorCatalog.getZone(floor);

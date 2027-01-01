@@ -24,17 +24,29 @@ public final class ExplorerInventoryScreen extends InventoryScreen {
         this.imageHeight = BOOK_HEIGHT;
     }
 
+    /**
+     * The inventory can be opened directly, without first opening the atlas.
+     * In that case preserve vanilla close behavior instead of trying to
+     * navigate to a non-existent atlas screen.
+     */
+    private void closeOrReturnToAtlas() {
+        if (AtlasSession.hasAtlas()) {
+            AtlasSession.returnToAtlas();
+        } else {
+            super.onClose();
+        }
+    }
+
     @Override
     public void onClose() {
-        // Escape and other vanilla close paths should return to the atlas,
-        // just like the explicit Back ribbon/button navigation.
-        AtlasSession.returnToAtlas();
+        closeOrReturnToAtlas();
     }
 
     @Override
     protected void init() {
         super.init();
-        addRenderableWidget(Button.builder(Component.literal("Назад"), b -> AtlasSession.returnToAtlas())
+        String label = AtlasSession.hasAtlas() ? "Назад" : "Закрыть";
+        addRenderableWidget(Button.builder(Component.literal(label), b -> closeOrReturnToAtlas())
             .bounds(leftPos + 54, topPos - 22, 68, 18).build());
     }
 

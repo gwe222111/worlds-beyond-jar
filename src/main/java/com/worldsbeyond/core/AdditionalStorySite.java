@@ -9,12 +9,23 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.util.RandomSource;
 
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+
 /**
  * Creates one seed-stable, randomly positioned entry structure for each optional
  * story on a floor. The structures are shared by everyone in the world; each
  * player's progress and Atlas discovery remain individual.
  */
 public final class AdditionalStorySite {
+    private static final Map<String, Optional<BlockPos>> POSITION_CACHE = new ConcurrentHashMap<>();
+
+    /** Drop world-seed keyed placements when an integrated/dedicated server stops. */
+    public static void clearCache() {
+        POSITION_CACHE.clear();
+    }
+
     private AdditionalStorySite() {}
 
     public static void ensureFloor(ServerLevel level, int floor) {
@@ -38,6 +49,13 @@ public final class AdditionalStorySite {
     }
 
     private static BlockPos findSeededPosition(ServerLevel level, AdditionalStoryCatalog.Story story) {
+        String key = level.getSeed() + "|" + level.dimension().location() + "|" + story.id();
+        return POSITION_CACHE.computeIfAbsent(key,
+            ignored -> Optional.ofNullable(searchSeededPosition(level, story))).orElse(null);
+    }
+
+    /** Deterministic placement search is performed once per world/story instead of every player tick. */
+    private static BlockPos searchSeededPosition(ServerLevel level, AdditionalStoryCatalog.Story story) {
         long seed = level.getSeed() ^ ((long) story.id().hashCode() * 0x9E3779B97F4A7C15L);
         RandomSource random = RandomSource.create(seed);
         BlockPos spawn = level.getSharedSpawnPos();

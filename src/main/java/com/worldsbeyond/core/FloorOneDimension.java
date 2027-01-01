@@ -14,7 +14,7 @@ public final class FloorOneDimension {
     public static ResourceKey<Level> keyForFloor(int floor) {
         int safeFloor = Math.max(1, Math.min(100, floor));
         return ResourceKey.create(Registries.DIMENSION,
-            new ResourceLocation(WorldsBeyond.MOD_ID, "floor_" + safeFloor));
+            ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "floor_" + safeFloor));
     }
 
 }

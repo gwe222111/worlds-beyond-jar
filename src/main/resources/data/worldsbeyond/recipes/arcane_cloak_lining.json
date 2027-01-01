@@ -1,0 +1,25 @@
+{
+  "type": "forge:conditional",
+  "recipes": [
+    {
+      "conditions": [
+        { "type": "forge:mod_loaded", "modid": "weaversparadise" },
+        { "type": "forge:mod_loaded", "modid": "irons_spellbooks" }
+      ],
+      "recipe": {
+        "type": "minecraft:crafting_shapeless",
+        "ingredients": [
+          [
+            { "item": "weaversparadise:silk_cloth" },
+            { "item": "weaversparadise:silk_cloth_block" }
+          ],
+          { "item": "irons_spellbooks:magic_cloth" },
+          { "item": "irons_spellbooks:arcane_essence" },
+          { "item": "minecraft:amethyst_shard" },
+          { "item": "minecraft:glow_ink_sac" }
+        ],
+        "result": { "item": "worldsbeyond:arcane_cloak_lining", "count": 1 }
+      }
+    }
+  ]
+}

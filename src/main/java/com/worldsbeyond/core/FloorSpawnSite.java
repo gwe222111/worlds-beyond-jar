@@ -54,7 +54,7 @@ public final class FloorSpawnSite {
         int min = Math.max(level.getMinBuildHeight() + 1, start - 64);
         for (int y = start; y >= min; y--) {
             BlockPos pos = new BlockPos(x, y, z);
-            if (!level.hasChunkAt(pos)) continue;
+            if (!level.getChunkSource().hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) continue;
             BlockState state = level.getBlockState(pos);
             if (state.isFaceSturdy(level, pos, net.minecraft.core.Direction.UP)) {
                 return y;

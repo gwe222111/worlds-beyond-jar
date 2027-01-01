@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/sunflower"
+    "layer0": "worldsbeyond:item/vishnu_relic"
   }
 }

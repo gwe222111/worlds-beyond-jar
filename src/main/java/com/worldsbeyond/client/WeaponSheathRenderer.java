@@ -1,0 +1,304 @@
+package com.worldsbeyond.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.worldsbeyond.core.WeaponSheathItem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraftforge.client.model.data.ModelData;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import top.theillusivec4.curios.api.SlotContext;
+import top.theillusivec4.curios.api.client.ICurioRenderer;
+import java.util.Locale;
+
+/**
+ * Draws a weapon-specific back rig instead of forcing every carried weapon into
+ * the same narrow scabbard. The 2D item sprite is scaled to its archetype's
+ * actual silhouette before the matching leather rig is layered over it.
+ */
+public final class WeaponSheathRenderer implements ICurioRenderer {
+    private static final ResourceLocation DEFAULT_SHEATH_TEXTURE =
+        ResourceLocation.fromNamespaceAndPath("worldsbeyond", "textures/entity/weapon_sheath.png");
+
+    private record SheathVisual(
+        ResourceLocation texture,
+        float weaponWidth,
+        float weaponHeight,
+        float sheathWidth,
+        float sheathHeight,
+        float backRotation,
+        float backOffsetY
+    ) {}
+
+    private static final SheathVisual DEFAULT_VISUAL = new SheathVisual(
+        DEFAULT_SHEATH_TEXTURE, 3.2F, 13.8F, 4.4F, 14.4F, -24.0F, -0.5F
+    );
+
+    @Override
+    public <T extends LivingEntity, M extends EntityModel<T>> void render(
+        ItemStack stack,
+        SlotContext slotContext,
+        PoseStack poseStack,
+        RenderLayerParent<T, M> renderLayerParent,
+        MultiBufferSource buffers,
+        int light,
+        float limbSwing,
+        float limbSwingAmount,
+        float partialTicks,
+        float ageInTicks,
+        float netHeadYaw,
+        float headPitch
+    ) {
+        LivingEntity wearer = slotContext.entity();
+        CompoundTag tag = stack.getTag();
+        ItemStack stored = storedWeapon(tag);
+        ItemStack animating = tag == null || !tag.contains(WeaponSheathItem.ANIMATING_WEAPON_TAG)
+            ? ItemStack.EMPTY
+            : ItemStack.of(tag.getCompound(WeaponSheathItem.ANIMATING_WEAPON_TAG).copy());
+        int ticks = tag == null ? 0 : tag.getInt(WeaponSheathItem.ANIMATION_TICKS_TAG);
+
+        poseStack.pushPose();
+        if (renderLayerParent.getModel() instanceof HumanoidModel<?> humanoid) {
+            humanoid.body.translateAndRotate(poseStack);
+        }
+        ICurioRenderer.translateIfSneaking(poseStack, wearer);
+        ICurioRenderer.rotateIfSneaking(poseStack, wearer);
+
+        if (!animating.isEmpty() && ticks > 0) {
+            SheathVisual visual = visualFor(animating);
+            drawSheath(poseStack, buffers, light, visual);
+            renderTransitionWeapon(animating,
+                tag.getString(WeaponSheathItem.ANIMATION_TYPE_TAG), ticks,
+                wearer, poseStack, buffers, light, visual);
+        } else if (!stored.isEmpty()) {
+            renderStoredWeapon(stored, wearer, poseStack, buffers, light, visualFor(stored));
+        } else {
+            drawSheath(poseStack, buffers, light, DEFAULT_VISUAL);
+        }
+        poseStack.popPose();
+    }
+
+    private static ItemStack storedWeapon(CompoundTag tag) {
+        if (tag == null || !tag.contains(WeaponSheathItem.STORED_WEAPON_TAG)) {
+            return ItemStack.EMPTY;
+        }
+        return ItemStack.of(tag.getCompound(WeaponSheathItem.STORED_WEAPON_TAG).copy());
+    }
+
+    /**
+     * Select a back rig from vanilla item classes and common registry-name patterns.
+     * This deliberately has no dependency on Worlds Beyond's removed divine weapons,
+     * so weapons from other mods can still be carried in the same sheath.
+     */
+    private static SheathVisual visualFor(ItemStack weapon) {
+        String path = ForgeRegistries.ITEMS.getKey(weapon.getItem())
+            .getPath().toLowerCase(Locale.ROOT);
+        String style;
+
+        if (weapon.getItem() instanceof BowItem || weapon.getItem() instanceof CrossbowItem
+            || containsAny(path, "bow", "crossbow")) {
+            style = "bow";
+        } else if (weapon.getItem() instanceof TridentItem || containsAny(path, "trident")) {
+            style = "trident";
+        } else if (containsAny(path, "greatsword", "great_sword", "claymore", "zweihander", "two_handed_sword")) {
+            style = "greatsword";
+        } else if (containsAny(path, "katana", "uchigatana", "tachi", "odachi")) {
+            style = "katana";
+        } else if (containsAny(path, "dagger", "knife", "kunai")) {
+            style = "dagger";
+        } else if (containsAny(path, "spear", "staff", "polearm", "halberd", "glaive", "lance", "pike", "scythe")) {
+            style = "polearm";
+        } else if (weapon.getItem() instanceof AxeItem || containsAny(path, "axe", "hatchet", "warhammer")) {
+            style = "axe";
+        } else if (weapon.getItem() instanceof SwordItem || containsAny(path, "sword", "blade")) {
+            style = "sword";
+        } else {
+            // Generic modded weapons with attack damage but an unfamiliar ID still fit a standard sheath.
+            style = "sword";
+        }
+
+        return switch (style) {
+            case "greatsword" -> visual("greatsword", 4.4F, 15.0F, 5.5F, 15.7F, -19.0F, -0.6F);
+            case "katana" -> visual("katana", 3.0F, 14.8F, 4.0F, 15.4F, -30.0F, -0.4F);
+            case "dagger" -> visual("dagger", 2.5F, 8.0F, 3.4F, 9.0F, -20.0F, 1.2F);
+            case "polearm" -> visual("polearm", 2.7F, 16.0F, 4.0F, 16.5F, -12.0F, -0.3F);
+            case "trident" -> visual("trident", 4.0F, 15.0F, 4.9F, 15.6F, -17.0F, -0.5F);
+            case "axe" -> visual("axe", 5.8F, 12.0F, 6.2F, 12.4F, -25.0F, 0.0F);
+            case "bow" -> visual("bow", 7.5F, 13.0F, 8.0F, 13.5F, -22.0F, -0.1F);
+            default -> visual("sword", 3.2F, 13.8F, 4.4F, 14.4F, -24.0F, -0.5F);
+        };
+    }
+
+    private static boolean containsAny(String value, String... fragments) {
+        for (String fragment : fragments) {
+            if (value.contains(fragment)) return true;
+        }
+        return false;
+    }
+
+    private static SheathVisual visual(
+        String style, float weaponWidth, float weaponHeight,
+        float sheathWidth, float sheathHeight, float rotation, float offsetY
+    ) {
+        ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(
+            "worldsbeyond", "textures/entity/weapon_sheath_" + style + ".png");
+        return new SheathVisual(texture, weaponWidth, weaponHeight,
+            sheathWidth, sheathHeight, rotation, offsetY);
+    }
+
+    private static void renderStoredWeapon(
+        ItemStack weapon, LivingEntity wearer, PoseStack poseStack,
+        MultiBufferSource buffers, int light, SheathVisual visual
+    ) {
+        poseStack.pushPose();
+        poseStack.translate(0.0F, visual.backOffsetY(), 2.35F);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(visual.backRotation()));
+        drawWeaponSprite(weapon, wearer, poseStack, buffers, light,
+            visual.weaponWidth(), visual.weaponHeight(), true);
+        poseStack.translate(0.0F, 0.0F, 0.035F);
+        drawSheathTexture(poseStack, buffers, light, visual.texture(),
+            -visual.sheathWidth() / 2.0F, -visual.sheathHeight() / 2.0F,
+            visual.sheathWidth() / 2.0F, visual.sheathHeight() / 2.0F);
+        poseStack.popPose();
+    }
+
+    private static void renderTransitionWeapon(
+        ItemStack weapon, String animationType, int ticks, LivingEntity wearer,
+        PoseStack poseStack, MultiBufferSource buffers, int light, SheathVisual visual
+    ) {
+        float progress = 1.0F - Math.max(0, Math.min(
+            WeaponSheathItem.ANIMATION_DURATION_TICKS, ticks))
+            / (float) WeaponSheathItem.ANIMATION_DURATION_TICKS;
+        boolean drawing = "DRAW".equals(animationType);
+        float startX = drawing ? 0.0F : 5.0F;
+        float endX = drawing ? 5.0F : 0.0F;
+        float startY = drawing ? visual.backOffsetY() : 2.0F;
+        float endY = drawing ? 2.0F : visual.backOffsetY();
+        float startZ = drawing ? 2.35F : 0.25F;
+        float endZ = drawing ? 0.25F : 2.35F;
+        float startRotation = drawing ? visual.backRotation() : -50.0F;
+        float endRotation = drawing ? -50.0F : visual.backRotation();
+
+        poseStack.pushPose();
+        poseStack.translate(lerp(startX, endX, progress),
+            lerp(startY, endY, progress), lerp(startZ, endZ, progress));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(
+            lerp(startRotation, endRotation, progress)));
+        drawWeaponSprite(weapon, wearer, poseStack, buffers, light,
+            visual.weaponWidth(), visual.weaponHeight(), true);
+        poseStack.popPose();
+    }
+
+    private static float lerp(float start, float end, float amount) {
+        return start + (end - start) * amount;
+    }
+
+    private static void drawWeaponSprite(
+        ItemStack weapon, LivingEntity wearer, PoseStack poseStack,
+        MultiBufferSource buffers, int light,
+        float width, float height, boolean invert
+    ) {
+        BakedModel model = Minecraft.getInstance().getItemRenderer()
+            .getModel(weapon, wearer.level(), wearer, wearer.getId());
+        TextureAtlasSprite sprite = model.getParticleIcon(ModelData.EMPTY);
+        drawSprite(sprite, poseStack, buffers, light,
+            -width / 2.0F, -height / 2.0F, width / 2.0F, height / 2.0F, invert);
+    }
+
+    private static void drawSheath(
+        PoseStack poseStack, MultiBufferSource buffers, int light, SheathVisual visual
+    ) {
+        poseStack.pushPose();
+        poseStack.translate(0.0F, visual.backOffsetY(), 2.35F);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(visual.backRotation()));
+        drawSheathTexture(poseStack, buffers, light, visual.texture(),
+            -visual.sheathWidth() / 2.0F, -visual.sheathHeight() / 2.0F,
+            visual.sheathWidth() / 2.0F, visual.sheathHeight() / 2.0F);
+        poseStack.popPose();
+    }
+
+    private static void drawSprite(
+        TextureAtlasSprite sprite,
+        PoseStack poseStack,
+        MultiBufferSource buffers,
+        int light,
+        float left,
+        float top,
+        float right,
+        float bottom,
+        boolean flipVertical
+    ) {
+        VertexConsumer consumer = buffers.getBuffer(
+            RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS));
+        PoseStack.Pose pose = poseStack.last();
+        Matrix4f matrix = pose.pose();
+        Matrix3f normal = pose.normal();
+        float topV = flipVertical ? sprite.getV1() : sprite.getV0();
+        float bottomV = flipVertical ? sprite.getV0() : sprite.getV1();
+
+        vertex(consumer, matrix, normal, left, bottom, sprite.getU0(), bottomV, light);
+        vertex(consumer, matrix, normal, left, top, sprite.getU0(), topV, light);
+        vertex(consumer, matrix, normal, right, top, sprite.getU1(), topV, light);
+        vertex(consumer, matrix, normal, right, bottom, sprite.getU1(), bottomV, light);
+    }
+
+    private static void drawSheathTexture(
+        PoseStack poseStack,
+        MultiBufferSource buffers,
+        int light,
+        ResourceLocation texture,
+        float left,
+        float top,
+        float right,
+        float bottom
+    ) {
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutout(texture));
+        PoseStack.Pose pose = poseStack.last();
+        Matrix4f matrix = pose.pose();
+        Matrix3f normal = pose.normal();
+
+        vertex(consumer, matrix, normal, left, bottom, 0.0F, 1.0F, light);
+        vertex(consumer, matrix, normal, left, top, 0.0F, 0.0F, light);
+        vertex(consumer, matrix, normal, right, top, 1.0F, 0.0F, light);
+        vertex(consumer, matrix, normal, right, bottom, 1.0F, 1.0F, light);
+    }
+
+    private static void vertex(
+        VertexConsumer consumer,
+        Matrix4f matrix,
+        Matrix3f normal,
+        float x,
+        float y,
+        float u,
+        float v,
+        int light
+    ) {
+        consumer.vertex(matrix, x, y, 0.0F)
+            .color(255, 255, 255, 255)
+            .uv(u, v)
+            .overlayCoords(OverlayTexture.NO_OVERLAY)
+            .uv2(light)
+            .normal(normal, 0.0F, 0.0F, 1.0F)
+            .endVertex();
+    }
+}

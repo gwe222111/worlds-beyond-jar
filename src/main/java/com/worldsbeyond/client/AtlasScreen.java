@@ -20,9 +20,11 @@ import java.util.List;
 import java.util.Random;
 import net.minecraft.resources.ResourceLocation;
 import com.worldsbeyond.core.WorldsBeyond;
+import com.worldsbeyond.client.anim.AtlasTracks;
+import com.worldsbeyond.client.anim.HandRenderer;
+import com.worldsbeyond.client.particles.AtlasParticles;
 
 public final class AtlasScreen extends Screen {
-    private static final ResourceLocation BOOK_TEXTURE = new ResourceLocation(WorldsBeyond.MOD_ID, "textures/gui/explorer_atlas_book.png");
     private final List<AtlasDiscovery.Marker> markers;
     private final List<AdditionalStoryCatalog.Story> stories;
     private final List<AdditionalStoryProgress.State> storyStates;
@@ -32,6 +34,7 @@ public final class AtlasScreen extends Screen {
     private final String patronName;
     private final int favor;
     private final int points;
+    private final int pathLevel;
     private final int playerX;
     private final int playerZ;
     private byte[] terrainBiomes;
@@ -44,6 +47,7 @@ public final class AtlasScreen extends Screen {
     private Runnable pendingBookmarkAction;
     private String selectedMarkerId = "";
     private boolean lastAntiqueAtlasRendered;
+    private boolean lastMapRendered;
     // Antique Atlas tile lookup is cached between render frames. Re-query once per
     // second, when the player crosses a chunk, or when the atlas/world changes.
     private List<hunternif.mc.impl.atlas.client.SubTile> cachedAntiqueAtlasTiles = List.of();
@@ -52,6 +56,7 @@ public final class AtlasScreen extends Screen {
     private int cachedAtlasChunkX = Integer.MIN_VALUE;
     private int cachedAtlasChunkZ = Integer.MIN_VALUE;
     private long cachedAtlasTileTime = Long.MIN_VALUE;
+    private long cachedAtlasFailureTime = Long.MIN_VALUE;
     private double antiqueMapPanX;
     private double antiqueMapPanY;
     private double antiqueMapZoom = 1.0D;
@@ -63,9 +68,15 @@ public final class AtlasScreen extends Screen {
     private int antiqueMapViewportW;
     private int antiqueMapViewportH;
     private boolean antiqueMapViewRestored;
+    // Short parchment reveal after the physical book-opening animation finishes.
+    private long atlasRevealStartedAt = -1L;
+    private int atlasParticleTicks;
+    private String lastSparkleMarkerId = "";
+    private long lastSparkleAt;
 
     public AtlasScreen(List<AtlasDiscovery.Marker> markers, String patronName, int favor, int points,
-                       int floor, int playerX, int playerZ, int highestUnlockedFloor, int explorationPercent,
+                       int pathLevel, int floor, int playerX, int playerZ,
+                       int highestUnlockedFloor, int explorationPercent,
                        byte[] terrainBiomes, byte[] terrainHeights,
                        List<AdditionalStoryCatalog.Story> stories,
                        List<AdditionalStoryProgress.State> storyStates, String transitionAnimation) {
@@ -73,7 +84,8 @@ public final class AtlasScreen extends Screen {
         this.markers = List.copyOf(markers);
         this.patronName = patronName;
         this.favor = favor;
-        this.points = points;
+        this.points = Math.max(0, Math.min(729, points));
+        this.pathLevel = Math.max(1, Math.min(364, pathLevel));
         this.floor = Math.max(1, Math.min(100, floor));
         this.highestUnlockedFloor = Math.max(this.floor, Math.min(100, highestUnlockedFloor));
         this.explorationPercent = Math.max(0, Math.min(100, explorationPercent));
@@ -88,14 +100,16 @@ public final class AtlasScreen extends Screen {
     }
 
     public static void open(List<AtlasDiscovery.Marker> markers, String patronName,
-                            int favor, int points, int floor, int playerX, int playerZ,
+                            int favor, int points, int pathLevel, int floor,
+                            int playerX, int playerZ,
                             int highestUnlockedFloor, int explorationPercent,
                             byte[] terrainBiomes, byte[] terrainHeights,
                             List<AdditionalStoryCatalog.Story> stories,
                             List<AdditionalStoryProgress.State> storyStates) {
         boolean existingSession = AtlasSession.hasAtlas();
         boolean returningToOpenAtlas = AtlasSession.isAtlasVisible();
-        AtlasScreen screen = new AtlasScreen(markers, patronName, favor, points, floor, playerX, playerZ,
+        AtlasScreen screen = new AtlasScreen(markers, patronName, favor, points, pathLevel,
+            floor, playerX, playerZ,
             highestUnlockedFloor, explorationPercent, terrainBiomes, terrainHeights, stories, storyStates,
             returningToOpenAtlas ? "page_turn" : "open");
 
@@ -127,6 +141,20 @@ public final class AtlasScreen extends Screen {
             terrainRefreshTicks = 0;
             WorldsBeyondNetwork.requestAtlasTerrainRefresh(floor);
         }
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null || closing) return;
+        atlasParticleTicks++;
+        if (transitionAnimation != null) {
+            // Paper flecks are limited to the opening and page-turn animations.
+            if (atlasParticleTicks % 2 == 0) {
+                AtlasParticles.emitPages(client, client.player,
+                    "open".equals(transitionAnimation) ? 0.72F : 0.48F);
+            }
+        } else if (atlasParticleTicks % 5 == 0) {
+            // Sparse ambient dust keeps the open book alive without filling the screen.
+            AtlasParticles.emitDust(client, client.player, 1);
+        }
     }
 
     @Override
@@ -143,6 +171,160 @@ public final class AtlasScreen extends Screen {
         // deliberately do not register vanilla Button widgets for them.
 
         // The 10x10 index is drawn as engraved book cells and hit-tested in mouseClicked.
+    }
+
+
+    /** Leather cover and aged paper spread, rendered without external texture dependencies. */
+    private void drawBookBase(GuiGraphics g, int x, int y) {
+        g.fill(x + 5, y + 9, x + 519, y + 338, 0xAA080503);
+        g.fill(x + 1, y + 4, x + 516, y + 335, 0xFF24170F);
+        g.fill(x + 3, y + 6, x + 513, y + 331, 0xFF634126);
+        g.fill(x + 6, y + 8, x + 510, y + 328, 0xFFB28A54);
+        g.fill(x + 9, y + 10, x + 507, y + 325, 0xFF382417);
+        g.fill(x + 12, y + 12, x + 254, y + 322, 0xFFD9C69D);
+        g.fill(x + 256, y + 12, x + 503, y + 322, 0xFFD9C69D);
+        for (int layer = 0; layer < 4; layer++) {
+            int inset = 2 + layer * 2;
+            int shade = layer % 2 == 0 ? 0xFFE9D9B6 : 0xFFCAB28A;
+            g.fill(x + 13, y + 14 + inset, x + 253, y + 320 - inset, shade);
+            g.fill(x + 259, y + 14 + inset, x + 501, y + 320 - inset, shade);
+        }
+        g.fill(x + 16, y + 17, x + 250, y + 316, 0xFFE8D8B5);
+        g.fill(x + 262, y + 17, x + 498, y + 316, 0xFFE8D8B5);
+        for (int line = 0; line < 18; line++) {
+            int yy = y + 24 + line * 16;
+            g.fill(x + 20, yy, x + 244 - (line % 4) * 3, yy + 1, 0x167C633F);
+            g.fill(x + 268 + (line % 4) * 3, yy, x + 494, yy + 1, 0x167C633F);
+        }
+        g.fill(x + 15, y + 18, x + 17, y + 313, 0x66A17C4C);
+        g.fill(x + 497, y + 18, x + 499, y + 313, 0x66A17C4C);
+        g.fill(x + 248, y + 8, x + 272, y + 327, 0xFF3A2416);
+        g.fill(x + 251, y + 10, x + 269, y + 325, 0xFF704629);
+        g.fill(x + 255, y + 10, x + 258, y + 325, 0xFFB58A50);
+        g.fill(x + 263, y + 10, x + 266, y + 325, 0xFF2A1B11);
+        for (int stitch = 0; stitch < 23; stitch++) {
+            int yy = y + 17 + stitch * 13;
+            g.fill(x + 250, yy, x + 252, yy + 4, 0xFFD6B06C);
+            g.fill(x + 268, yy, x + 270, yy + 4, 0xFFD6B06C);
+        }
+        g.fill(x + 8, y + 8, x + 510, y + 10, 0xFFB88C4B);
+        g.fill(x + 8, y + 328, x + 510, y + 330, 0xFFB88C4B);
+        g.fill(x + 8, y + 8, x + 10, y + 330, 0xFFB88C4B);
+        g.fill(x + 508, y + 8, x + 510, y + 330, 0xFFB88C4B);
+        g.fill(x + 18, y + 18, x + 24, y + 20, 0xFF9A7646);
+        g.fill(x + 18, y + 18, x + 20, y + 26, 0xFF9A7646);
+        g.fill(x + 492, y + 18, x + 498, y + 20, 0xFF9A7646);
+        g.fill(x + 496, y + 18, x + 498, y + 26, 0xFF9A7646);
+        g.fill(x + 18, y + 318, x + 24, y + 320, 0xFF9A7646);
+        g.fill(x + 18, y + 312, x + 20, y + 320, 0xFF9A7646);
+        g.fill(x + 492, y + 318, x + 498, y + 320, 0xFF9A7646);
+        g.fill(x + 496, y + 312, x + 498, y + 320, 0xFF9A7646);
+    }
+
+    /** Engraved icons for the six ribbon tabs; tab 2 stays the purple title section. */
+    private void drawBookmarkIcon(GuiGraphics g, int cx, int cy, int index, int color) {
+        switch (index) {
+            case 0 -> { // Compass
+                g.fill(cx - 1, cy - 8, cx + 2, cy + 8, color);
+                g.fill(cx - 7, cy - 1, cx + 8, cy + 2, color);
+                g.fill(cx - 2, cy - 5, cx + 3, cy + 6, 0xFF76502D);
+                g.fill(cx, cy - 6, cx + 2, cy + 5, color);
+            }
+            case 1 -> { // Magical seal for title hall
+                g.fill(cx - 7, cy - 7, cx + 8, cy - 6, color);
+                g.fill(cx - 7, cy + 6, cx + 8, cy + 7, color);
+                g.fill(cx - 7, cy - 6, cx - 6, cy + 7, color);
+                g.fill(cx + 7, cy - 6, cx + 8, cy + 7, color);
+                g.fill(cx - 1, cy - 5, cx + 2, cy + 6, color);
+                g.fill(cx - 5, cy - 1, cx + 6, cy + 2, color);
+                g.fill(cx, cy - 2, cx + 2, cy + 3, 0xFF7652A0);
+            }
+            case 2 -> { // Star
+                g.fill(cx - 1, cy - 8, cx + 2, cy + 8, color);
+                g.fill(cx - 7, cy - 2, cx + 8, cy + 3, color);
+                g.fill(cx - 4, cy - 5, cx + 5, cy + 6, color);
+                g.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFF9A713B);
+            }
+            case 3 -> { // Scroll
+                g.fill(cx - 5, cy - 6, cx + 5, cy + 6, color);
+                g.fill(cx - 7, cy - 7, cx + 7, cy - 5, color);
+                g.fill(cx - 7, cy + 5, cx + 7, cy + 7, color);
+                g.fill(cx - 2, cy - 3, cx + 4, cy - 2, 0xFF9A4E48);
+                g.fill(cx - 2, cy, cx + 4, cy + 1, 0xFF9A4E48);
+                g.fill(cx - 2, cy + 3, cx + 2, cy + 4, 0xFF9A4E48);
+            }
+            case 4 -> { // Chest
+                g.fill(cx - 7, cy - 5, cx + 7, cy + 6, color);
+                g.fill(cx - 8, cy - 6, cx + 8, cy - 3, color);
+                g.fill(cx - 6, cy - 2, cx + 6, cy, 0xFF477D91);
+                g.fill(cx - 1, cy - 2, cx + 2, cy + 3, 0xFFE9D7A7);
+            }
+            default -> { // Gear
+                g.fill(cx - 2, cy - 8, cx + 3, cy + 8, color);
+                g.fill(cx - 8, cy - 2, cx + 9, cy + 3, color);
+                g.fill(cx - 5, cy - 6, cx + 6, cy + 7, color);
+                g.fill(cx - 3, cy - 3, cx + 4, cy + 4, 0xFFB18A42);
+                g.fill(cx - 1, cy - 1, cx + 2, cy + 2, 0xFF302016);
+            }
+        }
+    }
+
+    private void drawMapZoomControls(GuiGraphics g, int mapX, int mapY,
+                                     int mapW, int mouseX, int mouseY) {
+        int baseX = mapX + mapW - 81;
+        int y = mapY + 4;
+        drawMapZoomButton(g, baseX, y, "−", mouseX, mouseY);
+        drawMapZoomButton(g, baseX + 19, y, "+", mouseX, mouseY);
+    }
+
+    private void drawMapZoomButton(GuiGraphics g, int x, int y, String glyph,
+                                   int mouseX, int mouseY) {
+        boolean hovered = mouseX >= x && mouseX < x + 17 && mouseY >= y && mouseY < y + 17;
+        g.fill(x, y, x + 17, y + 17, hovered ? 0xFF9B7542 : 0xFF77532E);
+        g.fill(x + 1, y + 1, x + 16, y + 16, hovered ? 0xFFE8D39E : 0xFFD7C18D);
+        g.drawCenteredString(font, glyph, x + 8, y + 3, 0xFF49301E);
+        if (hovered) g.renderTooltip(font,
+            Component.literal(glyph.equals("+") ? "Увеличить карту" : "Уменьшить карту"), mouseX, mouseY);
+    }
+
+    private boolean handleMapZoomClick(double mouseX, double mouseY) {
+        int mapX = width / 2 - 260 + 12;
+        int mapY = height / 2 - 170 + 62;
+        int baseX = mapX + 238 - 81;
+        int y = mapY + 4;
+        if (mouseY < y || mouseY >= y + 17) return false;
+        if (mouseX >= baseX && mouseX < baseX + 17) {
+            changeMapZoom(-0.15D);
+            return true;
+        }
+        if (mouseX >= baseX + 19 && mouseX < baseX + 36) {
+            changeMapZoom(0.15D);
+            return true;
+        }
+        return false;
+    }
+
+    private void changeMapZoom(double amount) {
+        antiqueMapZoom = Math.max(0.75D, Math.min(2.5D, antiqueMapZoom + amount));
+        antiqueMapPanX = Math.max(-antiqueMapViewportW * 0.65D,
+            Math.min(antiqueMapViewportW * 0.65D, antiqueMapPanX));
+        antiqueMapPanY = Math.max(-antiqueMapViewportH * 0.65D,
+            Math.min(antiqueMapViewportH * 0.65D, antiqueMapPanY));
+        if (minecraft != null && minecraft.level != null)
+            AtlasSession.saveMapView(minecraft.level, antiqueMapZoom, antiqueMapPanX, antiqueMapPanY);
+    }
+
+    private void drawMapLegend(GuiGraphics g, int mapX, int y) {
+        g.fill(mapX + 9, y + 1, mapX + 11, y + 12, 0xFF59442E);
+        g.fill(mapX + 10, y + 1, mapX + 17, y + 6, 0xFF315D85);
+        g.fill(mapX + 11, y + 2, mapX + 16, y + 5, 0xFF73B7E8);
+        g.drawString(font, "История", mapX + 21, y + 2, 0xFF5C4A31, false);
+        g.fill(mapX + 112, y + 1, mapX + 122, y + 8, 0xFFE9B94F);
+        g.fill(mapX + 113, y + 3, mapX + 121, y + 9, 0xFFD49A35);
+        g.fill(mapX + 116, y + 8, mapX + 119, y + 11, 0xFFD49A35);
+        g.drawString(font, "Арена босса", mapX + 127, y + 2, 0xFF5C4A31, false);
+        g.drawString(font, "ПКМ по метке — копировать координаты",
+            mapX + 8, y + 14, 0xFF76502D, false);
     }
 
     /** Render the floor index as small engraved plaques matching the antique atlas reference. */
@@ -197,16 +379,26 @@ public final class AtlasScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
+        graphics.fill(0, 0, width, height, 0x220A0806);
         if (renderBookTransition(graphics)) return;
+        if (atlasRevealStartedAt < 0L) atlasRevealStartedAt = Util.getMillis();
+        float revealProgress = smoothStep(0.0F, 1.0F,
+            (Util.getMillis() - atlasRevealStartedAt) / 420.0F);
+        int revealCenterX = width / 2;
+        int revealCenterY = height / 2;
+        graphics.pose().pushPose();
+        graphics.pose().translate(revealCenterX, revealCenterY + (1.0F - revealProgress) * 9.0F, 0.0F);
+        float revealScale = 0.985F + revealProgress * 0.015F;
+        graphics.pose().scale(revealScale, revealScale, 1.0F);
+        graphics.pose().translate(-revealCenterX, -revealCenterY, 0.0F);
         int left = width / 2 - 260;
         int top = height / 2 - 170;
-        // High-resolution generated antique-book spread; dynamic map, floor buttons,
-        // stories and tabs are drawn above it so the artwork never replaces game data.
-        graphics.blit(BOOK_TEXTURE, left, top, 0, 0, 520, 340, 1040, 680);
+        // Draw the book from GUI primitives; no missing external texture is required.
+        drawBookBase(graphics, left, top);
         // Cloth ribbons emerge from the fore-edge as folded, pointed fabric tabs.
         // Hover only brightens the cloth; these are never vanilla button widgets.
         int[] bookmarkColors = {0xFF477A65, 0xFF7652A0, 0xFF9A713B, 0xFF9A4E48, 0xFF477D91, 0xFFB18A42};
-        String[] bookmarkGlyphs = {"⌂", "✧", "✦", "☷", "▣", "✥"};
+        String[] bookmarkNames = {"Карта", "Титулы", "Таланты", "Истории", "Инвентарь", "Божественный путь"};
         for (int i = 0; i < bookmarkColors.length; i++) {
             int by = top + 51 + i * 43;
             boolean hovered = mouseX >= left + 507 && mouseX <= left + 541
@@ -220,8 +412,9 @@ public final class AtlasScreen extends Screen {
             graphics.fill(left + 523, by + 19, left + 532, by + 23, cloth);
             graphics.fill(left + 514, by + 23, left + 523, by + 27, 0xFF302016);
             graphics.fill(left + 523, by + 23, left + 532, by + 27, 0xFF302016);
-            graphics.drawCenteredString(font, bookmarkGlyphs[i], left + 522, by + 4,
+            drawBookmarkIcon(graphics, left + 522, by + 10, i,
                 hovered ? 0xFFFFFFFF : 0xFFEAD9B4);
+            if (hovered) graphics.renderTooltip(font, Component.literal(bookmarkNames[i]), mouseX, mouseY);
             if (hovered) {
                 graphics.fill(left + 506, by - 2, left + 508, by + 25, 0x88F6D58A);
             }
@@ -245,13 +438,11 @@ public final class AtlasScreen extends Screen {
         graphics.drawString(font, font.plainSubstrByWidth(floorHeading, 230), left + 16, top + 13,
             0xFF68472A, false);
         graphics.drawString(font, "КАРТА ПУТЕШЕСТВИЙ", left + 16, top + 49, 0xFF76502D, false);
-        graphics.drawString(font, "УКАЗАТЕЛЬ ИСТОРИЙ", left + 278, top + 49, 0xFF76502D, false);
+        graphics.drawString(font, "STORY INDEX", left + 278, top + 49, 0xFF76502D, false);
         if (!patronName.isBlank()) {
-            int divineLevel = Math.min(40, 1 + Math.max(0, favor) / 250);
-            String divineProgress = divineLevel >= 40 ? "MAX"
-                : (Math.max(0, favor) % 250) + "/250";
-            graphics.drawString(font, patronName + " • Путь " + divineLevel
-                + " (" + divineProgress + ") • " + favor + " благ. • " + points + " оч.",
+            String divineProgress = pathLevel >= 364 ? "MAX" : pathLevel + "/364";
+            graphics.drawString(font, patronName + " • Путь " + divineProgress
+                + " • " + points + "/729 оч. • " + favor + " благ.",
                 left + 12, top + 30, 0xFF8A967F, false);
         } else {
             graphics.drawString(font, "Покровитель не выбран", left + 12, top + 30, 0xFF8A967F, false);
@@ -263,22 +454,22 @@ public final class AtlasScreen extends Screen {
             drawFloorMap(graphics, mapX, mapY, mapW, mapH);
         }
         lastAntiqueAtlasRendered = antiqueAtlasRendered;
+        lastMapRendered = true;
         drawMapMarkers(graphics, mapX, mapY, mapW, mapH, antiqueAtlasRendered, mouseX, mouseY);
+        drawMapReturnControl(graphics, mapX, mapY, mapW, mouseX, mouseY);
+        drawMapZoomControls(graphics, mapX, mapY, mapW, mouseX, mouseY);
         if (markers.isEmpty()) {
             graphics.drawCenteredString(font, "Пока нет открытых отметок",
                 mapX + mapW / 2, mapY + mapH / 2, 0xFF5C4A31);
         }
         graphics.drawString(font, "Твоя позиция: " + playerX + ", " + playerZ,
             mapX + 8, mapY + mapH - 17, 0xFF49371F, false);
-        graphics.drawString(font, "◆ Арена босса", mapX + 8, mapY + mapH + 3, 0xFFFF5148, false);
-        graphics.drawString(font, "✚ Начало сюжета", mapX + 116, mapY + mapH + 3, 0xFF62B7FF, false);
-        graphics.drawString(font, "Метки открываются при приближении к месту",
-            mapX + 8, mapY + mapH + 15, 0xFFBBBBBB, false);
+        drawMapLegend(graphics, mapX, mapY + mapH + 2);
 
         int panelX = left + 272;
         drawFloorIndex(graphics, panelX, top + 76, mouseX, mouseY);
-        graphics.drawString(font, "Этажи Атласа", panelX, top + 65, 0xFF76502D, false);
-        graphics.drawString(font, "Исследовано: " + explorationPercent + "%", panelX, top + 245, 0xFFE7D8A5, false);
+        graphics.drawString(font, "ЭТАЖИ • 1—100", panelX, top + 65, 0xFF76502D, false);
+        graphics.drawString(font, "ИССЛЕДОВАНО  " + explorationPercent + "%", panelX, top + 245, 0xFF76502D, false);
         graphics.fill(panelX, top + 258, panelX + 214, top + 264, 0xFF493B2A);
         graphics.fill(panelX, top + 258,
             panelX + Math.max(0, Math.min(214, 214 * explorationPercent / 100)), top + 264,
@@ -319,7 +510,17 @@ public final class AtlasScreen extends Screen {
                     panelX, top + 334, 0xFFBBBBBB, false);
             }
         }
+        int parchmentShade = Math.round((1.0F - revealProgress) * 92.0F);
+        if (parchmentShade > 0) {
+            graphics.fill(left, top, left + 520, top + 340,
+                (parchmentShade << 24) | 0x00140C07);
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
+        // Keep the player's hands on the book after the opening transition ends.
+        // The reveal alpha prevents them from popping in as a separate layer.
+        HandRenderer.renderPair(graphics, width / 2, height / 2, 520, 340,
+            70.0F, 0.0F, Util.getMillis(), revealProgress);
+        graphics.pose().popPose();
     }
 
     private void triggerTransitionAnimation() {
@@ -429,9 +630,9 @@ public final class AtlasScreen extends Screen {
         }
         if (closing) return renderBookClosing(graphics);
         boolean opening = transitionAnimation.equals("open");
-        long duration = opening ? 1450L : 820L;
-        float progress = Math.min(1.0F, Math.max(0.0F,
-            (Util.getMillis() - transitionStartedAt) / (float) duration));
+        long elapsed = Math.max(0L, Util.getMillis() - transitionStartedAt);
+        long duration = opening ? AtlasTracks.total() : 820L;
+        float progress = Math.min(1.0F, Math.max(0.0F, elapsed / (float) duration));
         if (progress >= 1.0F) {
             transitionAnimation = null;
             transitionAnimationTriggered = false;
@@ -446,35 +647,31 @@ public final class AtlasScreen extends Screen {
 
         int cx = width / 2;
         int cy = height / 2;
-        // First show the closed atlas being lifted from the player's lower field of view.
-        // Only after the pickup settles does the leather cover begin to open.
-        if (opening && progress < 0.28F) {
-            float pickup = progress / 0.28F;
-            float lift = pickup * pickup * (3.0F - 2.0F * pickup);
-            graphics.fill(0, 0, width, height, 0x44090000);
-            float scale = 0.58F + lift * 0.30F;
-            float bookY = cy + 112.0F - lift * 112.0F;
-            int bookBottom = cy + 54;
-            graphics.pose().pushPose();
-            graphics.pose().translate(cx, bookY, 180.0F);
-            graphics.pose().mulPose(Axis.ZP.rotationDegrees(10.0F * (1.0F - lift)));
-            graphics.pose().scale(scale, scale, 1.0F);
-            graphics.pose().translate(-cx, -cy, 0.0F);
-
-            renderAtlasModel(graphics, cx, cy, 6.8F * scale, 10.0F * (1.0F - lift), 0.0F);
-
-            graphics.pose().popPose();
-            renderPlayerAtlasArm(graphics, cx + 58, cy + 6 + Math.round((1.0F - lift) * 22.0F),
-                lift, lift);
-            graphics.drawCenteredString(font, "Вы достаёте атлас…", cx, cy + 150, 0xFFFFE7B5);
-            return true;
+        // Sample all opening properties from the same clock so the cover, hands,
+        // glow, map and interface remain synchronized and deterministic.
+        float bookScale = opening ? AtlasTracks.BOOK_SCALE.sample(elapsed)
+            : Math.min(1.0F, 0.72F + progress * 0.28F);
+        float tilt = opening ? AtlasTracks.BOOK_TILT.sample(elapsed) : 0.0F;
+        float coverOpen = opening ? AtlasTracks.COVER_OPEN.sample(elapsed) : progress;
+        float mapAlpha = opening ? AtlasTracks.MAP_ALPHA.sample(elapsed) : 1.0F;
+        float uiAlpha = opening ? AtlasTracks.UI_ALPHA.sample(elapsed) : 1.0F;
+        float glow = opening ? AtlasTracks.GLOW.sample(elapsed) : 0.0F;
+        float handSpread = opening ? AtlasTracks.HAND_SPREAD.sample(elapsed) : 0.0F;
+        float pageFlutter = opening ? AtlasTracks.PAGE_FLUTTER.sample(elapsed) : 0.0F;
+        float eased = opening ? coverOpen : progress * progress * (3.0F - 2.0F * progress);
+        graphics.fill(0, 0, width, height, 0x66090000);
+        graphics.pose().pushPose();
+        graphics.pose().translate(cx, cy, 180.0F);
+        graphics.pose().mulPose(Axis.ZP.rotation(tilt));
+        graphics.pose().scale(bookScale, bookScale, 1.0F);
+        graphics.pose().translate(-cx, -cy, 0.0F);
+        if (glow > 0.001F) {
+            int glowAlpha = Math.round(glow * 54.0F);
+            graphics.fill(cx - 194, cy - 128, cx + 194, cy + 128,
+                (glowAlpha << 24) | 0x00F4C86A);
         }
-
-        float openingProgress = opening ? (progress - 0.28F) / 0.72F : progress;
-        float eased = openingProgress * openingProgress * (3.0F - 2.0F * openingProgress);
-        float bookScale = Math.min(1.0F, 0.72F + eased * 0.28F);
-        int halfW = Math.round(178 * bookScale);
-        int halfH = Math.round(116 * bookScale);
+        int halfW = Math.round(260 * bookScale);
+        int halfH = Math.round(170 * bookScale);
         int spineX = cx;
         int top = cy - halfH;
         int bottom = cy + halfH;
@@ -517,7 +714,7 @@ public final class AtlasScreen extends Screen {
 
         if (opening) {
             // Reveal the open spread while the single front board swings away.
-            int pageAlpha = Math.round(eased * 255.0F);
+            int pageAlpha = Math.round(mapAlpha * 255.0F);
             int pageColor = (pageAlpha << 24) | 0x00F0E2C3;
             graphics.fill(cx - halfW + 5, top + 5, cx - 3, bottom - 5, pageColor);
             graphics.fill(cx + 3, top + 5, cx + halfW - 5, bottom - 5, pageColor);
@@ -568,7 +765,8 @@ public final class AtlasScreen extends Screen {
                 float angle = (float)Math.PI * sheetProgress;
                 float facing = (float)Math.cos(angle);
                 float depth = (float)Math.sin(angle);
-                float flutter = (float)Math.sin(sheetProgress * Math.PI * 2.0F + sheet * 0.35F) * 1.8F;
+                float flutter = (float)Math.sin(sheetProgress * Math.PI * 2.0F + sheet * 0.35F) * 1.8F
+                    + pageFlutter * (1.0F - sheet * 0.2F) * 2.4F;
                 // Keep the curved page silhouette while reducing per-frame GUI fill calls.
                 // The previous 36x24 grid across three leaves produced 2,592 rectangles
                 // per frame; 24x16 preserves a smooth fold at substantially lower cost.
@@ -638,8 +836,13 @@ public final class AtlasScreen extends Screen {
         }
         graphics.pose().popPose();
 
+        // Draw both hands after the paper so the fingers naturally overlap its lower edge.
+        HandRenderer.renderPair(graphics, cx, cy, halfW * 2, halfH * 2,
+            handSpread, tilt, Util.getMillis());
+
+        int captionAlpha = Math.round((opening ? Math.max(mapAlpha, uiAlpha) : 1.0F) * 255.0F);
         graphics.drawCenteredString(font, opening ? "Атлас раскрывается…" : "Перелистывание страницы…",
-            cx, bottom + 24, 0xFFFFE7B5);
+            cx, bottom + 24, (captionAlpha << 24) | 0x00FFE7B5);
         return true;
     }
 
@@ -762,14 +965,10 @@ public final class AtlasScreen extends Screen {
     private boolean drawAntiqueAtlasMap(GuiGraphics graphics, int x, int y, int w, int h) {
         if (minecraft == null || minecraft.level == null || minecraft.player == null) return false;
 
-        // Antique Atlas tile data is scoped to the ClientLevel supplied to getTiles().
-        // The journal can display any unlocked floor, while the client only has the
-        // currently joined dimension loaded. Never render the current dimension's
-        // tiles as if they belonged to a different selected floor; use the server-
-        // sampled terrain snapshot in drawFloorMap() for remote floors instead.
-        net.minecraft.resources.ResourceLocation selectedFloorDimension =
-            new net.minecraft.resources.ResourceLocation(com.worldsbeyond.core.WorldsBeyond.MOD_ID,
-                "floor_" + floor);
+        // Antique Atlas tile data belongs to the currently loaded ClientLevel.
+        // When another floor is selected, draw the server-sampled floor map instead.
+        ResourceLocation selectedFloorDimension = ResourceLocation.fromNamespaceAndPath(
+            WorldsBeyond.MOD_ID, "floor_" + floor);
         if (!selectedFloorDimension.equals(minecraft.level.dimension().location())) {
             cachedAntiqueAtlasTiles = List.of();
             cachedAtlasLevel = null;
@@ -785,14 +984,10 @@ public final class AtlasScreen extends Screen {
                     ? minecraft.player.getOffhandItem() : ItemStack.EMPTY);
         if (stack.isEmpty()) return false;
 
+        boolean scissorEnabled = false;
+        boolean mapPosePushed = false;
         try {
-            if (!antiqueMapViewRestored) {
-                double[] view = AtlasSession.getMapView(minecraft.level);
-                antiqueMapZoom = view[0];
-                antiqueMapPanX = view[1];
-                antiqueMapPanY = view[2];
-                antiqueMapViewRestored = true;
-            }
+            restoreMapViewIfNeeded();
             int atlasId = hunternif.mc.impl.atlas.item.AtlasItem.getAtlasID(stack);
             int centerChunkX = Math.floorDiv(playerX, 16);
             int centerChunkZ = Math.floorDiv(playerZ, 16);
@@ -811,9 +1006,14 @@ public final class AtlasScreen extends Screen {
             int innerW = w - 10;
             int innerH = h - 45;
             graphics.fill(innerX, innerY, innerX + innerW, innerY + innerH, 0xFFD5C294);
-            graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
 
             long gameTime = minecraft.level.getGameTime();
+            if (cachedAtlasLevel == minecraft.level
+                && cachedAtlasFailureTime != Long.MIN_VALUE
+                && gameTime >= cachedAtlasFailureTime
+                && gameTime - cachedAtlasFailureTime < 20L) {
+                return false;
+            }
             boolean refreshTiles = cachedAtlasLevel != minecraft.level
                 || cachedAtlasId != atlasId
                 || cachedAtlasChunkX != centerChunkX
@@ -836,24 +1036,36 @@ public final class AtlasScreen extends Screen {
                 cachedAtlasChunkX = centerChunkX;
                 cachedAtlasChunkZ = centerChunkZ;
                 cachedAtlasTileTime = gameTime;
+                cachedAtlasFailureTime = Long.MIN_VALUE;
             }
+
+            // An empty tile set is not a successful map render. Allow the sampled
+            // Worlds Beyond terrain map to draw instead of leaving blank parchment.
+            if (cachedAntiqueAtlasTiles.isEmpty()) return false;
 
             antiqueMapViewportX = innerX;
             antiqueMapViewportY = innerY;
             antiqueMapViewportW = innerW;
             antiqueMapViewportH = innerH;
-            // Antique Atlas' chunk grid is anchored at the player tile (+116 px),
-            // so zoom and pan must use the same origin as the player and map markers.
+            graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
+            scissorEnabled = true;
+
+            // Antique Atlas SubTile.x/y are GLOBAL map-grid coordinates in subtile
+            // units (two subtiles per chunk), not offsets relative to the requested Rect.
+            // Subtract the scope origin before converting each 4px subtile to screen space.
             double mapCenterX = innerX + 116.0D;
             double mapCenterY = innerY + 116.0D;
             graphics.pose().pushPose();
+            mapPosePushed = true;
             graphics.pose().translate(mapCenterX, mapCenterY, 0.0D);
             graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
             graphics.pose().translate(-mapCenterX + antiqueMapPanX,
                 -mapCenterY + antiqueMapPanY, 0.0D);
+
+            boolean drewTile = false;
             for (hunternif.mc.impl.atlas.client.SubTile subtile : cachedAntiqueAtlasTiles) {
-                int drawX = innerX + (subtile.x + 1) * 4;
-                int drawY = innerY + (subtile.y + 1) * 4;
+                int drawX = innerX + AtlasMapCoordinates.subtilePixelOffset(subtile.x, minChunkX);
+                int drawY = innerY + AtlasMapCoordinates.subtilePixelOffset(subtile.y, minChunkZ);
                 if (drawX + 4 < innerX || drawY + 4 < innerY
                     || drawX >= innerX + innerW || drawY >= innerY + innerH) continue;
                 hunternif.mc.impl.atlas.client.texture.ITexture texture =
@@ -861,21 +1073,63 @@ public final class AtlasScreen extends Screen {
                 if (texture != null) {
                     texture.draw(graphics, drawX, drawY, 4, 4,
                         subtile.getTextureU() * 8, subtile.getTextureV() * 8, 8, 8);
+                    drewTile = true;
                 }
             }
 
-            int playerMapX = innerX + (centerChunkX - minChunkX) * 8 + 4;
-            int playerMapY = innerY + (centerChunkZ - minChunkZ) * 8 + 4;
+            if (!drewTile) {
+                graphics.pose().popPose();
+                mapPosePushed = false;
+                graphics.disableScissor();
+                scissorEnabled = false;
+                return false;
+            }
+
+            int playerMapX = innerX + AtlasMapCoordinates.chunkCenterPixelOffset(centerChunkX, minChunkX);
+            int playerMapY = innerY + AtlasMapCoordinates.chunkCenterPixelOffset(centerChunkZ, minChunkZ);
             graphics.fill(playerMapX - 4, playerMapY - 4, playerMapX + 5, playerMapY + 5, 0xFFFFD34F);
             graphics.fill(playerMapX - 1, playerMapY - 7, playerMapX + 2, playerMapY - 4, 0xFFFFD34F);
             graphics.fill(playerMapX - 1, playerMapY + 5, playerMapX + 2, playerMapY + 8, 0xFFFFD34F);
             graphics.pose().popPose();
+            mapPosePushed = false;
             graphics.disableScissor();
-            graphics.drawString(font, "МАСШТАБ " + Math.round(antiqueMapZoom * 100.0D) + "% • ПЕРЕТАСКИВАЙТЕ КАРТУ", x + 9, y + h - 15, 0xFF49371F, false);
+            scissorEnabled = false;
+            graphics.drawString(font, Math.round(antiqueMapZoom * 100.0D) + "%",
+                x + w - 55, y + 8, 0xFF49371F, false);
             drawCompassRose(graphics, x + w - 22, y + 34);
             return true;
         } catch (RuntimeException exception) {
+            if (mapPosePushed) graphics.pose().popPose();
+            if (scissorEnabled) graphics.disableScissor();
+            cachedAntiqueAtlasTiles = List.of();
+            cachedAtlasLevel = minecraft.level;
+            cachedAtlasTileTime = minecraft.level.getGameTime();
+            cachedAtlasFailureTime = cachedAtlasTileTime;
+            WorldsBeyond.LOGGER.warn("Antique Atlas tile rendering failed; using the sampled Worlds Beyond map.", exception);
             return false;
+        }
+    }
+
+    private void restoreMapViewIfNeeded() {
+        if (antiqueMapViewRestored || minecraft == null || minecraft.level == null) return;
+        double[] view = AtlasSession.getMapView(minecraft.level);
+        antiqueMapZoom = view[0];
+        antiqueMapPanX = view[1];
+        antiqueMapPanY = view[2];
+        antiqueMapViewRestored = true;
+    }
+
+    /** Draw a small reset-to-player control in the map's upper-right frame. */
+    private void drawMapReturnControl(GuiGraphics graphics, int mapX, int mapY,
+                                      int mapW, int mouseX, int mouseY) {
+        int x = mapX + mapW - 31;
+        int y = mapY + 4;
+        boolean hovered = mouseX >= x && mouseX < x + 23 && mouseY >= y && mouseY < y + 17;
+        graphics.fill(x, y, x + 23, y + 17, hovered ? 0xFF9B7542 : 0xFF77532E);
+        graphics.fill(x + 1, y + 1, x + 22, y + 16, hovered ? 0xFFE8D39E : 0xFFD7C18D);
+        graphics.drawCenteredString(font, "↺", x + 11, y + 3, 0xFF49301E);
+        if (hovered) {
+            graphics.renderTooltip(font, Component.literal("Вернуться к позиции игрока"), mouseX, mouseY);
         }
     }
 
@@ -888,7 +1142,22 @@ public final class AtlasScreen extends Screen {
         graphics.fill(x + 6, y + 6, x + w - 6, y + h - 6, 0xFFB69A68);
         int innerX = x + 9, innerY = y + 23;
         int innerW = w - 18, innerH = h - 46;
-        graphics.fill(innerX, innerY, innerX + innerW, innerY + innerH, 0xFFD5C294);
+        restoreMapViewIfNeeded();
+        antiqueMapViewportX = innerX;
+        antiqueMapViewportY = innerY;
+        antiqueMapViewportW = innerW;
+        antiqueMapViewportH = innerH;
+
+        graphics.fill(x + 5, y + 19, x + w - 5, y + h - 19, 0xFFD5C294);
+        graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
+        double mapCenterX = innerX + innerW / 2.0D;
+        double mapCenterY = innerY + innerH / 2.0D;
+        graphics.pose().pushPose();
+        graphics.pose().translate(mapCenterX, mapCenterY, 0.0D);
+        graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
+        graphics.pose().translate(-mapCenterX + antiqueMapPanX,
+            -mapCenterY + antiqueMapPanY, 0.0D);
+
         int size = 33;
         for (int row = 0; row < size; row++) {
             int y0 = innerY + row * innerH / size;
@@ -918,20 +1187,25 @@ public final class AtlasScreen extends Screen {
                     case 8 -> 0xFF66806A;
                     default -> 0xFF9A9879;
                 };
-                int height = index < terrainHeights.length ? terrainHeights[index] & 255 : 128;
-                int shade = (height - 96) / 9;
+                int terrainHeight = index < terrainHeights.length ? terrainHeights[index] & 255 : 128;
+                int shade = (terrainHeight - 96) / 9;
                 graphics.fill(x0, y0, x1, y1, shade(base, shade));
-                if (height > 175 && type != 1 && type != 2) {
+                if (terrainHeight > 175 && type != 1 && type != 2) {
                     graphics.fill(x0, y0, x1, Math.min(y1, y0 + 1), 0x558C8170);
                 }
             }
         }
         drawCartographerInk(graphics, innerX, innerY, innerW, innerH);
-        // Double-line engraved frame and corner registration marks.
+        graphics.pose().popPose();
+        graphics.disableScissor();
+
+        // Double-line engraved frame and corner registration marks stay fixed while
+        // the terrain, inked contours and discovery pins move beneath the viewport.
         graphics.fill(x + 5, y + 19, x + w - 5, y + 20, 0x99533E27);
         graphics.fill(x + 5, y + h - 20, x + w - 5, y + h - 19, 0x99533E27);
         graphics.drawString(font, "КАРТА ПУТЕШЕСТВЕННИКА", x + 9, y + 8, 0xFF49371F, false);
-        graphics.drawString(font, "МАСШТАБ • 128 × 128 ЧАНКОВ", x + 9, y + h - 15, 0xFF49371F, false);
+        graphics.drawString(font, Math.round(antiqueMapZoom * 100.0D) + "%",
+            x + w - 55, y + 8, 0xFF49371F, false);
         drawCompassRose(graphics, x + w - 22, y + 34);
         graphics.fill(x + 5, y + 21, x + 7, y + 23, 0xFF765333);
         graphics.fill(x + w - 7, y + 21, x + w - 5, y + 23, 0xFF765333);
@@ -1035,13 +1309,11 @@ public final class AtlasScreen extends Screen {
         int centerX = antiqueAtlas ? innerX + 116 : innerX + innerW / 2;
         int centerY = antiqueAtlas ? innerY + 116 : innerY + innerH / 2;
         graphics.enableScissor(innerX, innerY, innerX + innerW, innerY + innerH);
-        if (antiqueAtlas) {
-            graphics.pose().pushPose();
-            graphics.pose().translate(centerX, centerY, 0.0D);
-            graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
-            graphics.pose().translate(-centerX + antiqueMapPanX,
-                -centerY + antiqueMapPanY, 0.0D);
-        }
+        graphics.pose().pushPose();
+        graphics.pose().translate(centerX, centerY, 0.0D);
+        graphics.pose().scale((float) antiqueMapZoom, (float) antiqueMapZoom, 1.0F);
+        graphics.pose().translate(-centerX + antiqueMapPanX,
+            -centerY + antiqueMapPanY, 0.0D);
         AtlasDiscovery.Marker hovered = null;
         double mapCenterX = innerX + innerW / 2.0D;
         double mapCenterY = innerY + innerH / 2.0D;
@@ -1051,27 +1323,56 @@ public final class AtlasScreen extends Screen {
             // The Antique Atlas tile grid is anchored at inner + 116 px, not
             // at the viewport midpoint. Use the same pivot as its rendered map
             // and markerAt() so pins remain glued to their underlying map tiles.
-            double screenX = antiqueAtlas
-                ? centerX + (px - centerX + antiqueMapPanX) * antiqueMapZoom : px;
-            double screenY = antiqueAtlas
-                ? centerY + (py - centerY + antiqueMapPanY) * antiqueMapZoom : py;
+            double screenX = centerX + (px - centerX + antiqueMapPanX) * antiqueMapZoom;
+            double screenY = centerY + (py - centerY + antiqueMapPanY) * antiqueMapZoom;
             if (screenX < innerX || screenX >= innerX + innerW
                 || screenY < innerY || screenY >= innerY + innerH) continue;
             boolean selected = marker.id().equals(selectedMarkerId);
             boolean over = Math.abs(mouseX - screenX) <= 7 && Math.abs(mouseY - screenY) <= 7;
-            if (over) hovered = marker;
+            if (over) {
+                hovered = marker;
+                if (marker.kind() != null && marker.kind().contains("BOSS")) {
+                    long now = Util.getMillis();
+                    if (!marker.id().equals(lastSparkleMarkerId) || now - lastSparkleAt >= 700L) {
+                        Minecraft client = Minecraft.getInstance();
+                        if (client.player != null) {
+                            var player = client.player;
+                            AtlasParticles.emitSparkle(client, player,
+                                player.getX(), player.getY() + 1.0D, player.getZ());
+                        }
+                        lastSparkleMarkerId = marker.id();
+                        lastSparkleAt = now;
+                    }
+                }
+            }
             int color = markerColor(marker.kind());
-            graphics.fill(px - 3, py - 1, px + 4, py + 5, 0x88301F16);
             if (selected) graphics.fill(px - 7, py - 7, px + 8, py + 8, 0x88FFF0A0);
-            graphics.fill(px - 3, py - 4, px + 4, py + 3, 0xFFF3E7C8);
-            graphics.fill(px - 2, py - 3, px + 3, py + 2, color);
-            graphics.fill(px - 1, py + 2, px + 2, py + 6, color);
-            graphics.fill(px - 1, py - 2, px + 1, py, 0x99FFFFFF);
+            if (marker.kind() != null && marker.kind().contains("BOSS")) {
+                // Golden shield marks a boss arena.
+                graphics.fill(px - 5, py - 6, px + 5, py + 4, 0x88301F16);
+                graphics.fill(px - 4, py - 6, px + 4, py + 2, 0xFFFFD16A);
+                graphics.fill(px - 5, py - 3, px + 5, py + 2, 0xFFE9B94F);
+                graphics.fill(px - 4, py + 2, px + 4, py + 5, 0xFFD49A35);
+                graphics.fill(px - 2, py + 5, px + 2, py + 7, 0xFFD49A35);
+                graphics.fill(px - 1, py - 4, px + 2, py + 1, 0xFF80552A);
+            } else if (marker.kind() != null && marker.kind().contains("STORY")) {
+                // Blue flag points to a story or quest entrance.
+                graphics.fill(px - 1, py - 7, px + 1, py + 6, 0xFF59442E);
+                graphics.fill(px, py - 7, px + 7, py - 2, 0xFF315D85);
+                graphics.fill(px + 1, py - 6, px + 6, py - 3, 0xFF73B7E8);
+                graphics.fill(px - 2, py + 5, px + 3, py + 7, 0xFF59442E);
+            } else {
+                graphics.fill(px - 3, py - 1, px + 4, py + 5, 0x88301F16);
+                graphics.fill(px - 3, py - 4, px + 4, py + 3, 0xFFF3E7C8);
+                graphics.fill(px - 2, py - 3, px + 3, py + 2, color);
+                graphics.fill(px - 1, py + 2, px + 2, py + 6, color);
+                graphics.fill(px - 1, py - 2, px + 1, py, 0x99FFFFFF);
+            }
         }
         graphics.fill(centerX - 4, centerY - 4, centerX + 5, centerY + 5, 0xFF3B3024);
         graphics.fill(centerX - 2, centerY - 2, centerX + 3, centerY + 3, 0xFFFFD34F);
         graphics.fill(centerX - 1, centerY - 7, centerX + 2, centerY - 4, 0xFFFFD34F);
-        if (antiqueAtlas) graphics.pose().popPose();
+        graphics.pose().popPose();
         graphics.disableScissor();
         if (hovered != null) {
             graphics.renderTooltip(font, Component.literal(hovered.name() + "\n"
@@ -1094,10 +1395,8 @@ public final class AtlasScreen extends Screen {
         double scaleZ = lastAntiqueAtlasRendered ? 0.5D : innerH / (double) (33 * 62);
         int centerX = lastAntiqueAtlasRendered ? innerX + 116 : innerX + innerW / 2;
         int centerY = lastAntiqueAtlasRendered ? innerY + 116 : innerY + innerH / 2;
-        if (lastAntiqueAtlasRendered) {
-            mouseX = centerX + (mouseX - centerX) / antiqueMapZoom - antiqueMapPanX;
-            mouseY = centerY + (mouseY - centerY) / antiqueMapZoom - antiqueMapPanY;
-        }
+        mouseX = centerX + (mouseX - centerX) / antiqueMapZoom - antiqueMapPanX;
+        mouseY = centerY + (mouseY - centerY) / antiqueMapZoom - antiqueMapPanY;
         AtlasDiscovery.Marker nearest = null;
         double nearestDistance = 8.0D * 8.0D;
         for (AtlasDiscovery.Marker marker : markers) {
@@ -1121,9 +1420,9 @@ public final class AtlasScreen extends Screen {
     }
 
     private int markerColor(String kind) {
-        if (kind != null && kind.contains("BOSS")) return 0xFFB94336;
+        if (kind != null && kind.contains("BOSS")) return 0xFFE9B94F;
         if (kind != null && kind.contains("SECRET")) return 0xFFB58A36;
-        if (kind != null && kind.contains("STORY")) return 0xFF477FA6;
+        if (kind != null && kind.contains("STORY")) return 0xFF4D94CE;
         return 0xFF557A50;
     }
 
@@ -1162,7 +1461,7 @@ public final class AtlasScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
-        if (lastAntiqueAtlasRendered && scrollDelta != 0.0D
+        if (lastMapRendered && scrollDelta != 0.0D
             && mouseX >= antiqueMapViewportX && mouseX < antiqueMapViewportX + antiqueMapViewportW
             && mouseY >= antiqueMapViewportY && mouseY < antiqueMapViewportY + antiqueMapViewportH) {
             double nextZoom = Math.max(0.75D, Math.min(2.5D,
@@ -1195,7 +1494,7 @@ public final class AtlasScreen extends Screen {
                 if (localY >= 0 && localY <= 27) {
                     switch (index) {
                         case 0 -> { /* Map is already the active atlas section. */ }
-                        case 1 -> beginBookmarkTurn(() -> DivineClientScreens.openSelection());
+                        case 1 -> beginBookmarkTurn(TitleScreen::open);
                         case 2 -> beginBookmarkTurn(TalentBookScreen::open);
                         case 3 -> beginBookmarkTurn(() -> StoryJournalScreen.open(floor, stories, storyStates));
                         case 4 -> beginBookmarkTurn(() -> {
@@ -1219,10 +1518,31 @@ public final class AtlasScreen extends Screen {
             int cellY = (int) (mouseY - indexTop) % 16;
             if (column < 10 && row < 10 && cellX < 21 && cellY < 15) {
                 int targetFloor = row * 10 + column + 1;
-                if (targetFloor <= highestUnlockedFloor) requestFloorWithAnimation(targetFloor);
+                if (targetFloor <= highestUnlockedFloor) {
+                    if (minecraft != null && minecraft.player != null) {
+                        var player = minecraft.player;
+                        AtlasParticles.emitSparkle(minecraft, player,
+                            player.getX(), player.getY() + 1.0D, player.getZ());
+                    }
+                    requestFloorWithAnimation(targetFloor);
+                }
                 return true;
             }
         }
+        int mapResetX = width / 2 - 260 + 12 + 238 - 31;
+        int mapResetY = height / 2 - 170 + 62 + 4;
+        if (button == 0 && handleMapZoomClick(mouseX, mouseY)) return true;
+        if (button == 0 && mouseX >= mapResetX && mouseX < mapResetX + 23
+            && mouseY >= mapResetY && mouseY < mapResetY + 17) {
+            antiqueMapZoom = 1.0D;
+            antiqueMapPanX = 0.0D;
+            antiqueMapPanY = 0.0D;
+            if (minecraft != null && minecraft.level != null) {
+                AtlasSession.saveMapView(minecraft.level, antiqueMapZoom, antiqueMapPanX, antiqueMapPanY);
+            }
+            return true;
+        }
+
         AtlasDiscovery.Marker marker = markerAt(mouseX, mouseY);
         if (marker != null) {
             selectedMarkerId = marker.id();
@@ -1234,7 +1554,7 @@ public final class AtlasScreen extends Screen {
         }
         int mapX = width / 2 - 260 + 12;
         int mapY = height / 2 - 170 + 62;
-        if (lastAntiqueAtlasRendered && mouseX >= antiqueMapViewportX
+        if (lastMapRendered && mouseX >= antiqueMapViewportX
             && mouseX < antiqueMapViewportX + antiqueMapViewportW
             && mouseY >= antiqueMapViewportY && mouseY < antiqueMapViewportY + antiqueMapViewportH
             && button == 0) {

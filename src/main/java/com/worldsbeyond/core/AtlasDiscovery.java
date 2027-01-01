@@ -33,6 +33,8 @@ public final class AtlasDiscovery {
         tag.putInt("Z", marker.z());
         tag.putString("Kind", marker.kind());
         markers.add(tag);
+        // A newly learned map marker fulfils the patron's exploration contract.
+        DivineQuestSystem.recordExploration(player);
         return true;
     }
 
