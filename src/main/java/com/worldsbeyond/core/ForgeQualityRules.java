@@ -71,6 +71,15 @@ public final class ForgeQualityRules {
         return eligibleTool ? miningMultiplier(balance) : 1.0F;
     }
 
+    /**
+     * Each of four forged armour pieces can reduce incoming damage by at most 1%.
+     * The total durability score is therefore bounded to 0..400 and mitigation to 4%.
+     */
+    public static float armorDamageMultiplier(int totalDurability) {
+        int score = Math.max(0, Math.min(400, totalDurability));
+        return 1.0F - score * 0.0001F;
+    }
+
     /** Forged material toughness reduces only Worlds Beyond's additional custom durability wear. */
     public static float durabilityWearMultiplier(int durability) {
         return 1.0F - clampScore(durability) * 0.0025F;
