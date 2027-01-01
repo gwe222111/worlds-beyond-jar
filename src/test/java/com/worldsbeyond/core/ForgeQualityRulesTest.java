@@ -44,6 +44,16 @@ class ForgeQualityRulesTest {
         assertEquals(5, ForgeQualityRules.heritageQualityBonus("dragonborn", "", 4));
     }
 
+
+    @Test
+    void forgedArmorAddsCappedMitigationWithoutReplacingVanillaArmor() {
+        assertEquals(1.0F, ForgeQualityRules.armorDamageMultiplier(0), 0.0001F);
+        assertEquals(0.99F, ForgeQualityRules.armorDamageMultiplier(100), 0.0001F);
+        assertEquals(0.98F, ForgeQualityRules.armorDamageMultiplier(200), 0.0001F);
+        assertEquals(0.96F, ForgeQualityRules.armorDamageMultiplier(400), 0.0001F);
+        assertEquals(0.96F, ForgeQualityRules.armorDamageMultiplier(900), 0.0001F);
+    }
+
     @Test
     void forgedDurabilityReducesCustomWearAndSlowsExposureWear() {
         assertEquals(1.0F, ForgeQualityRules.durabilityWearMultiplier(0), 0.0001F);
