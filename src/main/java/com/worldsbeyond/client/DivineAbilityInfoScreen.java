@@ -9,6 +9,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Locale;
@@ -18,11 +19,24 @@ import java.util.stream.Collectors;
 public final class DivineAbilityInfoScreen extends Screen {
     private final Screen parent;
     private final DivineCatalog.Deity deity;
+    private final DivineAbilityCatalog.Ability ability;
+    private final ItemStack relicStack;
+    private final DivineArtifactPowerCatalog.Power relicPower;
+    private final int[] ambientX = new int[28];
+    private final int[] ambientY = new int[28];
+    private final boolean[] ambientBright = new boolean[28];
+    private int ambientWidth = -1;
+    private int ambientHeight = -1;
+    private long ambientTick = Long.MIN_VALUE;
 
     public DivineAbilityInfoScreen(Screen parent, DivineCatalog.Deity deity) {
         super(Component.literal("Способность божественного покровителя"));
         this.parent = parent;
         this.deity = deity;
+        this.ability = DivineAbilityCatalog.byDeityId(deity.id());
+        net.minecraft.world.item.Item relic = com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
+        this.relicStack = relic == null ? ItemStack.EMPTY : relicStack;
+        this.relicPower = DivineArtifactPowerCatalog.byDeityId(deity.id());
     }
 
     @Override
@@ -45,15 +59,16 @@ public final class DivineAbilityInfoScreen extends Screen {
         int accent = accentFor(deity.pantheon());
         int secondary = secondaryFor(deity.pantheon());
         int pale = 0xFFE7EAF2;
+        long now = System.currentTimeMillis();
+        long tick = now / 220L;
+        updateAmbientParticles(tick);
 
         g.fillGradient(0, 0, width, height, 0xFF080D18, 0xFF111827);
-        long tick = System.currentTimeMillis() / 220L;
-        for (int i = 0; i < 28; i++) {
-            int sx = Math.floorMod(i * 83 + 17, Math.max(1, width));
-            int sy = Math.floorMod(i * 47 + 23, Math.max(1, height));
-            int pulse = (int) (Math.sin((tick + i * 5L) * 0.18D) * 2.0D);
+        for (int i = 0; i < ambientX.length; i++) {
+            int sx = ambientX[i];
+            int sy = ambientY[i];
             g.fill(sx, sy, sx + (i % 6 == 0 ? 2 : 1), sy + 1,
-                pulse > 0 ? accent : 0x557F9BB8);
+                ambientBright[i] ? accent : 0x557F9BB8);
         }
 
         // Layered reliquary frame, tinted by the deity's pantheon.
@@ -71,7 +86,6 @@ public final class DivineAbilityInfoScreen extends Screen {
         g.drawCenteredString(font, pantheonName(deity.pantheon()) + " • " + focusName(deity.focus()),
             width / 2, top + 23, 0xFFBFCBE0);
 
-        DivineAbilityCatalog.Ability ability = DivineAbilityCatalog.byDeityId(deity.id());
         if (ability == null) {
             g.drawCenteredString(font, "Способность не найдена в каталоге.",
                 width / 2, top + 55, 0xFFFF7777);
@@ -89,16 +103,15 @@ public final class DivineAbilityInfoScreen extends Screen {
         int innerW = panelW - 24;
         int headerTop = top + 36;
         drawCard(g, innerX, headerTop, innerW, 68, accent, secondary);
-        net.minecraft.world.item.Item relic = com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
-        if (relic != null) {
+        if (!relicStack.isEmpty()) {
             drawRelicSeal(g, innerX + 10, headerTop + 12, accent, secondary);
             var pose = g.pose();
             pose.pushPose();
             pose.translate(innerX + 32, headerTop + 34, 0.0F);
-            float relicPulse = 1.0F + (float) Math.sin(System.currentTimeMillis() / 520.0D) * 0.035F;
+            float relicPulse = 1.0F + (float) Math.sin(now / 520.0D) * 0.035F;
             pose.scale(relicPulse, relicPulse, 1.0F);
             pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(
-                (float) Math.sin(System.currentTimeMillis() / 1300.0D) * 2.0F));
+                (float) Math.sin(now / 1300.0D) * 2.0F));
             g.renderItem(relic.getDefaultInstance(), -8, -8);
             pose.popPose();
         }
@@ -171,7 +184,6 @@ public final class DivineAbilityInfoScreen extends Screen {
         int footerH = top + panelH - 12 - footerTop;
         drawCard(g, innerX, footerTop, innerW, footerH, accent, secondary);
         int halfY = footerTop + 9;
-        DivineArtifactPowerCatalog.Power relicPower = DivineArtifactPowerCatalog.byDeityId(deity.id());
         g.drawString(font, "✦  ПАССИВНАЯ СИЛА АРТЕФАКТА", innerX + 9, halfY, accent);
         if (relicPower != null) {
             drawWrapped(g, relicPower.name() + " — " + relicPower.description(), innerX + 9,
@@ -204,6 +216,23 @@ public final class DivineAbilityInfoScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
+    private void updateAmbientParticles(long tick) {
+        if (ambientWidth != width || ambientHeight != height) {
+            ambientWidth = width;
+            ambientHeight = height;
+            for (int i = 0; i < ambientX.length; i++) {
+                ambientX[i] = Math.floorMod(i * 83 + 17, Math.max(1, width));
+                ambientY[i] = Math.floorMod(i * 47 + 23, Math.max(1, height));
+            }
+            ambientTick = Long.MIN_VALUE;
+        }
+        if (ambientTick == tick) return;
+        for (int i = 0; i < ambientBright.length; i++) {
+            ambientBright[i] = (int) (Math.sin((tick + i * 5L) * 0.18D) * 2.0D) > 0;
+        }
+        ambientTick = tick;
+    }
+
     private void renderCompactAbility(GuiGraphics g, int left, int top, int panelW,
                                        int panelH, int accent, int secondary, int pale,
                                        DivineAbilityCatalog.Ability ability) {
@@ -213,11 +242,9 @@ public final class DivineAbilityInfoScreen extends Screen {
         int headerH = Math.min(58, Math.max(42, panelH - 98));
         drawCard(g, innerX, headerTop, innerW, headerH, accent, secondary);
 
-        net.minecraft.world.item.Item relic =
-            com.worldsbeyond.core.WorldsBeyondItems.deityRelic(deity.id());
         int textX = innerX + 10;
         int textW = innerW - 20;
-        if (relic != null && innerW >= 118) {
+        if (!relicStack.isEmpty() && innerW >= 118) {
             drawRelicSeal(g, innerX + 7, headerTop + 5, accent, secondary);
             g.renderItem(relic.getDefaultInstance(), innerX + 21, headerTop + 21);
             textX = innerX + 56;
@@ -255,7 +282,6 @@ public final class DivineAbilityInfoScreen extends Screen {
                 Math.max(1, innerW - 16), bodyH >= 64 ? 2 : 1, 0xFFFFE7AF);
         }
         if (bodyH >= 62) {
-            DivineArtifactPowerCatalog.Power relicPower = DivineArtifactPowerCatalog.byDeityId(deity.id());
             if (relicPower != null) {
                 String relicLine = "РЕЛИКВИЯ: " + relicPower.name();
                 g.drawString(font, font.plainSubstrByWidth(relicLine, innerW - 16),
