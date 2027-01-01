@@ -9,7 +9,6 @@ public final class OriginsProgressSync {
     private static final String LAST_LEVEL_KEY = "WorldsBeyondOriginsSyncedLevel";
     private static final String LEGACY_PATRON_RESTORED_KEY = "WorldsBeyondOriginsPatronRestored";
     private static final String LEGACY_PATRON_MIGRATION_KEY = "WorldsBeyondOriginsPatronMigrationRequired";
-    private static final String RACE_LOCK_NOTICE_KEY = "WorldsBeyondRaceLockNoticeTick";
     private static final String PATRON_PROMPTED_KEY = "WorldsBeyondPatronSelectionPrompted";
     private static final String RACES_DISABLED_KEY = "WorldsBeyondRacesTemporarilyDisabled";
 
@@ -32,16 +31,6 @@ public final class OriginsProgressSync {
         tag.putBoolean(RACES_DISABLED_KEY,true);
         player.sendSystemMessage(Component.literal(
             "Расы Worlds Beyond временно отключены. Старые расовые данные сохранены; выбор покровителя и божественная эволюция доступны."));
-    }
-
-    private static void notifyRaceLocked(ServerPlayer player,CompoundTag tag) {
-        long now=player.level().getGameTime(), last=tag.getLong(RACE_LOCK_NOTICE_KEY);
-        if(!tag.contains(RACE_LOCK_NOTICE_KEY,CompoundTag.TAG_LONG)
-            || (now>=last && now-last>=40L)) {
-            player.sendSystemMessage(Component.literal(
-                "Раса уже выбрана и закреплена. Возвращена исходная раса Worlds Beyond."));
-            tag.putLong(RACE_LOCK_NOTICE_KEY,now);
-        }
     }
 
     /** Keep Origins' shared resource aligned with the player's actual experience level. */
@@ -68,7 +57,7 @@ public final class OriginsProgressSync {
         return result>0;
     }
 
-    /** Open once automatically after race selection; migration prompts override an old prompt flag. */
+    /** Prompt for a patron on first entry, or resume a legacy patron migration. */
     public static void promptPatronIfMissing(ServerPlayer player) {
         boolean migration=isPatronMigrationRequired(player);
         if(DivineProgress.hasPatron(player) && !migration) return;
@@ -77,7 +66,7 @@ public final class OriginsProgressSync {
         openPatronSelection(player);
     }
 
-    /** Origins is authoritative; existing patron IDs can change only during an incompatible legacy migration. */
+    /** Keep the existing patron authoritative, without race-based compatibility restrictions. */
     public static boolean syncChosenPatron(ServerPlayer player, String deityId) {
         DivineCatalog.Deity deity = DivineCatalog.byId(deityId);
         if (deity==null) return false;
@@ -109,7 +98,6 @@ public final class OriginsProgressSync {
         return chosen;
     }
 
-    /** Called from the selected race's Origins callback; restores a legacy patron only after its race is known. */
     /** Race selection is temporarily disabled; the stored legacy race record is left untouched. */
     public static boolean onRaceSelected(ServerPlayer player,String raceId) {
         player.sendSystemMessage(Component.literal("Выбор рас временно отключён."));
