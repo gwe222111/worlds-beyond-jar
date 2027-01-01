@@ -12,6 +12,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DiggerItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -45,7 +49,8 @@ public final class ForgingQualitySystem {
     }
 
     public static int masteryXp(ServerPlayer player) {
-        return Math.max(0, playerData(player).getInt("MasteryXp"));
+        // Mastery has six ranks; keep stored XP bounded and avoid integer overflow.
+        return Math.max(0, Math.min(1000, playerData(player).getInt("MasteryXp")));
     }
 
     public static int masteryLevel(ServerPlayer player) {
@@ -150,7 +155,7 @@ public final class ForgingQualitySystem {
 
         CompoundTag data = playerData(player);
         int oldLevel = masteryLevel(player);
-        int xp = masteryXp(player) + CRAFT_MASTERY_XP;
+        int xp = Math.min(1000, masteryXp(player) + CRAFT_MASTERY_XP);
         data.putInt("MasteryXp", xp);
         writeQuality(result, player);
 
@@ -201,17 +206,21 @@ public final class ForgingQualitySystem {
     public static void onWeaponDamage(LivingHurtEvent event) {
         if (!(event.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player player)) return;
         ItemStack weapon = player.getMainHandItem();
-        if (qualityData(weapon) == null) weapon = player.getOffhandItem();
         if (qualityData(weapon) == null) return;
-        event.setAmount(event.getAmount() * ForgeQualityRules.damageMultiplier(rating(weapon, "Sharpness")));
+        Item item = weapon.getItem();
+        boolean eligibleWeapon = item instanceof SwordItem
+            || item instanceof AxeItem || item instanceof TridentItem;
+        if (!eligibleWeapon) return;
+        event.setAmount(event.getAmount()
+            * ForgeQualityRules.damageMultiplier(rating(weapon, "Sharpness"), true));
     }
 
     @SubscribeEvent
     public static void onMiningSpeed(PlayerEvent.BreakSpeed event) {
         ItemStack tool = event.getEntity().getMainHandItem();
-        if (qualityData(tool) == null) return;
+        if (qualityData(tool) == null || !(tool.getItem() instanceof DiggerItem)) return;
         event.setNewSpeed(event.getNewSpeed()
-            * ForgeQualityRules.miningMultiplier(rating(tool, "Balance")));
+            * ForgeQualityRules.miningMultiplier(rating(tool, "Balance"), true));
     }
 
     @SubscribeEvent
