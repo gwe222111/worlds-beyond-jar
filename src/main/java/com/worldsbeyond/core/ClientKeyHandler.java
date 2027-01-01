@@ -46,6 +46,20 @@ public final class ClientKeyHandler {
             WorldsBeyondNetwork.requestCloakWardrobe();
         }
 
+        if (ClientKeyBindings.OPEN_POTION_BELT.consumeClick()
+            && minecraft.player != null
+            && minecraft.getConnection() != null) {
+            minecraft.getConnection().sendCommand("worldsbeyond potionbelt menu");
+        }
+
+        if (minecraft.screen == null && minecraft.player != null && minecraft.getConnection() != null) {
+            for (int pocket = 0; pocket < ClientKeyBindings.USE_POTION_POCKETS.length; pocket++) {
+                if (ClientKeyBindings.USE_POTION_POCKETS[pocket].consumeClick()) {
+                    minecraft.getConnection().sendCommand("worldsbeyond potionbelt use " + (pocket + 1));
+                }
+            }
+        }
+
         if (ClientKeyBindings.TOGGLE_WEAPON_SHEATH.consumeClick()
             && minecraft.player != null
             && minecraft.getConnection() != null) {

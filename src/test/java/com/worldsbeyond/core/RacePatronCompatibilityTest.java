@@ -1,0 +1,35 @@
+package com.worldsbeyond.core;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class RacePatronCompatibilityTest {
+    @Test
+    void beastfolkOnlyReceiveTheFourApprovedJapanesePatrons() {
+        for (String id : new String[]{"inari","amaterasu","susanoo","tsukuyomi"}) {
+            assertTrue(RacePatronCompatibility.isCompatible("beastfolk", DivineCatalog.byId(id)), id);
+        }
+        for (String id : new String[]{"izanagi","izanami","raijin","fuujin"}) {
+            assertFalse(RacePatronCompatibility.isCompatible("beastfolk", DivineCatalog.byId(id)), id);
+        }
+    }
+
+    @Test
+    void compatibilityMatchesPantheonForOtherRaces() {
+        assertTrue(RacePatronCompatibility.isCompatible("dwarf", DivineCatalog.byId("thor")));
+        assertFalse(RacePatronCompatibility.isCompatible("dwarf", DivineCatalog.byId("inari")));
+        assertTrue(RacePatronCompatibility.isCompatible("sea_folk", DivineCatalog.byId("tangaroa")));
+        assertFalse(RacePatronCompatibility.isCompatible("sea_folk", DivineCatalog.byId("odin")));
+        assertFalse(RacePatronCompatibility.isCompatible("unknown", DivineCatalog.byId("zeus")));
+    }
+
+    @Test
+    void allSixtyFiveDeitiesAreReachableFromAtLeastOneRace() {
+        assertEquals(65, DivineCatalog.all().size());
+        for (DivineCatalog.Deity deity : DivineCatalog.all()) {
+            assertTrue(RacePatronCompatibility.raceIds().stream()
+                .anyMatch(race -> RacePatronCompatibility.isCompatible(race, deity)), deity.id());
+        }
+    }
+}

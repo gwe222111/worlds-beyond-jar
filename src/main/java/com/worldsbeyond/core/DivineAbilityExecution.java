@@ -151,13 +151,19 @@ public final class DivineAbilityExecution {
         // now scale the signature action itself, not only its supporting potion effects.
         DivineCatalog.Focus focus = DivineProgress.getPatronFocus(player);
         int pathLevel = DivineProgress.getPathLevel(player);
-        double radius = Math.min(12.5D, 4.8D + rank * 0.52D
-            + DivineProgress.patronAbilityRadiusBonus(focus, pathLevel));
+        int dominionEvolution = DivineEvolutionProgress.branchCount(player, 1);
+        int wardEvolution = DivineEvolutionProgress.branchCount(player, 2);
+        int graceEvolution = DivineEvolutionProgress.branchCount(player, 3);
+        double radius = Math.min(13.5D, 4.8D + rank * 0.52D
+            + DivineProgress.patronAbilityRadiusBonus(focus, pathLevel)
+            + EvolutionTreeRules.divineRadiusBonusBlocks(graceEvolution));
         int strength = DivineProgress.getAttributeValue(player, DivineProgress.Attribute.STRENGTH);
         float hit = (2.5F + rank * 0.82F)
             * DivineProgress.patronAbilityPowerMultiplier(focus, pathLevel)
-            * DivineProgress.strengthDamageMultiplier(strength);
-        int duration = 80 + Math.min(420, durationBonus) + rank * 8;
+            * DivineProgress.strengthDamageMultiplier(strength)
+            * EvolutionTreeRules.divineDamageMultiplier(dominionEvolution);
+        int duration = 80 + Math.min(420, durationBonus) + rank * 8
+            + EvolutionTreeRules.divineDurationBonusTicks(wardEvolution);
 
         switch (deityId) {
             case "zeus" -> { lightning(player, 3, radius + 2, hit); pulse(player, radius, 0, net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, duration, 1, 0, 0); }

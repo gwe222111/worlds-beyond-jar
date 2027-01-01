@@ -36,6 +36,8 @@ public final class WorldsBeyond {
         WorldsBeyondRecipes.register(context.getModEventBus());
         WorldsBeyondMenus.register(context.getModEventBus());
         CapesAndCloaksCuriosCompat.registerValidator();
+        QuiverCuriosCompat.registerValidator();
+        PotionBeltCuriosCompat.registerValidator();
         WorldsBeyondParticles.register(context.getModEventBus());
         WorldsBeyondNetwork.register();
         DivineSkillIntegrations.bootstrap();
@@ -262,6 +264,16 @@ public final class WorldsBeyond {
                             ctx.getSource().getPlayerOrException()))
                     )
                 )
+                .then(Commands.literal("potionbelt")
+                    .then(Commands.literal("menu")
+                        .executes(ctx -> PotionBeltService.openMenu(
+                            ctx.getSource().getPlayerOrException())))
+                    .then(Commands.literal("use")
+                        .then(Commands.argument("slot", IntegerArgumentType.integer(1, PotionBeltItem.POCKET_COUNT))
+                            .executes(ctx -> PotionBeltService.usePotion(
+                                ctx.getSource().getPlayerOrException(),
+                                IntegerArgumentType.getInteger(ctx, "slot") - 1))))
+                )
                 .then(Commands.literal("enter")
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -291,6 +303,56 @@ public final class WorldsBeyond {
                         return 1;
                     })
                 )
+                .then(Commands.literal("evolution")
+                    .then(Commands.literal("status")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal(RaceEvolutionProgress.describe(player)), false);
+                            ctx.getSource().sendSuccess(
+                                () -> Component.literal(DivineEvolutionProgress.describe(player)), false);
+                            return 1;
+                        })
+                    )
+                )
+                .then(Commands.literal("origins_race_selected")
+                    .requires(source -> source.hasPermission(2))
+                    .then(Commands.argument("race", StringArgumentType.word())
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            String race = StringArgumentType.getString(ctx, "race");
+                            if (!OriginsProgressSync.onRaceSelected(player, race)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Не удалось синхронизировать выбранную расу Origins."));
+                                return 0;
+                            }
+                            return 1;
+                        })
+                    )
+                )
+                .then(Commands.literal("race")
+                    .then(Commands.literal("evolution_chosen")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("race", StringArgumentType.word())
+                            .then(Commands.argument("phase", IntegerArgumentType.integer(1, 4))
+                                .then(Commands.argument("path", StringArgumentType.word())
+                                    .executes(ctx -> {
+                                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                        String race = StringArgumentType.getString(ctx, "race");
+                                        int phase = IntegerArgumentType.getInteger(ctx, "phase");
+                                        String path = StringArgumentType.getString(ctx, "path");
+                                        if (!RaceEvolutionProgress.markChosen(player, race, phase, path)) {
+                                            ctx.getSource().sendFailure(Component.literal(
+                                                "Расовая форма не продолжает выбранную ветвь или фаза ещё не разблокирована."));
+                                            return 0;
+                                        }
+                                        return 1;
+                                    })
+                                )
+                            )
+                        )
+                    )
+                )
                 .then(Commands.literal("deity")
                     .then(Commands.literal("status")
                         .executes(ctx -> {
@@ -298,7 +360,7 @@ public final class WorldsBeyond {
                             String patronId = DivineProgress.getPatron(player);
                             if (!DivineProgress.hasPatron(player)) {
                                 ctx.getSource().sendSuccess(
-                                    () -> Component.literal("Покровитель ещё не выбран. Выбери бога командой /worldsbeyond deity choose <id>. Каталог: /worldsbeyond deity list"),
+                                    () -> Component.literal("Покровитель ещё не выбран. Выбери его через Origins: /worldsbeyond deity choose. Каталог: /worldsbeyond deity list"),
                                     false);
                             } else {
                                 DivineCatalog.Deity deity = DivineCatalog.byId(patronId);
@@ -323,27 +385,63 @@ public final class WorldsBeyond {
                         })
                     )
                     .then(Commands.literal("choose")
+                        .executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            if (DivineProgress.hasPatron(player)
+                                && !OriginsProgressSync.isPatronMigrationRequired(player)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Покровитель уже выбран через Origins."));
+                                return 0;
+                            }
+                            if (!OriginsProgressSync.openPatronSelection(player)) {
+                                ctx.getSource().sendFailure(Component.literal(
+                                    "Сначала выбери расу Worlds Beyond в Origins или проверь, что Origins загрузился."));
+                                return 0;
+                            }
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("prompt_patron")
+                        .requires(source -> source.hasPermission(2))
+                        .executes(ctx -> {
+                            OriginsProgressSync.promptPatronIfMissing(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })
+                    )
+                    .then(Commands.literal("origins_sync")
+                        .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("id", StringArgumentType.word())
                             .executes(ctx -> {
                                 ServerPlayer player = ctx.getSource().getPlayerOrException();
                                 String id = StringArgumentType.getString(ctx, "id");
-                                DivineCatalog.Deity deity = DivineCatalog.byId(id);
-                                if (deity == null) {
+                                if (!OriginsProgressSync.syncChosenPatron(player, id)) {
                                     ctx.getSource().sendFailure(Component.literal(
-                                        "Неизвестный бог. Посмотри список: /worldsbeyond deity list"));
+                                        "Не удалось синхронизировать покровителя: проверь ID или уже выбранного бога."));
                                     return 0;
                                 }
-                                if (!DivineProgress.choosePatron(player, id)) {
-                                    ctx.getSource().sendFailure(Component.literal(
-                                        "Покровитель уже выбран. Повторный выбор пока недоступен."));
-                                    return 0;
-                                }
-                                ctx.getSource().sendSuccess(
-                                    () -> Component.literal("Ты выбрал покровителя: " + deity.name()
-                                        + ". Его путь развития будет доступен в Атласе искателя."),
-                                    false);
                                 return 1;
                             })
+                        )
+                    )
+                    .then(Commands.literal("evolution_chosen")
+                        .requires(source -> source.hasPermission(2))
+                        .then(Commands.argument("phase", IntegerArgumentType.integer(1, 4))
+                            .then(Commands.argument("path", StringArgumentType.word())
+                                .then(Commands.argument("deity", StringArgumentType.word())
+                                    .executes(ctx -> {
+                                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                        int phase = IntegerArgumentType.getInteger(ctx, "phase");
+                                        String path = StringArgumentType.getString(ctx, "path");
+                                        String deity = StringArgumentType.getString(ctx, "deity");
+                                        if (!DivineEvolutionProgress.markChosen(player, phase, path, deity)) {
+                                            ctx.getSource().sendFailure(Component.literal(
+                                                "Божественная форма не продолжает выбранную ветвь или фаза ещё не разблокирована."));
+                                            return 0;
+                                        }
+                                        return 1;
+                                    })
+                                )
+                            )
                         )
                     )
                 )
@@ -354,6 +452,30 @@ public final class WorldsBeyond {
                             () -> Component.literal(CurrencyWallet.describe(player)), false);
                         return 1;
                     })
+                    .then(Commands.literal("deposit")
+                        .then(Commands.argument("coin", StringArgumentType.word())
+                            .executes(ctx -> transferWalletCoins(
+                                ctx.getSource().getPlayerOrException(),
+                                StringArgumentType.getString(ctx, "coin"),
+                                CurrencyWallet.MAX_COMMAND_TRANSFER, true))
+                            .then(Commands.argument("amount", IntegerArgumentType.integer(
+                                    1, CurrencyWallet.MAX_COMMAND_TRANSFER))
+                                .executes(ctx -> transferWalletCoins(
+                                    ctx.getSource().getPlayerOrException(),
+                                    StringArgumentType.getString(ctx, "coin"),
+                                    IntegerArgumentType.getInteger(ctx, "amount"), true)))
+                        )
+                    )
+                    .then(Commands.literal("withdraw")
+                        .then(Commands.argument("coin", StringArgumentType.word())
+                            .then(Commands.argument("amount", IntegerArgumentType.integer(
+                                    1, CurrencyWallet.MAX_COMMAND_TRANSFER))
+                                .executes(ctx -> transferWalletCoins(
+                                    ctx.getSource().getPlayerOrException(),
+                                    StringArgumentType.getString(ctx, "coin"),
+                                    IntegerArgumentType.getInteger(ctx, "amount"), false)))
+                        )
+                    )
                 )
                 .then(Commands.literal("quests")
                     .executes(ctx -> {
@@ -596,5 +718,30 @@ public final class WorldsBeyond {
                     )
                 )
         );
+    }
+
+    /** Transfer physical coin items without changing their denomination. */
+    private static int transferWalletCoins(ServerPlayer player, String coinId,
+                                           int amount, boolean deposit) {
+        CurrencyWallet.Coin coin = CurrencyWallet.Coin.byId(coinId);
+        if (coin == null) {
+            player.sendSystemMessage(Component.literal(
+                "Неизвестная монета. Доступны: bronze, silver, gold."));
+            return 0;
+        }
+
+        int moved = deposit
+            ? CurrencyWallet.depositItems(player, coin, amount)
+            : CurrencyWallet.withdrawItems(player, coin, amount);
+        if (moved <= 0) {
+            player.sendSystemMessage(Component.literal(deposit
+                ? "Нет подходящих монет в инвентаре или баланс уже заполнен."
+                : "Недостаточно монет в кошельке для снятия."));
+            return 0;
+        }
+
+        player.sendSystemMessage(Component.literal((deposit ? "Внесено в кошелёк: "
+            : "Получено из кошелька: ") + moved + " " + coin.displayName() + " монет."));
+        return 1;
     }
 }

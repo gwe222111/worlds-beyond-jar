@@ -15,7 +15,9 @@ public final class WeaponSheathScreenRegistration {
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(() ->
-            MenuScreens.register(WorldsBeyondMenus.WEAPON_SHEATH.get(), WeaponSheathScreen::new));
+        event.enqueueWork(() -> {
+            MenuScreens.register(WorldsBeyondMenus.WEAPON_SHEATH.get(), WeaponSheathScreen::new);
+            MenuScreens.register(WorldsBeyondMenus.POTION_BELT.get(), PotionBeltScreen::new);
+        });
     }
 }

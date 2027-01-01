@@ -29,9 +29,23 @@ public final class WorldsBeyondItems {
     public static final Map<String, RegistryObject<Item>> WEAPON_SHEATHS = registerWeaponSheaths();
     public static final RegistryObject<Item> PAPER_WEAPON_SHEATH = ITEMS.register(
         "paper_weapon_sheath", () -> new WeaponSheathItem(new Item.Properties()));
+    /** Separate four-compartment arrow container; it never shares sheath storage. */
+    public static final RegistryObject<Item> QUIVER = ITEMS.register(
+        "quiver", () -> new QuiverItem(new Item.Properties().stacksTo(1)));
+    /** Independent belt with four quick-use pockets for drinkable potions. */
+    public static final RegistryObject<Item> POTION_BELT = ITEMS.register(
+        "potion_belt", () -> new PotionBeltItem(new Item.Properties().stacksTo(1)));
     /** Dedicated anvil material for installing the second compact-weapon retention loop. */
     public static final RegistryObject<Item> SHEATH_PAIRING_MOUNT = ITEMS.register(
         "sheath_pairing_mount", () -> new LoreItem("sheath_pairing_mount"));
+
+    // Special alloy ingots used by advanced forging, sheath reinforcement and cloak maintenance.
+    public static final RegistryObject<Item> SKY_STEEL_INGOT = forgeMetal("sky_steel_ingot");
+    public static final RegistryObject<Item> ANCIENT_STEEL_INGOT = forgeMetal("ancient_steel_ingot");
+    public static final RegistryObject<Item> RUNIC_IRON_INGOT = forgeMetal("runic_iron_ingot");
+    public static final RegistryObject<Item> VOID_METAL_INGOT = forgeMetal("void_metal_ingot");
+    public static final RegistryObject<Item> DRAGON_STEEL_INGOT = forgeMetal("dragon_steel_ingot");
+    public static final RegistryObject<Item> DIVINE_METAL_INGOT = forgeMetal("divine_metal_ingot");
     // Reversible Simply Swords weapon disassembly; each part stores the complete original stack.
     public static final RegistryObject<Item> SWORD_BLADE = ITEMS.register(
         "sword_blade", () -> new SwordPartItem(new Item.Properties().stacksTo(1), SwordPartItem.Part.BLADE));
@@ -182,6 +196,14 @@ public final class WorldsBeyondItems {
                 WEAPON_SHEATHS.values().forEach(sheath -> output.accept(sheath.get()));
                 output.accept(PAPER_WEAPON_SHEATH.get());
                 output.accept(SHEATH_PAIRING_MOUNT.get());
+                output.accept(SKY_STEEL_INGOT.get());
+                output.accept(ANCIENT_STEEL_INGOT.get());
+                output.accept(RUNIC_IRON_INGOT.get());
+                output.accept(VOID_METAL_INGOT.get());
+                output.accept(DRAGON_STEEL_INGOT.get());
+                output.accept(DIVINE_METAL_INGOT.get());
+                output.accept(QUIVER.get());
+                output.accept(POTION_BELT.get());
                 output.accept(SWORD_BLADE.get());
                 output.accept(SWORD_HILT.get());
                 output.accept(COTTON_CLOAK_LINING.get());
@@ -408,6 +430,10 @@ public final class WorldsBeyondItems {
             case COOLING -> COOLING_CLOAK_LINING.get();
             case COMBINED -> COMBINED_CLOAK_LINING.get();
         };
+    }
+
+    private static RegistryObject<Item> forgeMetal(String id) {
+        return ITEMS.register(id, () -> new LoreItem(id));
     }
 
     private static RegistryObject<Item> essence(String id) {

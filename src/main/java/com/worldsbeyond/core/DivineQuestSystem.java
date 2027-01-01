@@ -195,6 +195,10 @@ public final class DivineQuestSystem {
         DivineProgress.addFavor(player, contract.favorReward());
         DivineProgress.addTrainingXP(player, Math.max(100, contract.favorReward() * 4));
         PlayerQuestProgress.rewardDivineQuest(player);
+        CurrencyWallet.CoinPayout coinPayout =
+            CurrencyWallet.rewardForQuestRank(player, contract.rank());
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+            "Награда монетами: " + coinPayout.describe() + "."));
         WorldsBeyondNetwork.syncDivineSkillTree(player);
         return true;
     }

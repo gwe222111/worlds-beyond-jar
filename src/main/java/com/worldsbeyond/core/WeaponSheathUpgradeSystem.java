@@ -81,22 +81,12 @@ public final class WeaponSheathUpgradeSystem {
     }
 
     private static boolean isReinforcementMaterial(ItemStack stack, int nextLevel) {
-        return switch (nextLevel) {
-            case 1 -> stack.is(Items.IRON_INGOT);
-            case 2 -> stack.is(Items.DIAMOND);
-            case 3 -> stack.is(Items.NETHERITE_INGOT);
-            default -> false;
-        };
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return id != null && SheathReinforcementRules.accepts(id.toString(), nextLevel);
     }
 
     private static String specialTypeFor(ItemStack stack) {
-        if (stack.is(Items.ECHO_SHARD)) return "runic";
-        if (stack.is(Items.WITHER_ROSE)) return "cursed";
-        if (stack.is(Items.GOLD_BLOCK)) return "royal";
-        if (stack.is(Items.BLAZE_POWDER)) return "elemental_fire";
-        if (stack.is(Items.PACKED_ICE)) return "elemental_ice";
-        if (stack.is(Items.LIGHTNING_ROD)) return "elemental_lightning";
-        if (stack.is(Items.MOSS_BLOCK)) return "elemental_nature";
-        return "";
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        return id == null ? "" : SheathSpecializationRules.specialTypeFor(id.toString());
     }
 }

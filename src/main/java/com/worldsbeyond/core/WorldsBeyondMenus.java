@@ -15,6 +15,9 @@ public final class WorldsBeyondMenus {
     public static final RegistryObject<MenuType<WeaponSheathMenu>> WEAPON_SHEATH =
         MENUS.register("weapon_sheath", () -> IForgeMenuType.create(WeaponSheathMenu::new));
 
+    public static final RegistryObject<MenuType<PotionBeltMenu>> POTION_BELT =
+        MENUS.register("potion_belt", () -> IForgeMenuType.create(PotionBeltMenu::new));
+
     private WorldsBeyondMenus() {}
 
     public static void register(IEventBus modBus) {

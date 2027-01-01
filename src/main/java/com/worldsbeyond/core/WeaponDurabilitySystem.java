@@ -339,8 +339,9 @@ public final class WeaponDurabilitySystem {
         float sheathMultiplier = equippedSheathWearMultiplier(player);
         CompoundTag tag = weapon.getOrCreateTag();
         float dirtMultiplier = combatDirtWearMultiplier(getWeaponDirt(weapon));
+        float forgedDurability = ForgingQualitySystem.extraWearMultiplier(weapon);
         float accumulated = tag.getFloat(COMBAT_WEAR_REMAINDER)
-            + extraWearForMaterial(sheathMultiplier) * dirtMultiplier;
+            + extraWearForMaterial(sheathMultiplier) * dirtMultiplier * forgedDurability;
 
         int extraDamage = (int) Math.floor(accumulated);
         tag.putFloat(COMBAT_WEAR_REMAINDER, accumulated - extraDamage);
@@ -463,8 +464,10 @@ public final class WeaponDurabilitySystem {
             tag.putInt(EXPOSURE_TICKS_TAG, exposureTicks);
 
             int wearTicks = Math.max(0, tag.getInt(EXPOSURE_WEAR_TICKS_TAG)) + 20;
-            while (wearTicks >= EXPOSURE_WEAR_INTERVAL_TICKS) {
-                wearTicks -= EXPOSURE_WEAR_INTERVAL_TICKS;
+            int wearInterval = ForgeQualityRules.exposureWearIntervalTicks(
+                EXPOSURE_WEAR_INTERVAL_TICKS, ForgingQualitySystem.durabilityRating(weapon));
+            while (wearTicks >= wearInterval) {
+                wearTicks -= wearInterval;
                 if (weapon.isDamageableItem()) {
                     weapon.hurtAndBreak(1, player, entity -> {});
                 }
