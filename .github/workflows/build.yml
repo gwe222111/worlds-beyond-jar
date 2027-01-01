@@ -2,7 +2,7 @@ name: Build Worlds Beyond and Atlas UI
 
 on:
   push:
-    branches: [ "main", "atlas-antique-book-ui" ]
+    branches: [ "main", "atlas-antique-book-ui", "fix/restore-full-build-with-combined-forging-v2" ]
   pull_request:
     branches: [ "main", "feature/epicfight-ars-nouveau-divine-compat" ]
   workflow_dispatch:

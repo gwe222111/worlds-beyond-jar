@@ -3,7 +3,9 @@ package com.worldsbeyond.core;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -17,19 +19,19 @@ import net.minecraftforge.registries.ForgeRegistries;
  * puts the recovered lining into the consumed cloak's grid slot, and damages (but does not consume) the shears.
  */
 public final class CloakLiningRemovalRecipe extends CustomRecipe {
-    public CloakLiningRemovalRecipe(CraftingBookCategory category) {
-        super(category);
+    public CloakLiningRemovalRecipe(ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     @Override
     public boolean matches(CraftingContainer inventory, Level level) {
-        return inventory.getMenu() instanceof CloakSewingMenu && findInputs(inventory) != null;
+        return findInputs(inventory) != null;
     }
 
     @Override
     public ItemStack assemble(CraftingContainer inventory, RegistryAccess registries) {
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu) || inputs == null) return ItemStack.EMPTY;
+        if (inputs == null) return ItemStack.EMPTY;
 
         ItemStack result = inputs.cloak().copyWithCount(1);
         result.getOrCreateTag().remove(CloakLiningItem.NBT_KEY);
@@ -41,7 +43,7 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
         NonNullList<ItemStack> remaining =
             NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
         Inputs inputs = findInputs(inventory);
-        if (!(inventory.getMenu() instanceof CloakSewingMenu) || inputs == null) return remaining;
+        if (inputs == null) return remaining;
 
         CompoundTag data = inputs.cloak().getTag().getCompound(CloakLiningItem.NBT_KEY);
         CloakLiningItem.Tier tier = CloakLiningData.tierFromData(data);
@@ -83,6 +85,8 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
     }
 
     private static Inputs findInputs(CraftingContainer inventory) {
+        if (!(inventory instanceof TransientCraftingContainer crafting)
+            || !(crafting.menu instanceof CloakSewingMenu)) return null;
         ItemStack cloak = ItemStack.EMPTY;
         ItemStack shears = ItemStack.EMPTY;
         int cloakSlot = -1;

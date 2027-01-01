@@ -85,6 +85,7 @@ public final class WorldsBeyond {
     @SubscribeEvent
     public void syncTitlesOnLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        RaceProgress.invalidateModifiers(player);
         TitleProgress.refreshUnlocks(player);
         TitleProgress.applyDisplayName(player);
         TitleProgress.applyActiveTitleBonus(player);
@@ -109,6 +110,19 @@ public final class WorldsBeyond {
         if (TitleProgress.refreshUnlocks(player)) {
             WorldsBeyondNetwork.syncTitles(player);
         }
+    }
+
+    /** Restore server-side race passives and announce newly reached evolution milestones. */
+    @SubscribeEvent
+    public void updateRaceProgress(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
+            || !(event.player instanceof ServerPlayer player) || player.tickCount % 100 != 0) return;
+        RaceProgress.tick(player);
+    }
+
+    @SubscribeEvent
+    public void resetRaceModifiersAfterRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) RaceProgress.invalidateModifiers(player);
     }
 
     /** Roll one rare patron contract offer per in-game day for each player. */
@@ -255,6 +269,38 @@ public final class WorldsBeyond {
                     .then(Commands.literal("toggle")
                         .executes(ctx -> WeaponSheathService.toggle(
                             ctx.getSource().getPlayerOrException()))
+                    )
+                )
+                .then(Commands.literal("race")
+                    .then(Commands.literal("list").executes(ctx -> {
+                        ctx.getSource().sendSuccess(() -> Component.literal("14 происхождений: " + RaceProgress.listText()), false);
+                        return 1;
+                    }))
+                    .then(Commands.literal("status").executes(ctx -> {
+                        ServerPlayer p = ctx.getSource().getPlayerOrException();
+                        ctx.getSource().sendSuccess(() -> Component.literal(RaceProgress.status(p)), false);
+                        return 1;
+                    }))
+                    .then(Commands.literal("choose")
+                        .then(Commands.argument("id", StringArgumentType.word()).executes(ctx -> {
+                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                            RaceProgress.Result r = RaceProgress.chooseRace(p, StringArgumentType.getString(ctx, "id"));
+                            if (r.success()) { p.sendSystemMessage(Component.literal(r.message())); return 1; }
+                            ctx.getSource().sendFailure(Component.literal(r.message())); return 0;
+                        }))
+                    )
+                    .then(Commands.literal("choices").executes(ctx -> {
+                        ServerPlayer p = ctx.getSource().getPlayerOrException();
+                        ctx.getSource().sendSuccess(() -> Component.literal(RaceProgress.choices(p)), false);
+                        return 1;
+                    }))
+                    .then(Commands.literal("evolve")
+                        .then(Commands.argument("choice", StringArgumentType.word()).executes(ctx -> {
+                            ServerPlayer p = ctx.getSource().getPlayerOrException();
+                            RaceProgress.Result r = RaceProgress.evolve(p, StringArgumentType.getString(ctx, "choice"));
+                            if (r.success()) { p.sendSystemMessage(Component.literal(r.message())); return 1; }
+                            ctx.getSource().sendFailure(Component.literal(r.message())); return 0;
+                        }))
                     )
                 )
                 .then(Commands.literal("enter")
