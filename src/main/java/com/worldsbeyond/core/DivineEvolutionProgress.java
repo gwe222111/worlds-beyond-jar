@@ -159,7 +159,6 @@ public final class DivineEvolutionProgress {
         }
         if(FloorProgress.get(player)<floorForPhase(phase)
             || !RaceEvolutionProgress.isChosen(player,phase)) return false;
-        migrateLegacyPaths(tag);
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
         if(phase>1 && !isChosen(tag,phase-1)) return false;
         if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
@@ -215,16 +214,17 @@ public final class DivineEvolutionProgress {
     /** Opens the next eligible Origins layer, with a cooldown when the player closes the screen. */
     public static void promptIfReady(ServerPlayer player, int currentFloor) {
         if (!DivineProgress.hasPatron(player)) return;
+        CompoundTag tag = data(player);
+        migrateLegacyPaths(tag);
         int phaseToOpen = 0;
         for (int phase = 1; phase <= PHASE_COUNT; phase++) {
-            if (isChosen(player, phase)) continue;
+            if (isChosen(tag, phase)) continue;
             if (currentFloor < floorForPhase(phase)) return;
-            if (phase > 1 && !isChosen(player, phase - 1)) return;
+            if (phase > 1 && !isChosen(tag, phase - 1)) return;
             phaseToOpen = phase;
             break;
         }
         if (phaseToOpen == 0 || !RaceEvolutionProgress.isChosen(player, phaseToOpen)) return;
-        CompoundTag tag = data(player);
         String key = "Phase" + phaseToOpen + "LastPromptTick";
         long now = player.level().getGameTime();
         long last = tag.getLong(key);
