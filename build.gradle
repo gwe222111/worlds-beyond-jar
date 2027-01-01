@@ -58,11 +58,6 @@ repositories {
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.32'
-    // Origins 1.10.2 Forge 1.20.1; Connector stack is required by this Origins release.
-    runtimeOnly fg.deobf('curse.maven:origins-391943:7149659')
-    runtimeOnly fg.deobf('maven.modrinth:u58R1TMW:1MQDrKN7')
-    runtimeOnly fg.deobf('curse.maven:connector-extras-913445:5490637')
-    runtimeOnly fg.deobf('maven.modrinth:Aqlf1Shp:g0MxcWXy')
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
