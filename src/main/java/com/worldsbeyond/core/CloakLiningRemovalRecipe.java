@@ -5,6 +5,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -84,7 +85,8 @@ public final class CloakLiningRemovalRecipe extends CustomRecipe {
     }
 
     private static Inputs findInputs(CraftingContainer inventory) {
-        if (!(inventory.getMenu() instanceof CloakSewingMenu)) return null;
+        if (!(inventory instanceof TransientCraftingContainer crafting)
+            || !(crafting.menu instanceof CloakSewingMenu)) return null;
         ItemStack cloak = ItemStack.EMPTY;
         ItemStack shears = ItemStack.EMPTY;
         int cloakSlot = -1;
