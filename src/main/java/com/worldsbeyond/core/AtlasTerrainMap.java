@@ -45,7 +45,7 @@ public final class AtlasTerrainMap {
         CompoundTag explored = atlas.getCompound(EXPLORED);
         CompoundTag terrain = atlas.getCompound(TERRAIN);
         String dimension = level.dimension().location().toString();
-        CompoundTag dimensionExplored = explored.getCompound(dimension);
+        CompoundTag dimensionExplored = dimensionExplored(explored, terrain, dimension);
 
         if (revealNearby) {
             revealLoadedCells(level, centerX, centerZ, dimension, dimensionExplored, terrain);
@@ -84,8 +84,15 @@ public final class AtlasTerrainMap {
     public static int exploredPercent(ServerPlayer player, ServerLevel level, int centerX, int centerZ) {
         CompoundTag data = player.getPersistentData();
         if (!data.contains(ROOT, 10)) return 0;
-        CompoundTag dimensionExplored = data.getCompound(ROOT).getCompound(EXPLORED)
-            .getCompound(level.dimension().location().toString());
+        CompoundTag atlas = data.getCompound(ROOT);
+        CompoundTag explored = atlas.getCompound(EXPLORED);
+        CompoundTag terrain = atlas.getCompound(TERRAIN);
+        String dimension = level.dimension().location().toString();
+        CompoundTag dimensionExplored = dimensionExplored(explored, terrain, dimension);
+        explored.put(dimension, dimensionExplored);
+        atlas.put(EXPLORED, explored);
+        atlas.put(TERRAIN, terrain);
+        data.put(ROOT, atlas);
         int discovered = 0;
         for (int row = 0; row < SIZE; row++) {
             for (int column = 0; column < SIZE; column++) {
