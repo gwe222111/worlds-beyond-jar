@@ -121,13 +121,11 @@ public final class RaceHeritageEvents {
 
     /** Matching choices accumulate small attribute bonuses; all gifts remain independent. */
     private static void applyBranchGifts(ServerPlayer player, net.minecraft.nbt.CompoundTag raceData, int phases) {
-        int[] selections = new int[4];
-        for (int phase = 1; phase <= phases; phase++) {
-            String path = raceData.getString("Phase" + phase + "Path");
-            if (path.length() != phase) continue;
-            int branch = path.charAt(phase - 1) - '0';
-            if (branch >= 1 && branch <= 3) selections[branch]++;
+        String[] paths = new String[4];
+        for (int phase = 1; phase <= 4; phase++) {
+            paths[phase - 1] = raceData.getString("Phase" + phase + "Path");
         }
+        int[] selections = RaceHeritageRules.countBranchSelections(paths, phases);
         applyBranchBonus(player, Attributes.ATTACK_DAMAGE, MIGHT_GIFT_ID, "Worlds Beyond: Might",
             RaceHeritageRules.branchGiftBonus(RaceHeritageRules.BranchGift.MIGHT, selections[1]));
         applyBranchBonus(player, Attributes.ARMOR, BULWARK_GIFT_ID, "Worlds Beyond: Bulwark",
@@ -163,6 +161,8 @@ public final class RaceHeritageEvents {
         MobEffectInstance current = player.getEffect(effect);
         if (current != null && current.getAmplifier() > amplifier) return;
         if (current != null && current.getAmplifier() == amplifier && current.getDuration() > 25) return;
-        player.addEffect(new MobEffectInstance(effect, 45, amplifier, true, false, false));
+        // A short refresh window keeps conditional heritage effects from lingering after leaving
+        // their biome, light level, dimension, water, or health condition.
+        player.addEffect(new MobEffectInstance(effect, 25, amplifier, true, false, false));
     }
 }
