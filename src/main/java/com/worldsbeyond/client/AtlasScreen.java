@@ -17,8 +17,6 @@ import software.bernie.geckolib.animatable.GeoItem;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import net.minecraft.resources.ResourceLocation;
-import com.worldsbeyond.core.WorldsBeyond;
 import com.worldsbeyond.client.anim.AtlasTracks;
 import com.worldsbeyond.client.anim.HandRenderer;
 import com.worldsbeyond.client.particles.AtlasParticles;
@@ -138,7 +136,7 @@ public final class AtlasScreen extends Screen {
         super.tick();
         if (++terrainRefreshTicks >= 40 && !closing) {
             terrainRefreshTicks = 0;
-            WorldsBeyondNetwork.requestAtlasTerrainRefresh(floor);
+            WorldsBeyondNetwork.requestAtlasTerrainRefresh();
         }
 
         Minecraft client = Minecraft.getInstance();
@@ -409,7 +407,7 @@ public final class AtlasScreen extends Screen {
         int mapX = left + 12, mapY = top + 62, mapW = 238, mapH = 242;
         boolean antiqueAtlasRendered = drawAntiqueAtlasMap(graphics, mapX, mapY, mapW, mapH);
         if (!antiqueAtlasRendered) {
-            drawFloorMap(graphics, mapX, mapY, mapW, mapH);
+            drawWorldMap(graphics, mapX, mapY, mapW, mapH);
         }
         lastAntiqueAtlasRendered = antiqueAtlasRendered;
         lastMapRendered = true;
@@ -802,13 +800,9 @@ public final class AtlasScreen extends Screen {
         return true;
     }
 
-    /**
-     * Ages the paper progressively with the floor number. The wear is deterministic,
-     * so stains, foxing and torn edges do not flicker between frames.
-     */
+    /** Draw stable antique-paper wear, independent of player progression. */
     private void drawPageWear(GuiGraphics graphics, int left, int top) {
-        int age = Math.max(0, Math.min(100, floor - 1));
-        if (age == 0) return;
+        int age = 32;
         Random wear = new Random(0x41A71A5L + age * 7919L);
         int marks = 3 + age / 2;
         int stainAlpha = Math.min(92, 12 + age * 3 / 4);
@@ -844,7 +838,7 @@ public final class AtlasScreen extends Screen {
             graphics.fill(left + 492, top + 331, left + 512, top + 333, 0x66714B2D);
         }
 
-        // Floor-by-floor physical damage: softened corners, darkened page edges,
+        // Fixed antique-paper texture details: softened corners, darkened page edges,
         // tiny tears and creases. The seeded pattern stays stable while browsing.
         int edgeShade = Math.min(118, 22 + age);
         int edgeColor = (edgeShade << 24) | 0x56391F;
@@ -855,7 +849,7 @@ public final class AtlasScreen extends Screen {
             graphics.fill(left + 7 + band, top + 18, left + 8 + band, top + 322, tint);
             graphics.fill(left + 512 - band, top + 18, left + 513 - band, top + 322, tint);
         }
-        // Fine foxing specks and tiny paper fibres become denser on deeper floors.
+        // Fine foxing specks and tiny paper fibres remain consistent throughout the journey.
         int specks = 8 + age * 2;
         for (int i = 0; i < specks; i++) {
             boolean rightPage = wear.nextBoolean();
@@ -894,7 +888,7 @@ public final class AtlasScreen extends Screen {
             }
         }
         if (age >= 35) {
-            // Small irregular tears on the fore-edge, becoming more frequent on later floors.
+            // Small irregular tears on the fore-edge, kept independent of progression.
             int tears = 1 + age / 12;
             for (int i = 0; i < tears; i++) {
                 int y = top + 30 + wear.nextInt(270);
@@ -921,16 +915,7 @@ public final class AtlasScreen extends Screen {
     private boolean drawAntiqueAtlasMap(GuiGraphics graphics, int x, int y, int w, int h) {
         if (minecraft == null || minecraft.level == null || minecraft.player == null) return false;
 
-        // Antique Atlas tile data belongs to the currently loaded ClientLevel.
-        // When another floor is selected, draw the server-sampled floor map instead.
-        ResourceLocation selectedFloorDimension = ResourceLocation.fromNamespaceAndPath(
-            WorldsBeyond.MOD_ID, "floor_" + floor);
-        if (!selectedFloorDimension.equals(minecraft.level.dimension().location())) {
-            cachedAntiqueAtlasTiles = List.of();
-            cachedAtlasLevel = null;
-            cachedAtlasTileTime = Long.MIN_VALUE;
-            return false;
-        }
+        // Antique Atlas tiles are read from the currently loaded ordinary world.
 
         ItemStack stack = minecraft.player.getMainHandItem().getItem()
             instanceof com.worldsbeyond.core.ExplorerAtlasItem
@@ -1090,7 +1075,7 @@ public final class AtlasScreen extends Screen {
     }
 
     /** Draws sampled Minecraft terrain as a safe fallback when no Antique Atlas data is available. */
-    private void drawFloorMap(GuiGraphics graphics, int x, int y, int w, int h) {
+    private void drawWorldMap(GuiGraphics graphics, int x, int y, int w, int h) {
         // A traveler's field map: worn leather edge, warm parchment and inked cartography.
         graphics.fill(x, y, x + w, y + h, 0xFF49331F);
         graphics.fill(x + 2, y + 2, x + w - 2, y + h - 2, 0xFFD8C08A);
