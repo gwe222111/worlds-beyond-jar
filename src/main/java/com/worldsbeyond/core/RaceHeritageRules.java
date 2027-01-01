@@ -45,6 +45,30 @@ public final class RaceHeritageRules {
         };
     }
 
+    /**
+     * Counts branch choices only across a valid, connected evolution path.
+     * Each phase must extend the exact parent path; corrupt descendants are ignored.
+     */
+    public static int[] countBranchSelections(String[] phasePaths, int selectedPhases) {
+        int[] counts = new int[4];
+        if (phasePaths == null) return counts;
+        int phases = Math.max(0, Math.min(4, selectedPhases));
+        String parent = "";
+        for (int phase = 1; phase <= phases && phase <= phasePaths.length; phase++) {
+            String path = phasePaths[phase - 1];
+            if (path == null || path.length() != phase || !path.startsWith(parent)) break;
+            boolean valid = true;
+            for (int i = 0; i < path.length(); i++) {
+                char digit = path.charAt(i);
+                if (digit < '1' || digit > '3') { valid = false; break; }
+            }
+            if (!valid) break;
+            counts[path.charAt(phase - 1) - '0']++;
+            parent = path;
+        }
+        return counts;
+    }
+
     /** Cumulative, bounded attribute bonus per matching evolution choice. */
     public static double branchGiftBonus(BranchGift gift, int selections) {
         int count = Math.max(0, Math.min(4, selections));
