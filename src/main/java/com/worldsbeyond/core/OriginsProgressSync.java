@@ -24,10 +24,11 @@ public final class OriginsProgressSync {
     public static void disableLegacyRaceOrigins(ServerPlayer player) {
         CompoundTag tag=player.getPersistentData();
         if(tag.getBoolean(RACES_DISABLED_KEY)) return;
-        run(player,"origin set @s origins:origin origins:empty");
+        boolean cleared=run(player,"origin set @s origins:origin origins:empty")>0;
         for(int phase=1;phase<=4;phase++) {
-            run(player,"origin set @s worldsbeyond:race_evolution_"+phase+" origins:empty");
+            if(run(player,"origin set @s worldsbeyond:race_evolution_"+phase+" origins:empty")<=0) cleared=false;
         }
+        if(!cleared) return;
         tag.putBoolean(RACES_DISABLED_KEY,true);
         player.sendSystemMessage(Component.literal(
             "Расы Worlds Beyond временно отключены. Старые расовые данные сохранены; выбор покровителя и божественная эволюция доступны."));
