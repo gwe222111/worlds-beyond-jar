@@ -45,6 +45,19 @@ class RaceHeritageRulesTest {
     }
 
     @Test
+    void stableBranchModifiersAreNotReplacedEveryUpdate() {
+        assertFalse(RaceHeritageRules.branchGiftNeedsUpdate(false, 0.0D, 0.0D));
+        assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(false, 0.0D, 0.25D));
+        assertFalse(RaceHeritageRules.branchGiftNeedsUpdate(true, 0.25D, 0.25D));
+        assertFalse(RaceHeritageRules.branchGiftNeedsUpdate(true, 0.2500000001D, 0.25D));
+        assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(true, 0.25D, 0.50D));
+        assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(true, 0.25D, 0.0D));
+        assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(true, 0.25D, -1.0D));
+        assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(true, Double.NaN, 0.25D));
+        assertTrue(RaceHeritageRules.branchGiftNeedsUpdate(false, 0.0D, Double.NaN));
+    }
+
+    @Test
     void racialAbilityPowerUsesOnlyTheFourApprovedEvolutionMilestones() {
         assertEquals(0, RaceHeritageRules.amplifierForPhases(0));
         assertEquals(0, RaceHeritageRules.amplifierForPhases(1));
