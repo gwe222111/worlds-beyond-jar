@@ -8,11 +8,11 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
 
-/** Registers the material-aware sheath display on the player's back. */
+/** Registers the material-aware sheath display on the player's body. */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class WeaponSheathClientEvents {
-    private static final WeaponSheathRenderer BACK_RENDERER = new WeaponSheathRenderer();
-    // Experimental back display stays available for local testing, but is off in normal gameplay.
+    private static final WeaponSheathRenderer BODY_RENDERER = new WeaponSheathRenderer();
+    // Experimental body display stays available for local testing, but is off in normal gameplay.
     private static final boolean ENABLE_BACK_DISPLAY_FOR_TESTING = false;
 
     private WeaponSheathClientEvents() {}
