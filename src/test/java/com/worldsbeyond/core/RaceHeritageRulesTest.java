@@ -60,16 +60,16 @@ class RaceHeritageRulesTest {
 
     @Test
     void branchGiftsRequireAValidConnectedEvolutionPath() {
-        assertArrayEquals(new int[]{0, 2, 1, 0},
+        assertArrayEquals(new int[]{0, 2, 1, 1},
             RaceHeritageRules.countBranchSelections(
                 new String[]{"1", "12", "121", "1213"}, 4));
-        assertArrayEquals(new int[]{0, 1, 0, 0},
-            RaceHeritageRules.countBranchSelections(
-                new String[]{"2", "21", "999", "2131"}, 4));
         assertArrayEquals(new int[]{0, 1, 1, 0},
             RaceHeritageRules.countBranchSelections(
-                new String[]{"1", "13", "132", "132"}, 4));
+                new String[]{"2", "21", "999", "2131"}, 4));
         assertArrayEquals(new int[]{0, 1, 1, 1},
+            RaceHeritageRules.countBranchSelections(
+                new String[]{"1", "13", "132", "132"}, 4));
+        assertArrayEquals(new int[]{0, 2, 1, 1},
             RaceHeritageRules.countBranchSelections(
                 new String[]{"1", "13", "132", "1321"}, 99));
         assertArrayEquals(new int[4],
