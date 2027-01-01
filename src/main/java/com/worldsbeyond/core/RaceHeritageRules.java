@@ -60,10 +60,13 @@ public final class RaceHeritageRules {
             boolean valid = true;
             for (int i = 0; i < path.length(); i++) {
                 char digit = path.charAt(i);
-                if (digit < '1' || digit > '3') { valid = false; break; }
+                // Branch 4 is the patron-gated divine route. It is valid ancestry,
+                // but it does not grant one of the three ordinary branch gifts.
+                if (digit < '1' || digit > '4') { valid = false; break; }
             }
             if (!valid) break;
-            counts[path.charAt(phase - 1) - '0']++;
+            int selectedBranch = path.charAt(phase - 1) - '0';
+            if (selectedBranch <= 3) counts[selectedBranch]++;
             parent = path;
         }
         return counts;
