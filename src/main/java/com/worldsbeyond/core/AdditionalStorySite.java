@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Creates one seed-stable, randomly positioned entry structure for each optional
- * story on a floor. The structures are shared by everyone in the world; each
+ * story in the world. The structures are shared by everyone in the world; each
  * player's progress and Atlas discovery remain individual.
  */
 public final class AdditionalStorySite {
@@ -28,7 +28,7 @@ public final class AdditionalStorySite {
 
     private AdditionalStorySite() {}
 
-    /** Build a single story site; callers can spread a floor's sites across server ticks. */
+    /** Build a single story site; the caller can place it when a player starts the story. */
     public static void ensureStory(ServerLevel level, AdditionalStoryCatalog.Story story) {
         createAtSeededPosition(level, story);
     }
@@ -179,7 +179,7 @@ public final class AdditionalStorySite {
                 entrance.getZ(), "STORY_SITE"));
             if (added) {
                 AntiqueAtlasBridge.addDiscovered(player, new AtlasDiscovery.Marker(
-                    story.id() + "_site", "Начало истории: " + story.title(), story.floor(),
+                    story.id() + "_site", "Начало истории: " + story.title(),
                     level.dimension().location().toString(), entrance.getX(), entrance.getY(),
                     entrance.getZ(), "STORY_SITE"));
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -189,9 +189,9 @@ public final class AdditionalStorySite {
     }
 
     public static boolean visit(ServerPlayer player, BlockPos clicked) {
-        int floor = FloorProgress.get(player);
         ServerLevel level = player.serverLevel();
-        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.forFloor(floor)) {
+        for (AdditionalStoryCatalog.Story story : AdditionalStoryCatalog.all()) {
+            if (AdditionalStoryProgress.get(player, story.id()) != AdditionalStoryProgress.State.ACTIVE) continue;
             BlockPos base = findSeededPosition(level, story);
             if (base == null || !base.above().equals(clicked)) continue;
 
