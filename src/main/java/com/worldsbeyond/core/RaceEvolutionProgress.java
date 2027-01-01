@@ -128,7 +128,7 @@ public final class RaceEvolutionProgress {
             }
             return true;
         }
-        if(FloorProgress.get(player)<phase*15) return false;
+        if(player.experienceLevel < phase*40) return false;
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
         if(phase>1 && !isChosen(tag,phase-1)) return false;
         if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
@@ -140,7 +140,7 @@ public final class RaceEvolutionProgress {
         player.serverLevel().sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
             player.getX(), player.getY()+player.getBbHeight()*0.5D, player.getZ(),
             24, 0.45D, 0.65D, 0.45D, 0.08D);
-        String next=phase==PHASE_COUNT?"расовая ветвь завершена":"следующая фаза откроется на этаже "+((phase+1)*15);
+        String next=phase==PHASE_COUNT?"расовая ветвь завершена":"следующая фаза откроется на уровне "+((phase+1)*40);
         player.sendSystemMessage(Component.literal("Расовая эволюция закреплена: "+path+" ("+phase+"/4); "+next+"."));
         return true;
     }
@@ -172,18 +172,18 @@ public final class RaceEvolutionProgress {
         migrateLegacyPaths(tag);
         String raceId=tag.getString("RaceId");
         String raceName=displayRaceName(raceId);
-        int currentFloor=FloorProgress.get(player);
+        int currentLevel=player.experienceLevel;
         int completed=chosenPhaseCount(tag);
         StringBuilder text=new StringBuilder("Расовая эволюция — ").append(raceName)
             .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(phase>1) text.append(" | ");
             String path=tag.getString("Phase"+phase+"Path");
-            int requiredFloor=phase*15;
+            int requiredLevel=phase*40;
             text.append("Ф").append(phase).append(": ");
             if(tag.getBoolean("Phase"+phase+"Chosen")) text.append(path);
-            else if(currentFloor>=requiredFloor) text.append("доступна");
-            else text.append("откроется на этаже ").append(requiredFloor);
+            else if(currentLevel>=requiredLevel) text.append("доступна");
+            else text.append("откроется на уровне ").append(requiredLevel);
         }
         return text.toString();
     }
@@ -202,14 +202,14 @@ public final class RaceEvolutionProgress {
     }
 
     /** Race phase opens first; the corresponding deity phase is opened after it is saved. */
-    public static void promptIfReady(ServerPlayer player,int currentFloor) {
+    public static void promptIfReady(ServerPlayer player,int currentLevel) {
         CompoundTag tag=data(player);
         if(!isKnownRace(tag.getString("RaceId"))) return;
         migrateLegacyPaths(tag);
         int phaseToOpen=0;
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(isChosen(tag,phase)) continue;
-            if(currentFloor<phase*15) return;
+            if(currentLevel<phase*40) return;
             if(phase>1 && !isChosen(tag,phase-1)) return;
             phaseToOpen=phase; break;
         }
