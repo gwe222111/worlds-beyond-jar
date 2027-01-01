@@ -24,11 +24,11 @@ import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 
 import java.util.Optional;
 
-/** Server-authoritative, instant storage/draw operations for the Curios back-slot sheath. */
+/** Server-authoritative, instant storage/draw operations for the Curios body-slot sheath. */
 public final class WeaponSheathService {
     private WeaponSheathService() {}
 
-    /** Opens the four potion compartments for the exact equipped back-slot sheath. */
+    /** Opens the four potion compartments for the exact equipped body-slot sheath. */
     public static int openMenu(ServerPlayer player) {
         ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
         if (handler == null) {
@@ -38,7 +38,7 @@ public final class WeaponSheathService {
         Optional<SlotResult> found = handler.findFirstCurio(
             stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
         if (found.isEmpty()) {
-            player.sendSystemMessage(Component.literal("Сначала надень материальные ножны в слот спины."));
+            player.sendSystemMessage(Component.literal("Сначала надень материальные ножны в слот тела."));
             return 0;
         }
         SlotContext context = found.get().slotContext();
@@ -104,7 +104,7 @@ public final class WeaponSheathService {
             stack -> stack.getItem() instanceof WeaponSheathItem);
         if (found.isEmpty()) {
             player.sendSystemMessage(Component.literal(
-                "Сначала надень ножны в слот спины Curios."));
+                "Сначала надень ножны в слот тела Curios."));
             return 0;
         }
 
