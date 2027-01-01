@@ -136,11 +136,23 @@ public final class RaceHeritageEvents {
             RaceHeritageRules.branchGiftBonus(RaceHeritageRules.BranchGift.SWIFTNESS, selections[3]));
     }
 
+    /**
+     * Keep an already-correct modifier untouched. This avoids marking the attribute dirty and
+     * resending its value to clients every 20 ticks; a missing or stale modifier is self-healed.
+     */
     private static void applyBranchBonus(ServerPlayer player, Attribute attribute, UUID id,
                                          String name, double amount) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) return;
-        instance.removeModifier(id);
+
+        AttributeModifier existing = instance.getModifier(id);
+        boolean operationChanged = existing != null
+            && existing.getOperation() != AttributeModifier.Operation.ADDITION;
+        boolean needsUpdate = RaceHeritageRules.branchGiftNeedsUpdate(
+            existing != null, existing == null ? 0.0D : existing.getAmount(), amount);
+        if (!needsUpdate && !operationChanged) return;
+
+        if (existing != null) instance.removeModifier(id);
         if (amount > 0.0D) {
             instance.addTransientModifier(new AttributeModifier(
                 id, name, amount, AttributeModifier.Operation.ADDITION));
