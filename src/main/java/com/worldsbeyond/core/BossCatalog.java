@@ -185,7 +185,7 @@ public final class BossCatalog {
     public static String describe() {
         StringBuilder text = new StringBuilder("Боссы Worlds Beyond для исследования открытого мира:");
         for (Boss boss : BOSSES) {
-            text.append("\\n").append(boss.name()).append(" — ")
+            text.append("\n").append(boss.name()).append(" — ")
                 .append(boss.location()).append(" [").append(boss.sourceMod()).append("; ")
                 .append(boss.status()).append("]");
         }
