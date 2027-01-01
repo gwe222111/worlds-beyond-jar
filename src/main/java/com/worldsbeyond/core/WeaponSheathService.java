@@ -38,7 +38,7 @@ public final class WeaponSheathService {
         Optional<SlotResult> found = handler.findFirstCurio(
             stack -> stack.getItem() instanceof WeaponSheathItem sheath && !sheath.isDisposable());
         if (found.isEmpty()) {
-            player.sendSystemMessage(Component.literal("Сначала надень материальные ножны в слот спины."));
+            player.sendSystemMessage(Component.literal("Сначала надень материальные ножны в слот тела."));
             return 0;
         }
         SlotContext context = found.get().slotContext();
@@ -104,7 +104,7 @@ public final class WeaponSheathService {
             stack -> stack.getItem() instanceof WeaponSheathItem);
         if (found.isEmpty()) {
             player.sendSystemMessage(Component.literal(
-                "Сначала надень ножны в слот спины Curios."));
+                "Сначала надень ножны в слот тела Curios."));
             return 0;
         }
 
