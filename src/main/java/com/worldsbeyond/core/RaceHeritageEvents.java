@@ -17,7 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.UUID;
 
-/** Small, condition-based passive abilities for the fourteen race identities and their branches. */
+/** Temporarily dormant race passives; legacy implementation is retained for reactivation. */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class RaceHeritageEvents {
     private static final UUID MIGHT_GIFT_ID = UUID.fromString("6b8977a7-6ea4-4f4e-9f48-58f55a0c9d11");
@@ -30,6 +30,10 @@ public final class RaceHeritageEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
             || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
+
+        // Race heritage passives are suspended; remove owned branch modifiers and let short effects expire.
+        clearBranchGifts(player);
+        return;
 
         var raceData = player.getPersistentData().getCompound("WorldsBeyondRaceEvolution");
         String raceId = raceData.getString("RaceId");
