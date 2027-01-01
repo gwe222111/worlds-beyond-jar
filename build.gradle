@@ -272,7 +272,7 @@ tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [mod_id: 'worldsbeyond', mod_name: '100 Floors: Worlds Beyond',
                              mod_license: 'All Rights Reserved', mod_version: project.version,
                              mod_authors: 'Worlds Beyond Team',
-                             mod_description: 'A 100-floor boss progression adventure.']
+                             mod_description: 'An infinite-world fantasy RPG with gods, races, stories, bosses and forging.']
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
