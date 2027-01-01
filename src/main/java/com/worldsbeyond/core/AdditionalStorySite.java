@@ -34,6 +34,11 @@ public final class AdditionalStorySite {
         }
     }
 
+    /** Build a single story site; callers can spread a floor's sites across server ticks. */
+    public static void ensureStory(ServerLevel level, AdditionalStoryCatalog.Story story) {
+        createAtSeededPosition(level, story);
+    }
+
     /** Compatibility entry point used by the network handler. */
     public static BlockPos create(ServerPlayer player, AdditionalStoryCatalog.Story story) {
         return createAtSeededPosition(player.serverLevel(), story);
