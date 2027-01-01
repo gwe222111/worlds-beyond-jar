@@ -946,16 +946,33 @@ def main(out, catalog):
                         f"Passive bonus: +{deity_value:g} to {attribute_en}. "
                         "This choice continues this exact divine branch.")
                     phase_counts[phase]+=1
-                conditions=[origin_cond(oid(f"patrons/{deity_id}"),f"{NS}:patron"),floor_cond(threshold)]
+                # Phase 4's parent origin is globally unique to its deity and path.
+                # The patron check is therefore redundant once that parent exists; omitting it
+                # keeps this single dynamic-registry entry below Calio's 1 MiB packet ceiling.
+                conditions=[floor_cond(threshold)]
+                if phase<4:
+                    conditions.insert(0,origin_cond(oid(f"patrons/{deity_id}"),f"{NS}:patron"))
                 if phase>1:
-                    conditions.append(origin_cond(oid(f"divine/{deity_id}/p{phase-1}_{parent}"),
-                        f"{NS}:divine_evolution_{phase-1}"))
+                    parent_condition=origin_cond(oid(f"divine/{deity_id}/p{phase-1}_{parent}"),
+                        f"{NS}:divine_evolution_{phase-1}")
+                    if phase==4:
+                        # OriginCondition without "layer" checks the unique parent across all layers.
+                        parent_condition.pop("layer")
+                    conditions.append(parent_condition)
                 phase_layers[phase].append({"condition":and_cond(conditions),"origins":children})
     for phase in range(1,5):
         layer=f"divine_evolution_{phase}"
-        put(data,f"{NS}/origin_layers/{layer}.json",{
+        layer_data={
             "order":phase+5,"name":f"layer.{NS}.{layer}.name",
-            "origins":phase_layers[phase],"allow_random":False})
+            "origins":phase_layers[phase],"allow_random":False}
+        if phase==4:
+            # Calio serializes one origin-layer registry entry per packet chunk. Keep this
+            # entry comfortably below the 1 MiB payload limit; whitespace is excluded.
+            compact_size=len(json.dumps(layer_data,ensure_ascii=False,separators=(",",":")).encode("utf-8"))
+            if compact_size>700_000:
+                raise SystemExit(f"Divine evolution phase 4 exceeds the safe registry payload budget: {compact_size} bytes")
+            print(f"Divine evolution phase 4 compact registry payload: {compact_size} bytes")
+        put(data,f"{NS}/origin_layers/{layer}.json",layer_data)
         lang_ru[f"layer.{NS}.{layer}.name"]=f"божественной эволюции — фаза {phase}"
         lang_en[f"layer.{NS}.{layer}.name"]=f"divine evolution — phase {phase}"
     overlays=out/"origins_lang_overlay"; overlays.mkdir(parents=True,exist_ok=True)
