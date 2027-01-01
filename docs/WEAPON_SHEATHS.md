@@ -29,7 +29,7 @@ Optional-mod recipes are wrapped in Forge `mod_loaded` conditions, so a recipe i
 
 ### Magical bonuses
 
-When a matching sheath is equipped in the back slot and Iron's Spellbooks is loaded, its bonus is applied as a transient player attribute modifier. The modifier is removed when the player changes or removes the sheath.
+When a matching sheath is equipped in the body slot and Iron's Spellbooks is loaded, its bonus is applied as a transient player attribute modifier. The modifier is removed when the player changes or removes the sheath.
 
 - The nine school sheaths each grant **+7%** to the matching Iron's Spellbooks school spell power.
 - Botania Manasteel grants **+0.10 mana regeneration**; Terrasteel grants **+4% general spell power**.
@@ -88,6 +88,6 @@ This is a code-level implementation. The Forge build and tests must still be che
 
 ## Weapon fit and disposable wrap
 
-The permanent sheath matrix is generated from the 33 registered weapon profiles and 44 material profiles. Each pair gets its own registered item ID, recipe, translation and Curios back-slot entry. The 44 existing materials are retained, including the optional Eternal Tales, Dungeons & Combat, Iron's Spellbooks, Botania and ExtraBotany variants. The matrix therefore contains 33 × 44 = 1,452 permanent items.
+The permanent sheath matrix is generated from the 33 registered weapon profiles and 44 material profiles. Each pair gets its own registered item ID, recipe, translation and Curios body-slot entry. The 44 existing materials are retained, including the optional Eternal Tales, Dungeons & Combat, Iron's Spellbooks, Botania and ExtraBotany variants. The matrix therefore contains 33 × 44 = 1,452 permanent items.
 
 A permanent sheath is made by placing the actual weapon, a unique token for the selected sheath material, Weavers Paradise cotton cloth, leather and string in a crafting grid. The dynamic recipe recognizes the weapon category through the same registry-name classifier used by weapon durability and sharpening, produces the matching sheath, and returns the original weapon to the same grid slot unchanged, including enchantments, durability and NBT. Each of the 44 material recipes uses a unique ingredient so recipes cannot overlap. The disposable paper sheath is the exception: it can wrap any recognized weapon, but cannot clean it, hold potions or grant material bonuses. The paper wrap remains equipped while the weapon is stored and is consumed when the weapon is drawn.
