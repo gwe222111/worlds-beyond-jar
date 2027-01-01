@@ -58,6 +58,16 @@ public final class WorldsBeyond {
         WorldsBeyondNetwork.clearRateLimits();
         AdditionalStorySite.clearCache();
         BossArenaSite.clearCache();
+        FloorPerimeter.clearPendingBuilds();
+    }
+
+    /** Spread large floor-wall construction over server ticks instead of freezing world entry. */
+    @SubscribeEvent
+    public void buildPendingFloorPerimeters(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        for (ServerLevel level : event.getServer().getAllLevels()) {
+            FloorPerimeter.tickIncremental(level, 64);
+        }
     }
 
     @SubscribeEvent
@@ -159,7 +169,7 @@ public final class WorldsBeyond {
         FloorTestPlatform.ensure(targetFloor);
         FloorBounds.ensureWorldBorder(targetFloor);
         BlockPos spawn = FloorSpawnSite.ensure(targetFloor);
-        FloorPerimeter.ensure(targetFloor);
+        FloorPerimeter.beginIncremental(targetFloor);
         player.teleportTo(targetFloor, spawn.getX() + 0.5D, spawn.getY() + 1.0D,
             spawn.getZ() + 0.5D, java.util.Set.of(), 0.0F, 0.0F);
 
