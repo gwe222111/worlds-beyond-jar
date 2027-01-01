@@ -205,7 +205,7 @@ public final class AdditionalStorySite {
                 AdditionalStoryProgress.start(player, story.id());
             }
             AtlasDiscovery.Marker marker = new AtlasDiscovery.Marker(
-                story.id() + "_site", "Начало истории: " + story.title(), story.floor(),
+                story.id() + "_site", "Начало истории: " + story.title(),
                 level.dimension().location().toString(), clicked.getX(), clicked.getY(),
                 clicked.getZ(), "STORY_SITE");
             if (AtlasDiscovery.discover(player, marker)) {
