@@ -6,7 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 /** Bridges Origins' native selections to Worlds Beyond's existing saved progression. */
 public final class OriginsProgressSync {
-    private static final String LAST_FLOOR_KEY = "WorldsBeyondOriginsSyncedFloor";
+    private static final String LAST_FLOOR_KEY = "WorldsBeyondOriginsSyncedLevel";
     private static final String LEGACY_PATRON_RESTORED_KEY = "WorldsBeyondOriginsPatronRestored";
     private static final String LEGACY_PATRON_MIGRATION_KEY = "WorldsBeyondOriginsPatronMigrationRequired";
     private static final String RACE_LOCK_NOTICE_KEY = "WorldsBeyondRaceLockNoticeTick";
@@ -29,16 +29,16 @@ public final class OriginsProgressSync {
         }
     }
 
-    /** Keep Origins' shared resource aligned with the authoritative Worlds Beyond floor. */
-    public static void syncFloorResource(ServerPlayer player, int currentFloor) {
-        int safeFloor = Math.max(1, Math.min(100, currentFloor));
+    /** Keep Origins' shared resource aligned with the player's actual experience level. */
+    public static void syncPlayerLevelResource(ServerPlayer player) {
+        int currentLevel = Math.max(0, player.experienceLevel);
         CompoundTag tag = player.getPersistentData();
         int previous = tag.contains(LAST_FLOOR_KEY, CompoundTag.TAG_INT)
-            ? Math.max(1, Math.min(100, tag.getInt(LAST_FLOOR_KEY))) : 1;
-        int difference = safeFloor - previous;
+            ? Math.max(0, tag.getInt(LAST_FLOOR_KEY)) : 0;
+        int difference = currentLevel - previous;
         if (difference == 0) return;
-        int result = run(player, "resource change @s worldsbeyond:floor_progress " + difference);
-        if (result > 0) tag.putInt(LAST_FLOOR_KEY, safeFloor);
+        int result = run(player, "resource change @s worldsbeyond:player_level_progress " + difference);
+        if (result > 0) tag.putInt(LAST_FLOOR_KEY, currentLevel);
     }
 
     public static boolean isPatronMigrationRequired(ServerPlayer player) {
