@@ -173,20 +173,6 @@ versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
 
-# Origins Forge supplies the race choice screen and persists the origins:origin layer.
-[[dependencies.worldsbeyond]]
-modId="origins"
-mandatory=true
-versionRange="[1.10.0.9,)"
-ordering="AFTER"
-side="BOTH"
-
-[[dependencies.worldsbeyond]]
-modId="caelus"
-mandatory=true
-versionRange="[3.2.0,)"
-ordering="AFTER"
-side="BOTH"
 
 
 # Optional integrated blacksmithing stages.
