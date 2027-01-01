@@ -26,6 +26,15 @@ class ForgeQualityRulesTest {
         assertEquals(1.04F, ForgeQualityRules.miningMultiplier(100), 0.0001F);
         assertEquals(1.0F, ForgeQualityRules.miningMultiplier(0), 0.0001F);
     }
+
+    @Test
+    void combatAndMiningBonusesOnlyApplyToEligibleEquipment() {
+        assertEquals(1.05F, ForgeQualityRules.damageMultiplier(100, true), 0.0001F);
+        assertEquals(1.0F, ForgeQualityRules.damageMultiplier(100, false), 0.0001F);
+        assertEquals(1.04F, ForgeQualityRules.miningMultiplier(100, true), 0.0001F);
+        assertEquals(1.0F, ForgeQualityRules.miningMultiplier(100, false), 0.0001F);
+    }
+
     @Test
     void raceEvolutionAndForgeAlignedPatronsImproveCraftQualityWithinACap() {
         assertEquals(0, ForgeQualityRules.heritageQualityBonus("human", "maui", 0));
