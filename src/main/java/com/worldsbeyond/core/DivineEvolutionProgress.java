@@ -63,8 +63,8 @@ public final class DivineEvolutionProgress {
         tag.putString(DEITY_KEY,newDeityId);
     }
 
-    public static int floorForPhase(int phase) {
-        return phase >= 1 && phase <= PHASE_COUNT ? phase * 15 : 0;
+    public static int levelForPhase(int phase) {
+        return phase >= 1 && phase <= PHASE_COUNT ? phase * 40 : 0;
     }
 
     private static boolean isChosen(CompoundTag tag, int phase) {
@@ -169,7 +169,7 @@ public final class DivineEvolutionProgress {
             }
             return true;
         }
-        if(FloorProgress.get(player)<floorForPhase(phase)
+        if(player.experienceLevel<levelForPhase(phase)
             || !RaceEvolutionProgress.isChosen(player,phase)) return false;
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
         if(phase>1 && !isChosen(tag,phase-1)) return false;
@@ -182,7 +182,7 @@ public final class DivineEvolutionProgress {
         player.serverLevel().sendParticles(ParticleTypes.END_ROD,
             player.getX(), player.getY()+player.getBbHeight()*0.5D, player.getZ(),
             20, 0.35D, 0.55D, 0.35D, 0.025D);
-        String next=phase==PHASE_COUNT?"финальная фаза пройдена":"следующая фаза откроется на этаже "+floorForPhase(phase+1);
+        String next=phase==PHASE_COUNT?"финальная фаза пройдена":"следующая фаза откроется на уровне "+levelForPhase(phase+1);
         player.sendSystemMessage(Component.literal("Божественная эволюция закреплена: "+path+" ("+phase+"/4); "+next+"."));
         return true;
     }
@@ -194,18 +194,18 @@ public final class DivineEvolutionProgress {
         String deityId=DivineProgress.hasPatron(player)?DivineProgress.getPatron(player):"";
         DivineCatalog.Deity deity=DivineCatalog.byId(deityId);
         String deityName=deity==null?"не выбран":deity.name();
-        int currentFloor=FloorProgress.get(player);
+        int currentLevel=player.experienceLevel;
         int completed=chosenPhaseCount(tag);
         StringBuilder text=new StringBuilder("Божественная эволюция — ").append(deityName)
             .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             if(phase>1) text.append(" | ");
             String path=tag.getString("Phase"+phase+"Path");
-            int requiredFloor=floorForPhase(phase);
+            int requiredLevel=levelForPhase(phase);
             text.append("Ф").append(phase).append(": ");
             if(tag.getBoolean("Phase"+phase+"Chosen")) text.append(path);
-            else if(currentFloor>=requiredFloor) text.append("доступна после расовой фазы");
-            else text.append("откроется на этаже ").append(requiredFloor);
+            else if(currentLevel>=requiredLevel) text.append("доступна после расовой фазы");
+            else text.append("откроется на уровне ").append(requiredLevel);
         }
         return text.toString();
     }
@@ -224,14 +224,14 @@ public final class DivineEvolutionProgress {
     }
 
     /** Opens the next eligible Origins layer, with a cooldown when the player closes the screen. */
-    public static void promptIfReady(ServerPlayer player, int currentFloor) {
+    public static void promptIfReady(ServerPlayer player, int currentLevel) {
         if (!DivineProgress.hasPatron(player)) return;
         CompoundTag tag = data(player);
         migrateLegacyPaths(tag);
         int phaseToOpen = 0;
         for (int phase = 1; phase <= PHASE_COUNT; phase++) {
             if (isChosen(tag, phase)) continue;
-            if (currentFloor < floorForPhase(phase)) return;
+            if (currentLevel < levelForPhase(phase)) return;
             if (phase > 1 && !isChosen(tag, phase - 1)) return;
             phaseToOpen = phase;
             break;
