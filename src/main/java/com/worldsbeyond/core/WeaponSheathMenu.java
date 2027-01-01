@@ -47,7 +47,7 @@ public final class WeaponSheathMenu extends AbstractContainerMenu {
                              String identifier, int index, boolean serverSide) {
         super(WorldsBeyondMenus.WEAPON_SHEATH.get(), containerId);
         this.playerInventory = inventory;
-        this.curioIdentifier = identifier == null ? "back" : identifier;
+        this.curioIdentifier = identifier == null ? "body" : identifier;
         this.curioIndex = Math.max(0, index);
 
         potionStorage.startOpen(inventory.player);
