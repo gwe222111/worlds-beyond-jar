@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -56,8 +57,31 @@ public final class WorldsBeyond {
         WorldsBeyondNetwork.clearRateLimits();
         AdditionalStorySite.clearCache();
         BossArenaSite.clearCache();
-        FloorPerimeter.clearPendingBuilds();
-        PENDING_FLOOR_CONTENT.clear();
+    }
+
+    /** Old saves may still contain a player in a legacy floor dimension; return them safely to the Overworld. */
+    @SubscribeEvent
+    public void migrateLegacyFloorDimension(PlayerEvent.PlayerLoggedInEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        ResourceLocation dimension = player.level().dimension().location();
+        if (!dimension.getNamespace().equals(MOD_ID) || !dimension.getPath().startsWith("floor_")) return;
+        ServerLevel overworld = player.getServer().getLevel(Level.OVERWORLD);
+        if (overworld == null) return;
+        BlockPos spawn = overworld.getSharedSpawnPos();
+        player.teleportTo(overworld, spawn.getX() + 0.5D, spawn.getY() + 1.0D,
+            spawn.getZ() + 0.5D, java.util.Set.of(), player.getYRot(), player.getXRot());
+        player.sendSystemMessage(Component.literal(
+            "Старое измерение этажей удалено. Ты возвращён в обычный бесконечный мир; остальные данные сохранены."));
+    }
+
+    /** Discover nearby world landmarks and update the continuous atlas map. */
+    @SubscribeEvent
+    public void discoverWorldAroundPlayer(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player.level().isClientSide()
+            || !(event.player instanceof ServerPlayer player) || player.tickCount % 20 != 0) return;
+        BossArenaSite.discoverNearby(player);
+        AdditionalStorySite.discoverNearby(player);
+        AtlasTerrainMap.discoverAroundPlayer(player, player.serverLevel());
     }
 
     @SubscribeEvent
