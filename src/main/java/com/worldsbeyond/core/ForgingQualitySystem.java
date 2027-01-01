@@ -133,7 +133,8 @@ public final class ForgingQualitySystem {
         if (id == null) return false;
         String namespace = id.getNamespace();
         String path = id.getPath();
-        return namespace.equals("realforging") || namespace.equals("overgeared")
+        return BlacksmithingCompatibility.ownsRealForgingNamespace(namespace)
+            || namespace.equals("overgeared")
             || (namespace.equals(WorldsBeyond.MOD_ID)
                 && (path.endsWith("_steel_ingot") || path.endsWith("_metal_ingot")
                     || path.equals("runic_iron_ingot")));
@@ -198,6 +199,12 @@ public final class ForgingQualitySystem {
         event.getToolTip().add(Component.literal("Стойкость материала: " + data.getInt("Durability")
             + "  •  до -" + wearReduction + "% дополнительного износа")
             .withStyle(ChatFormatting.DARK_GRAY));
+        if (stack.getItem() instanceof ArmorItem) {
+            int armourMitigation = Math.round((1.0F
+                - ForgeQualityRules.armorDamageMultiplier(data.getInt("Durability"))) * 100.0F);
+            event.getToolTip().add(Component.literal("Кузнечная защита: -" + armourMitigation
+                + "% входящего урона от этой брони").withStyle(ChatFormatting.AQUA));
+        }
         event.getToolTip().add(Component.literal("Мастерство кузнеца: " + data.getInt("MasteryLevel")
             + "/6  •  Мастерская: " + data.getInt("WorkshopTier") + "/5")
             .withStyle(ChatFormatting.DARK_GRAY));
@@ -289,6 +296,11 @@ public final class ForgingQualitySystem {
             "Стойкость: " + data.getInt("Durability") + "/100"
                 + " • Снижение дополнительного износа: "
                 + Math.round((1.0F - extraWearMultiplier(stack)) * 100.0F) + "%"));
+        if (stack.getItem() instanceof ArmorItem) {
+            player.sendSystemMessage(Component.literal("Дополнительная защита брони: "
+                + Math.round((1.0F - ForgeQualityRules.armorDamageMultiplier(data.getInt("Durability")))
+                    * 100.0F) + "%"));
+        }
         player.sendSystemMessage(Component.literal(
             "Ранг мастерства при изготовлении: " + data.getInt("MasteryLevel") + "/6"
                 + " • Уровень мастерской: " + data.getInt("WorkshopTier") + "/5")
