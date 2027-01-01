@@ -13,7 +13,7 @@ import top.theillusivec4.curios.api.client.CuriosRendererRegistry;
 public final class WeaponSheathClientEvents {
     private static final WeaponSheathRenderer BODY_RENDERER = new WeaponSheathRenderer();
     // Experimental body display stays available for local testing, but is off in normal gameplay.
-    private static final boolean ENABLE_BACK_DISPLAY_FOR_TESTING = false;
+    private static final boolean ENABLE_BODY_DISPLAY_FOR_TESTING = false;
 
     private WeaponSheathClientEvents() {}
 
@@ -22,7 +22,7 @@ public final class WeaponSheathClientEvents {
         if (!ENABLE_BACK_DISPLAY_FOR_TESTING) return;
         event.enqueueWork(() -> {
             WorldsBeyondItems.WEAPON_SHEATHS.values().forEach(
-                sheath -> CuriosRendererRegistry.register(sheath.get(), () -> BACK_RENDERER));
+                sheath -> CuriosRendererRegistry.register(sheath.get(), () -> BODY_RENDERER));
             CuriosRendererRegistry.register(
                 WorldsBeyondItems.PAPER_WEAPON_SHEATH.get(), () -> BACK_RENDERER);
         });
