@@ -293,7 +293,7 @@ public final class WorldsBeyond {
                             }
                             if (!OriginsProgressSync.openPatronSelection(player)) {
                                 ctx.getSource().sendFailure(Component.literal(
-                                    "Сначала выбери расу Worlds Beyond в Origins или проверь, что Origins загрузился."));
+                                    "Не удалось открыть выбор покровителя; проверь, что Origins загрузился."));
                                 return 0;
                             }
                             return 1;
