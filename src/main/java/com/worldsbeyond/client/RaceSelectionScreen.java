@@ -79,7 +79,7 @@ public final class RaceSelectionScreen extends Screen {
         int confirmWidth = Math.min(240, width - 32);
         addRenderableWidget(Button.builder(Component.literal("Подтвердить расу"), b -> {
             WorldsBeyondNetwork.submitRaceChoice(selectedRaceId);
-            Minecraft.getInstance().setScreen(null);
+            AtlasSession.returnToAtlas();
         }).bounds((width - confirmWidth) / 2, height - 34, confirmWidth, 20).build());
     }
 
