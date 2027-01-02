@@ -20,7 +20,6 @@ public final class DungeonsCombatPartItem extends Item {
 
     public enum Part {
         BLADE("tooltip.worldsbeyond.forged_part.blade"),
-        WEAPON_WORKING_PART("tooltip.worldsbeyond.forged_part.working_part"),
         PICKAXE_HEAD("tooltip.worldsbeyond.forged_part.pickaxe_head"),
         WEAPON_HANDLE("tooltip.worldsbeyond.forged_part.weapon_handle"),
         PICKAXE_HANDLE("tooltip.worldsbeyond.forged_part.pickaxe_handle");

@@ -56,9 +56,6 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> DUNGEONS_COMBAT_BLADE = ITEMS.register(
         "dungeons_combat_blade", () -> new DungeonsCombatPartItem(
             new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.BLADE));
-    public static final RegistryObject<Item> DUNGEONS_COMBAT_WORKING_PART = ITEMS.register(
-        "dungeons_combat_working_part", () -> new DungeonsCombatPartItem(
-            new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.WEAPON_WORKING_PART));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_HEAD = ITEMS.register(
         "dungeons_combat_pickaxe_head", () -> new DungeonsCombatPartItem(
             new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.PICKAXE_HEAD));
@@ -73,8 +70,6 @@ public final class WorldsBeyondItems {
     // Single-use shape templates. The Dungeons & Combat blacksmith hammer is the forging tool.
     public static final RegistryObject<Item> DUNGEONS_COMBAT_BLADE_TEMPLATE =
         ITEMS.register("dungeons_combat_blade_template", () -> new Item(new Item.Properties().stacksTo(64)));
-    public static final RegistryObject<Item> DUNGEONS_COMBAT_WORKING_PART_TEMPLATE =
-        ITEMS.register("dungeons_combat_working_part_template", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_TEMPLATE =
         ITEMS.register("dungeons_combat_pickaxe_template", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_WEAPON_HANDLE_TEMPLATE =
@@ -267,10 +262,8 @@ public final class WorldsBeyondItems {
                 output.accept(SWORD_BLADE.get());
                 output.accept(SWORD_HILT.get());
                 output.accept(DUNGEONS_COMBAT_BLADE.get());
-                output.accept(DUNGEONS_COMBAT_WORKING_PART.get());
                 output.accept(DUNGEONS_COMBAT_PICKAXE_HEAD.get());
                 output.accept(DUNGEONS_COMBAT_BLADE_TEMPLATE.get());
-                output.accept(DUNGEONS_COMBAT_WORKING_PART_TEMPLATE.get());
                 output.accept(DUNGEONS_COMBAT_PICKAXE_TEMPLATE.get());
                 output.accept(DUNGEONS_COMBAT_WEAPON_HANDLE.get());
                 output.accept(DUNGEONS_COMBAT_PICKAXE_HANDLE.get());

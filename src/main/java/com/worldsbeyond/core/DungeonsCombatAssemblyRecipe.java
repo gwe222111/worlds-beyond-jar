@@ -95,18 +95,19 @@ public final class DungeonsCombatAssemblyRecipe extends CustomRecipe {
         }
 
         if (workingPart.isEmpty() || handle.isEmpty()) return null;
-        if (!DungeonsCombatPartItem.getTarget(workingPart).equals(
-            DungeonsCombatPartItem.getTarget(handle))) return null;
-
         DungeonsCombatPartItem.Part workingType =
             ((DungeonsCombatPartItem) workingPart.getItem()).part();
         DungeonsCombatPartItem.Part handleType =
             ((DungeonsCombatPartItem) handle.getItem()).part();
-        boolean pickaxePair = workingType == DungeonsCombatPartItem.Part.PICKAXE_HEAD
-            && handleType == DungeonsCombatPartItem.Part.PICKAXE_HANDLE;
-        boolean weaponPair = workingType == DungeonsCombatPartItem.Part.BLADE
-            && handleType == DungeonsCombatPartItem.Part.WEAPON_HANDLE;
-        if (!pickaxePair && !weaponPair) return null;
+        boolean workingPickaxe = workingType == DungeonsCombatPartItem.Part.PICKAXE_HEAD;
+        boolean handlePickaxe = handleType == DungeonsCombatPartItem.Part.PICKAXE_HANDLE;
+        if (!(workingPickaxe || workingType == DungeonsCombatPartItem.Part.BLADE)
+            || !(handlePickaxe || handleType == DungeonsCombatPartItem.Part.WEAPON_HANDLE)
+            || !DungeonsCombatAssemblyRules.isMatchingPair(
+                workingPickaxe, handlePickaxe,
+                DungeonsCombatPartItem.getTarget(workingPart),
+                DungeonsCombatPartItem.getTarget(handle))) return null;
+        boolean pickaxePair = workingPickaxe && handlePickaxe;
 
         if (DungeonsCombatPartItem.getMaterial(workingPart).isBlank()
             || !handle.hasTag()

@@ -127,7 +127,10 @@ public final class DungeonsCombatForgingEvents {
         Item item = ForgeRegistries.ITEMS.getValue(id);
         if (item == null || item == Items.AIR) return false;
         if (pickaxe) return isPickaxeTarget(id);
-        if (isPickaxeTarget(id) || "blacksmith_hammer".equals(id.getPath())) return false;
+        String path = id.getPath();
+        if (isPickaxeTarget(id) || "blacksmith_hammer".equals(path)
+            || path.endsWith("_shovel") || path.endsWith("_hoe")
+            || path.endsWith("_shield")) return false;
         ItemStack stack = new ItemStack(item);
         return WeaponSheathService.isWeapon(stack)
             || !stack.getAttributeModifiers(EquipmentSlot.MAINHAND)

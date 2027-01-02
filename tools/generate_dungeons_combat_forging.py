@@ -72,11 +72,13 @@ def heated_pixel(x, y):
     if 3 <= x <= 12 and y in (4, 11): return (70, 55, 53, 255)
     return (0, 0, 0, 0)
 
-def working_pixel(x, y):
-    if (2 <= x <= 13 and y in (4, 5)) or (6 <= x <= 9 and 5 <= y <= 11):
-        return (160, 165, 171, 255) if (x + y) % 3 else (92, 99, 108, 255)
-    if 7 <= x <= 8 and 9 <= y <= 14: return (115, 77, 43, 255)
-    if x in (4, 11) and y in (3, 6): return (55, 59, 65, 255)
+def pickaxe_head_pixel(x, y):
+    if 2 <= x <= 13 and 3 <= y <= 5:
+        if x in (2, 13) or y in (3, 5): return (72, 78, 87, 255)
+        return (178, 185, 193, 255) if (x + y) % 3 else (115, 124, 134, 255)
+    if 7 <= x <= 8 and 5 <= y <= 14:
+        return (128, 83, 45, 255) if y < 12 else (93, 60, 35, 255)
+    if x in (6, 9) and y == 6: return (72, 78, 87, 255)
     return (0, 0, 0, 0)
 
 for heated_id, source_id, required_mod in METALS:
@@ -106,10 +108,6 @@ for heated_id, source_id, required_mod in METALS:
 template_recipes = {
     "dungeons_combat_blade_template": {
         "pattern": [" I ", " P "],
-        "key": {"I": {"item": "minecraft:iron_ingot"}, "P": {"item": "minecraft:paper"}},
-    },
-    "dungeons_combat_working_part_template": {
-        "pattern": ["II ", " P "],
         "key": {"I": {"item": "minecraft:iron_ingot"}, "P": {"item": "minecraft:paper"}},
     },
     "dungeons_combat_pickaxe_template": {
@@ -169,12 +167,10 @@ write_json("data/worldsbeyond/recipes/dungeons_combat_assembly.json", {
 
 models = {
     "dungeons_combat_blade": "worldsbeyond:item/sword_blade",
-    "dungeons_combat_working_part": "worldsbeyond:item/dungeons_combat_working_part",
-    "dungeons_combat_pickaxe_head": "worldsbeyond:item/dungeons_combat_working_part",
+    "dungeons_combat_pickaxe_head": "worldsbeyond:item/dungeons_combat_pickaxe_head",
     "dungeons_combat_weapon_handle": "worldsbeyond:item/sword_hilt",
     "dungeons_combat_pickaxe_handle": "worldsbeyond:item/sword_hilt",
     "dungeons_combat_blade_template": "minecraft:item/paper",
-    "dungeons_combat_working_part_template": "minecraft:item/iron_axe",
     "dungeons_combat_pickaxe_template": "minecraft:item/iron_pickaxe",
     "dungeons_combat_weapon_handle_template": "minecraft:item/paper",
     "dungeons_combat_pickaxe_handle_template": "minecraft:item/paper",
@@ -186,5 +182,5 @@ for name, texture in models.items():
     })
 
 write_bytes("assets/worldsbeyond/textures/item/heated_ingot.png", make_png(heated_pixel))
-write_bytes("assets/worldsbeyond/textures/item/dungeons_combat_working_part.png", make_png(working_pixel))
+write_bytes("assets/worldsbeyond/textures/item/dungeons_combat_pickaxe_head.png", make_png(pickaxe_head_pixel))
 print("Generated 26 heated-metal variants, blade/pickaxe and handle templates, handle models, and the final assembly recipe.")
