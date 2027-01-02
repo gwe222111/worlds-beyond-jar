@@ -25,21 +25,25 @@ class DungeonsCombatHandleRulesTest {
     }
 
     @Test
-    void resolvesOptionalMagicMaterialsToTheirElementProfiles() {
-        assertEquals("ice", DungeonsCombatHandleRules
-            .bySourceItem("irons_spellbooks:frozen_bone").element());
-        assertEquals("nature", DungeonsCombatHandleRules
-            .bySourceItem("botania:manasteel_ingot").element());
-        assertEquals("radiance", DungeonsCombatHandleRules
-            .bySourceItem("extrabotany:photonium_ingot").element());
-        assertEquals("fire", DungeonsCombatHandleRules
-            .bySourceItem("eternal_tales:pyronzyte_ingot").element());
+    void resolvesAllNineIronSpellsSchoolsAndCompatibleAddonMaterials() {
+        assertEquals("fire", DungeonsCombatHandleRules.bySourceItem("minecraft:blaze_rod").element());
+        assertEquals("ice", DungeonsCombatHandleRules.bySourceItem("irons_spellbooks:frozen_bone").element());
+        assertEquals("lightning", DungeonsCombatHandleRules.bySourceItem("irons_spellbooks:lightning_bottle").element());
+        assertEquals("holy", DungeonsCombatHandleRules.bySourceItem("irons_spellbooks:divine_pearl").element());
+        assertEquals("blood", DungeonsCombatHandleRules.bySourceItem("irons_spellbooks:blood_vial").element());
+        assertEquals("ender", DungeonsCombatHandleRules.bySourceItem("minecraft:ender_pearl").element());
+        assertEquals("evocation", DungeonsCombatHandleRules.bySourceItem("minecraft:emerald").element());
+        assertEquals("void", DungeonsCombatHandleRules.bySourceItem("minecraft:echo_shard").element());
+        assertEquals("poison", DungeonsCombatHandleRules.bySourceItem("minecraft:poisonous_potato").element());
+        assertEquals("nature", DungeonsCombatHandleRules.bySourceItem("botania:manasteel_ingot").element());
+        assertEquals("radiance", DungeonsCombatHandleRules.bySourceItem("extrabotany:photonium_ingot").element());
+        assertEquals("fire", DungeonsCombatHandleRules.bySourceItem("eternal_tales:pyronzyte_ingot").element());
         assertNull(DungeonsCombatHandleRules.bySourceItem("minecraft:diamond"));
     }
 
     @Test
     void everyInlayHasARegisteredModAndPositiveDamageScaling() {
-        assertEquals(16, DungeonsCombatHandleRules.allGrips().size());
+        assertEquals(17, DungeonsCombatHandleRules.allGrips().size());
         assertTrue(DungeonsCombatHandleRules.allGrips().stream()
             .allMatch(grip -> grip.requiredMod() != null && !grip.requiredMod().isBlank()
                 && grip.damageScale() > 0.0F && grip.damageScale() <= 0.20F));

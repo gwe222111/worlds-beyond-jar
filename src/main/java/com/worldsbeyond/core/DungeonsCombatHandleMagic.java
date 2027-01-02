@@ -31,7 +31,7 @@ public final class DungeonsCombatHandleMagic {
                 target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, true, true, true));
             case "blood" ->
                 target.addEffect(new MobEffectInstance(MobEffects.WITHER, 20, 0, true, true, true));
-            case "nature" ->
+            case "nature", "poison" ->
                 target.addEffect(new MobEffectInstance(MobEffects.POISON, 30, 0, true, true, true));
             case "ender", "void", "arcane" ->
                 target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, 0, true, true, true));

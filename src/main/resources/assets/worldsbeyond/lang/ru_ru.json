@@ -1917,5 +1917,8 @@
   "tooltip.worldsbeyond.grip_template.infuse": "Соедини с материалом совместимого мода в сетке крафта.",
   "tooltip.worldsbeyond.grip_template.infused": "Вставка: %s; стихия: %s.",
   "tooltip.worldsbeyond.grip_template.one_use": "Одноразовый шаблон для ковки рукояти на наковальне.",
-  "tooltip.worldsbeyond.forged_part.magic_grip": "Магическая вставка: %s; стихия: %s. Добавляет магический урон при попадании."
+  "tooltip.worldsbeyond.forged_part.magic_grip": "Магическая вставка: %s; стихия: %s. Добавляет магический урон при попадании.",
+  "item.worldsbeyond.magic_grip.spell_poison": "Ядовитый фокус Iron’s Spells",
+  "item.worldsbeyond.magic_grip.spell_void": "Пустотный фокус Iron’s Spells",
+  "tooltip.worldsbeyond.element.poison": "яд"
 }

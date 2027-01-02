@@ -18,15 +18,16 @@ public final class DungeonsCombatHandleRules {
 
     static {
         List<GripSpec> grips = new ArrayList<>();
-        // Iron's Spells 'n Spellbooks: its eight 1.20 schools.
+        // Iron's Spells 'n Spellbooks: the nine schools documented for Minecraft 1.20.
         add(grips, "spell_fire", "minecraft:blaze_rod", "fire", "irons_spellbooks", 0.16F);
         add(grips, "spell_ice", "irons_spellbooks:frozen_bone", "ice", "irons_spellbooks", 0.14F);
         add(grips, "spell_lightning", "irons_spellbooks:lightning_bottle", "lightning", "irons_spellbooks", 0.18F);
         add(grips, "spell_holy", "irons_spellbooks:divine_pearl", "holy", "irons_spellbooks", 0.14F);
-        add(grips, "spell_ender", "minecraft:ender_pearl", "ender", "irons_spellbooks", 0.15F);
         add(grips, "spell_blood", "irons_spellbooks:blood_vial", "blood", "irons_spellbooks", 0.17F);
+        add(grips, "spell_ender", "minecraft:ender_pearl", "ender", "irons_spellbooks", 0.15F);
         add(grips, "spell_evocation", "minecraft:emerald", "evocation", "irons_spellbooks", 0.14F);
-        add(grips, "spell_nature", "minecraft:poisonous_potato", "nature", "irons_spellbooks", 0.12F);
+        add(grips, "spell_void", "minecraft:echo_shard", "void", "irons_spellbooks", 0.18F);
+        add(grips, "spell_poison", "minecraft:poisonous_potato", "poison", "irons_spellbooks", 0.12F);
 
         // Botania and ExtraBotany magical metals.
         add(grips, "botania_manasteel", "botania:manasteel_ingot", "nature", "botania", 0.12F);

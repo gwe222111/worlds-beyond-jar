@@ -1850,5 +1850,8 @@
   "tooltip.worldsbeyond.grip_template.infuse": "Combine with a compatible-mod material in a crafting grid.",
   "tooltip.worldsbeyond.grip_template.infused": "Inlay: %s; element: %s.",
   "tooltip.worldsbeyond.grip_template.one_use": "Single-use pattern for forging a handle on an anvil.",
-  "tooltip.worldsbeyond.forged_part.magic_grip": "Magical inlay: %s; element: %s. Adds magic damage on hit."
+  "tooltip.worldsbeyond.forged_part.magic_grip": "Magical inlay: %s; element: %s. Adds magic damage on hit.",
+  "item.worldsbeyond.magic_grip.spell_poison": "Iron's Spells Poison Focus",
+  "item.worldsbeyond.magic_grip.spell_void": "Iron's Spells Void Focus",
+  "tooltip.worldsbeyond.element.poison": "Poison"
 }
