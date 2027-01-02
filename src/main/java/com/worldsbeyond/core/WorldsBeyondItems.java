@@ -67,9 +67,9 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> DUNGEONS_COMBAT_BLADE_TEMPLATE =
         ITEMS.register("dungeons_combat_blade_template", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_WORKING_PART_TEMPLATE =
-        ITEMS.register("dungeons_combat_working_part_template", () -> new Item(new Item.Properties().stacksTo(1)));
+        ITEMS.register("dungeons_combat_working_part_template", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_TEMPLATE =
-        ITEMS.register("dungeons_combat_pickaxe_template", () -> new Item(new Item.Properties().stacksTo(1)));
+        ITEMS.register("dungeons_combat_pickaxe_template", () -> new Item(new Item.Properties().stacksTo(64)));
 
     private static final String[] HEATED_METAL_SOURCE_IDS = {
         "dungeons_and_combat:blazing_ingot",
