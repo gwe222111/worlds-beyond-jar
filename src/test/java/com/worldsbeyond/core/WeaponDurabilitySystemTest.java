@@ -302,7 +302,7 @@ class WeaponDurabilitySystemTest {
             WeaponDurabilitySystem.extraWearForMaterial(0.12F), 0.0001F);
     }
     @Test
-    void experimentalSheathBackDisplayIsDisabledByDefaultButRemainsTestable() throws Exception {
+    void experimentalSheathBodyDisplayIsDisabledByDefaultButRemainsTestable() throws Exception {
         String generator = java.nio.file.Files.readString(
             java.nio.file.Path.of("tools/generate_weapon_sheaths.py"));
         assertTrue(generator.contains("textures/entity"));
@@ -315,8 +315,8 @@ class WeaponDurabilitySystemTest {
             "src/main/java/com/worldsbeyond/client/WeaponSheathClientEvents.java")));
         String clientEvents = java.nio.file.Files.readString(java.nio.file.Path.of(
             "src/main/java/com/worldsbeyond/client/WeaponSheathClientEvents.java"));
-        assertTrue(clientEvents.contains("ENABLE_BACK_DISPLAY_FOR_TESTING = false"));
-        assertTrue(clientEvents.contains("if (!ENABLE_BACK_DISPLAY_FOR_TESTING) return;"));
+        assertTrue(clientEvents.contains("ENABLE_BODY_DISPLAY_FOR_TESTING = false"));
+        assertTrue(clientEvents.contains("if (!ENABLE_BODY_DISPLAY_FOR_TESTING) return;"));
 
         String renderer = java.nio.file.Files.readString(java.nio.file.Path.of(
             "src/main/java/com/worldsbeyond/client/WeaponSheathRenderer.java"));
