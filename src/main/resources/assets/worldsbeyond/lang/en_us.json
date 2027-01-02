@@ -1779,5 +1779,6 @@
   "item.worldsbeyond.heated_worldsbeyond_runic_iron_ingot": "Heated Runic Iron Ingot",
   "item.worldsbeyond.heated_worldsbeyond_void_metal_ingot": "Heated Void Metal Ingot",
   "item.worldsbeyond.heated_worldsbeyond_dragon_steel_ingot": "Heated Dragon Steel Ingot",
-  "item.worldsbeyond.heated_worldsbeyond_divine_metal_ingot": "Heated Divine Metal Ingot"
+  "item.worldsbeyond.heated_worldsbeyond_divine_metal_ingot": "Heated Divine Metal Ingot",
+  "message.worldsbeyond.forging.hammer_required": "Keep the Dungeons & Combat Blacksmith Hammer in your inventory to forge this part on an anvil."
 }

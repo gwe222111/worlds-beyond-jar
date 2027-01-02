@@ -1846,5 +1846,6 @@
   "item.worldsbeyond.heated_worldsbeyond_runic_iron_ingot": "Раскалённый слиток рунического железа",
   "item.worldsbeyond.heated_worldsbeyond_void_metal_ingot": "Раскалённый слиток пустотного металла",
   "item.worldsbeyond.heated_worldsbeyond_dragon_steel_ingot": "Раскалённый слиток драконьей стали",
-  "item.worldsbeyond.heated_worldsbeyond_divine_metal_ingot": "Раскалённый слиток божественного металла"
+  "item.worldsbeyond.heated_worldsbeyond_divine_metal_ingot": "Раскалённый слиток божественного металла",
+  "message.worldsbeyond.forging.hammer_required": "Для ковки на наковальне нужен молот кузнеца Dungeons & Combat в инвентаре."
 }

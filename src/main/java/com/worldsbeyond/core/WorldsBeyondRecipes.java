@@ -34,9 +34,7 @@ public final class WorldsBeyondRecipes {
         SERIALIZERS.register("simply_sword_parts",
             () -> new SimpleCraftingRecipeSerializer<>(SimplySwordPartsRecipe::new));
 
-    public static final RegistryObject<RecipeSerializer<?>> DUNGEONS_COMBAT_FORGING =
-        SERIALIZERS.register("dungeons_combat_forging",
-            () -> new SimpleCraftingRecipeSerializer<>(DungeonsCombatForgingRecipe::new));
+
 
     private WorldsBeyondRecipes() {}
 

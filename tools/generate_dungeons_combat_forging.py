@@ -101,13 +101,6 @@ for heated_id, source_id, required_mod in METALS:
         "textures": {"layer0": "worldsbeyond:item/heated_ingot"},
     })
 
-write_json("data/worldsbeyond/recipes/dungeons_combat_forging.json", {
-    "type": "forge:conditional",
-    "recipes": [{
-        "conditions": [{"type": "forge:mod_loaded", "modid": "dungeons_and_combat"}],
-        "recipe": {"type": "worldsbeyond:dungeons_combat_forging", "category": "equipment"},
-    }],
-})
 
 models = {
     "dungeons_combat_blade": "worldsbeyond:item/sword_blade",
@@ -125,4 +118,4 @@ for name, texture in models.items():
 
 write_bytes("assets/worldsbeyond/textures/item/heated_ingot.png", make_png(heated_pixel))
 write_bytes("assets/worldsbeyond/textures/item/dungeons_combat_working_part.png", make_png(working_pixel))
-print("Generated 26 heated-metal variants and the first forging stage (blade / working part / pickaxe head).")
+print("Generated 26 heated-metal variants and the models for the first anvil-forging stage.")
