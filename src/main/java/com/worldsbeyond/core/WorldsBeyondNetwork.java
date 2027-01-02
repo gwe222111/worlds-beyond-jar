@@ -23,7 +23,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 public final class WorldsBeyondNetwork {
-    private static final String VERSION = "11";
+    private static final String VERSION = "12";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
         ResourceLocation.fromNamespaceAndPath(WorldsBeyond.MOD_ID, "main"),
         () -> VERSION, VERSION::equals, VERSION::equals
@@ -35,6 +35,7 @@ public final class WorldsBeyondNetwork {
     private static final Map<UUID, Long> LAST_DIVINE_TREE_REQUEST = new HashMap<>();
     private static final Map<UUID, Long> LAST_CLOAK_WARDROBE_REQUEST = new HashMap<>();
     private static final Map<UUID, Long> LAST_CLOAK_HOOD_TOGGLE = new HashMap<>();
+    private static final Map<UUID, Long> LAST_PROGRESSION_SELECTION = new HashMap<>();
 
     private WorldsBeyondNetwork() {}
 
@@ -60,6 +61,7 @@ public final class WorldsBeyondNetwork {
         LAST_DIVINE_TREE_REQUEST.remove(playerId);
         LAST_CLOAK_WARDROBE_REQUEST.remove(playerId);
         LAST_CLOAK_HOOD_TOGGLE.remove(playerId);
+        LAST_PROGRESSION_SELECTION.remove(playerId);
     }
 
     public static void clearRateLimits() {
@@ -69,6 +71,7 @@ public final class WorldsBeyondNetwork {
         LAST_DIVINE_TREE_REQUEST.clear();
         LAST_CLOAK_WARDROBE_REQUEST.clear();
         LAST_CLOAK_HOOD_TOGGLE.clear();
+        LAST_PROGRESSION_SELECTION.clear();
     }
 
     public static void register() {
@@ -131,6 +134,25 @@ public final class WorldsBeyondNetwork {
             .encoder(CloakWardrobeData::encode)
             .decoder(CloakWardrobeData::decode)
             .consumerMainThread(CloakWardrobeData::handle).add();
+
+        CHANNEL.messageBuilder(OpenRaceSelection.class, packetId++)
+            .encoder(OpenRaceSelection::encode).decoder(OpenRaceSelection::decode)
+            .consumerMainThread(OpenRaceSelection::handle).add();
+        CHANNEL.messageBuilder(OpenDeitySelection.class, packetId++)
+            .encoder(OpenDeitySelection::encode).decoder(OpenDeitySelection::decode)
+            .consumerMainThread(OpenDeitySelection::handle).add();
+        CHANNEL.messageBuilder(OpenEvolutionSelection.class, packetId++)
+            .encoder(OpenEvolutionSelection::encode).decoder(OpenEvolutionSelection::decode)
+            .consumerMainThread(OpenEvolutionSelection::handle).add();
+        CHANNEL.messageBuilder(ChooseRace.class, packetId++)
+            .encoder(ChooseRace::encode).decoder(ChooseRace::decode)
+            .consumerMainThread(ChooseRace::handle).add();
+        CHANNEL.messageBuilder(ChooseDeity.class, packetId++)
+            .encoder(ChooseDeity::encode).decoder(ChooseDeity::decode)
+            .consumerMainThread(ChooseDeity::handle).add();
+        CHANNEL.messageBuilder(ChooseEvolution.class, packetId++)
+            .encoder(ChooseEvolution::encode).decoder(ChooseEvolution::decode)
+            .consumerMainThread(ChooseEvolution::handle).add();
     }
 
     public static void requestAtlas() { CHANNEL.sendToServer(new RequestAtlas(-1)); }
@@ -272,13 +294,54 @@ public final class WorldsBeyondNetwork {
             new AtlasTerrainData(floor, percent, terrain.biomes(), terrain.heights()));
     }
 
-    /** Legacy entry point now opens the native Origins patron layer instead of the former custom screen. */
+    /** Open the server-filtered race chooser, preserving compatibility with a saved legacy patron. */
+    public static void openRaceSelection(ServerPlayer player) {
+        if (player == null) return;
+        List<String> allowed = DivineProgress.hasPatron(player)
+            ? RacePatronCompatibility.compatibleRaceIds(DivineProgress.getPatron(player))
+            : RacePatronCompatibility.allRaceIds();
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new OpenRaceSelection(List.copyOf(allowed)));
+    }
+
+    /** Open the native deity catalogue, filtered to the player's selected race. */
     public static void openDeitySelection(ServerPlayer player) {
-        if (!DivineProgress.hasPatron(player)) {
-            player.getServer().getCommands().performPrefixedCommand(
-                player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
-                "origin gui @s worldsbeyond:patron");
+        if (player == null || DivineProgress.hasPatron(player)) return;
+        String raceId = RaceEvolutionProgress.getRaceId(player);
+        if (!RaceEvolutionProgress.isKnownRace(raceId)) {
+            openRaceSelection(player);
+            return;
         }
+        List<String> allowed = RacePatronCompatibility.compatibleDeities(raceId).stream()
+            .map(DivineCatalog.Deity::id).toList();
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new OpenDeitySelection(List.copyOf(allowed)));
+    }
+
+    public static void openRaceEvolution(ServerPlayer player, int phase, String previousPath) {
+        if (player == null || !RaceEvolutionProgress.isKnownRace(RaceEvolutionProgress.getRaceId(player))) return;
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new OpenEvolutionSelection(false, phase, previousPath == null ? "" : previousPath, ""));
+    }
+
+    public static void openDivineEvolution(ServerPlayer player, int phase, String previousPath) {
+        if (player == null || !DivineProgress.hasPatron(player)) return;
+        DivineCatalog.Deity deity = DivineCatalog.byId(DivineProgress.getPatron(player));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+            new OpenEvolutionSelection(true, phase, previousPath == null ? "" : previousPath,
+                deity == null ? "" : deity.name()));
+    }
+
+    public static void submitRaceChoice(String raceId) {
+        CHANNEL.sendToServer(new ChooseRace(raceId == null ? "" : raceId));
+    }
+
+    public static void submitDeityChoice(String deityId) {
+        CHANNEL.sendToServer(new ChooseDeity(deityId == null ? "" : deityId));
+    }
+
+    public static void submitEvolutionChoice(boolean divine, int phase, String path) {
+        CHANNEL.sendToServer(new ChooseEvolution(divine, phase, path == null ? "" : path));
     }
 
     public static void startAdditionalStory(String id) {
@@ -701,6 +764,131 @@ public final class WorldsBeyondNetwork {
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> com.worldsbeyond.client.CloakWardrobeScreen.open(
                     message.itemIds(), message.currentAppearanceId())));
+            context.setPacketHandled(true);
+        }
+    }
+
+
+    private record OpenRaceSelection(List<String> allowedRaceIds) {
+        private static void encode(OpenRaceSelection message, FriendlyByteBuf buf) {
+            buf.writeVarInt(Math.min(32, message.allowedRaceIds().size()));
+            for (int i = 0; i < Math.min(32, message.allowedRaceIds().size()); i++) {
+                buf.writeUtf(message.allowedRaceIds().get(i), 64);
+            }
+        }
+        private static OpenRaceSelection decode(FriendlyByteBuf buf) {
+            int count = Math.max(0, Math.min(32, buf.readVarInt()));
+            List<String> ids = new ArrayList<>();
+            for (int i = 0; i < count; i++) ids.add(buf.readUtf(64));
+            return new OpenRaceSelection(List.copyOf(ids));
+        }
+        private static void handle(OpenRaceSelection message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.RaceClientScreens.open(message.allowedRaceIds())));
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record OpenDeitySelection(List<String> allowedDeityIds) {
+        private static void encode(OpenDeitySelection message, FriendlyByteBuf buf) {
+            buf.writeVarInt(Math.min(128, message.allowedDeityIds().size()));
+            for (int i = 0; i < Math.min(128, message.allowedDeityIds().size()); i++) {
+                buf.writeUtf(message.allowedDeityIds().get(i), 64);
+            }
+        }
+        private static OpenDeitySelection decode(FriendlyByteBuf buf) {
+            int count = Math.max(0, Math.min(128, buf.readVarInt()));
+            List<String> ids = new ArrayList<>();
+            for (int i = 0; i < count; i++) ids.add(buf.readUtf(64));
+            return new OpenDeitySelection(List.copyOf(ids));
+        }
+        private static void handle(OpenDeitySelection message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.DivineClientScreens.openSelection(message.allowedDeityIds())));
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record OpenEvolutionSelection(boolean divine, int phase, String previousPath, String subject) {
+        private static void encode(OpenEvolutionSelection message, FriendlyByteBuf buf) {
+            buf.writeBoolean(message.divine());
+            buf.writeVarInt(message.phase());
+            buf.writeUtf(message.previousPath(), 8);
+            buf.writeUtf(message.subject(), 128);
+        }
+        private static OpenEvolutionSelection decode(FriendlyByteBuf buf) {
+            boolean divine = buf.readBoolean();
+            int phase = Math.max(1, Math.min(4, buf.readVarInt()));
+            String previous = buf.readUtf(8);
+            String subject = buf.readUtf(128);
+            return new OpenEvolutionSelection(divine, phase, previous, subject);
+        }
+        private static void handle(OpenEvolutionSelection message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> com.worldsbeyond.client.EvolutionSelectionScreen.open(
+                    message.divine(), message.phase(), message.previousPath(), message.subject())));
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record ChooseRace(String raceId) {
+        private static void encode(ChooseRace message, FriendlyByteBuf buf) { buf.writeUtf(message.raceId(), 64); }
+        private static ChooseRace decode(FriendlyByteBuf buf) { return new ChooseRace(buf.readUtf(64)); }
+        private static void handle(ChooseRace message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_PROGRESSION_SELECTION, player, 500L)) {
+                if (RaceEvolutionProgress.chooseRace(player, message.raceId())) {
+                    if (!DivineProgress.hasPatron(player)) openDeitySelection(player);
+                } else {
+                    player.sendSystemMessage(Component.literal("Не удалось выбрать эту расу. Возможно, выбор уже закреплён или раса несовместима с покровителем."));
+                }
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record ChooseDeity(String deityId) {
+        private static void encode(ChooseDeity message, FriendlyByteBuf buf) { buf.writeUtf(message.deityId(), 64); }
+        private static ChooseDeity decode(FriendlyByteBuf buf) { return new ChooseDeity(buf.readUtf(64)); }
+        private static void handle(ChooseDeity message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_PROGRESSION_SELECTION, player, 500L)) {
+                if (!DivineProgress.choosePatron(player, message.deityId())) {
+                    player.sendSystemMessage(Component.literal("Бог недоступен для выбранной расы или покровитель уже закреплён."));
+                }
+            }
+            context.setPacketHandled(true);
+        }
+    }
+
+    private record ChooseEvolution(boolean divine, int phase, String path) {
+        private static void encode(ChooseEvolution message, FriendlyByteBuf buf) {
+            buf.writeBoolean(message.divine());
+            buf.writeVarInt(message.phase());
+            buf.writeUtf(message.path(), 8);
+        }
+        private static ChooseEvolution decode(FriendlyByteBuf buf) {
+            boolean divine = buf.readBoolean();
+            int phase = Math.max(1, Math.min(4, buf.readVarInt()));
+            return new ChooseEvolution(divine, phase, buf.readUtf(8));
+        }
+        private static void handle(ChooseEvolution message, Supplier<NetworkEvent.Context> supplier) {
+            NetworkEvent.Context context = supplier.get();
+            ServerPlayer player = context.getSender();
+            if (player != null && allowRequest(LAST_PROGRESSION_SELECTION, player, 500L)) {
+                boolean accepted = message.divine()
+                    ? DivineEvolutionProgress.markChosen(player, message.phase(), message.path(),
+                        DivineProgress.getPatron(player))
+                    : RaceEvolutionProgress.markChosen(player, RaceEvolutionProgress.getRaceId(player),
+                        message.phase(), message.path());
+                if (!accepted) player.sendSystemMessage(Component.literal(
+                    "Эта ветвь сейчас недоступна, уже закреплена или не продолжает предыдущую эволюцию."));
+            }
             context.setPacketHandled(true);
         }
     }
