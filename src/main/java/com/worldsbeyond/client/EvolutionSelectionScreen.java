@@ -47,7 +47,7 @@ public final class EvolutionSelectionScreen extends Screen {
 
     public static void open(boolean divine, int phase, String previousPath, String subject,
                             boolean specialBranchAvailable) {
-        Minecraft.getInstance().setScreen(new EvolutionSelectionScreen(
+        AtlasSession.openSection(new EvolutionSelectionScreen(
             divine, phase, previousPath, subject, specialBranchAvailable));
     }
 
@@ -72,7 +72,7 @@ public final class EvolutionSelectionScreen extends Screen {
             addRenderableWidget(Button.builder(Component.literal(choice + ". " + name), b -> {
                 String path = previousPath + choice;
                 WorldsBeyondNetwork.submitEvolutionChoice(divine, phase, path);
-                Minecraft.getInstance().setScreen(null);
+                AtlasSession.returnToAtlas();
             }).bounds(left + 18, top + (branch - 1) * (buttonHeight + gap),
                 buttonWidth, buttonHeight)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(detail)))
@@ -80,7 +80,7 @@ public final class EvolutionSelectionScreen extends Screen {
         }
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать позже"), b ->
-            Minecraft.getInstance().setScreen(null))
+            AtlasSession.returnToAtlas())
             .bounds((width - 130) / 2, height - 34, 130, 20).build());
     }
 
