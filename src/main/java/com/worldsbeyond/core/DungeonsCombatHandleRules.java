@@ -40,6 +40,14 @@ public final class DungeonsCombatHandleRules {
         add(grips, "et_amber", "eternal_tales:amber", "radiance", "eternal_tales", 0.14F);
         add(grips, "et_ancienzyte", "eternal_tales:ancienzyte_ingot", "arcane", "eternal_tales", 0.17F);
         add(grips, "et_basalt_fiber", "eternal_tales:basalt_fiber", "earth", "eternal_tales", 0.10F);
+        // Eternal Tales dimensional shards: elemental identities follow their source dimensions.
+        add(grips, "et_ice_shard", "eternal_tales:ice_shard", "ice", "eternal_tales", 0.14F);
+        add(grips, "et_cold_shard", "eternal_tales:cold_shard", "ice", "eternal_tales", 0.13F);
+        add(grips, "et_ender_shard", "eternal_tales:ender_shard", "ender", "eternal_tales", 0.16F);
+        add(grips, "et_nether_shard", "eternal_tales:nether_shard", "fire", "eternal_tales", 0.16F);
+        add(grips, "et_terra_shard", "eternal_tales:terra_shard", "earth", "eternal_tales", 0.12F);
+        add(grips, "et_comet_shard", "eternal_tales:comet_shard", "radiance", "eternal_tales", 0.16F);
+        add(grips, "et_sea_prism", "eternal_tales:sea_prism", "water", "eternal_tales", 0.14F);
 
         GRIPS = List.copyOf(grips);
         Map<String, GripSpec> byId = new LinkedHashMap<>();

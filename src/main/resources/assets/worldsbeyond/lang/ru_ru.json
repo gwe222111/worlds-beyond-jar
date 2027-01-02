@@ -1920,5 +1920,13 @@
   "tooltip.worldsbeyond.forged_part.magic_grip": "Магическая вставка: %s; стихия: %s. Добавляет магический урон при попадании.",
   "item.worldsbeyond.magic_grip.spell_poison": "Ядовитый фокус Iron’s Spells",
   "item.worldsbeyond.magic_grip.spell_void": "Пустотный фокус Iron’s Spells",
-  "tooltip.worldsbeyond.element.poison": "яд"
+  "tooltip.worldsbeyond.element.poison": "яд",
+  "item.worldsbeyond.magic_grip.et_ice_shard": "Ледяной осколок Eternal Tales",
+  "item.worldsbeyond.magic_grip.et_cold_shard": "Осколок холода Eternal Tales",
+  "item.worldsbeyond.magic_grip.et_ender_shard": "Эндерский осколок Eternal Tales",
+  "item.worldsbeyond.magic_grip.et_nether_shard": "Адский осколок Eternal Tales",
+  "item.worldsbeyond.magic_grip.et_terra_shard": "Осколок земли Eternal Tales",
+  "item.worldsbeyond.magic_grip.et_comet_shard": "Кометный осколок Eternal Tales",
+  "item.worldsbeyond.magic_grip.et_sea_prism": "Морская призма Eternal Tales",
+  "tooltip.worldsbeyond.element.water": "вода"
 }

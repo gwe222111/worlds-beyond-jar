@@ -1853,5 +1853,13 @@
   "tooltip.worldsbeyond.forged_part.magic_grip": "Magical inlay: %s; element: %s. Adds magic damage on hit.",
   "item.worldsbeyond.magic_grip.spell_poison": "Iron's Spells Poison Focus",
   "item.worldsbeyond.magic_grip.spell_void": "Iron's Spells Void Focus",
-  "tooltip.worldsbeyond.element.poison": "Poison"
+  "tooltip.worldsbeyond.element.poison": "Poison",
+  "item.worldsbeyond.magic_grip.et_ice_shard": "Eternal Tales Ice Shard",
+  "item.worldsbeyond.magic_grip.et_cold_shard": "Eternal Tales Cold Shard",
+  "item.worldsbeyond.magic_grip.et_ender_shard": "Eternal Tales Ender Shard",
+  "item.worldsbeyond.magic_grip.et_nether_shard": "Eternal Tales Nether Shard",
+  "item.worldsbeyond.magic_grip.et_terra_shard": "Eternal Tales Terra Shard",
+  "item.worldsbeyond.magic_grip.et_comet_shard": "Eternal Tales Comet Shard",
+  "item.worldsbeyond.magic_grip.et_sea_prism": "Eternal Tales Sea Prism",
+  "tooltip.worldsbeyond.element.water": "Water"
 }

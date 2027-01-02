@@ -42,8 +42,19 @@ class DungeonsCombatHandleRulesTest {
     }
 
     @Test
+    void resolvesEternalTalesDimensionalInlays() {
+        assertEquals("fire", DungeonsCombatHandleRules.bySourceItem("eternal_tales:nether_shard").element());
+        assertEquals("ice", DungeonsCombatHandleRules.bySourceItem("eternal_tales:ice_shard").element());
+        assertEquals("ice", DungeonsCombatHandleRules.bySourceItem("eternal_tales:cold_shard").element());
+        assertEquals("ender", DungeonsCombatHandleRules.bySourceItem("eternal_tales:ender_shard").element());
+        assertEquals("earth", DungeonsCombatHandleRules.bySourceItem("eternal_tales:terra_shard").element());
+        assertEquals("radiance", DungeonsCombatHandleRules.bySourceItem("eternal_tales:comet_shard").element());
+        assertEquals("water", DungeonsCombatHandleRules.bySourceItem("eternal_tales:sea_prism").element());
+    }
+
+    @Test
     void everyInlayHasARegisteredModAndPositiveDamageScaling() {
-        assertEquals(17, DungeonsCombatHandleRules.allGrips().size());
+        assertEquals(24, DungeonsCombatHandleRules.allGrips().size());
         assertTrue(DungeonsCombatHandleRules.allGrips().stream()
             .allMatch(grip -> grip.requiredMod() != null && !grip.requiredMod().isBlank()
                 && grip.damageScale() > 0.0F && grip.damageScale() <= 0.20F));

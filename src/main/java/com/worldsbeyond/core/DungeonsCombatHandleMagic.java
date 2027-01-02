@@ -25,7 +25,7 @@ public final class DungeonsCombatHandleMagic {
 
         switch (grip.element()) {
             case "fire" -> target.setSecondsOnFire(2);
-            case "ice", "earth" ->
+            case "ice", "earth", "water" ->
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 0, true, true, true));
             case "lightning", "holy", "radiance" ->
                 target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, true, true, true));
