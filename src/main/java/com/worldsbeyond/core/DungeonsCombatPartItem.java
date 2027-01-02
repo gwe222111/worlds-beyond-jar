@@ -10,41 +10,52 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** Reversible component of a Dungeons & Combat weapon or pickaxe. */
+/** A rough forged weapon blade, weapon working part or pickaxe head. */
 public final class DungeonsCombatPartItem extends Item {
-    public static final String ORIGINAL_EQUIPMENT_TAG = "WorldsBeyondOriginalDungeonsCombatEquipment";
-    public enum Part { WEAPON_WORKING_PART, WEAPON_HANDLE, PICKAXE_HEAD, PICKAXE_HANDLE }
+    public static final String MATERIAL_TAG = "WorldsBeyondForgingMaterial";
+    public static final String STAGE_TAG = "WorldsBeyondForgingStage";
+
+    public enum Part {
+        BLADE("tooltip.worldsbeyond.forged_part.blade"),
+        WEAPON_WORKING_PART("tooltip.worldsbeyond.forged_part.working_part"),
+        PICKAXE_HEAD("tooltip.worldsbeyond.forged_part.pickaxe_head");
+
+        private final String tooltipKey;
+        Part(String tooltipKey) { this.tooltipKey = tooltipKey; }
+        public String tooltipKey() { return tooltipKey; }
+    }
+
     private final Part part;
 
     public DungeonsCombatPartItem(Properties properties, Part part) {
         super(properties.stacksTo(1));
         this.part = part;
     }
+
     public Part part() { return part; }
 
-    public static void storeOriginal(ItemStack part, ItemStack original) {
-        if (part == null || part.isEmpty() || original == null || original.isEmpty()) return;
-        part.getOrCreateTag().put(ORIGINAL_EQUIPMENT_TAG, original.save(new CompoundTag()));
+    public static void setMaterial(ItemStack stack, String materialId) {
+        if (stack == null || stack.isEmpty() || materialId == null || materialId.isBlank()) return;
+        CompoundTag tag = stack.getOrCreateTag();
+        tag.putString(MATERIAL_TAG, materialId);
+        tag.putString(STAGE_TAG, "rough_forged");
     }
-    public static CompoundTag originalData(ItemStack part) {
-        if (part == null || part.isEmpty() || !part.hasTag()
-            || !part.getTag().contains(ORIGINAL_EQUIPMENT_TAG, 10)) return null;
-        return part.getTag().getCompound(ORIGINAL_EQUIPMENT_TAG).copy();
+
+    public static String getMaterial(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !stack.hasTag()) return "";
+        return stack.getTag().getString(MATERIAL_TAG);
     }
-    public static ItemStack readOriginal(ItemStack part) {
-        CompoundTag data = originalData(part);
-        return data == null ? ItemStack.EMPTY : ItemStack.of(data);
-    }
-    @Override public void appendHoverText(ItemStack stack, Level level,
-                                           List<Component> tooltip, TooltipFlag flag) {
+
+    @Override
+    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, level, tooltip, flag);
-        ItemStack original = readOriginal(stack);
-        if (!original.isEmpty()) {
-            tooltip.add(Component.translatable(
-                "tooltip.worldsbeyond.dungeons_combat_part.original", original.getHoverName())
-                .withStyle(ChatFormatting.GOLD));
+        tooltip.add(Component.translatable(part.tooltipKey()).withStyle(ChatFormatting.GOLD));
+        String material = getMaterial(stack);
+        if (!material.isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.worldsbeyond.forged_part.material", material)
+                .withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("tooltip.worldsbeyond.dungeons_combat_part.reassemble")
-            .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("tooltip.worldsbeyond.forged_part.next_stage")
+            .withStyle(ChatFormatting.DARK_GRAY));
     }
 }
