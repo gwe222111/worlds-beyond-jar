@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 
-/** Server-owned progression for the four native Origins divine evolution layers. */
+/** Server-owned progression for the four native Worlds Beyond divine evolution layers. */
 public final class DivineEvolutionProgress {
     private static final String DATA_KEY = "WorldsBeyondDivineEvolution";
     private static final String DEITY_KEY = "DeityId";
@@ -127,11 +127,6 @@ public final class DivineEvolutionProgress {
     private static void restoreLockedSelection(ServerPlayer player,String deityId,int phase,
                                                String selectedPath,CompoundTag tag) {
         if(DivineCatalog.byId(deityId)==null || !EvolutionTreeRules.isValidPath(selectedPath,phase)) return;
-        String layer="worldsbeyond:divine_evolution_"+phase;
-        String origin="worldsbeyond:divine/"+deityId+"/p"+phase+"_"+selectedPath;
-        player.getServer().getCommands().performPrefixedCommand(
-            player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
-            "origin set @s "+layer+" "+origin);
         String noticeKey="Phase"+phase+"LastLockNoticeTick";
         long now=player.level().getGameTime(), last=tag.getLong(noticeKey);
         if(!tag.contains(noticeKey,CompoundTag.TAG_LONG)
@@ -211,7 +206,7 @@ public final class DivineEvolutionProgress {
         return count;
     }
 
-    /** Opens the next eligible Origins layer, with a cooldown when the player closes the screen. */
+    /** Opens the next eligible native divine evolution layer, with a cooldown when the player closes the screen. */
     public static void promptIfReady(ServerPlayer player, int currentFloor) {
         if (!DivineProgress.hasPatron(player)) return;
         CompoundTag tag = data(player);
@@ -229,11 +224,8 @@ public final class DivineEvolutionProgress {
         long now = player.level().getGameTime();
         long last = tag.getLong(key);
         if (last > 0L && now >= last && now - last < PROMPT_COOLDOWN_TICKS) return;
-        String command = "origin gui @s worldsbeyond:divine_evolution_" + phaseToOpen;
-        int result = player.getServer().getCommands().performPrefixedCommand(
-            player.createCommandSourceStack().withPermission(4).withSuppressedOutput(), command);
+        String previousPath = phaseToOpen == 1 ? "" : tag.getString("Phase" + (phaseToOpen - 1) + "Path");
+        WorldsBeyondNetwork.openDivineEvolution(player, phaseToOpen, previousPath);
         tag.putLong(key, now);
-        if (result <= 0) player.sendSystemMessage(Component.literal(
-            "Не удалось открыть выбор божественной эволюции; повторная попытка будет позже."));
     }
 }
