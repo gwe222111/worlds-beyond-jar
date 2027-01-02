@@ -63,9 +63,9 @@ public final class WorldsBeyondItems {
         "dungeons_combat_pickaxe_head", () -> new DungeonsCombatPartItem(
             new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.PICKAXE_HEAD));
 
-    // Reusable shape patterns. The Dungeons & Combat blacksmith hammer is the forging tool.
+    // Single-use shape templates. The Dungeons & Combat blacksmith hammer is the forging tool.
     public static final RegistryObject<Item> DUNGEONS_COMBAT_BLADE_TEMPLATE =
-        ITEMS.register("dungeons_combat_blade_template", () -> new Item(new Item.Properties().stacksTo(1)));
+        ITEMS.register("dungeons_combat_blade_template", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_WORKING_PART_TEMPLATE =
         ITEMS.register("dungeons_combat_working_part_template", () -> new Item(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_TEMPLATE =

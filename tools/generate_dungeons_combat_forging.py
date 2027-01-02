@@ -102,6 +102,30 @@ for heated_id, source_id, required_mod in METALS:
     })
 
 
+# Single-use forging templates used by the anvil event.
+template_recipes = {
+    "dungeons_combat_blade_template": {
+        "pattern": [" I ", " P "],
+        "key": {"I": {"item": "minecraft:iron_ingot"}, "P": {"item": "minecraft:paper"}},
+    },
+    "dungeons_combat_working_part_template": {
+        "pattern": ["II ", " P "],
+        "key": {"I": {"item": "minecraft:iron_ingot"}, "P": {"item": "minecraft:paper"}},
+    },
+    "dungeons_combat_pickaxe_template": {
+        "pattern": ["I I", " P "],
+        "key": {"I": {"item": "minecraft:iron_ingot"}, "P": {"item": "minecraft:paper"}},
+    },
+}
+for template_id, recipe in template_recipes.items():
+    write_json("data/worldsbeyond/recipes/" + template_id + ".json", {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": recipe["pattern"],
+        "key": recipe["key"],
+        "result": {"item": "worldsbeyond:" + template_id, "count": 1},
+    })
+
 models = {
     "dungeons_combat_blade": "worldsbeyond:item/sword_blade",
     "dungeons_combat_working_part": "worldsbeyond:item/dungeons_combat_working_part",
@@ -118,4 +142,4 @@ for name, texture in models.items():
 
 write_bytes("assets/worldsbeyond/textures/item/heated_ingot.png", make_png(heated_pixel))
 write_bytes("assets/worldsbeyond/textures/item/dungeons_combat_working_part.png", make_png(working_pixel))
-print("Generated 26 heated-metal variants and the models for the first anvil-forging stage.")
+print("Generated 26 heated-metal variants, three single-use templates and the models for the first anvil-forging stage.")

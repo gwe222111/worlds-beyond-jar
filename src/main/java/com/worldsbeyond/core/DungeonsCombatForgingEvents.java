@@ -51,8 +51,8 @@ public final class DungeonsCombatForgingEvents {
         DungeonsCombatPartItem.setMaterial(output, heated.sourceMaterialId());
         event.setOutput(output);
         event.setCost(1);
-        // Templates are reusable. Only one heated ingot is consumed by the anvil operation.
-        event.setMaterialCost(0);
+        // One single-use template and one heated ingot are consumed by the anvil operation.
+        event.setMaterialCost(1);
     }
 
     private static boolean hasBlacksmithHammer(Player player) {
