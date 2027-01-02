@@ -1818,7 +1818,7 @@
   "tooltip.worldsbeyond.forged_part.working_part": "Кованая боевая рабочая часть",
   "tooltip.worldsbeyond.forged_part.pickaxe_head": "Кованая головка кирки",
   "tooltip.worldsbeyond.forged_part.material": "Материал: %s",
-  "tooltip.worldsbeyond.forged_part.next_stage": "Следующий этап: изготовление рукояти и сборка.",
+  "tooltip.worldsbeyond.forged_part.next_stage": "Следующий этап: соединить совпадающие детали на верстаке.",
   "tooltip.worldsbeyond.heated_ingot.source": "Исходный металл: %s",
   "tooltip.worldsbeyond.heated_ingot.use": "Используй на наковальне с молотом кузнеца и одноразовым шаблоном.",
   "item.worldsbeyond.heated_dac_blazing_ingot": "Раскалённый слиток пылающего металла",
@@ -1847,5 +1847,12 @@
   "item.worldsbeyond.heated_worldsbeyond_void_metal_ingot": "Раскалённый слиток пустотного металла",
   "item.worldsbeyond.heated_worldsbeyond_dragon_steel_ingot": "Раскалённый слиток драконьей стали",
   "item.worldsbeyond.heated_worldsbeyond_divine_metal_ingot": "Раскалённый слиток божественного металла",
-  "message.worldsbeyond.forging.hammer_required": "Для ковки на наковальне нужен молот кузнеца Dungeons & Combat в инвентаре."
+  "message.worldsbeyond.forging.hammer_required": "Для ковки на наковальне нужен молот кузнеца Dungeons & Combat в инвентаре.",
+  "item.worldsbeyond.dungeons_combat_weapon_handle_template": "Шаблон рукояти оружия",
+  "item.worldsbeyond.dungeons_combat_pickaxe_handle_template": "Шаблон рукояти кирки",
+  "tooltip.worldsbeyond.forged_part.weapon_handle": "Кованая рукоять оружия",
+  "tooltip.worldsbeyond.forged_part.pickaxe_handle": "Кованая рукоять кирки",
+  "tooltip.worldsbeyond.forged_part.target": "Назначение: %s",
+  "tooltip.worldsbeyond.forged_part.handle_material": "Основа: %s; обмотка: %s",
+  "message.worldsbeyond.forging.target_required": "Укажи ID конечного предмета в поле имени наковальни. Список: %s"
 }

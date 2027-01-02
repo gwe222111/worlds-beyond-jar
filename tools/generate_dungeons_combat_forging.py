@@ -126,13 +126,58 @@ for template_id, recipe in template_recipes.items():
         "result": {"item": "worldsbeyond:" + template_id, "count": 1},
     })
 
+# Handle templates require Dungeons & Combat linen cloth and are available only with that mod.
+handle_template_recipes = {
+    "dungeons_combat_weapon_handle_template": {
+        "pattern": [" L ", " P ", " I "],
+        "key": {
+            "L": {"item": "dungeons_and_combat:linen_cloth"},
+            "P": {"item": "minecraft:paper"},
+            "I": {"item": "minecraft:iron_nugget"},
+        },
+    },
+    "dungeons_combat_pickaxe_handle_template": {
+        "pattern": ["LIL", " P "],
+        "key": {
+            "L": {"item": "dungeons_and_combat:linen_cloth"},
+            "P": {"item": "minecraft:paper"},
+            "I": {"item": "minecraft:iron_nugget"},
+        },
+    },
+}
+for template_id, recipe in handle_template_recipes.items():
+    inner = {
+        "type": "minecraft:crafting_shaped",
+        "category": "misc",
+        "pattern": recipe["pattern"],
+        "key": recipe["key"],
+        "result": {"item": "worldsbeyond:" + template_id, "count": 1},
+    }
+    write_json("data/worldsbeyond/recipes/" + template_id + ".json", {
+        "type": "forge:conditional",
+        "recipes": [{
+            "conditions": [{"type": "forge:mod_loaded", "modid": "dungeons_and_combat"}],
+            "recipe": inner,
+        }],
+    })
+
+# Component pairs are joined in a normal crafting grid only when their target IDs match.
+write_json("data/worldsbeyond/recipes/dungeons_combat_assembly.json", {
+    "type": "worldsbeyond:dungeons_combat_assembly",
+    "category": "equipment",
+})
+
 models = {
     "dungeons_combat_blade": "worldsbeyond:item/sword_blade",
     "dungeons_combat_working_part": "worldsbeyond:item/dungeons_combat_working_part",
     "dungeons_combat_pickaxe_head": "worldsbeyond:item/dungeons_combat_working_part",
+    "dungeons_combat_weapon_handle": "worldsbeyond:item/sword_hilt",
+    "dungeons_combat_pickaxe_handle": "worldsbeyond:item/sword_hilt",
     "dungeons_combat_blade_template": "minecraft:item/paper",
     "dungeons_combat_working_part_template": "minecraft:item/iron_axe",
     "dungeons_combat_pickaxe_template": "minecraft:item/iron_pickaxe",
+    "dungeons_combat_weapon_handle_template": "minecraft:item/paper",
+    "dungeons_combat_pickaxe_handle_template": "minecraft:item/paper",
 }
 for name, texture in models.items():
     write_json("assets/worldsbeyond/models/item/" + name + ".json", {
@@ -142,4 +187,4 @@ for name, texture in models.items():
 
 write_bytes("assets/worldsbeyond/textures/item/heated_ingot.png", make_png(heated_pixel))
 write_bytes("assets/worldsbeyond/textures/item/dungeons_combat_working_part.png", make_png(working_pixel))
-print("Generated 26 heated-metal variants, three single-use templates and the models for the first anvil-forging stage.")
+print("Generated 26 heated-metal variants, blade/pickaxe and handle templates, handle models, and the final assembly recipe.")

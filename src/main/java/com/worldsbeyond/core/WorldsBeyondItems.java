@@ -63,6 +63,13 @@ public final class WorldsBeyondItems {
         "dungeons_combat_pickaxe_head", () -> new DungeonsCombatPartItem(
             new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.PICKAXE_HEAD));
 
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_WEAPON_HANDLE = ITEMS.register(
+        "dungeons_combat_weapon_handle", () -> new DungeonsCombatPartItem(
+            new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.WEAPON_HANDLE));
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_HANDLE = ITEMS.register(
+        "dungeons_combat_pickaxe_handle", () -> new DungeonsCombatPartItem(
+            new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.PICKAXE_HANDLE));
+
     // Single-use shape templates. The Dungeons & Combat blacksmith hammer is the forging tool.
     public static final RegistryObject<Item> DUNGEONS_COMBAT_BLADE_TEMPLATE =
         ITEMS.register("dungeons_combat_blade_template", () -> new Item(new Item.Properties().stacksTo(64)));
@@ -70,6 +77,10 @@ public final class WorldsBeyondItems {
         ITEMS.register("dungeons_combat_working_part_template", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_TEMPLATE =
         ITEMS.register("dungeons_combat_pickaxe_template", () -> new Item(new Item.Properties().stacksTo(64)));
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_WEAPON_HANDLE_TEMPLATE =
+        ITEMS.register("dungeons_combat_weapon_handle_template", () -> new Item(new Item.Properties().stacksTo(64)));
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_HANDLE_TEMPLATE =
+        ITEMS.register("dungeons_combat_pickaxe_handle_template", () -> new Item(new Item.Properties().stacksTo(64)));
 
     private static final String[] HEATED_METAL_SOURCE_IDS = {
         "dungeons_and_combat:blazing_ingot",
@@ -261,6 +272,10 @@ public final class WorldsBeyondItems {
                 output.accept(DUNGEONS_COMBAT_BLADE_TEMPLATE.get());
                 output.accept(DUNGEONS_COMBAT_WORKING_PART_TEMPLATE.get());
                 output.accept(DUNGEONS_COMBAT_PICKAXE_TEMPLATE.get());
+                output.accept(DUNGEONS_COMBAT_WEAPON_HANDLE.get());
+                output.accept(DUNGEONS_COMBAT_PICKAXE_HANDLE.get());
+                output.accept(DUNGEONS_COMBAT_WEAPON_HANDLE_TEMPLATE.get());
+                output.accept(DUNGEONS_COMBAT_PICKAXE_HANDLE_TEMPLATE.get());
                 HEATED_METAL_INGOTS.values().forEach(item -> output.accept(item.get()));
                 output.accept(COTTON_CLOAK_LINING.get());
                 output.accept(WOOL_CLOAK_LINING.get());
