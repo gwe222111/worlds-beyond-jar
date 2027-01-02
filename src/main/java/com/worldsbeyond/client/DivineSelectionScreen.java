@@ -70,6 +70,7 @@ public final class DivineSelectionScreen extends Screen {
         }
         return Map.copyOf(index);
     }
+    private final Set<String> allowedDeityIds;
     private DivineCatalog.Pantheon selectedPantheon = DivineCatalog.Pantheon.GREEK;
     private DivineCatalog.Deity selectedDeity = DivineCatalog.byPantheon(DivineCatalog.Pantheon.GREEK).get(0);
     private PantheonTheme theme = PantheonTheme.of(DivineCatalog.Pantheon.GREEK);
@@ -94,15 +95,30 @@ public final class DivineSelectionScreen extends Screen {
     private boolean deityCacheDirty = true;
 
     public DivineSelectionScreen() {
-        super(Component.literal("Выбор божественного покровителя"));
+        this(null);
     }
 
-    /** Legacy screen now forwards to Origins; it never writes the patron itself. */
-    private static void openOriginsPatronSelection() {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player != null && minecraft.getConnection() != null) {
-            minecraft.getConnection().sendCommand("origin gui @s worldsbeyond:patron");
+    public DivineSelectionScreen(List<String> allowedDeityIds) {
+        super(Component.literal("Выбор божественного покровителя"));
+        this.allowedDeityIds = allowedDeityIds == null ? null : Set.copyOf(allowedDeityIds);
+        DivineCatalog.Deity first = DivineCatalog.all().stream().filter(this::isAllowed)
+            .findFirst().orElse(null);
+        if (first != null) {
+            selectedDeity = first;
+            selectedPantheon = first.pantheon();
+            theme = PantheonTheme.of(selectedPantheon);
+            selectedDeityIndex = DivineCatalog.all().indexOf(first);
         }
+    }
+
+    private boolean isAllowed(DivineCatalog.Deity deity) {
+        return deity != null && (allowedDeityIds == null || allowedDeityIds.contains(deity.id()));
+    }
+
+    private void confirmSelection() {
+        if (!isAllowed(selectedDeity)) return;
+        WorldsBeyondNetwork.submitDeityChoice(selectedDeity.id());
+        onClose();
     }
 
     @Override
@@ -150,8 +166,7 @@ public final class DivineSelectionScreen extends Screen {
         addDeityPageControls(left + 166, listY + 6 * 22 + 2, 174);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
-            openOriginsPatronSelection();
-            onClose();
+            confirmSelection();
         }).bounds(left + panelW - 200, top + panelH - 34, 190, 24)
             .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                 "Принять покровительство: " + selectedDeity.name()
@@ -213,8 +228,7 @@ public final class DivineSelectionScreen extends Screen {
         addAbilityInfoButton(rightX + rightWidth - 28, top + 101, 26, 18);
 
         addRenderableWidget(Button.builder(Component.literal("Выбрать покровителя"), b -> {
-            openOriginsPatronSelection();
-            onClose();
+            confirmSelection();
         }).bounds(left + Math.max(10, panelW - 190) / 2, confirmY,
             Math.min(190, panelW - 20), 20)
             .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
@@ -385,6 +399,7 @@ public final class DivineSelectionScreen extends Screen {
             candidates = DivineCatalog.all().stream();
         }
         filteredDeityCache = candidates
+            .filter(this::isAllowed)
             .filter(deity -> !showFavoritesOnly || FAVORITE_DEITIES.contains(deity.id()))
             .filter(deity -> selectedFocusFilter == null || deity.focus() == selectedFocusFilter)
             .filter(deity -> query.isEmpty()
@@ -470,7 +485,8 @@ public final class DivineSelectionScreen extends Screen {
     private void selectPantheon(DivineCatalog.Pantheon pantheon) {
         selectedPantheon = pantheon;
         theme = PantheonTheme.of(pantheon);
-        selectedDeity = DivineCatalog.byPantheon(pantheon).get(0);
+        selectedDeity = DivineCatalog.byPantheon(pantheon).stream()
+            .filter(this::isAllowed).findFirst().orElse(selectedDeity);
         selectedDeityIndex = DivineCatalog.all().indexOf(selectedDeity);
         invalidateDeityCache();
         pantheonPage = java.util.Arrays.asList(DivineCatalog.Pantheon.values()).indexOf(pantheon) / 6;
@@ -1180,8 +1196,7 @@ public final class DivineSelectionScreen extends Screen {
                 return true;
             }
             if (getFocused() != null) return super.keyPressed(keyCode, scanCode, modifiers);
-            openOriginsPatronSelection();
-            onClose();
+            confirmSelection();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
