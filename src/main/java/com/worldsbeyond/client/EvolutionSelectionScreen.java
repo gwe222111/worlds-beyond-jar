@@ -21,23 +21,34 @@ public final class EvolutionSelectionScreen extends Screen {
         "Продлевает длительность божественной способности.",
         "Увеличивает радиус действия божественной способности."
     };
+    private static final String SPECIAL_RACE_NAME = "Связь с покровителем";
+    private static final String SPECIAL_RACE_DESC =
+        "Особый путь наследия, открывающийся только при совместимости выбранного бога с твоей расой.";
 
     private final boolean divine;
+    private final boolean specialBranchAvailable;
     private final int phase;
     private final String previousPath;
     private final String subject;
 
-    private EvolutionSelectionScreen(boolean divine, int phase, String previousPath, String subject) {
+    private EvolutionSelectionScreen(boolean divine, int phase, String previousPath, String subject,
+                                     boolean specialBranchAvailable) {
         super(Component.literal(divine ? "Божественная эволюция" : "Расовая эволюция"));
         this.divine = divine;
         this.phase = Math.max(1, Math.min(4, phase));
         this.previousPath = previousPath == null ? "" : previousPath;
         this.subject = subject == null ? "" : subject;
+        this.specialBranchAvailable = !divine && specialBranchAvailable;
     }
 
     public static void open(boolean divine, int phase, String previousPath, String subject) {
-        Minecraft.getInstance().setScreen(
-            new EvolutionSelectionScreen(divine, phase, previousPath, subject));
+        open(divine, phase, previousPath, subject, false);
+    }
+
+    public static void open(boolean divine, int phase, String previousPath, String subject,
+                            boolean specialBranchAvailable) {
+        Minecraft.getInstance().setScreen(new EvolutionSelectionScreen(
+            divine, phase, previousPath, subject, specialBranchAvailable));
     }
 
     @Override
@@ -48,13 +59,16 @@ public final class EvolutionSelectionScreen extends Screen {
         int buttonWidth = panelWidth - 36;
         int buttonHeight = 42;
         int gap = 9;
-        int totalHeight = buttonHeight * 3 + gap * 2;
-        int top = Math.max(86, (height - totalHeight) / 2);
+        int branchCount = specialBranchAvailable ? 4 : 3;
+        int totalHeight = buttonHeight * branchCount + gap * (branchCount - 1);
+        int top = Math.max(72, (height - totalHeight) / 2);
 
-        for (int branch = 1; branch <= 3; branch++) {
+        for (int branch = 1; branch <= branchCount; branch++) {
             final int choice = branch;
-            String name = (divine ? DIVINE_NAMES : RACE_NAMES)[branch - 1];
-            String detail = (divine ? DIVINE_DESC : RACE_DESC)[branch - 1];
+            String name = branch == 4 ? SPECIAL_RACE_NAME
+                : (divine ? DIVINE_NAMES : RACE_NAMES)[branch - 1];
+            String detail = branch == 4 ? SPECIAL_RACE_DESC
+                : (divine ? DIVINE_DESC : RACE_DESC)[branch - 1];
             addRenderableWidget(Button.builder(Component.literal(choice + ". " + name), b -> {
                 String path = previousPath + choice;
                 WorldsBeyondNetwork.submitEvolutionChoice(divine, phase, path);
@@ -85,6 +99,11 @@ public final class EvolutionSelectionScreen extends Screen {
             width / 2, 48, 0xFFD4DCE8);
         graphics.drawCenteredString(font, "Предыдущая ветвь: " + (previousPath.isBlank() ? "начало пути" : previousPath),
             width / 2, 62, 0xFFAEBBCD);
+        if (!divine && !specialBranchAvailable) {
+            graphics.drawCenteredString(font,
+                "Особая ветвь закрыта: нужен совместимый бог-покровитель.",
+                width / 2, 75, 0xFFBD9C87);
+        }
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
