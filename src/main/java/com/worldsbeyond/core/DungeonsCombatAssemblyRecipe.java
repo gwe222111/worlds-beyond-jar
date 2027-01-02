@@ -45,6 +45,12 @@ public final class DungeonsCombatAssemblyRecipe extends CustomRecipe {
             inputs.handle().getTag().getString(DungeonsCombatPartItem.HANDLE_MATERIAL_TAG));
         tag.putString(DungeonsCombatPartItem.HANDLE_GRIP_TAG,
             inputs.handle().getTag().getString(DungeonsCombatPartItem.HANDLE_GRIP_TAG));
+        tag.putString(DungeonsCombatPartItem.HANDLE_PROFILE_TAG,
+            ((DungeonsCombatPartItem) inputs.handle().getItem()).handleProfileId());
+        tag.putString(DungeonsCombatPartItem.GRIP_MATERIAL_TAG,
+            inputs.handle().getTag().getString(DungeonsCombatPartItem.GRIP_MATERIAL_TAG));
+        tag.putString(DungeonsCombatPartItem.GRIP_ELEMENT_TAG,
+            inputs.handle().getTag().getString(DungeonsCombatPartItem.GRIP_ELEMENT_TAG));
         tag.putString(DungeonsCombatPartItem.STAGE_TAG, "assembled");
         tag.putString(DungeonsCombatPartItem.TARGET_ITEM_TAG, targetId.toString());
         return result;
@@ -117,8 +123,11 @@ public final class DungeonsCombatAssemblyRecipe extends CustomRecipe {
 
         ResourceLocation targetId = ResourceLocation.tryParse(
             DungeonsCombatPartItem.getTarget(workingPart));
+        String profileId = ((DungeonsCombatPartItem) handle.getItem()).handleProfileId();
         if (targetId == null
-            || !DungeonsCombatForgingEvents.isValidTarget(targetId, pickaxePair)) return null;
+            || !DungeonsCombatForgingEvents.isValidTarget(targetId, pickaxePair)
+            || (!pickaxePair && !DungeonsCombatHandleRules.matchesHandleProfile(
+                targetId.toString(), profileId))) return null;
 
         return new Inputs(workingPart, handle);
     }

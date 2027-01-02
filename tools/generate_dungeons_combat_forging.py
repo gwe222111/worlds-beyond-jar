@@ -8,6 +8,15 @@ import sys
 import zlib
 
 ROOT = Path(sys.argv[1])
+WEAPON_PROFILES = [
+    "longsword", "katana", "rapier", "cutlass", "sai", "twinblade", "warglaive",
+    "chakram", "claymore", "greathammer", "greataxe", "halberd", "spear", "glaive",
+    "scythe", "hammer", "dagger", "greatsword", "battleaxe", "mace", "warhammer",
+    "staff", "crossbow", "bow", "trident", "fist", "lance", "pike", "flail", "whip",
+    "knife", "axe", "sword",
+]
+if len(WEAPON_PROFILES) != 33 or len(set(WEAPON_PROFILES)) != 33:
+    raise SystemExit("Expected 33 unique weapon-handle profiles.")
 METALS = [
     ("heated_dac_blazing_ingot", "dungeons_and_combat:blazing_ingot", "dungeons_and_combat"),
     ("heated_dac_blessed_gold_ingot", "dungeons_and_combat:blessed_gold_ingot", "dungeons_and_combat"),
@@ -80,6 +89,56 @@ def pickaxe_head_pixel(x, y):
         return (128, 83, 45, 255) if y < 12 else (93, 60, 35, 255)
     if x in (6, 9) and y == 6: return (72, 78, 87, 255)
     return (0, 0, 0, 0)
+
+def handle_pixel(profile, x, y):
+    """Render a compact, category-specific 16x16 grip silhouette."""
+    seed = sum((index + 1) * ord(char) for index, char in enumerate(profile))
+    wood = (118 + seed % 55, 72 + seed % 32, 38 + seed % 22, 255)
+    dark = (48 + seed % 25, 34 + seed % 18, 27 + seed % 14, 255)
+    wrap = (170 + seed % 45, 136 + seed % 36, 92 + seed % 30, 255)
+    steel = (114, 132, 148, 255)
+    bright = (202, 215, 224, 255)
+    hafted = profile in {"spear", "pike", "lance", "trident", "glaive", "warglaive",
+                         "halberd", "scythe", "staff", "greataxe", "battleaxe",
+                         "greathammer", "warhammer"}
+    compact = profile in {"dagger", "knife", "sai", "fist", "chakram"}
+    if profile == "bow":
+        if (5 <= x <= 10 and 3 <= y <= 13) or (4 <= x <= 11 and 5 <= y <= 11):
+            return wood if y % 3 else dark
+        if x in (4, 5, 10, 11) and 2 <= y <= 14: return steel
+        if x in (6, 9) and y in (7, 8, 9): return wrap
+        return (0, 0, 0, 0)
+    if profile == "crossbow":
+        if 2 <= x <= 13 and 3 <= y <= 5: return bright if y == 4 else steel
+        if 6 <= x <= 9 and 5 <= y <= 14:
+            return wrap if y in (8, 11) else wood
+        return (0, 0, 0, 0)
+    if hafted:
+        if 6 <= x <= 9 and 1 <= y <= 14:
+            if y in (1, 2, 13, 14): return bright if y in (1, 14) else steel
+            if y in (5, 8, 11): return wrap
+            return wood if (x + y + seed) % 4 else dark
+        if profile in {"halberd", "greataxe", "battleaxe", "greathammer", "warhammer"}:
+            if 4 <= x <= 11 and y == 2: return steel
+        return (0, 0, 0, 0)
+    if compact:
+        if 5 <= x <= 10 and 7 <= y <= 13:
+            return wrap if (x + y + seed) % 4 == 0 else wood
+        if 4 <= x <= 11 and y in (7, 12): return steel
+        if profile == "sai" and 3 <= x <= 12 and y == 6: return bright
+        if profile == "chakram" and 4 <= x <= 11 and y == 5: return steel
+        return (0, 0, 0, 0)
+    # Sword family: diagonal handle with category-specific guard / wrap accents.
+    if 4 <= x <= 11 and 7 <= y <= 13 and abs((x + y) - (15 + seed % 3)) <= 2:
+        return wrap if (x + y + seed) % 4 == 0 else wood
+    if 3 <= x <= 12 and y in (6, 7): return steel
+    if 4 <= x <= 11 and y == 14: return bright
+    if profile in {"katana", "cutlass"} and 5 <= x <= 10 and y in (8, 10): return wrap
+    if profile in {"rapier", "twinblade"} and y == 6 and 2 <= x <= 13: return bright
+    if profile == "flail" and 5 <= x <= 10 and 6 <= y <= 10: return steel if x in (5, 10) else wood
+    if profile == "whip" and 7 <= x <= 8 and 4 <= y <= 12: return dark
+    return (0, 0, 0, 0)
+
 
 for heated_id, source_id, required_mod in METALS:
     recipe = {
@@ -159,6 +218,12 @@ for template_id, recipe in handle_template_recipes.items():
         }],
     })
 
+# A blank weapon handle template can be infused with one supported magical material.
+write_json("data/worldsbeyond/recipes/dungeons_combat_grip_template.json", {
+    "type": "worldsbeyond:dungeons_combat_grip_template",
+    "category": "misc",
+})
+
 # Component pairs are joined in a normal crafting grid only when their target IDs match.
 write_json("data/worldsbeyond/recipes/dungeons_combat_assembly.json", {
     "type": "worldsbeyond:dungeons_combat_assembly",
@@ -175,6 +240,10 @@ models = {
     "dungeons_combat_weapon_handle_template": "minecraft:item/paper",
     "dungeons_combat_pickaxe_handle_template": "minecraft:item/paper",
 }
+for profile in WEAPON_PROFILES:
+    handle_id = "dungeons_combat_weapon_handle_" + profile
+    models[handle_id] = "worldsbeyond:item/" + handle_id
+
 for name, texture in models.items():
     write_json("assets/worldsbeyond/models/item/" + name + ".json", {
         "parent": "minecraft:item/generated",
@@ -183,4 +252,9 @@ for name, texture in models.items():
 
 write_bytes("assets/worldsbeyond/textures/item/heated_ingot.png", make_png(heated_pixel))
 write_bytes("assets/worldsbeyond/textures/item/dungeons_combat_pickaxe_head.png", make_png(pickaxe_head_pixel))
-print("Generated 26 heated-metal variants, blade/pickaxe and handle templates, handle models, and the final assembly recipe.")
+for profile in WEAPON_PROFILES:
+    write_bytes(
+        "assets/worldsbeyond/textures/item/dungeons_combat_weapon_handle_" + profile + ".png",
+        make_png(lambda x, y, profile=profile: handle_pixel(profile, x, y)),
+    )
+print("Generated 26 heated-metal variants, 33 shaped weapon handles, magical grip-template recipe, and final assembly recipe.")

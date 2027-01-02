@@ -88,12 +88,25 @@ public final class DungeonsCombatForgingEvents {
             return;
         }
 
-        ItemStack output = new ItemStack(pickaxe
-            ? WorldsBeyondItems.DUNGEONS_COMBAT_PICKAXE_HANDLE.get()
-            : WorldsBeyondItems.DUNGEONS_COMBAT_WEAPON_HANDLE.get());
+        DungeonsCombatHandleRules.GripSpec magicalGrip =
+            weaponHandleTemplate ? DungeonsCombatGripTemplateItem.gripSpec(right) : null;
+        Item handleItem;
+        String profileId = "";
+        if (pickaxe) {
+            handleItem = WorldsBeyondItems.DUNGEONS_COMBAT_PICKAXE_HANDLE.get();
+        } else {
+            profileId = DungeonsCombatHandleRules.profileForTarget(target.toString());
+            var profileHandle = WorldsBeyondItems.DUNGEONS_COMBAT_WEAPON_HANDLES.get(profileId);
+            handleItem = profileHandle == null
+                ? WorldsBeyondItems.DUNGEONS_COMBAT_WEAPON_HANDLE.get() : profileHandle.get();
+        }
+        ItemStack output = new ItemStack(handleItem);
         DungeonsCombatPartItem.setTarget(output, target.toString());
         DungeonsCombatPartItem.setHandleMaterials(output,
             "minecraft:stick", "dungeons_and_combat:linen_cloth");
+        DungeonsCombatPartItem.setMagicGrip(output,
+            magicalGrip == null ? "" : magicalGrip.id(),
+            magicalGrip == null ? "" : magicalGrip.element());
         event.setOutput(output);
         event.setCost(1);
         event.setMaterialCost(1);

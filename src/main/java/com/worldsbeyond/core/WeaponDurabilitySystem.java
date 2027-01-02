@@ -334,7 +334,11 @@ public final class WeaponDurabilitySystem {
         }
 
         ItemStack weapon = player.getMainHandItem();
-        if (!WeaponSheathService.isWeapon(weapon) || !weapon.isDamageableItem()) return;
+        if (!WeaponSheathService.isWeapon(weapon)) return;
+
+        // A forged magical grip adds a separate magic-damage component on successful hits.
+        DungeonsCombatHandleMagic.apply(player, event.getEntity(), weapon, event.getAmount());
+        if (!weapon.isDamageableItem()) return;
 
         float sheathMultiplier = equippedSheathWearMultiplier(player);
         CompoundTag tag = weapon.getOrCreateTag();

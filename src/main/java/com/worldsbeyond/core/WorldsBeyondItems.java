@@ -63,6 +63,9 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> DUNGEONS_COMBAT_WEAPON_HANDLE = ITEMS.register(
         "dungeons_combat_weapon_handle", () -> new DungeonsCombatPartItem(
             new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.WEAPON_HANDLE));
+    /** Dedicated silhouette and profile for each of the 33 existing weapon categories. */
+    public static final Map<String, RegistryObject<Item>> DUNGEONS_COMBAT_WEAPON_HANDLES =
+        registerDungeonsCombatWeaponHandles();
     public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_HANDLE = ITEMS.register(
         "dungeons_combat_pickaxe_handle", () -> new DungeonsCombatPartItem(
             new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.PICKAXE_HANDLE));
@@ -73,7 +76,8 @@ public final class WorldsBeyondItems {
     public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_TEMPLATE =
         ITEMS.register("dungeons_combat_pickaxe_template", () -> new Item(new Item.Properties().stacksTo(64)));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_WEAPON_HANDLE_TEMPLATE =
-        ITEMS.register("dungeons_combat_weapon_handle_template", () -> new Item(new Item.Properties().stacksTo(64)));
+        ITEMS.register("dungeons_combat_weapon_handle_template",
+            () -> new DungeonsCombatGripTemplateItem(new Item.Properties()));
     public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_HANDLE_TEMPLATE =
         ITEMS.register("dungeons_combat_pickaxe_handle_template", () -> new Item(new Item.Properties().stacksTo(64)));
 
@@ -267,6 +271,7 @@ public final class WorldsBeyondItems {
                 output.accept(DUNGEONS_COMBAT_PICKAXE_TEMPLATE.get());
                 output.accept(DUNGEONS_COMBAT_WEAPON_HANDLE.get());
                 output.accept(DUNGEONS_COMBAT_PICKAXE_HANDLE.get());
+                DUNGEONS_COMBAT_WEAPON_HANDLES.values().forEach(handle -> output.accept(handle.get()));
                 output.accept(DUNGEONS_COMBAT_WEAPON_HANDLE_TEMPLATE.get());
                 output.accept(DUNGEONS_COMBAT_PICKAXE_HANDLE_TEMPLATE.get());
                 HEATED_METAL_INGOTS.values().forEach(item -> output.accept(item.get()));
@@ -481,6 +486,17 @@ public final class WorldsBeyondItems {
                 () -> new HeatedMetalIngotItem(new Item.Properties(), sourceId)));
         }
         return Collections.unmodifiableMap(heated);
+    }
+
+    private static Map<String, RegistryObject<Item>> registerDungeonsCombatWeaponHandles() {
+        Map<String, RegistryObject<Item>> handles = new LinkedHashMap<>();
+        for (WeaponDurabilitySystem.WeaponType weaponType : WeaponDurabilitySystem.WeaponType.values()) {
+            String profileId = weaponType.id();
+            handles.put(profileId, ITEMS.register("dungeons_combat_weapon_handle_" + profileId,
+                () -> new DungeonsCombatPartItem(new Item.Properties().stacksTo(1),
+                    DungeonsCombatPartItem.Part.WEAPON_HANDLE, profileId)));
+        }
+        return Collections.unmodifiableMap(handles);
     }
 
     private static Map<String, RegistryObject<Item>> registerWeaponSheaths() {

@@ -17,6 +17,9 @@ public final class DungeonsCombatPartItem extends Item {
     public static final String TARGET_ITEM_TAG = "WorldsBeyondForgingTarget";
     public static final String HANDLE_MATERIAL_TAG = "WorldsBeyondHandleMaterial";
     public static final String HANDLE_GRIP_TAG = "WorldsBeyondHandleGrip";
+    public static final String HANDLE_PROFILE_TAG = "WorldsBeyondHandleProfile";
+    public static final String GRIP_MATERIAL_TAG = "WorldsBeyondMagicGripMaterial";
+    public static final String GRIP_ELEMENT_TAG = "WorldsBeyondMagicGripElement";
 
     public enum Part {
         BLADE("tooltip.worldsbeyond.forged_part.blade"),
@@ -30,13 +33,32 @@ public final class DungeonsCombatPartItem extends Item {
     }
 
     private final Part part;
+    private final String handleProfileId;
 
     public DungeonsCombatPartItem(Properties properties, Part part) {
+        this(properties, part, "");
+    }
+
+    public DungeonsCombatPartItem(Properties properties, Part part, String handleProfileId) {
         super(properties.stacksTo(1));
         this.part = part;
+        this.handleProfileId = handleProfileId == null ? "" : handleProfileId;
     }
 
     public Part part() { return part; }
+    public String handleProfileId() { return handleProfileId; }
+
+    public static void setMagicGrip(ItemStack stack, String gripMaterialId, String element) {
+        if (stack == null || stack.isEmpty()) return;
+        CompoundTag tag = stack.getOrCreateTag();
+        if (gripMaterialId == null || gripMaterialId.isBlank()) {
+            tag.remove(GRIP_MATERIAL_TAG);
+            tag.remove(GRIP_ELEMENT_TAG);
+            return;
+        }
+        tag.putString(GRIP_MATERIAL_TAG, gripMaterialId);
+        tag.putString(GRIP_ELEMENT_TAG, element == null ? "" : element);
+    }
 
     public static void setMaterial(ItemStack stack, String materialId) {
         if (stack == null || stack.isEmpty() || materialId == null || materialId.isBlank()) return;
@@ -91,6 +113,14 @@ public final class DungeonsCombatPartItem extends Item {
             if (!handleMaterial.isEmpty()) {
                 tooltip.add(Component.translatable("tooltip.worldsbeyond.forged_part.handle_material",
                     handleMaterial, grip).withStyle(ChatFormatting.GRAY));
+            }
+            DungeonsCombatHandleRules.GripSpec magicGrip =
+                DungeonsCombatHandleRules.byId(stack.getTag().getString(GRIP_MATERIAL_TAG));
+            if (magicGrip != null) {
+                tooltip.add(Component.translatable("tooltip.worldsbeyond.forged_part.magic_grip",
+                    Component.translatable("item.worldsbeyond.magic_grip." + magicGrip.id()),
+                    Component.translatable("tooltip.worldsbeyond.element." + magicGrip.element()))
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
             }
         }
 

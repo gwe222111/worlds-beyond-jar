@@ -25,6 +25,9 @@ public final class WorldsBeyondRecipes {
     public static final RegistryObject<RecipeSerializer<?>> DUNGEONS_COMBAT_ASSEMBLY =
         SERIALIZERS.register("dungeons_combat_assembly",
             () -> new SimpleCraftingRecipeSerializer<>(DungeonsCombatAssemblyRecipe::new));
+    public static final RegistryObject<RecipeSerializer<?>> DUNGEONS_COMBAT_GRIP_TEMPLATE =
+        SERIALIZERS.register("dungeons_combat_grip_template",
+            () -> new SimpleCraftingRecipeSerializer<>(DungeonsCombatGripTemplateRecipe::new));
 
     public static final RegistryObject<RecipeSerializer<?>> SHEATH_FABRIC_REPLACEMENT =
         SERIALIZERS.register("sheath_fabric_replacement",
