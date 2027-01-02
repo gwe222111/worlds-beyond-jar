@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 
-/** Server-owned progression for the four native Origins divine evolution layers. */
+/** Server-owned progression for the four native Worlds Beyond divine evolution layers. */
 public final class DivineEvolutionProgress {
     private static final String DATA_KEY = "WorldsBeyondDivineEvolution";
     private static final String DEITY_KEY = "DeityId";
@@ -55,17 +55,30 @@ public final class DivineEvolutionProgress {
         return phase >= 1 && phase <= PHASE_COUNT ? phase * 15 : 0;
     }
 
+    private static boolean isChosen(CompoundTag tag, int phase) {
+        return phase >= 1 && phase <= PHASE_COUNT
+            && tag.getBoolean("Phase" + phase + "Chosen");
+    }
+
+    private static int chosenPhaseCount(CompoundTag tag) {
+        int count = 0;
+        for (int phase = 1; phase <= PHASE_COUNT; phase++) {
+            if (isChosen(tag, phase)) count++;
+        }
+        return count;
+    }
+
     public static boolean isChosen(ServerPlayer player, int phase) {
-        if(phase<1 || phase>PHASE_COUNT) return false;
-        CompoundTag tag=data(player);
+        if (phase < 1 || phase > PHASE_COUNT) return false;
+        CompoundTag tag = data(player);
         migrateLegacyPaths(tag);
-        return tag.getBoolean("Phase"+phase+"Chosen");
+        return isChosen(tag, phase);
     }
 
     public static int chosenPhaseCount(ServerPlayer player) {
-        int count = 0;
-        for (int phase = 1; phase <= PHASE_COUNT; phase++) if (isChosen(player, phase)) count++;
-        return count;
+        CompoundTag tag = data(player);
+        migrateLegacyPaths(tag);
+        return chosenPhaseCount(tag);
     }
 
     /** Drop a corrupted phase and all descendants; none can be valid without this parent. */
@@ -114,11 +127,6 @@ public final class DivineEvolutionProgress {
     private static void restoreLockedSelection(ServerPlayer player,String deityId,int phase,
                                                String selectedPath,CompoundTag tag) {
         if(DivineCatalog.byId(deityId)==null || !EvolutionTreeRules.isValidPath(selectedPath,phase)) return;
-        String layer="worldsbeyond:divine_evolution_"+phase;
-        String origin="worldsbeyond:divine/"+deityId+"/p"+phase+"_"+selectedPath;
-        player.getServer().getCommands().performPrefixedCommand(
-            player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
-            "origin set @s "+layer+" "+origin);
         String noticeKey="Phase"+phase+"LastLockNoticeTick";
         long now=player.level().getGameTime(), last=tag.getLong(noticeKey);
         if(!tag.contains(noticeKey,CompoundTag.TAG_LONG)
@@ -146,9 +154,8 @@ public final class DivineEvolutionProgress {
         }
         if(FloorProgress.get(player)<floorForPhase(phase)
             || !RaceEvolutionProgress.isChosen(player,phase)) return false;
-        migrateLegacyPaths(tag);
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
-        if(phase>1 && !isChosen(player,phase-1)) return false;
+        if(phase>1 && !isChosen(tag,phase-1)) return false;
         if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
 
         int branch=EvolutionTreeRules.branchAt(path,phase);
@@ -171,7 +178,7 @@ public final class DivineEvolutionProgress {
         DivineCatalog.Deity deity=DivineCatalog.byId(deityId);
         String deityName=deity==null?"не выбран":deity.name();
         int currentFloor=FloorProgress.get(player);
-        int completed=chosenPhaseCount(player);
+        int completed=chosenPhaseCount(tag);
         StringBuilder text=new StringBuilder("Божественная эволюция — ").append(deityName)
             .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
@@ -199,28 +206,26 @@ public final class DivineEvolutionProgress {
         return count;
     }
 
-    /** Opens the next eligible Origins layer, with a cooldown when the player closes the screen. */
+    /** Opens the next eligible native divine evolution layer, with a cooldown when the player closes the screen. */
     public static void promptIfReady(ServerPlayer player, int currentFloor) {
         if (!DivineProgress.hasPatron(player)) return;
+        CompoundTag tag = data(player);
+        migrateLegacyPaths(tag);
         int phaseToOpen = 0;
         for (int phase = 1; phase <= PHASE_COUNT; phase++) {
-            if (isChosen(player, phase)) continue;
+            if (isChosen(tag, phase)) continue;
             if (currentFloor < floorForPhase(phase)) return;
-            if (phase > 1 && !isChosen(player, phase - 1)) return;
+            if (phase > 1 && !isChosen(tag, phase - 1)) return;
             phaseToOpen = phase;
             break;
         }
         if (phaseToOpen == 0 || !RaceEvolutionProgress.isChosen(player, phaseToOpen)) return;
-        CompoundTag tag = data(player);
         String key = "Phase" + phaseToOpen + "LastPromptTick";
         long now = player.level().getGameTime();
         long last = tag.getLong(key);
         if (last > 0L && now >= last && now - last < PROMPT_COOLDOWN_TICKS) return;
-        String command = "origin gui @s worldsbeyond:divine_evolution_" + phaseToOpen;
-        int result = player.getServer().getCommands().performPrefixedCommand(
-            player.createCommandSourceStack().withPermission(4).withSuppressedOutput(), command);
+        String previousPath = phaseToOpen == 1 ? "" : tag.getString("Phase" + (phaseToOpen - 1) + "Path");
+        WorldsBeyondNetwork.openDivineEvolution(player, phaseToOpen, previousPath);
         tag.putLong(key, now);
-        if (result <= 0) player.sendSystemMessage(Component.literal(
-            "Не удалось открыть выбор божественной эволюции; повторная попытка будет позже."));
     }
 }

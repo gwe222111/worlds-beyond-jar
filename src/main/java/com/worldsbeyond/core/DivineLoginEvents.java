@@ -13,16 +13,16 @@ public final class DivineLoginEvents {
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             if (DivineProgress.hasPatron(player)) {
-                // A legacy deity is restored by the selected race's Origins callback.
+                // A saved deity is preserved; the native race chooser validates compatibility.
                 DivineArtifactSystem.updateForProgress(player);
             }
-            String raceId=player.getPersistentData().getCompound("WorldsBeyondRaceEvolution")
-                .getString("RaceId");
-            if(RaceEvolutionProgress.isKnownRace(raceId)
-                && (!DivineProgress.hasPatron(player)
-                    || OriginsProgressSync.isPatronMigrationRequired(player))) {
-                // Resume the initial/legacy patron-selection step after a relog.
-                OriginsProgressSync.openPatronSelection(player);
+            String raceId = RaceEvolutionProgress.getRaceId(player);
+            if (!RaceEvolutionProgress.isKnownRace(raceId)) {
+                // New characters choose their race first; existing legacy patrons restrict the list.
+                WorldsBeyondNetwork.openRaceSelection(player);
+            } else if (!DivineProgress.hasPatron(player)) {
+                // The native deity chooser follows race selection and is filtered by compatibility.
+                WorldsBeyondNetwork.openDeitySelection(player);
             }
         }
     }

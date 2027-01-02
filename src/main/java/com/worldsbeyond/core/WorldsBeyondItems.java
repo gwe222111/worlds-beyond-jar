@@ -51,6 +51,65 @@ public final class WorldsBeyondItems {
         "sword_blade", () -> new SwordPartItem(new Item.Properties().stacksTo(1), SwordPartItem.Part.BLADE));
     public static final RegistryObject<Item> SWORD_HILT = ITEMS.register(
         "sword_hilt", () -> new SwordPartItem(new Item.Properties().stacksTo(1), SwordPartItem.Part.HILT));
+
+    // Stage one: forge the blade/working part before any handle is made.
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_BLADE = ITEMS.register(
+        "dungeons_combat_blade", () -> new DungeonsCombatPartItem(
+            new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.BLADE));
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_HEAD = ITEMS.register(
+        "dungeons_combat_pickaxe_head", () -> new DungeonsCombatPartItem(
+            new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.PICKAXE_HEAD));
+
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_WEAPON_HANDLE = ITEMS.register(
+        "dungeons_combat_weapon_handle", () -> new DungeonsCombatPartItem(
+            new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.WEAPON_HANDLE));
+    /** Dedicated silhouette and profile for each of the 33 existing weapon categories. */
+    public static final Map<String, RegistryObject<Item>> DUNGEONS_COMBAT_WEAPON_HANDLES =
+        registerDungeonsCombatWeaponHandles();
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_HANDLE = ITEMS.register(
+        "dungeons_combat_pickaxe_handle", () -> new DungeonsCombatPartItem(
+            new Item.Properties().stacksTo(1), DungeonsCombatPartItem.Part.PICKAXE_HANDLE));
+
+    // Single-use shape templates. The Dungeons & Combat blacksmith hammer is the forging tool.
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_BLADE_TEMPLATE =
+        ITEMS.register("dungeons_combat_blade_template", () -> new Item(new Item.Properties().stacksTo(64)));
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_TEMPLATE =
+        ITEMS.register("dungeons_combat_pickaxe_template", () -> new Item(new Item.Properties().stacksTo(64)));
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_WEAPON_HANDLE_TEMPLATE =
+        ITEMS.register("dungeons_combat_weapon_handle_template",
+            () -> new DungeonsCombatGripTemplateItem(new Item.Properties()));
+    public static final RegistryObject<Item> DUNGEONS_COMBAT_PICKAXE_HANDLE_TEMPLATE =
+        ITEMS.register("dungeons_combat_pickaxe_handle_template", () -> new Item(new Item.Properties().stacksTo(64)));
+
+    private static final String[] HEATED_METAL_SOURCE_IDS = {
+        "dungeons_and_combat:blazing_ingot",
+        "dungeons_and_combat:blessed_gold_ingot",
+        "dungeons_and_combat:bronze_ingot",
+        "dungeons_and_combat:crimson_ingot",
+        "dungeons_and_combat:ebony_ingot",
+        "dungeons_and_combat:molten_dark_steel_ingot",
+        "dungeons_and_combat:silver_ingot",
+        "dungeons_and_combat:steel_ingot",
+        "dungeons_and_combat:titanium_ingot",
+        "minecraft:copper_ingot",
+        "minecraft:iron_ingot",
+        "minecraft:gold_ingot",
+        "minecraft:netherite_ingot",
+        "tohiro_ores:cobalt_ingot",
+        "tohiro_ores:tin_ingot",
+        "tohiro_ores:wulfrum_ingot",
+        "aquaculture:neptunium_ingot",
+        "iceandfire:dragonsteel_fire_ingot",
+        "iceandfire:dragonsteel_ice_ingot",
+        "iceandfire:dragonsteel_lightning_ingot",
+        "worldsbeyond:sky_steel_ingot",
+        "worldsbeyond:ancient_steel_ingot",
+        "worldsbeyond:runic_iron_ingot",
+        "worldsbeyond:void_metal_ingot",
+        "worldsbeyond:dragon_steel_ingot",
+        "worldsbeyond:divine_metal_ingot"
+    };
+    public static final Map<String, RegistryObject<Item>> HEATED_METAL_INGOTS = registerHeatedMetalIngots();
     public static final RegistryObject<Item> ROUND_TABLE_TALENT_BOOK = ITEMS.register(
         "round_table_talent_book", () -> new TalentBookItem(new Item.Properties(),
             "round_table", "round_table", 1));
@@ -206,6 +265,16 @@ public final class WorldsBeyondItems {
                 output.accept(POTION_BELT.get());
                 output.accept(SWORD_BLADE.get());
                 output.accept(SWORD_HILT.get());
+                output.accept(DUNGEONS_COMBAT_BLADE.get());
+                output.accept(DUNGEONS_COMBAT_PICKAXE_HEAD.get());
+                output.accept(DUNGEONS_COMBAT_BLADE_TEMPLATE.get());
+                output.accept(DUNGEONS_COMBAT_PICKAXE_TEMPLATE.get());
+                output.accept(DUNGEONS_COMBAT_WEAPON_HANDLE.get());
+                output.accept(DUNGEONS_COMBAT_PICKAXE_HANDLE.get());
+                DUNGEONS_COMBAT_WEAPON_HANDLES.values().forEach(handle -> output.accept(handle.get()));
+                output.accept(DUNGEONS_COMBAT_WEAPON_HANDLE_TEMPLATE.get());
+                output.accept(DUNGEONS_COMBAT_PICKAXE_HANDLE_TEMPLATE.get());
+                HEATED_METAL_INGOTS.values().forEach(item -> output.accept(item.get()));
                 output.accept(COTTON_CLOAK_LINING.get());
                 output.accept(WOOL_CLOAK_LINING.get());
                 output.accept(SILK_CLOAK_LINING.get());
@@ -401,6 +470,34 @@ public final class WorldsBeyondItems {
     }
 
     private WorldsBeyondItems() {}
+
+    private static Map<String, RegistryObject<Item>> registerHeatedMetalIngots() {
+        Map<String, RegistryObject<Item>> heated = new LinkedHashMap<>();
+        for (String sourceId : HEATED_METAL_SOURCE_IDS) {
+            String[] split = sourceId.split(":", 2);
+            String prefix = switch (split[0]) {
+                case "dungeons_and_combat" -> "dac";
+                case "minecraft" -> "vanilla";
+                case "tohiro_ores" -> "tohiro";
+                default -> split[0];
+            };
+            String registryPath = "heated_" + prefix + "_" + split[1];
+            heated.put(sourceId, ITEMS.register(registryPath,
+                () -> new HeatedMetalIngotItem(new Item.Properties(), sourceId)));
+        }
+        return Collections.unmodifiableMap(heated);
+    }
+
+    private static Map<String, RegistryObject<Item>> registerDungeonsCombatWeaponHandles() {
+        Map<String, RegistryObject<Item>> handles = new LinkedHashMap<>();
+        for (WeaponDurabilitySystem.WeaponType weaponType : WeaponDurabilitySystem.WeaponType.values()) {
+            String profileId = weaponType.id();
+            handles.put(profileId, ITEMS.register("dungeons_combat_weapon_handle_" + profileId,
+                () -> new DungeonsCombatPartItem(new Item.Properties().stacksTo(1),
+                    DungeonsCombatPartItem.Part.WEAPON_HANDLE, profileId)));
+        }
+        return Collections.unmodifiableMap(handles);
+    }
 
     private static Map<String, RegistryObject<Item>> registerWeaponSheaths() {
         Map<String, RegistryObject<Item>> sheaths = new LinkedHashMap<>();

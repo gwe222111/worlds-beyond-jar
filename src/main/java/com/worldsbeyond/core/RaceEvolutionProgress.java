@@ -25,14 +25,55 @@ public final class RaceEvolutionProgress {
     }
 
     public static boolean isKnownRace(String id) { return id!=null && RACES.contains(id); }
+
+    public static String getRaceId(ServerPlayer player) {
+        return player == null ? "" : data(player).getString("RaceId");
+    }
+
+    /** The first race choice is permanent. A legacy patron constrains migration to compatible races. */
+    public static boolean chooseRace(ServerPlayer player, String raceId) {
+        if (player == null || !isKnownRace(raceId)) return false;
+        CompoundTag tag = data(player);
+        String current = tag.getString("RaceId");
+        if (isKnownRace(current)) return current.equals(raceId);
+        if (DivineProgress.hasPatron(player)
+            && !RacePatronCompatibility.isCompatible(raceId,
+                DivineCatalog.byId(DivineProgress.getPatron(player)))) {
+            player.sendSystemMessage(Component.literal(
+                "Эта раса несовместима с уже сохранённым покровителем. Выбери совместимую расу."));
+            return false;
+        }
+        tag.putString("RaceId", raceId);
+        player.serverLevel().sendParticles(ParticleTypes.TOTEM_OF_UNDYING,
+            player.getX(), player.getY() + player.getBbHeight() * 0.5D, player.getZ(),
+            24, 0.45D, 0.65D, 0.45D, 0.08D);
+        player.sendSystemMessage(Component.literal("Выбрана раса: " + displayRaceName(raceId) + ". Этот выбор постоянный."));
+        return true;
+    }
+    private static boolean isChosen(CompoundTag tag, int phase) {
+        return phase >= 1 && phase <= PHASE_COUNT
+            && tag.getBoolean("Phase" + phase + "Chosen");
+    }
+
+    private static int chosenPhaseCount(CompoundTag tag) {
+        int count = 0;
+        for (int phase = 1; phase <= PHASE_COUNT; phase++) {
+            if (isChosen(tag, phase)) count++;
+        }
+        return count;
+    }
+
     public static boolean isChosen(ServerPlayer player,int phase) {
         if(phase<1 || phase>PHASE_COUNT) return false;
         CompoundTag tag=data(player);
         migrateLegacyPaths(tag);
-        return tag.getBoolean("Phase"+phase+"Chosen");
+        return isChosen(tag, phase);
     }
+
     public static int chosenPhaseCount(ServerPlayer player) {
-        int n=0; for(int p=1;p<=PHASE_COUNT;p++) if(isChosen(player,p)) n++; return n;
+        CompoundTag tag = data(player);
+        migrateLegacyPaths(tag);
+        return chosenPhaseCount(tag);
     }
 
     /** Rebuild full paths for saves created by early previews that stored only branch digits. */
@@ -65,8 +106,7 @@ public final class RaceEvolutionProgress {
             storedPaths[phase-1]=tag.getString(prefix+"Path");
             legacyBranches[phase-1]=tag.getInt(prefix+"Branch");
         }
-        String[] normalized=EvolutionTreeRules.normalizeEvolutionPaths(
-            chosen,storedPaths,legacyBranches);
+        String[] normalized=EvolutionTreeRules.normalizeRaceEvolutionPaths(chosen,storedPaths,legacyBranches);
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             String path=normalized[phase-1];
             if(path==null) {
@@ -81,18 +121,13 @@ public final class RaceEvolutionProgress {
 
     private static void restoreLockedSelection(ServerPlayer player,String raceId,int phase,
                                                String selectedPath,CompoundTag tag) {
-        if(!isKnownRace(raceId) || !EvolutionTreeRules.isValidPath(selectedPath,phase)) return;
-        String layer="worldsbeyond:race_evolution_"+phase;
-        String origin="worldsbeyond:race_evolution/"+raceId+"/p"+phase+"_"+selectedPath;
-        player.getServer().getCommands().performPrefixedCommand(
-            player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
-            "origin set @s "+layer+" "+origin);
+        if(!isKnownRace(raceId) || !EvolutionTreeRules.isValidRacePath(selectedPath,phase)) return;
         String noticeKey="Phase"+phase+"LastLockNoticeTick";
         long now=player.level().getGameTime(), last=tag.getLong(noticeKey);
         if(!tag.contains(noticeKey,CompoundTag.TAG_LONG)
             || (now>=last && now-last>=LOCK_NOTICE_COOLDOWN_TICKS)) {
             player.sendSystemMessage(Component.literal(
-                "Эта расовая эволюция уже закреплена. Возвращена выбранная форма: "+selectedPath+"."));
+                "Эта расовая эволюция уже закреплена. Твой выбор: "+selectedPath+"."));
             tag.putLong(noticeKey,now);
         }
     }
@@ -101,7 +136,7 @@ public final class RaceEvolutionProgress {
     public static boolean markChosen(ServerPlayer player,String raceId,int phase,String path) {
         CompoundTag tag=data(player);
         if(!isKnownRace(raceId) || !raceId.equals(tag.getString("RaceId"))
-            || !EvolutionTreeRules.isValidPath(path,phase)) return false;
+            || !EvolutionTreeRules.isValidRacePath(path,phase)) return false;
         migrateLegacyPaths(tag);
         String key="Phase"+phase+"Path";
         if(tag.getBoolean("Phase"+phase+"Chosen")) {
@@ -114,10 +149,19 @@ public final class RaceEvolutionProgress {
         }
         if(FloorProgress.get(player)<phase*15) return false;
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
-        if(phase>1 && !isChosen(player,phase-1)) return false;
-        if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
+        if(phase>1 && !isChosen(tag,phase-1)) return false;
+        if(!EvolutionTreeRules.extendsPreviousRacePath(previous,path,phase)) return false;
 
-        int branch=EvolutionTreeRules.branchAt(path,phase);
+        int branch=EvolutionTreeRules.raceBranchAt(path,phase);
+        if (branch == 4) {
+            DivineCatalog.Deity patron = DivineCatalog.byId(DivineProgress.getPatron(player));
+            if (!DivineProgress.hasPatron(player)
+                || !RacePatronCompatibility.isCompatible(raceId, patron)) {
+                player.sendSystemMessage(Component.literal(
+                    "Особая ветвь доступна только с совместимым богом-покровителем."));
+                return false;
+            }
+        }
         tag.putString(key,path);
         tag.putInt("Phase"+phase+"Branch",branch);
         tag.putBoolean("Phase"+phase+"Chosen",true);
@@ -157,7 +201,7 @@ public final class RaceEvolutionProgress {
         String raceId=tag.getString("RaceId");
         String raceName=displayRaceName(raceId);
         int currentFloor=FloorProgress.get(player);
-        int completed=chosenPhaseCount(player);
+        int completed=chosenPhaseCount(tag);
         StringBuilder text=new StringBuilder("Расовая эволюция — ").append(raceName)
             .append(" (").append(completed).append("/4): ");
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
@@ -173,14 +217,14 @@ public final class RaceEvolutionProgress {
     }
 
     public static int branchCount(ServerPlayer player,int branch) {
-        if(!EvolutionTreeRules.isValidBranch(branch)) return 0;
+        if(branch < 1 || branch > 4) return 0;
         CompoundTag tag=data(player);
         migrateLegacyPaths(tag);
         int n=0;
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             String path=tag.getString("Phase"+phase+"Path");
             if(tag.getBoolean("Phase"+phase+"Chosen")
-                && EvolutionTreeRules.branchAt(path,phase)==branch) n++;
+                && EvolutionTreeRules.raceBranchAt(path,phase)==branch) n++;
         }
         return n;
     }
@@ -189,21 +233,20 @@ public final class RaceEvolutionProgress {
     public static void promptIfReady(ServerPlayer player,int currentFloor) {
         CompoundTag tag=data(player);
         if(!isKnownRace(tag.getString("RaceId"))) return;
+        migrateLegacyPaths(tag);
         int phaseToOpen=0;
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
-            if(isChosen(player,phase)) continue;
+            if(isChosen(tag,phase)) continue;
             if(currentFloor<phase*15) return;
-            if(phase>1 && !isChosen(player,phase-1)) return;
+            if(phase>1 && !isChosen(tag,phase-1)) return;
             phaseToOpen=phase; break;
         }
         if(phaseToOpen==0) return;
         String key="Phase"+phaseToOpen+"LastPromptTick";
         long now=player.level().getGameTime(), last=tag.getLong(key);
         if(last>0L && now>=last && now-last<PROMPT_COOLDOWN_TICKS) return;
-        int result=player.getServer().getCommands().performPrefixedCommand(
-            player.createCommandSourceStack().withPermission(4).withSuppressedOutput(),
-            "origin gui @s worldsbeyond:race_evolution_"+phaseToOpen);
+        String previousPath = phaseToOpen == 1 ? "" : tag.getString("Phase" + (phaseToOpen - 1) + "Path");
+        WorldsBeyondNetwork.openRaceEvolution(player, phaseToOpen, previousPath);
         tag.putLong(key,now);
-        if(result<=0) player.sendSystemMessage(Component.literal("Не удалось открыть расовую эволюцию; повторная попытка будет позже."));
     }
 }

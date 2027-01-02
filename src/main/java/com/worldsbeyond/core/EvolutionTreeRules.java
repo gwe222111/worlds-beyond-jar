@@ -71,6 +71,53 @@ public final class EvolutionTreeRules {
         return normalized;
     }
 
+    /** Race inheritance has a fourth special branch; it is gated by a compatible patron on the server. */
+    public static boolean isValidRacePath(String path, int phase) {
+        if (path == null || phase < 1 || phase > PHASE_COUNT || path.length() != phase) return false;
+        for (int i = 0; i < path.length(); i++) {
+            char branch = path.charAt(i);
+            if (branch < '1' || branch > '4') return false;
+        }
+        return true;
+    }
+
+    public static boolean extendsPreviousRacePath(String previousPath, String path, int phase) {
+        if (!isValidRacePath(path, phase)) return false;
+        if (phase == 1) return previousPath == null || previousPath.isEmpty();
+        return isValidRacePath(previousPath, phase - 1) && path.startsWith(previousPath);
+    }
+
+    public static String[] normalizeRaceEvolutionPaths(boolean[] chosen, String[] storedPaths,
+                                                        int[] legacyBranches) {
+        if (chosen == null || storedPaths == null || legacyBranches == null
+            || chosen.length != PHASE_COUNT || storedPaths.length != PHASE_COUNT
+            || legacyBranches.length != PHASE_COUNT) {
+            throw new IllegalArgumentException("Race evolution state must contain exactly four phases");
+        }
+        String[] normalized = new String[PHASE_COUNT];
+        String previous = "";
+        for (int index = 0; index < PHASE_COUNT; index++) {
+            if (!chosen[index]) break;
+            int phase = index + 1;
+            String path = storedPaths[index];
+            if (!extendsPreviousRacePath(previous, path, phase)) {
+                int branch = legacyBranches[index];
+                if (branch < 1 || branch > 4) break;
+                path = previous + branch;
+            }
+            if (!extendsPreviousRacePath(previous, path, phase)) break;
+            normalized[index] = path;
+            previous = path;
+        }
+        return normalized;
+    }
+
+    public static int raceBranchAt(String path, int phase) {
+        if (phase < 1 || phase > PHASE_COUNT || !isValidRacePath(path, path == null ? 0 : path.length())
+            || phase > path.length()) return 0;
+        return path.charAt(phase - 1) - '0';
+    }
+
     /** An already committed evolution cannot be replaced with a sibling form. */
     public static boolean mustRestoreLockedSelection(boolean alreadyChosen, String selectedPath,
                                                       String attemptedPath) {

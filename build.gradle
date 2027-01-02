@@ -58,11 +58,6 @@ repositories {
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.32'
-    // Origins 1.10.2 Forge 1.20.1; Connector stack is required by this Origins release.
-    runtimeOnly fg.deobf('curse.maven:origins-391943:7149659')
-    runtimeOnly fg.deobf('maven.modrinth:u58R1TMW:1MQDrKN7')
-    runtimeOnly fg.deobf('curse.maven:connector-extras-913445:5490637')
-    runtimeOnly fg.deobf('maven.modrinth:Aqlf1Shp:g0MxcWXy')
     testImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.2'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.10.2'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
@@ -1489,6 +1484,22 @@ tasks.named('processResources') {
     dependsOn tasks.named('generateDeitySkins')
 }
 
+
+
+
+// Generate Dungeons & Combat split/reassembly recipes and heated versions of every
+// metal ingot in the supported combat/Worlds Beyond forging catalogue.
+def generatedDungeonsCombatForging = layout.buildDirectory.dir('generated/dungeons-combat-forging')
+sourceSets.main.resources.srcDir(generatedDungeonsCombatForging)
+tasks.register('generateDungeonsCombatForgingResources', Exec) {
+    inputs.file('tools/generate_dungeons_combat_forging.py')
+    outputs.dir(generatedDungeonsCombatForging)
+    commandLine 'python3', 'tools/generate_dungeons_combat_forging.py',
+        generatedDungeonsCombatForging.get().asFile.absolutePath
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateDungeonsCombatForgingResources')
+}
 
 // Generate the antique Explorer Atlas book spread used behind the live GUI controls.
 // The texture is deterministic and contains no text, so all floor/story labels remain data-driven.

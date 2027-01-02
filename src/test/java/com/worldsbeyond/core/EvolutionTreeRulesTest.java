@@ -139,6 +139,28 @@ class EvolutionTreeRulesTest {
     }
 
     @Test
+    void raceTreeAllowsPatronGatedFourthBranchWithoutChangingDivineTreeRules() {
+        assertFalse(EvolutionTreeRules.isValidPath("4", 1));
+        assertTrue(EvolutionTreeRules.isValidRacePath("4", 1));
+        assertTrue(EvolutionTreeRules.isValidRacePath("1432", 4));
+        assertFalse(EvolutionTreeRules.isValidRacePath("5", 1));
+        assertTrue(EvolutionTreeRules.extendsPreviousRacePath("14", "143", 3));
+        assertFalse(EvolutionTreeRules.extendsPreviousRacePath("14", "133", 3));
+        assertEquals(4, EvolutionTreeRules.raceBranchAt("1432", 2));
+        assertEquals(0, EvolutionTreeRules.raceBranchAt("1432", 5));
+        assertArrayEquals(new String[]{"4", "41", "413", "4132"},
+            EvolutionTreeRules.normalizeRaceEvolutionPaths(
+                new boolean[]{true, true, true, true},
+                new String[]{"4", "41", "413", "4132"},
+                new int[]{4, 1, 3, 2}));
+        assertArrayEquals(new String[]{"4", "41", "413", "4132"},
+            EvolutionTreeRules.normalizeRaceEvolutionPaths(
+                new boolean[]{true, true, true, true},
+                new String[]{"", "", "", ""},
+                new int[]{4, 1, 3, 2}));
+    }
+
+    @Test
     void rejectsMalformedOrDisconnectedPaths() {
         assertFalse(EvolutionTreeRules.isValidPath("4",1));
         assertFalse(EvolutionTreeRules.isValidPath("11",1));

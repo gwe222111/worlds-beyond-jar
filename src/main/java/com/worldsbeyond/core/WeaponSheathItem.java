@@ -16,7 +16,7 @@ import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 import java.util.List;
 
-/** Texture-free Curios back-slot sheath; the complete original weapon stack is stored in NBT. */
+/** Texture-free Curios body-slot sheath; the complete original weapon stack is stored in NBT. */
 public final class WeaponSheathItem extends Item implements ICurioItem {
     public static final String STORED_WEAPON_TAG = "StoredWeapon";
     public static final String FORCE_REMOVE_TAG = "WorldsBeyondForceSheathRemoval";
@@ -203,7 +203,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
 
     @Override
     public boolean canEquip(SlotContext slotContext, ItemStack stack) {
-        return "back".equals(slotContext.identifier())
+        return "body".equals(slotContext.identifier())
             && slotContext.entity() instanceof Player;
     }
 
@@ -326,7 +326,7 @@ public final class WeaponSheathItem extends Item implements ICurioItem {
                 .withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.literal("Открой управление: /worldsbeyond weapon menu.")
                 .withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.literal("Надень в слот спины Curios.")
+            tooltip.add(Component.literal("Надень в слот тела Curios.")
                 .withStyle(ChatFormatting.GRAY));
         }
         CompoundTag tag = stack.getTag();

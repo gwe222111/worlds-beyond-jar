@@ -75,6 +75,20 @@ public final class RacePatronCompatibility {
         return raceId == null ? List.of() : DEITIES_BY_RACE.getOrDefault(raceId, List.of());
     }
 
+    /** Race IDs in a stable UI order. */
+    public static List<String> allRaceIds() {
+        return List.of("human","elf","dwarf","orc","beastfolk","dragonborn","fairy",
+            "undead","construct","sea_folk","winged","giant_descendant","shadowborn","demonborn");
+    }
+
+    /** Races compatible with a previously chosen legacy patron, used during save migration. */
+    public static List<String> compatibleRaceIds(String deityId) {
+        if (deityId == null || DivineCatalog.byId(deityId) == null) return allRaceIds();
+        return allRaceIds().stream()
+            .filter(raceId -> DEITY_IDS_BY_RACE.getOrDefault(raceId, Set.of()).contains(deityId))
+            .toList();
+    }
+
     public static boolean isCompatible(String raceId, DivineCatalog.Deity deity) {
         if (deity == null || raceId == null) return false;
         return DEITY_IDS_BY_RACE.getOrDefault(raceId, Set.of()).contains(deity.id());

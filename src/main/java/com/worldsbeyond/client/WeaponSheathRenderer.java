@@ -33,7 +33,7 @@ import top.theillusivec4.curios.api.client.ICurioRenderer;
 import java.util.Locale;
 
 /**
- * Material-aware back display for Worlds Beyond's sheaths.
+ * Material-aware body display for Worlds Beyond's sheaths.
  * The visible case matches the equipped sheath material and the carried weapon archetype.
  */
 public final class WeaponSheathRenderer implements ICurioRenderer {

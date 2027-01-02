@@ -58,7 +58,9 @@ public final class AtlasSession {
 
     public static void openSection(Screen screen) {
         Screen current = Minecraft.getInstance().screen;
-        if (current != null && current != screen) {
+        // A first-time race/deity chooser can open during login before an atlas session exists.
+        // Do not save the connecting/loading screen as a fake return destination.
+        if (atlas != null && current != null && current != screen) {
             history.push(current);
         }
         if (atlas != null) WorldsBeyondNetwork.requestAtlasPageTurnAnimation();
@@ -74,6 +76,9 @@ public final class AtlasSession {
         } else if (atlas != null) {
             Minecraft.getInstance().setScreen(atlas);
             atlas.playReturnPageTurn();
+        } else {
+            // The same chooser screens are also used before the player owns an atlas session.
+            Minecraft.getInstance().setScreen(null);
         }
     }
 

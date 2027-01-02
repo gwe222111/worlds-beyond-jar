@@ -5,10 +5,10 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** Synchronizes floor gates and opens the next native Origins evolution layer. */
+/** Opens native Worlds Beyond race and deity evolution choices when a floor milestone is reached. */
 @Mod.EventBusSubscriber(modid = WorldsBeyond.MOD_ID)
-public final class OriginsEvolutionEvents {
-    private OriginsEvolutionEvents() {}
+public final class WorldsBeyondEvolutionEvents {
+    private WorldsBeyondEvolutionEvents() {}
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -24,7 +24,6 @@ public final class OriginsEvolutionEvents {
             return;
         }
         if (floor < 1 || floor > 100) return;
-        OriginsProgressSync.syncFloorResource(player, floor);
         RaceEvolutionProgress.promptIfReady(player, floor);
         DivineEvolutionProgress.promptIfReady(player, floor);
     }
