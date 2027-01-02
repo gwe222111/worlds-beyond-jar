@@ -107,6 +107,8 @@ public final class DivineSelectionScreen extends Screen {
             selectedDeity = first;
             selectedPantheon = first.pantheon();
             theme = PantheonTheme.of(selectedPantheon);
+            pantheonPage = java.util.Arrays.asList(DivineCatalog.Pantheon.values())
+                .indexOf(selectedPantheon) / 6;
             selectedDeityIndex = DivineCatalog.all().indexOf(first);
         }
     }
@@ -203,6 +205,7 @@ public final class DivineSelectionScreen extends Screen {
                     pantheonTheme.subtitle() + " • " + pantheonTheme.pathDescription()
                     + " • " + DivineCatalog.byPantheon(p).size() + " божеств")))
                 .build();
+            pantheonButton.active = DivineCatalog.byPantheon(p).stream().anyMatch(this::isAllowed);
             pantheonButtons.add(pantheonButton);
             addRenderableWidget(pantheonButton);
         }
@@ -471,6 +474,7 @@ public final class DivineSelectionScreen extends Screen {
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
                     pantheonTheme.subtitle() + " • " + pantheonTheme.pathDescription()
                     + " • " + DivineCatalog.byPantheon(pantheon).size() + " божеств"))).build();
+            pantheonButton.active = DivineCatalog.byPantheon(pantheon).stream().anyMatch(this::isAllowed);
             pantheonButtons.add(pantheonButton);
             addRenderableWidget(pantheonButton);
         }
