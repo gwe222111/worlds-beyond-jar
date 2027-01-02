@@ -320,8 +320,13 @@ public final class WorldsBeyondNetwork {
 
     public static void openRaceEvolution(ServerPlayer player, int phase, String previousPath) {
         if (player == null || !RaceEvolutionProgress.isKnownRace(RaceEvolutionProgress.getRaceId(player))) return;
+        String raceId = RaceEvolutionProgress.getRaceId(player);
+        DivineCatalog.Deity patron = DivineCatalog.byId(DivineProgress.getPatron(player));
+        boolean specialBranchAvailable = DivineProgress.hasPatron(player)
+            && RacePatronCompatibility.isCompatible(raceId, patron);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-            new OpenEvolutionSelection(false, phase, previousPath == null ? "" : previousPath, ""));
+            new OpenEvolutionSelection(false, phase, previousPath == null ? "" : previousPath,
+                "", specialBranchAvailable));
     }
 
     public static void openDivineEvolution(ServerPlayer player, int phase, String previousPath) {
@@ -329,7 +334,7 @@ public final class WorldsBeyondNetwork {
         DivineCatalog.Deity deity = DivineCatalog.byId(DivineProgress.getPatron(player));
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
             new OpenEvolutionSelection(true, phase, previousPath == null ? "" : previousPath,
-                deity == null ? "" : deity.name()));
+                deity == null ? "" : deity.name(), false));
     }
 
     public static void submitRaceChoice(String raceId) {
@@ -811,25 +816,29 @@ public final class WorldsBeyondNetwork {
         }
     }
 
-    private record OpenEvolutionSelection(boolean divine, int phase, String previousPath, String subject) {
+    private record OpenEvolutionSelection(boolean divine, int phase, String previousPath,
+                                           String subject, boolean specialBranchAvailable) {
         private static void encode(OpenEvolutionSelection message, FriendlyByteBuf buf) {
             buf.writeBoolean(message.divine());
             buf.writeVarInt(message.phase());
             buf.writeUtf(message.previousPath(), 8);
             buf.writeUtf(message.subject(), 128);
+            buf.writeBoolean(message.specialBranchAvailable());
         }
         private static OpenEvolutionSelection decode(FriendlyByteBuf buf) {
             boolean divine = buf.readBoolean();
             int phase = Math.max(1, Math.min(4, buf.readVarInt()));
             String previous = buf.readUtf(8);
             String subject = buf.readUtf(128);
-            return new OpenEvolutionSelection(divine, phase, previous, subject);
+            boolean special = buf.readBoolean();
+            return new OpenEvolutionSelection(divine, phase, previous, subject, special);
         }
         private static void handle(OpenEvolutionSelection message, Supplier<NetworkEvent.Context> supplier) {
             NetworkEvent.Context context = supplier.get();
             context.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                 () -> () -> com.worldsbeyond.client.EvolutionSelectionScreen.open(
-                    message.divine(), message.phase(), message.previousPath(), message.subject())));
+                    message.divine(), message.phase(), message.previousPath(), message.subject(),
+                    message.specialBranchAvailable())));
             context.setPacketHandled(true);
         }
     }
