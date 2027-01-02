@@ -358,22 +358,13 @@ public final class WorldsBeyond {
                         })
                     )
                 )
-                .then(Commands.literal("origins_race_selected")
-                    .requires(source -> source.hasPermission(2))
-                    .then(Commands.argument("race", StringArgumentType.word())
+                .then(Commands.literal("race")
+                    .then(Commands.literal("choose")
                         .executes(ctx -> {
-                            ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            String race = StringArgumentType.getString(ctx, "race");
-                            if (!OriginsProgressSync.onRaceSelected(player, race)) {
-                                ctx.getSource().sendFailure(Component.literal(
-                                    "Не удалось синхронизировать выбранную расу Origins."));
-                                return 0;
-                            }
+                            WorldsBeyondNetwork.openRaceSelection(ctx.getSource().getPlayerOrException());
                             return 1;
                         })
                     )
-                )
-                .then(Commands.literal("race")
                     .then(Commands.literal("evolution_chosen")
                         .requires(source -> source.hasPermission(2))
                         .then(Commands.argument("race", StringArgumentType.word())
@@ -403,7 +394,7 @@ public final class WorldsBeyond {
                             String patronId = DivineProgress.getPatron(player);
                             if (!DivineProgress.hasPatron(player)) {
                                 ctx.getSource().sendSuccess(
-                                    () -> Component.literal("Покровитель ещё не выбран. Выбери его через Origins: /worldsbeyond deity choose. Каталог: /worldsbeyond deity list"),
+                                    () -> Component.literal("Покровитель ещё не выбран. Выбери бога: /worldsbeyond deity choose. Каталог: /worldsbeyond deity list"),
                                     false);
                             } else {
                                 DivineCatalog.Deity deity = DivineCatalog.byId(patronId);
@@ -430,41 +421,18 @@ public final class WorldsBeyond {
                     .then(Commands.literal("choose")
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            if (DivineProgress.hasPatron(player)
-                                && !OriginsProgressSync.isPatronMigrationRequired(player)) {
+                            if (DivineProgress.hasPatron(player)) {
                                 ctx.getSource().sendFailure(Component.literal(
-                                    "Покровитель уже выбран через Origins."));
+                                    "Покровитель уже выбран и закреплён за персонажем."));
                                 return 0;
                             }
-                            if (!OriginsProgressSync.openPatronSelection(player)) {
-                                ctx.getSource().sendFailure(Component.literal(
-                                    "Сначала выбери расу Worlds Beyond в Origins или проверь, что Origins загрузился."));
-                                return 0;
+                            if (!RaceEvolutionProgress.isKnownRace(RaceEvolutionProgress.getRaceId(player))) {
+                                WorldsBeyondNetwork.openRaceSelection(player);
+                            } else {
+                                WorldsBeyondNetwork.openDeitySelection(player);
                             }
                             return 1;
                         })
-                    )
-                    .then(Commands.literal("prompt_patron")
-                        .requires(source -> source.hasPermission(2))
-                        .executes(ctx -> {
-                            OriginsProgressSync.promptPatronIfMissing(ctx.getSource().getPlayerOrException());
-                            return 1;
-                        })
-                    )
-                    .then(Commands.literal("origins_sync")
-                        .requires(source -> source.hasPermission(2))
-                        .then(Commands.argument("id", StringArgumentType.word())
-                            .executes(ctx -> {
-                                ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                String id = StringArgumentType.getString(ctx, "id");
-                                if (!OriginsProgressSync.syncChosenPatron(player, id)) {
-                                    ctx.getSource().sendFailure(Component.literal(
-                                        "Не удалось синхронизировать покровителя: проверь ID или уже выбранного бога."));
-                                    return 0;
-                                }
-                                return 1;
-                            })
-                        )
                     )
                     .then(Commands.literal("evolution_chosen")
                         .requires(source -> source.hasPermission(2))
