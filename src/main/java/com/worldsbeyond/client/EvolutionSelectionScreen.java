@@ -57,7 +57,7 @@ public final class EvolutionSelectionScreen extends Screen {
             String detail = (divine ? DIVINE_DESC : RACE_DESC)[branch - 1];
             addRenderableWidget(Button.builder(Component.literal(choice + ". " + name), b -> {
                 String path = previousPath + choice;
-                WorldsBeyondNetwork.submitEvolution(divine, phase, path);
+                WorldsBeyondNetwork.submitEvolutionChoice(divine, phase, path);
                 Minecraft.getInstance().setScreen(null);
             }).bounds(left + 18, top + (branch - 1) * (buttonHeight + gap),
                 buttonWidth, buttonHeight)
