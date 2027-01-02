@@ -26,6 +26,51 @@ public final class RaceEvolutionProgress {
 
     public static boolean isKnownRace(String id) { return id!=null && RACES.contains(id); }
 
+    /** Race tree has three normal choices and a fourth patron-gated special branch. */
+    private static boolean isValidRacePath(String path, int phase) {
+        if (path == null || phase < 1 || phase > PHASE_COUNT || path.length() != phase) return false;
+        for (int i = 0; i < path.length(); i++) {
+            char branch = path.charAt(i);
+            if (branch < '1' || branch > '4') return false;
+        }
+        return true;
+    }
+
+    private static boolean extendsPreviousRacePath(String previous, String path, int phase) {
+        if (!isValidRacePath(path, phase)) return false;
+        if (phase == 1) return previous == null || previous.isEmpty();
+        return isValidRacePath(previous, phase - 1) && path.startsWith(previous);
+    }
+
+    private static int raceBranchAt(String path, int phase) {
+        return isValidRacePath(path, path == null ? 0 : path.length())
+            && phase >= 1 && phase <= path.length() ? path.charAt(phase - 1) - '0' : 0;
+    }
+
+    private static String[] normalizeRacePaths(boolean[] chosen, String[] paths, int[] branches) {
+        if (chosen == null || paths == null || branches == null
+            || chosen.length != PHASE_COUNT || paths.length != PHASE_COUNT
+            || branches.length != PHASE_COUNT) {
+            throw new IllegalArgumentException("Race evolution requires exactly four phases");
+        }
+        String[] result = new String[PHASE_COUNT];
+        String previous = "";
+        for (int i = 0; i < PHASE_COUNT; i++) {
+            if (!chosen[i]) break;
+            int phase = i + 1;
+            String candidate = paths[i];
+            if (!extendsPreviousRacePath(previous, candidate, phase)) {
+                int branch = branches[i];
+                if (branch < 1 || branch > 4) break;
+                candidate = previous + branch;
+            }
+            if (!extendsPreviousRacePath(previous, candidate, phase)) break;
+            result[i] = candidate;
+            previous = candidate;
+        }
+        return result;
+    }
+
     public static String getRaceId(ServerPlayer player) {
         return player == null ? "" : data(player).getString("RaceId");
     }
@@ -106,8 +151,7 @@ public final class RaceEvolutionProgress {
             storedPaths[phase-1]=tag.getString(prefix+"Path");
             legacyBranches[phase-1]=tag.getInt(prefix+"Branch");
         }
-        String[] normalized=EvolutionTreeRules.normalizeEvolutionPaths(
-            chosen,storedPaths,legacyBranches);
+        String[] normalized=normalizeRacePaths(chosen,storedPaths,legacyBranches);
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             String path=normalized[phase-1];
             if(path==null) {
@@ -122,7 +166,7 @@ public final class RaceEvolutionProgress {
 
     private static void restoreLockedSelection(ServerPlayer player,String raceId,int phase,
                                                String selectedPath,CompoundTag tag) {
-        if(!isKnownRace(raceId) || !EvolutionTreeRules.isValidPath(selectedPath,phase)) return;
+        if(!isKnownRace(raceId) || !isValidRacePath(selectedPath,phase)) return;
         String noticeKey="Phase"+phase+"LastLockNoticeTick";
         long now=player.level().getGameTime(), last=tag.getLong(noticeKey);
         if(!tag.contains(noticeKey,CompoundTag.TAG_LONG)
@@ -137,7 +181,7 @@ public final class RaceEvolutionProgress {
     public static boolean markChosen(ServerPlayer player,String raceId,int phase,String path) {
         CompoundTag tag=data(player);
         if(!isKnownRace(raceId) || !raceId.equals(tag.getString("RaceId"))
-            || !EvolutionTreeRules.isValidPath(path,phase)) return false;
+            || !isValidRacePath(path,phase)) return false;
         migrateLegacyPaths(tag);
         String key="Phase"+phase+"Path";
         if(tag.getBoolean("Phase"+phase+"Chosen")) {
@@ -151,9 +195,18 @@ public final class RaceEvolutionProgress {
         if(FloorProgress.get(player)<phase*15) return false;
         String previous=phase==1?"":tag.getString("Phase"+(phase-1)+"Path");
         if(phase>1 && !isChosen(tag,phase-1)) return false;
-        if(!EvolutionTreeRules.extendsPrevious(previous,path,phase)) return false;
+        if(!extendsPreviousRacePath(previous,path,phase)) return false;
 
-        int branch=EvolutionTreeRules.branchAt(path,phase);
+        int branch=raceBranchAt(path,phase);
+        if (branch == 4) {
+            DivineCatalog.Deity patron = DivineCatalog.byId(DivineProgress.getPatron(player));
+            if (!DivineProgress.hasPatron(player)
+                || !RacePatronCompatibility.isCompatible(raceId, patron)) {
+                player.sendSystemMessage(Component.literal(
+                    "Особая ветвь доступна только с совместимым богом-покровителем."));
+                return false;
+            }
+        }
         tag.putString(key,path);
         tag.putInt("Phase"+phase+"Branch",branch);
         tag.putBoolean("Phase"+phase+"Chosen",true);
@@ -209,14 +262,14 @@ public final class RaceEvolutionProgress {
     }
 
     public static int branchCount(ServerPlayer player,int branch) {
-        if(!EvolutionTreeRules.isValidBranch(branch)) return 0;
+        if(branch < 1 || branch > 4) return 0;
         CompoundTag tag=data(player);
         migrateLegacyPaths(tag);
         int n=0;
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             String path=tag.getString("Phase"+phase+"Path");
             if(tag.getBoolean("Phase"+phase+"Chosen")
-                && EvolutionTreeRules.branchAt(path,phase)==branch) n++;
+                && raceBranchAt(path,phase)==branch) n++;
         }
         return n;
     }
