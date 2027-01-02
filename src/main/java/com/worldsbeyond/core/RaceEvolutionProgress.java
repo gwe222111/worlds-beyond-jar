@@ -121,7 +121,7 @@ public final class RaceEvolutionProgress {
 
     private static void restoreLockedSelection(ServerPlayer player,String raceId,int phase,
                                                String selectedPath,CompoundTag tag) {
-        if(!isKnownRace(raceId) || !isValidRacePath(selectedPath,phase)) return;
+        if(!isKnownRace(raceId) || !EvolutionTreeRules.isValidRacePath(selectedPath,phase)) return;
         String noticeKey="Phase"+phase+"LastLockNoticeTick";
         long now=player.level().getGameTime(), last=tag.getLong(noticeKey);
         if(!tag.contains(noticeKey,CompoundTag.TAG_LONG)
@@ -136,7 +136,7 @@ public final class RaceEvolutionProgress {
     public static boolean markChosen(ServerPlayer player,String raceId,int phase,String path) {
         CompoundTag tag=data(player);
         if(!isKnownRace(raceId) || !raceId.equals(tag.getString("RaceId"))
-            || !isValidRacePath(path,phase)) return false;
+            || !EvolutionTreeRules.isValidRacePath(path,phase)) return false;
         migrateLegacyPaths(tag);
         String key="Phase"+phase+"Path";
         if(tag.getBoolean("Phase"+phase+"Chosen")) {
@@ -224,7 +224,7 @@ public final class RaceEvolutionProgress {
         for(int phase=1;phase<=PHASE_COUNT;phase++) {
             String path=tag.getString("Phase"+phase+"Path");
             if(tag.getBoolean("Phase"+phase+"Chosen")
-                && raceBranchAt(path,phase)==branch) n++;
+                && EvolutionTreeRules.raceBranchAt(path,phase)==branch) n++;
         }
         return n;
     }
