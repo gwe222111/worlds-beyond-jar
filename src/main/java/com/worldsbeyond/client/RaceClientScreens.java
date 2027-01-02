@@ -8,6 +8,6 @@ public final class RaceClientScreens {
     private RaceClientScreens() {}
 
     public static void open(List<String> allowedRaceIds) {
-        Minecraft.getInstance().setScreen(new RaceSelectionScreen(allowedRaceIds));
+        AtlasSession.openSection(new RaceSelectionScreen(allowedRaceIds));
     }
 }
