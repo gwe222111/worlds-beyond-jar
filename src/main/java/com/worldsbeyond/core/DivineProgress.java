@@ -440,15 +440,19 @@ public final class DivineProgress {
 
     /** The first choice is permanent for now; existing patron IDs are preserved. */
     public static boolean choosePatron(ServerPlayer player, String deityId) {
-        if (hasPatron(player) || DivineCatalog.byId(deityId) == null) return false;
+        DivineCatalog.Deity deity = DivineCatalog.byId(deityId);
+        String raceId = RaceEvolutionProgress.getRaceId(player);
+        if (hasPatron(player) || deity == null || !RaceEvolutionProgress.isKnownRace(raceId)
+            || !RacePatronCompatibility.isCompatible(raceId, deity)) return false;
         data(player).putString(PATRON_KEY, deityId);
         ensureTrainingData(player);
         DivineArtifactSystem.updateForProgress(player);
+        player.sendSystemMessage(Component.literal("Выбран божественный покровитель: " + deity.name() + "."));
         return true;
     }
 
     /**
-     * Safely replaces a legacy patron only when its Origins race/pantheon pairing
+     * Safely replaces a legacy patron only when its legacy race/pantheon pairing
      * is no longer available. All earned XP, levels, attributes, favor and skills stay intact.
      */
     public static boolean replacePatronForOriginsMigration(ServerPlayer player, String deityId) {
