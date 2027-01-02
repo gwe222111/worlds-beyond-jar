@@ -1485,6 +1485,22 @@ tasks.named('processResources') {
 }
 
 
+
+
+// Generate Dungeons & Combat split/reassembly recipes and heated versions of every
+// metal ingot in the supported combat/Worlds Beyond forging catalogue.
+def generatedDungeonsCombatForging = layout.buildDirectory.dir('generated/dungeons-combat-forging')
+sourceSets.main.resources.srcDir(generatedDungeonsCombatForging)
+tasks.register('generateDungeonsCombatForgingResources', Exec) {
+    inputs.file('tools/generate_dungeons_combat_forging.py')
+    outputs.dir(generatedDungeonsCombatForging)
+    commandLine 'python3', 'tools/generate_dungeons_combat_forging.py',
+        generatedDungeonsCombatForging.get().asFile.absolutePath
+}
+tasks.named('processResources') {
+    dependsOn tasks.named('generateDungeonsCombatForgingResources')
+}
+
 // Generate the antique Explorer Atlas book spread used behind the live GUI controls.
 // The texture is deterministic and contains no text, so all floor/story labels remain data-driven.
 def generatedAtlasGui = layout.buildDirectory.dir('generated/atlas-gui')
